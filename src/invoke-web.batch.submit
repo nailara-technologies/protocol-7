@@ -35,30 +35,36 @@ my $counter = <invoke-web.submit_counter> // 0;
 my $destination = sprintf 'p7-invoke-web-%s-%d', <[base.ntime]>, $counter;
 $destination =~ s{[^A-Za-z0-9_.-]+}{_}g;
 
+## the body stays in the state : a refused connect holds the job until ##
+## invoke.ai is up and sends it again with the same tag                ##
+## [ invoke-web.submit.park ]                                          ##
+my $body = {
+    'prepend' => FALSE,
+    'batch'   => {
+        'graph'       => $session->{'graph'},
+        'runs'        => 1,
+        'origin'      => qw| protocol-7 |,
+        'destination' => $destination,
+    },
+};
 <[invoke-web.api_async]>->(
     'POST',
     '/api/v1/queue/default/enqueue_batch',
-    {   'prepend' => FALSE,
-        'batch'   => {
-            'graph'       => $session->{'graph'},
-            'runs'        => 1,
-            'origin'      => qw| protocol-7 |,
-            'destination' => $destination,
-        },
-    },
+    $body,
     qw| invoke-web.handler.submit_reply |,
     {   'destination' => $destination,
         'handler'     => $handler,
         'params'      => $params,
         'started'     => <[base.time]>->(3),
+        'body'        => $body,
     }
 );
 ## a failed connect \ write also answers through submit_reply : one report ##
 ## path only, never a sync failure here                                    ##
 return $destination;
 
-#,,..,,..,,..,,,,,...,...,.,,,.,,,.,,,,.,,,..,..,,...,...,,..,...,,.,,..,,..,,
-#DN56GXOA4IJYS3WWPMVUZVUWAXH6JCWK43HJU2WHE3L7LTDHM3MJWYHXLL7WYFI3PHYTYCUUS7AA4
-#\\\|WX3YTGDOMIUQS5ZJSXO2ZHIYVEQFG6AUSAGTYU523VCDRDPP4SU \ / AMOS7 \ YOURUM ::
-#\[7]N6MN5XJD7DXMVO2O4RVZ6TQUVDVWA5GYM4ABZGKJFZ3SRWANFGBQ 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,..,,...,,..,,,.,...,...,..,,...,..,,...,...,,.,,.,,,.,,,,.,,,,.,
+#TJSGZWLKXHBATWPOZKEEA67YW5DC3XXD5OQOWSPUCGP2AYW5KRRCPMMWK32G7AUC32BRMXGV4Z72G
+#\\\|L5UMXQZI24BHVZ7LBALHFELC6TOH7JDIUUGBOOEP3WP6OU6WZ7C \ / AMOS7 \ YOURUM ::
+#\[7]52RSTZ2ZKLDDZZQSDENCR2A2SIWB3JHWMA25KXH5CXLMPE3GQGDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

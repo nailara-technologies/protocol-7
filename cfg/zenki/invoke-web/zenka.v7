@@ -52,6 +52,24 @@ base.interval.cfg.type.invoke-web-recover.factor = 2
 base.interval.cfg.type.invoke-web-recover.cap = 89
 base.interval.cfg.type.invoke-web-recover.cap_jitter = 13
 
+## planned zenka restart [ v7-zenki.restart ends invoke.ai with the zenka ] ##
+## : invoke.ai is started again when it ran until then -- its marker is     ##
+## refreshed by the health check, an older one [ seconds ] is a terminate   ##
+## long ago, not a restart                                                  ##
+invoke-web.cfg.restart_wanted_max_age = 1597
+base.interval.cfg.type.invoke-web-restart-resume.start = 3
+base.interval.cfg.type.invoke-web-restart-resume.factor = 1.3
+base.interval.cfg.type.invoke-web-restart-resume.cap = 13
+base.interval.cfg.type.invoke-web-restart-resume.cap_jitter = 3
+
+## a submit refused by a down invoke.ai : held, invoke.ai started through ##
+## the gpu lease, sent again once it accepts                              ##
+## [ this rhythm : up but not accepting yet ]                             ##
+base.interval.cfg.type.invoke-web-submit-unpark.start = 1.3
+base.interval.cfg.type.invoke-web-submit-unpark.factor = 1.6
+base.interval.cfg.type.invoke-web-submit-unpark.cap = 21
+base.interval.cfg.type.invoke-web-submit-unpark.cap_jitter = 5
+
 ## model installs : resume download-error pauses, never deliberate pauses   ##
 ## seven resumes per job ; the growing poll rhythm backs off between checks ##
 base.interval.cfg.type.invoke-web-install-resume.start      = 3
@@ -166,8 +184,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,..,.,.,,,,,,,.,,,,,,,,,,..,.,.,.,.,,.,,,.,,..,,...,...,,,,,...,,.,,.,.,...,
-#27DHBTOJJTLKSHGIE6M6YQ7HVGDUN22TQ4CQTB4ZFTKWS4NMFEJWLPCA3QXB23JUFYDFIYXKFD7TW
-#\\\|OANIA2T53IPIVREY2HJ3532733IQ7DN6GHLAS4YMXK35CQ5DKIM \ / AMOS7 \ YOURUM ::
-#\[7]LPN76RK3FBV5IZLERDIZOATL6GYEYPOCZPEZWQ2HSK553G5BGEBA 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,,,,.,.,...,,,,,,.,,,.,,.,,,.,,,..,,...,...,,,.,...,.,,,,.,,.,,,
+#HU2ZQTSFESQFP2CATFAGPIPTQDP43NLYEG5R5PJD7HHNI57NVTJMZQQGUCFS4ZMHMQHNXC4RATWOE
+#\\\|Q4OWAXKPEXHIP3DY5CFD5KBHY57BZY4U64DZQYI5JYXCBZHUUC7 \ / AMOS7 \ YOURUM ::
+#\[7]5KMWIUGS66QDG3LOWQIMVUMXNK4LMGQVU7OEWHS2VRNFFYBVF4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

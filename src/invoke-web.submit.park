@@ -1,0 +1,58 @@
+## [:< ##
+
+# name   = invoke-web.submit.park
+# descr  = an enqueue refused by a down invoke.ai : hold the job and start
+#          invoke.ai [ through the gpu lease ] -- sent again with the same
+#          destination tag once it is up [ invoke-web.submit.unpark ]
+# param  = submit state hashref [ invoke-web.batch.submit ]
+# return = TRUE : held [ the caller's reply stays open ] | FALSE : not held
+# note   = a refused connect proves nothing was enqueued : no duplicate.
+#          seven holds per job, then the refusal is reported
+
+my $state = shift // return FALSE;
+return FALSE if ref $state->{'body'} ne qw| HASH |;
+return FALSE if ++$state->{'park_count'} > 7;
+
+my $parked = <invoke-web.submit_parked>;
+$parked = <invoke-web.submit_parked> = [] if ref $parked ne qw| ARRAY |;
+push @$parked, $state;
+<[base.zenki.pause_ondemand_timeout]>;    ## the held jobs need the zenka ##
+
+my $status = <invoke-web.status> // qw| idle |;
+
+## up but not accepting yet [ the moment after its ready line ] : again ##
+## after a growing delay                                                ##
+if ( $status eq qw| running | ) {
+    <[invoke-web.submit.unpark_timer]>;
+    return TRUE;
+}
+
+## a start is already on its way                                         ##
+## [ starting, memory guard, gpu lease, recovery ] : its ready sends the ##
+## held jobs                                                             ##
+if (   $status eq qw| starting |
+    or defined <invoke-web.start_waiting>
+    or defined <invoke-web.gpu_lease.start_waiting>
+    or defined <invoke-web.recover> ) {
+    <[base.logs]>->(
+        1,
+        'submit : invoke.ai not up yet, job held [ %d held ]',
+        scalar @$parked
+    );
+    return TRUE;
+}
+
+<[base.logs]>->(
+    1,
+    'submit : invoke.ai down, job held [ %d held ] : starting it',
+    scalar @$parked
+);
+## a failed start answers the held jobs itself [ invoke-web.cmd.start ] ##
+<[invoke-web.cmd.start]>->( { 'args' => '' } );
+return TRUE;
+
+#,,,,,...,.,.,,,,,,.,,...,,.,,...,.,,,,..,,.,,..,,...,...,.,.,.,,,,,.,..,,.,.,
+#7AJUJVMVR2OH4MVR3FP4RCUV5RR7A5V5NHI5MQJRO3JKU6EHN7XQFJ2XVYGGGHP3N6UHUTVI3YOGU
+#\\\|TIH3BYHVODLYDECL5765K4E4MIDN7TBGCXEBMROEK3IM2XVAOWP \ / AMOS7 \ YOURUM ::
+#\[7]5V5G4WTWNVPADESVF44RY63QWU5ZA2HLQDDSPTGXN5TRC5NIQUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

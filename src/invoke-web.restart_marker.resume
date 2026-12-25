@@ -1,0 +1,60 @@
+## [:< ##
+
+# name   = invoke-web.restart_marker.resume
+# descr  = zenka start without a pid file : invoke.ai ran until a planned
+#          zenka restart [ v7-zenki TERMs it and removes the registered pid
+#          file ] -- start it again through the recovery chain, kind
+#          restart [ interrupted items retried, the queue resumes like any
+#          start ; the crash budget stays untouched ]
+# return = TRUE : start armed | FALSE : no fresh marker
+# note   = called from init_code [ still root ] : reads only, arms a timer.
+#          a marker older than invoke-web.cfg.restart_wanted_max_age
+#          [ seconds ] is a terminate long ago, not a restart
+
+my $saved = <[file.zenka_dir.load]>->('state/invokeai.wanted')
+    // return FALSE;
+my ( $pid, $time ) = split m|\n|, $saved->$*;
+$pid  //= '';
+$time //= '';
+return FALSE if $time !~ m|\A\d+(?:\.\d+)?\z|;
+
+my $max_age = <invoke-web.cfg.restart_wanted_max_age> // 1597;
+$max_age = 1597 if $max_age !~ m|\A\d+\z|;
+my $age = <[base.time]>->(3) - $time;
+if ( $age > $max_age or $age < -60 ) {
+    <[base.logs]>->(
+        2, 'restart : invoke.ai marker %d s old : not started', $age
+    );
+    return FALSE;
+}
+
+<invoke-web.recover> //= {
+    'kind'    => qw| restart |,
+    'time'    => <[base.time]>->(3),
+    'restart' => TRUE,
+};
+<invoke-web.recover>->{'old_pid'} = $pid if $pid =~ m|\A\d+\z|;
+<[base.zenki.pause_ondemand_timeout]>;
+<[base.logs]>->(
+    1, 'restart : invoke.ai ran before the zenka restart : starting it'
+);
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| invoke-web-restart-resume |,
+        'state' => {}
+    }
+);
+return FALSE if not defined $delay;
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => 'invoke-web.handler.recover_restart',
+        'data'    => { 'attempt' => 1 },
+    }
+);
+return TRUE;
+
+#,,.,,.,.,,,,,..,,.,,,.,.,.,.,,,,,.,.,,.,,,..,..,,...,...,.,,,,,,,,,.,.,.,.,,,
+#4DLKCBPUYBIWIAMA52L2NXKSGE27ULRNDGELKSDZOMI5DIZPGVOMZ6NMVQO564YSOPAKMDGI7BB74
+#\\\|Y3YZ6S42KR37QY4NXFDOF4XR3CJK5WWMOKSOXAATPEA6DPNNI6X \ / AMOS7 \ YOURUM ::
+#\[7]ADXQBMXB33TVXCVCY3CPXYEVKV63D4KJS5N6YTDNLS4JNRU6SWDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

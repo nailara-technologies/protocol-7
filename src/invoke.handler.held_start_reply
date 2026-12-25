@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = invoke.handler.held_start_reply
+# descr = invoke-web.start answer for held generate calls : a refused start
+#         fails them, a started \ queued start leaves them to the poll
+
+my ( $reply, $params ) = @ARG;
+my ( $mode,  $body )   = <[base.reply.mode_text]>->( $reply // {} );
+$body //= '';
+$body =~ s{\s+}{ }g;
+$body =~ s{\s+\z}{};
+<[base.logs]>->( 1, 'generate : invoke-web.start : %s', $body || '-' );
+return TRUE if ( $mode // '' ) ne qw| false |;
+return <[invoke.held.release]>->(
+    FALSE, sprintf( 'invoke.ai start failed [ %s ]', $body || 'no reply' )
+);
+
+#,,..,.,.,,,,,,.,,.,.,..,,,,,,,,.,..,,..,,,,.,..,,...,...,...,..,,,.,,,,.,.,.,
+#FP2X33PWPBBM3OA5RSIXIEPFJEKATRNHEAQQZIW2LQT6LE64HURQ5VUDOGWPPAIVHBCIJL7A5Y3EC
+#\\\|34YALPAZR4PJ6QN7AAB5LZYBAKE3N4LTZ4ERWVCF6MOPLEHBCSK \ / AMOS7 \ YOURUM ::
+#\[7]NNLTZWQLBEABYXJUEDANRINHH4OZHHNFP5NIZ7RERNFJ26SHU6AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

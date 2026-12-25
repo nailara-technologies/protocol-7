@@ -59,6 +59,13 @@ if ( $kind eq qw| ready | ) {
             ->( <invoke-web.queue_interactive_start> // FALSE )
             and not <invoke-web.queue_interactive>;
 
+        ## jobs held while it was down : sent once it accepts             ##
+        ## [ the startup pause reply sends them first when there is one ] ##
+        delete <invoke-web.submit_unpark_interval>;    ## a fresh rhythm ##
+        <[invoke-web.submit.unpark_timer]>
+            if ref <invoke-web.submit_parked> eq qw| ARRAY |
+            and <invoke-web.submit_parked>->@*;
+
         ## activity from ui use [ db writes ] + the drain timer ##
         <[invoke-web.activity.watch_db]>;
         <invoke-web.timer.drain_check> //= <[event.add_timer]>->(
@@ -217,8 +224,8 @@ if ( $kind eq qw| ready | ) {
 ( my $log_line = $line ) =~ s{\(([\w.-]+)\)}{[ $1 ]}g;
 <[base.logs]>->( $level, '[invoke.ai] %s', $log_line );
 
-#,,.,,,,.,,,,,,,.,,..,...,,,.,,..,,,.,.,,,,,,,..,,...,...,...,.,.,,,.,,,,,,,,,
-#JZLUSPKSIG7PF3VCEEKNCI225ZFO6QDCBYXFCXOQVQJXFN5J5MBLDTTU7IPYRZHNUPLMKSXATOZFO
-#\\\|3RPZTKBLFH2BWBN5QG4NLAMJDPMYAXYDCJSN2FAKTDO7RTK2X3K \ / AMOS7 \ YOURUM ::
-#\[7]VQGGIPRP7WA4BMZQ7HEHXJ52RUGHIFTT47S5J6ZHLXNO47VGKKDA 7  DATA SIGNATURE ::
+#,,.,,...,,,.,.,,,,,,,...,...,..,,,,,,,.,,..,,..,,...,...,...,..,,,,,,,,.,,..,
+#7WANT5M5IZVKXAJTGSQYYTGIH3JLR4WAWIHXMHBQ3KFE5RNTVCDDSFIAOL3GUJHZSPQAPEYQOJDFQ
+#\\\|BNG3TAD3DPSELZ5JXS2DR2DG2BKSDDIMG4C2G3Z7PT4CXYTPMQY \ / AMOS7 \ YOURUM ::
+#\[7]C2KCMGEHRKZ5NARVL42IEMGT4KJEFFPY2AHNACBEO2MOS4FPZKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

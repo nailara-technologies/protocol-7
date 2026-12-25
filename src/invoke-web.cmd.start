@@ -36,7 +36,12 @@ if ( $status eq 'running' or $status eq 'starting' ) {
 my ($install) = grep { $ARG ne qw| force | } split ' ', $call->{'args'} // '';
 if ( defined $install ) {
     my ( $ok, $msg ) = <[invoke-web.variant.select]>->($install);
-    return { mode => qw| false |, data => $msg } if not $ok;
+    if ( not $ok ) {
+        <[invoke-web.submit.unpark]>->(
+            FALSE, sprintf( 'invoke.ai start failed [ %s ]', $msg )
+        );
+        return { mode => qw| false |, data => $msg };
+    }
 }
 
 my $binary = <invoke-web.binary>;
@@ -46,6 +51,12 @@ my $root   = <invoke-web.root>;
 ## below a 700 home directory even when the binary is present              ##
 unless (<invoke-web.binary_ok>) {
     <[base.logs]>->( 0, 'binary not usable [ %s ]', $binary // 'undef' );
+    ## jobs held for this start [ invoke-web.submit.park ] : every start   ##
+    ## failure answers them here -- also a start released later by the gpu ##
+    ## lease or the memory guard                                           ##
+    <[invoke-web.submit.unpark]>->(
+        FALSE, 'invoke.ai start failed [ binary not usable ]'
+    );
     return { mode => qw| false |, data => 'binary not usable' };
 }
 
@@ -203,6 +214,9 @@ close($out_fh)  if defined $out_fh;
 if ( defined $spawn_err ) {
     <[base.logs]>->( 0, 'failed to spawn invoke.ai [ %s ]', $spawn_err );
     <[invoke-web.queue.release]>;
+    <[invoke-web.submit.unpark]>->(
+        FALSE, sprintf( 'invoke.ai start failed [ spawn : %s ]', $spawn_err )
+    );
     return {
         mode => qw| false |,
         data => sprintf( 'spawn failed [ %s ]', $spawn_err )
@@ -243,6 +257,10 @@ my $proc_start = <[invoke-web.proc_start_time]>->($child_pid) // '';
 <[base.zenki.report_pid_file]>
     ->( sprintf( '%s/state/invokeai.pid', <[file.zenka_dir.data_path]> ) );
 
+## not registered : survives a planned zenka restart, the next instance ##
+## starts invoke.ai again [ invoke-web.restart_marker.resume ]          ##
+<[invoke-web.restart_marker.write]>->( $child_pid, TRUE );
+
 ## report child pid to v7 [ named 'invokeai' : claimable after a crash ] ##
 <[base.zenki.report_child_pid]>->( $child_pid, qw| invokeai | );
 
@@ -258,8 +276,8 @@ return {
     data => sprintf( "invoke.ai starting [pid:%d]\n", $child_pid )
 };
 
-#,,,,,..,,.,,,...,,.,,,..,...,...,.,.,.,.,,.,,..,,...,...,..,,.,.,..,,...,.,,,
-#DPHWTPW6ZCGGZMYKQZ5WIBU56EFLALVNO3F6PXVDXYL3M5BXPAY4SOR7LDJ5EYHVC7ES5QMCGEMTU
-#\\\|UUMTV7FUMHMUJIKT6SMGV7E5GO5YNL4UTZODYZ7W4TSBOTY4KIQ \ / AMOS7 \ YOURUM ::
-#\[7]ABUNCV5U4TJN73DH3PJFTKOAOZFY3KY5AZTSWOXKI5CLV5WUPUAI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,,,,,,,,,.,.,,..,,,,,...,...,,,,,..,,...,...,..,,.,,,.,,,..,,.,,,
+#YF5LGH6RAZDLK4RLQH2ZLCNKTE3RSHUS5WVQ7RHDTNAYDALE3XJEERZEWN4GHBTNFAT3FVOF2EDDS
+#\\\|KEBGRW4L76FSRJGM57ZQHHDEUOROEDMASMGCTZWZXL2DQ5ULXYX \ / AMOS7 \ YOURUM ::
+#\[7]SSA6IJIJKTXTUHPMMKJNXNBVUPNPDHQRPEQT3V776TSGEU5FMYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

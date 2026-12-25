@@ -112,7 +112,11 @@ $code{'invoke-web.api_async'}     = sub {TRUE};
 $code{'invoke-web.gpu_lease.interactive'}   = sub {FALSE};
 $code{'base.zenki.resume_ondemand_timeout'} = sub {TRUE};
 $code{'file.zenka_dir.unlink_file'}         = sub {TRUE};
-$code{'invoke-web.cmd.start'}               = sub {
+## restart marker \ held submits [ test-invoke-web-restart-resume.pl ] ##
+$code{'invoke-web.restart_marker.write'} = sub {TRUE};
+$code{'invoke-web.restart_marker.clear'} = sub {TRUE};
+$code{'invoke-web.submit.unpark'}        = sub {0};
+$code{'invoke-web.cmd.start'}            = sub {
     push @starts, $_[0];
     if (    $start_result->{'mode'} ne 'false'
         and $start_result->{'data'} =~ m{starting \[pid:(\d+)\]} ) {
@@ -270,8 +274,8 @@ is( scalar @{ $data{'invoke-web'}{'unplanned_restarts'} },
 
 done_testing();
 
-#,,.,,,..,,,.,,,.,...,.,,,,.,,,,,,.,,,,..,,,.,..,,...,...,...,,.,,,,,,,..,..,,
-#URUCK56VQH7GF7M5O5ITGCJUYGRL3GDFEMCGEPJHBZVDSFV7GX6KKTUPICPYORB63YNFV6MSI6HWS
-#\\\|UXFHFJVJLVMK7GAREDZEHCBGLQ3I7J5VKYWO2TOSKXYE7JMQC3U \ / AMOS7 \ YOURUM ::
-#\[7]KNYGSJ6FMFRVRLIG7CCKASHBMLFOYDMOYCKI3JVVVMNATVXIO2CI 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,,.,,,,,,.,,,,,,,...,,.,,..,,,.,,..,,...,..,,,..,...,,..,,,.,,..,
+#G6CGVCI2ICFYJYLCCIMAWO7QPAI2ENPCRCKUIX7SQDXP72FKDSXZWGJJAO2YC6O6MR4PQXZHTV7VG
+#\\\|5EOCZOLVMCGG5LQ34LHW4RDUMGKHENV4LZQIJ4UEQRQH55DWHOH \ / AMOS7 \ YOURUM ::
+#\[7]L4W2KYCYISJICVFY2WPX4KDXCGEYXXJX4VGR4XMVRJCPNBIYBODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

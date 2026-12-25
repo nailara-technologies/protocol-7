@@ -9,10 +9,12 @@ $recover->{'attempts'} //= scalar @{ <invoke-web.unplanned_restarts> // [] };
 <[invoke-web.recover.release_lease]>;
 <[invoke-web.recover.notify]>->($recover);
 delete <invoke-web.recover>;
+<[invoke-web.restart_marker.clear]>;
+<[invoke-web.submit.unpark]>->( FALSE, 'invoke.ai recovery gave up' );
 return TRUE;
 
-#,,.,,,..,,.,,,,.,,..,.,.,...,,,.,,.,,,.,,..,,.,.,...,...,...,,,,,,,.,.,,,.,.,
-#UXQ6JFMEGKMRV3WJ2DVIBK2DQCQ3ZHFZJATEDT5VHUPVCAU577WJB6U3Z2NNP2Y4J7GZNXUASFTEI
-#\\\|LR4GU3D6YQSPJO4C55L4SVHAIT5DBEY4KXJP2PGFPIAWVVWMFMA \ / AMOS7 \ YOURUM ::
-#\[7]EAGW6BIOQR2B5DF56N2LGQVDAZJBXDSNAVOB2XHJOACMOMF6Q2CI 7  DATA SIGNATURE ::
+#,,.,,,,.,...,,,,,.,.,,,,,,..,,..,,..,,.,,,.,,.,.,...,...,...,.,.,.,.,,,.,,.,,
+#HHQFTSJUMXXEIXEXR3RKNBMDL4NXD5AW5NYTIHETLGCH2XSCX56PCVJIPAIWORAVJSA5OVT5CCXVS
+#\\\|THIFSVLLXP6FA4MDM6TF7OXRJMNZPLKKYPKLCJ2DWDDTTWF3234 \ / AMOS7 \ YOURUM ::
+#\[7]WQWJ7247IWRDMSR6RYQECUGGJU63Y6XF7IZOIJW4PZBIGVDFS6AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

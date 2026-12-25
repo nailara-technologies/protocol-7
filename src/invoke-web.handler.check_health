@@ -6,32 +6,56 @@
 my $pid = <invoke-web.pid>;
 return unless defined $pid;
 
-unless ( <[invoke-web.is_alive]>->($pid) ) {
-
-    ## its last lines first [ a traceback explains the end ] ##
-    <[invoke-web.output.read]>;
-    <[invoke-web.output.stop]>;
-
-    ## ended before ready : the start failed -- show why, hold nothing ##
-    if ( not <invoke-web.ready_logged> and not <invoke-web.crash_logged> ) {
-        <invoke-web.crash_logged> = TRUE;
-        <[base.logs]>->( 0, 'invoke.ai ended before ready, last output :' );
-        my @tail = ( <invoke-web.output_tail> // [] )->@*;
-        @tail = @tail[ -8 .. -1 ] if @tail > 8;
-        <[base.logs]>->( 0, ':. %s', $ARG ) for @tail;
-        <[invoke-web.queue.release]>;
-    }
-
-    <[base.logs]>->( 0, 'invoke.ai process [pid:%d] disappeared', $pid );
-    <invoke-web.status> = 'crashed';
-    <[base.zenki.resume_ondemand_timeout]>;
-    <invoke-web.pid> = undef;
-    <[file.zenka_dir.unlink_file]>->( 'state/invokeai.pid', TRUE );
-    <[invoke-web.recover.unplanned]>->($pid);
+## alive : keep the restart marker fresh [ an old one is ignored at start ] ##
+## -- never removed here : v7 TERMs the zenka and invoke.ai together, the   ##
+## dying instance must not erase it                                         ##
+if ( <[invoke-web.is_alive]>->($pid) ) {
+    <[invoke-web.restart_marker.write]>->($pid);
+    return;
 }
 
-#,,,,,,,.,,,,,.,.,,..,...,.,.,...,,.,,,,,,.,,,..,,...,...,...,,,.,,,.,..,,.,.,
-#TVVXUEA2QJQBWY3FFVFA3JFXMSEMFOET2MX7NJAMRLFBZG72VYGUJE7BZGBZTQDHM4D377Y2BOWRO
-#\\\|HEUTGRFMBGZVOYHRPAZ2D6UDIXO5QJI4NCEZAM4V3W6Z44SVCEP \ / AMOS7 \ YOURUM ::
-#\[7]B7RBHM4V7FKNFI7GRI6UHWDSVDD7MSAA3VHFFRFC2BGCKC7RN4AY 7  DATA SIGNATURE ::
+## its last lines first [ a traceback explains the end ] ##
+<[invoke-web.output.read]>;
+<[invoke-web.output.stop]>;
+
+## ended before ready : the start failed -- show why, hold nothing ##
+my $died_starting = not <invoke-web.ready_logged>;
+if ( not <invoke-web.ready_logged> and not <invoke-web.crash_logged> ) {
+    <invoke-web.crash_logged> = TRUE;
+    <[base.logs]>->( 0, 'invoke.ai ended before ready, last output :' );
+    my @tail = ( <invoke-web.output_tail> // [] )->@*;
+    @tail = @tail[ -8 .. -1 ] if @tail > 8;
+    <[base.logs]>->( 0, ':. %s', $ARG ) for @tail;
+    <[invoke-web.queue.release]>;
+}
+
+<[base.logs]>->( 0, 'invoke.ai process [pid:%d] disappeared', $pid );
+<invoke-web.status> = 'crashed';
+<[base.zenki.resume_ondemand_timeout]>;
+<invoke-web.pid> = undef;
+<[file.zenka_dir.unlink_file]>->( 'state/invokeai.pid', TRUE );
+<[invoke-web.recover.unplanned]>->($pid);
+
+## the start of a recovery [ restart \ crash \ gpu ] ended before ready :   ##
+## recover.unplanned leaves such a record alone, nothing starts it again -- ##
+## drop it, or every later submit waits for a start that never comes        ##
+if (    $died_starting
+    and defined <invoke-web.recover>
+    and ( <invoke-web.recover>->{'kind'} // '' ) ne qw| unplanned | ) {
+    <[base.logs]>->(
+        0,
+        '%s : invoke.ai ended before ready : recovery dropped',
+        <invoke-web.recover>->{'kind'} // '?'
+    );
+    delete <invoke-web.recover>;
+}
+
+## no restart on its way : the held jobs get the reason now ##
+<[invoke-web.submit.unpark]>->( FALSE, 'invoke.ai ended' )
+    if not defined <invoke-web.recover>;
+
+#,,,,,,,.,,,,,..,,,,.,,,,,..,,,,.,,,.,.,,,..,,..,,...,...,.,.,,..,,,,,,..,,,,,
+#GXLBTVZ3RBDSTVK5ROF57KQURLT62Q7BFPY5MMXH5O7GW5F7IPO5742VG2VOMRH2NMP26WCEHPZYY
+#\\\|DSAPGUB3NMOFN2N4SKTL656ZGR57PA4M5VHLXPF5EEF5NYH5JQ7 \ / AMOS7 \ YOURUM ::
+#\[7]JIOSQ2VKUXYIGZ6WNBH36JTVPGG53LWX6KKBOY5TAHDFOOAKK2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

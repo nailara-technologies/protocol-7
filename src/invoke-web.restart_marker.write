@@ -1,0 +1,28 @@
+## [:< ##
+
+# name   = invoke-web.restart_marker.write
+# descr  = state/invokeai.wanted : invoke.ai runs and should run again after
+#          a zenka restart -- never registered at v7-zenki, so a planned
+#          zenka restart keeps it [ the registered pid file is removed then ]
+# param  = pid, [ force : write now, else at most once per 89 s ]
+# return = TRUE | FALSE
+# note   = post-drop only [ a write as root leaves a root owned file ].
+#          refreshed by the health check : an old one is ignored at start
+#          [ invoke-web.restart_marker.resume ]
+
+my $pid   = shift // return FALSE;
+my $force = shift // FALSE;
+my $now   = <[base.time]>->(3);
+return TRUE
+    if not $force
+    and $now - ( <invoke-web.restart_marker_written> // 0 ) < 89;
+<invoke-web.restart_marker_written> = $now;
+return <[file.zenka_dir.write]>->(
+    'state/invokeai.wanted', \sprintf( "%d\n%s\n", $pid, $now )
+) ? TRUE : FALSE;
+
+#,,,.,,..,.,.,,.,,.,.,,..,,,,,,.,,,..,,.,,.,.,..,,...,...,..,,...,,..,,.,,,.,,
+#BCVFPYFN6UQQK7PXYVILX2OKCLFFOQQ7LB3VV2B6H3M2M4LB4PYBFE27657UPU6IPZKJ43T3VAEIG
+#\\\|VEUNG5SWWDDNOS46QAUYDIRMKLXXNJSYMU3LKSLDA7DA4O2XR5D \ / AMOS7 \ YOURUM ::
+#\[7]F2XDQVVYEKIMUNRGZ7JXOYHOM7XDANCW77OBCMXNMCTVBTKE7AAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

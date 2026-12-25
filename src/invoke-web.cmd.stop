@@ -20,6 +20,8 @@ unless ( defined $pid and <[invoke-web.is_alive]>->($pid) ) {
         $guard_timer->cancel if defined $guard_timer and ref $guard_timer;
         push @dropped, 'start waiting for memory';
     }
+    <[invoke-web.restart_marker.clear]>;
+    <[invoke-web.submit.unpark]>->( FALSE, 'invoke.ai stopped' );
     if (@dropped) {
         <[invoke-web.queue.release]>;
         <[base.zenki.resume_ondemand_timeout]>;
@@ -63,8 +65,14 @@ unless ( kill( 'TERM', $pid ) ) {
     }
 );
 
-## clean up state
+## clean up state. a deliberate stop : no start at the next zenka start,  ##
+## the held jobs fail -- not the stop of a recovery restart               ##
+## [ cuda error : invoke-web.handler.gpu_pause_reply ], its start follows ##
 <[file.zenka_dir.unlink_file]>->( 'state/invokeai.pid', TRUE );
+if ( not defined <invoke-web.recover> ) {
+    <[invoke-web.restart_marker.clear]>;
+    <[invoke-web.submit.unpark]>->( FALSE, 'invoke.ai stopped' );
+}
 <invoke-web.pid>    = undef;
 <invoke-web.status> = 'idle';
 <[base.zenki.resume_ondemand_timeout]>;    ## idle shutdown allowed again ##
@@ -74,8 +82,8 @@ return {
     data => sprintf( "invoke.ai stopping [pid:%d sent SIGTERM]\n", $pid )
 };
 
-#,,..,.,,,..,,.,,,,,,,,,.,,..,,..,,.,,.,.,,..,..,,...,...,.,,,,,.,,..,,.,,,,.,
-#5N72L5HQQ3AWTYFIWGJAZ32T7FHIXGBUZC5ZHUXZVELMATHYIA3EDC2JTYTJB4W5GPOPE4DTMFRXY
-#\\\|JBL4FSAT2CIMOUJNW2ELA4XD7PACUQKA2Y7TBEG5ZLSKLIMHFIC \ / AMOS7 \ YOURUM ::
-#\[7]E4QCF5TTA33UTZNDKK6WP3UC5JD4QK4NG7Z2244F2MXAOYPPKOAA 7  DATA SIGNATURE ::
+#,,..,...,.,,,.,,,..,,,..,.,.,,.,,,,,,,..,,,.,..,,...,...,..,,..,,,.,,...,,.,,
+#GBIGL5T3DKNLSNFWOJHKCWBG6IBRO2QIZ43RQ26KT3ZSZJQKEHF2SK4M3MTOQE7EFKUY5CXWETLWO
+#\\\|OWP7KMO4DKVTVQBSGWUCQABIDKSCFP77MZ7XMG4TTJXEKCYSR2R \ / AMOS7 \ YOURUM ::
+#\[7]EA3SKY7VV3F4VALIYLXIH7XXGERRQ3O6TWPLXGBQ6DPVC4JYJABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

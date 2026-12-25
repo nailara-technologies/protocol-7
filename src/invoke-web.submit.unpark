@@ -1,0 +1,45 @@
+## [:< ##
+
+# name   = invoke-web.submit.unpark
+# descr  = the jobs held while invoke.ai was down : sent again with their
+#          own destination tags, or failed with a reason
+# param  = ok [ TRUE : invoke.ai is up ], reason [ for a failure ]
+# return = number of jobs handled
+
+my $ok     = shift // FALSE;
+my $reason = shift // 'invoke.ai not available';
+
+my $parked = delete <invoke-web.submit_parked>;
+return 0 if ref $parked ne qw| ARRAY | or not @$parked;
+delete <invoke-web.submit_unpark_interval> if not $ok;
+
+<[base.logs]>->(
+    $ok ? 1 : 0,
+    'submit : %d held job%s %s',
+    scalar @$parked,
+    @$parked == 1 ? ''     : 's',
+    $ok           ? 'sent' : "failed : $reason"
+);
+
+foreach my $state (@$parked) {
+    if ( not $ok ) {
+        <[invoke-web.submit.finish]>->(
+            $state, { 'ok' => FALSE, 'status' => $reason }
+        );
+        next;
+    }
+    $state->{'started'} = <[base.time]>->(3);
+    <[invoke-web.api_async]>->(
+        'POST', '/api/v1/queue/default/enqueue_batch',
+        $state->{'body'}, qw| invoke-web.handler.submit_reply |, $state
+    );
+}
+<[base.zenki.resume_ondemand_timeout]>
+    if not $ok and not defined <invoke-web.pid>;
+return scalar @$parked;
+
+#,,..,.,,,...,.,.,,.,,,.,,,,.,.,,,.,.,,..,...,..,,...,...,,,.,,,.,.,,,...,,,.,
+#MJ2X474TSLUFLO2SHLPDKNMOPUH2VP4EVS63ABYS3E2LZORZP453CNE7NRT4ERSMTK3XD4RJQVZFW
+#\\\|JP2D4I4LXZNZSZQ5UUQ5BOZTRP3AWS6BXU7D22MPDOARJULPDQY \ / AMOS7 \ YOURUM ::
+#\[7]4DVUYKSCFYX4KOK726TX3FOXWCTZPRLVZ7Y7XJT276PVSHCA4KCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

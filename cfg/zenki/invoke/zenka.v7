@@ -10,6 +10,15 @@ system.zenka.verbosity.console = 2
 
 invoke.cfg.outputs_dir = ~/.invokeai-v7/outputs/images
 
+## generate while invoke.ai is down : the call is held, invoke-web.start ##
+## starts it [ gpu lease ], the call runs once it answers -- failed past ##
+## this wait [ seconds ]                                                 ##
+invoke.cfg.held_max_wait = 1597
+base.interval.cfg.type.invoke-held-poll.start      = 3
+base.interval.cfg.type.invoke-held-poll.factor     = 1.3
+base.interval.cfg.type.invoke-held-poll.cap        = 34
+base.interval.cfg.type.invoke-held-poll.cap_jitter = 8
+
 start.on-demand    = 1
 restart.disabled   = 1
 heartbeat.disabled = 1
@@ -34,8 +43,8 @@ modules.load = auth.client net protocol io.unix ui invoke clients.http
 
 [zenka.loop]
 
-#,,.,,.,.,.,.,,,.,,,,,...,...,,.,,,..,,,,,,,.,..,,...,...,..,,,,.,,.,,,..,,.,,
-#N7LBEPLZWWZV7V5ZP7SVYTVQ6Z2GZPYY2QEPP62B446SLYGJUGAGDGZDLXU2O2C3MVX42USJ2S2BA
-#\\\|FYQNG6ZFZAKBZM4LA6O23BKL5GYS6IA5IJIMJ4Z3LBDI7XSSVPH \ / AMOS7 \ YOURUM ::
-#\[7]BVQPI7SFE5M23JIBMRQUGIH62YGH2IBPEX2XKFXDAGWTADLM7QBI 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,.,,.,,,,,.,.,,,,..,,.,,,..,,,,,..,,...,...,.,,,,..,,,.,,,.,,..,
+#UMTGS6XF446R3GVWYUMCP7AGALXJAOQ2SQEKPMKFZQ3PEDWLEXO6OZOUQKV63HB2GSIU447VBJF6Q
+#\\\|4MMX3VDKR2ZO2KM7CQHSKDJJ5DZPLF3SX6DLY5DXPKK3FSG4LT6 \ / AMOS7 \ YOURUM ::
+#\[7]XRM4JN5NUTTSFCUV5BRIL7RVF7UUXMCYZZ2W3ZXVFKUEIXKTZ6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

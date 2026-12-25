@@ -1,0 +1,43 @@
+## [:< ##
+
+# name   = invoke.held.release
+# descr  = the generate calls held while invoke.ai was down : run again, or
+#          answered with the reason
+# param  = ok [ TRUE : invoke.ai answers ], reason
+# return = number of calls handled
+
+my $ok     = shift // FALSE;
+my $reason = shift // 'invoke.ai not reachable';
+
+my $held = delete <invoke.held>;
+delete <invoke.held_since>;
+delete <invoke.held_interval>;
+my $timer = delete <invoke.timer.held_poll>;
+$timer->cancel if ref $timer and eval { $timer->can('cancel') };
+<[base.zenki.resume_ondemand_timeout]>;
+return 0 if ref $held ne qw| ARRAY | or not @$held;
+
+<[base.logs]>->(
+    $ok ? 1 : 0,
+    'generate : %d held call%s %s',
+    scalar @$held,
+    @$held == 1 ? ''          : 's',
+    $ok         ? 'run again' : "failed : $reason"
+);
+
+foreach my $saved (@$held) {
+    my $result
+        = $ok
+        ? $code{'invoke.cmd.generate'}->($saved)
+        : { mode => qw| false |, data => $reason };
+    next if ref $result ne qw| HASH |;
+    next if ( $result->{'mode'} // '' ) eq qw| deferred |;
+    <[base.callback.cmd_reply]>->( $saved->{'reply_id'}, $result );
+}
+return scalar @$held;
+
+#,,.,,,,.,...,.,,,.,.,..,,..,,,..,,,.,,..,,..,..,,...,...,.,.,...,,,,,,..,...,
+#S636F7FV3WARKOKMQJWF2Y7R7MPGETJKIIO6F6FGWOZV4BR4M6RVSOSYAOBOIDOSAAG6VXMGQMYOY
+#\\\|6HFBDM7UUCJYSCSCSNHEIJOQFIV2IABAFE4YMPFBWYCXMSXI2KT \ / AMOS7 \ YOURUM ::
+#\[7]5KJK7E4KQBVJG6DMB46ODVZO4YG4MRJIQRLNWFCODWME3E6RYCCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

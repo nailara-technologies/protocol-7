@@ -30,6 +30,9 @@ if (    not $reply->{'ok'}
 ## paused [ or given up ] : the held items are dequeueable again ##
 <[invoke-web.queue.release]>;
 
+## its api accepts : the jobs held while it was down go out now ##
+<[invoke-web.submit.unpark]>->(TRUE) if $reply->{'ok'};
+
 ## restart of a recovery [ cuda error \ zenka crash ] : retry, resume ##
 <[invoke-web.recover.requeue]>
     if $reply->{'ok'} and defined <invoke-web.recover>;
@@ -44,8 +47,8 @@ if (    not $reply->{'ok'}
     and not defined <invoke-web.recover>
     and <[invoke-web.start_paused]> eq qw| startup |;
 
-#,,,.,.,,,,,.,,,.,...,,.,,,,,,,..,,,.,,..,,,,,..,,...,...,.,.,..,,..,,...,..,,
-#ONULDIKH2EH3KLUPZ6TZCXCFCSY5NTKCTBI7WLVCW3ZHAVFCLBB4E6HYAJXDZKURSCVSOP4E6IA5W
-#\\\|CBDN2BUP7ESYNGNKNFTD3D2NF6CXNTQRF2UWTT3SUXD3TLJCVC7 \ / AMOS7 \ YOURUM ::
-#\[7]BZGIMIHGRIF4SFCRZAKL7FSBCSJSGDZGIDXLOPKLDORIYUCIG2DQ 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,.,,,..,.,,,,..,,,,,,.,,,..,,,,,..,,...,.,.,...,...,..,,.,,,.,,,
+#7NGOR2W4DD2UKX7VIHNWA5TVJ47GLC67DFFUR4TNBFX3VK5RTM6DXMOJRYIIOKYAQBPLQRZIPAUD4
+#\\\|KIGSSD6NCC556VFJNTSR4ZIZFSFCNN6IWJ2MCNOERDU3QUFEGL7 \ / AMOS7 \ YOURUM ::
+#\[7]F2ZWSSMFKZ3UZFSONKMPMA5ZVK55Y2KABGQ5HGDMZWYVGRHXVQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

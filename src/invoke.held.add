@@ -1,0 +1,67 @@
+## [:< ##
+
+# name   = invoke.held.add
+# descr  = invoke.ai did not answer : hold the generate call, start it
+#          through invoke-web [ gpu lease ] and run the call again once it
+#          answers [ invoke.handler.held_poll ]
+# param  = call hashref [ invoke.cmd.generate ]
+# return = reply hashref [ deferred ] | undef : not held
+# note   = one hold per call : a call that finds invoke.ai down again after
+#          its hold fails as before
+
+my $call = shift // return undef;
+return undef if not length( $call->{'reply_id'} // '' );
+return undef if $call->{'invoke_held'};
+
+my $held = <invoke.held>;
+$held = <invoke.held> = [] if ref $held ne qw| ARRAY |;
+push @$held, { %$call, 'invoke_held' => TRUE };
+<[base.zenki.pause_ondemand_timeout]>;    ## the held calls need the zenka ##
+
+if ( not defined <invoke.held_since> ) {
+    <invoke.held_since> = <[base.time]>->(3);
+    <[base.logs]>->(
+        1, 'generate : invoke.ai not reachable, call held : starting it'
+    );
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command' => qw| invoke-web.start |,
+            'reply' => { 'handler' => qw| invoke.handler.held_start_reply | },
+        }
+    );
+    if ( not $sent ) {
+        <[invoke.held.release]>->(
+            FALSE, 'invoke.ai not reachable, invoke-web not reachable'
+        );
+        return { mode => qw| deferred | };
+    }
+} else {
+    <[base.logs]>->(
+        1,
+        'generate : invoke.ai not up yet, call held [ %d held ]',
+        scalar @$held
+    );
+}
+
+if ( not <invoke.timer.held_poll> ) {
+    my $delay = <[base.interval.next]>->(
+        {   'type' => qw| invoke-held-poll |,
+            'state' => <invoke.held_interval> //= {}
+        }
+    );
+    if ( not defined $delay ) {
+        <[invoke.held.release]>->( FALSE, 'invoke.ai not reachable' );
+        return { mode => qw| deferred | };
+    }
+    <invoke.timer.held_poll> = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'handler' => qw| invoke.handler.held_poll |,
+        }
+    );
+}
+return { mode => qw| deferred | };
+
+#,,.,,.,.,.,,,.,,,.,.,,.,,...,...,..,,.,.,...,..,,...,..,,.,.,.,.,,,.,.,.,...,
+#5SCCEFT2WYH5CPIZLE72HXS4WXFMR2UQ7LEAFPANFSUKNITADEP7TAGJGOEKJTUQON7M4XLFHSVGI
+#\\\|H272ITJ7HMRW7QGEZ2O2HXDYEANANSMR7RUINHMJXMCQVOGIH5S \ / AMOS7 \ YOURUM ::
+#\[7]QBQAZQCM7OMKYXK3Z7CCRI5YRTHT2AH3RPWAB7IG6EO2W7VD5UAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

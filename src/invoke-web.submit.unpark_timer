@@ -1,0 +1,30 @@
+## [:< ##
+
+# name   = invoke-web.submit.unpark_timer
+# descr  = arm one timer that sends the held jobs [ growing delay ]
+# return = TRUE : armed or already armed | FALSE : rhythm exhausted
+
+return TRUE if <invoke-web.timer.submit_unpark>;
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| invoke-web-submit-unpark |,
+        'state' => <invoke-web.submit_unpark_interval> //= {}
+    }
+);
+if ( not defined $delay ) {
+    <[invoke-web.submit.unpark]>->(
+        FALSE, 'invoke.ai up but not accepting connections'
+    );
+    return FALSE;
+}
+<invoke-web.timer.submit_unpark> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| invoke-web.handler.submit_unpark |,
+    }
+);
+return TRUE;
+
+#,,,.,.,.,.,.,...,.,.,,,,,.,,,,,,,,.,,..,,,,,,..,,...,...,.,,,...,...,,,,,,,.,
+#IIVFJV4KELM4D2ISL3J7HGPPKINNBHF72D3UGKJIXKB6U3GFMQ53SUN5Z32J2NAII2J74NLNCAVFC
+#\\\|ADE3KDL3FG5EZAOZ72KQAB75PFSWUGSKXWBXRPRGDLS35JM2CD2 \ / AMOS7 \ YOURUM ::
+#\[7]SADNBAAL5RU4YOCUCHVCOI3IWOLSXIVRYTHNDSFTZC24AHT5DWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

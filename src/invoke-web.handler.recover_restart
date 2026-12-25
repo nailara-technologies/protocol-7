@@ -16,6 +16,9 @@ if ( defined $old and <[invoke-web.is_alive]>->($old) ) {
             $recover->{'kind'}, $old
         );
         delete <invoke-web.recover>;
+        <[invoke-web.submit.unpark]>->(
+            FALSE, 'old invoke.ai still alive : no restart'
+        );
         return;
     }
     <[event.add_timer]>->(
@@ -32,8 +35,8 @@ my $result = <[invoke-web.cmd.start]>->( { 'args' => '' } );
     1, '%s : %s', $recover->{'kind'}, $result->{'data'} =~ s|\n.*||sr
 ) if ref $result;
 
-#,,,.,,,.,...,,,.,..,,,,.,.,.,,..,...,,,.,,..,..,,...,..,,.,.,...,,,.,,,,,,,,,
-#Y6GSJ25PDAUMW5GMLFOSYZWRPLUWZCTH3GLJJWJDRG6AFZOIQGF5Z6SGSZ7BAQW3RAEVKIIB4BJQM
-#\\\|A2SH6KLMURRVYDRVC6VI4H5D7ZPR5ISPDEDPGZKJXH6WCTI7HTQ \ / AMOS7 \ YOURUM ::
-#\[7]YCNCXGXFBQJAGFIVP4II3B4BJAX4XICHCQYJLXOHPDB47ACBF2CY 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,.,.,..,,..,,.,.,.,,,,,.,,..,,,.,..,,...,...,.,.,,,.,.,.,.,,,,,.,
+#D5DDOSCKUSFSQDXL2P63MNU2QI4FVMHQDI4D3O4PSMAPIRMO2NJDCLYBQ2KR4HLAF46U2764SOQYM
+#\\\|S7BWNFFKY5Y5PHXT7UK4TBLM5OZ43KOWYLC25LJ4K7ZWV6PUFTN \ / AMOS7 \ YOURUM ::
+#\[7]FYEB6ISWIERILSZQHVRQ3ID4WZLJQSVEIJLAJ5JOGZL7EMYQTADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

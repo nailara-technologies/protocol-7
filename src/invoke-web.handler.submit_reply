@@ -57,6 +57,11 @@ my $error = $reply->{'error'}  // '';
 my $code  = $reply->{'status'} // 0;
 $code  = 0                          if $code !~ m{\A\d+\z};
 $error = 'closed without an answer' if not length $error and not $code;
+## refused : nothing was enqueued -- the job waits for invoke.ai, which ##
+## starts through the gpu lease [ never a failure at once ]             ##
+return TRUE
+    if $error =~ m{\Aconnect failed}
+    and <[invoke-web.submit.park]>->($state);
 if ( not length $error or $error =~ m{\A(?:connect failed|https url)} ) {
     my $status = $reply->{'status'} // $error;
     my $detail = ref $data eq qw| HASH | ? $data->{'detail'} : $data;
@@ -80,8 +85,8 @@ $state->{'unknown_since'} = <[base.time]>->(3);
 $state->{'error'}         = $error;
 return <[invoke-web.submit.schedule_lookup]>->($state);
 
-#,,..,.,,,,,.,,..,,,,,,..,,,.,.,.,...,,,.,..,,..,,...,...,.,.,..,,.,,,...,,,,,
-#PLPSGZ5PPHAVHUK7ZAJJMZUOSDL3GH6DRMV6WFVDGY6EQ23Z6IX5OT4QNJDETJNACK7KXPVYY4ILU
-#\\\|BUZCA5VYFGGBQFOPKYGUXMNB4WPLUNGFRINXNSYSE2FXWUJ3FUQ \ / AMOS7 \ YOURUM ::
-#\[7]XY5WUMW2ED4NG3PA4L2U63JSMAKWFT3K7W75V2D5KZC3L3EVUWDI 7  DATA SIGNATURE ::
+#,,..,,.,,,..,..,,..,,.,,,,,.,,.,,.,,,.,.,.,.,..,,...,...,,..,...,...,.,.,,.,,
+#ABS65AXMZ473LYPMLCGTEXA3HXPG4B7FVRR7D6BDIJ3Y4CZFIVASHZNR4EHDJCAKCWRE4IZ4KEXVW
+#\\\|O3WPXS5BWMECUVLGAT7TL2C4YZABZ3XJ7G7XBFVEO2ODYTRKFML \ / AMOS7 \ YOURUM ::
+#\[7]LWKAK5ZWNXNG34DSSGWMFSXCB4TRPJQZT2IZJVQM4TFW7FUKRWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

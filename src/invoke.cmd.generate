@@ -41,6 +41,10 @@ my $url  = <invoke.url>;
 my $ua   = LWP::UserAgent->new( timeout => 5 );
 my $ping = $ua->get("$url/api/v1/app/version");
 unless ( $ping->is_success ) {
+    ## held : invoke-web starts invoke.ai [ gpu lease ], the call runs ##
+    ## again once it answers [ invoke.held.add ]                       ##
+    my $held = <[invoke.held.add]>->($call);
+    return $held if defined $held;
     return {
         mode => qw| false |,
         data => 'invoke.ai not reachable [ start with: p7c invoke-web.start ]'
@@ -196,8 +200,8 @@ return {
         $item_id )
 };
 
-#,,.,,,,,,.,.,...,.,.,,..,...,..,,,..,...,,.,,..,,...,...,...,,..,...,,,,,,,,,
-#RO2IKDQW6JOLKX7LAZ5666ZYKJNP2WNADMRWUPUYHWV2NCPOJKFOQ7HOHQDVKXOD4NKPRSFBN62VU
-#\\\|DC5LWMTE5U7MD77VGLAFYWLBXXJT5JZS2PI4SWGF4HL54RTFPZU \ / AMOS7 \ YOURUM ::
-#\[7]PUG6Z24RDHOKQWSUQOFMCJL5B3VOIOX42KURVAMRZOUSA3F5VUAA 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,.,,,..,,,,,,.,.,...,.,.,...,,..,..,,...,..,,.,.,..,,,.,,...,,..,
+#7TGYDTSOGPEVFMPMQCTQVFNDEBL2TXZCBXXZXJUTRVRJMONGWPJNWKQPW2L4G3H2F7O4EZCRGD7HI
+#\\\|ACTODGHXQGGL5AUE55AEGLDZAMUY2YRBCKY3RQI4VMHIHZ7HLMV \ / AMOS7 \ YOURUM ::
+#\[7]SKSURBIF45HNMTV5IJKF2UPX4N5JAHBIUGWN6WHGVJ443TC3JEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

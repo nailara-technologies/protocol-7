@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = invoke.handler.held_poll
+# descr = timer : held generate calls -- invoke.ai answers : run them,
+#         past invoke.cfg.held_max_wait [ seconds ] : fail them
+
+delete <invoke.timer.held_poll>;
+my $since = <invoke.held_since> // return;
+
+my $ping = LWP::UserAgent->new( timeout => 5 )
+    ->get( sprintf '%s/api/v1/app/version', <invoke.url> );
+return <[invoke.held.release]>->(TRUE) if $ping->is_success;
+
+my $max = <invoke.cfg.held_max_wait> // 1597;
+$max = 1597 if $max !~ m|\A\d+\z|;
+my $waited = <[base.time]>->(3) - $since;
+return <[invoke.held.release]>->(
+    FALSE,
+    sprintf(
+        'invoke.ai not reachable [ %d s after '
+            . 'the start : p7c invoke-web.start ]',
+        $waited
+    )
+) if $waited > $max;
+
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| invoke-held-poll |,
+        'state' => <invoke.held_interval> //= {}
+    }
+);
+return <[invoke.held.release]>->( FALSE, 'invoke.ai not reachable' )
+    if not defined $delay;
+<invoke.timer.held_poll> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| invoke.handler.held_poll |,
+    }
+);
+
+#,,..,.,.,.,.,,,.,,..,,,,,,.,,..,,..,,..,,.,,,..,,...,...,...,.,.,,,,,,.,,.,.,
+#XMT2TGJJI6B3ZQDUQ4TAMCZYTKMDEYM3FITBFZ45QXL6G4EY5HYOKCB5C3KKYKIYZ6SKM4I5HO4BI
+#\\\|K5RMPOEGNSIOZYVJAZKIL77QQSWWJJ45OX6VAQJY2RIBJUHTCCU \ / AMOS7 \ YOURUM ::
+#\[7]LVAK6R77OTKYOLB3WRUIRG6HLF3TQOQDR4NBWMR4GGGHCKZNL4AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
