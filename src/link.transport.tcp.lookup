@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = link.transport.tcp.lookup
+# descr = resolve a link host name to its address list [ blocking ]
+# param = <host> <port>
+# return = ( <address>, .. ) or ( undef, <why> )
+#
+# BLOCKING : getaddrinfo waits on the resolver. only the resolver child
+# of link.transport.tcp.resolve_fork calls this, never the zenka loop.
+# ip literals never get here [ link.transport.tcp.is_literal ].
+# AI_ADDRCONFIG as IO::Socket::IP sets it : no AAAA without a v6 address.
+
+my ( $host, $port ) = @ARG;
+return ( undef, 'host required' ) if not length( $host // '' );
+
+require Socket;    ## getaddrinfo \ getnameinfo : not imported into a zenka ##
+
+my ( $error, @found ) = Socket::getaddrinfo(
+    $host,
+    $port // '',
+    {   qw| flags |    => eval { Socket::AI_ADDRCONFIG() } || 0,
+        qw| socktype | => Socket::SOCK_STREAM(),
+        qw| protocol | => Socket::IPPROTO_TCP()
+    }
+);
+return ( undef, "name lookup of $host failed [ $error ]" ) if $error;
+
+my ( @addresses, %seen );
+foreach my $info (@found) {
+    my ( $name_error, $address )
+        = Socket::getnameinfo( $info->{'addr'},
+        Socket::NI_NUMERICHOST(), Socket::NIx_NOSERV() );
+    next if $name_error or not length( $address // '' );
+    next if $seen{$address}++;
+    push @addresses, $address;
+}
+return ( undef, "name lookup of $host gave no address" )
+    if not scalar @addresses;
+
+return @addresses;
+
+#,,,,,,,,,,.,,,,.,,,.,,,.,.,.,,,,,,,,,,..,,,.,..,,...,...,,,.,,,.,,,.,.,.,..,,
+#FA3GR2OAT3AGVRPRG6MVZ3EUMLZU3GCIVSSZPTHR2FFXAZHP7AU7GUQPI472BWDQ2QZN2YHV7XD6Y
+#\\\|QH65PSZJNBJCVLRTYPLNUAPHAZQ4UJUHIJNFU33LQIDNP7MU7CQ \ / AMOS7 \ YOURUM ::
+#\[7]TXXYTDVS4OAACXP3MGSNMOJIH6VYDI45TDN3YKYQA3ZQJTKM4IAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

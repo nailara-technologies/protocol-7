@@ -12,7 +12,9 @@
 # [ link.supervisor.transport_next ]. link.handler.handshake_ready
 # checks the connect and makes the socket blocking again before the
 # handshake child reads [ the shape io.ip.tcp.output.open hands out ].
-# the name lookup itself still runs inline : records carry addresses.
+# <host> must be an ip literal : a host name would resolve inline and
+# hold the loop on a dead resolver. link.supervisor.transport_next
+# resolves names in a child first [ link.transport.tcp.resolve_fork ].
 
 my ( $host, $port ) = @ARG;
 my $refuse = sub {
@@ -23,6 +25,10 @@ my $refuse = sub {
 return $refuse->('host and port required')
     if not length( $host // '' )
     or ( $port // '' ) !~ m|\A[0-9]{1,5}\z|;
+
+return $refuse->("'$host' is not an ip literal [ resolve it first ]")
+    if not <[link.transport.tcp.is_literal]>->($host);
+$host =~ s{\A\[(.*)\]\z}{$1};
 
 require IO::Socket::IP;
 
@@ -41,8 +47,8 @@ $data{'handle'}{$sock}{'encryption'} = qw| none |;
 
 return $sock;
 
-#,,,,,,,.,.,.,..,,,..,,.,,,.,,,.,,,..,...,.,,,..,,...,..,,,,,,,.,,...,,..,...,
-#PUIH3W74ZGW3KW3FSBYFKFKS2TZ34CDDHWQOJV3OZE5MJRDUJTCA3U72QHEP76KB4DTIZHPDAM6UK
-#\\\|3KDULDPLQDRWXFKEPY6B7KKYGHS2JCUEFLPW7NJA7NLBL4ECB4Q \ / AMOS7 \ YOURUM ::
-#\[7]NDEEI4UGH4TBHMFCQMJPWBKI6KCMZLZ45HLGF7QSEZFU6QGKUUAY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,.,,.,,,.,,,.,,.,.,,,.,,,,,..,,..,,...,...,..,,,,.,,..,.,,,,..,
+#HQCYPEFQ5NIPP74LEG3GWB23D3LBUQ3SBFU7UW5QKAOPREA4L4HRVOQR3GUO4HYTDGIZNCJUGDIPM
+#\\\|PAI22VOOHBXXS3HQWNSL7THJI4IZFPLWCUPBLMGLNGUOCHEDTZM \ / AMOS7 \ YOURUM ::
+#\[7]OPMC4JY6YHLOTI5C2NHDJVVUK7X5QNQK442J7NH3CSMG77JRHSAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -546,6 +546,16 @@ $code{'link.transport.tcp.open'} = sub {
     return $a;
 };
 
+## the name lookup child, synchronous here : the record's host resolves at ##
+## once [ the real child runs in the event loop section below ]            ##
+compile_module('link.transport.tcp.is_literal');
+$code{'link.transport.tcp.resolve_fork'} = sub {
+    my $name  = shift;
+    my $cycle = $data{'external'}{'links'}{$name}{'cycle'};
+    $cycle->{'resolved'}{ $cycle->{'cube_host'} } = ['192.0.2.9'];
+    return $code{'link.supervisor.transport_next'}->($name);
+};
+
 my @timers;
 my @sends;
 $code{'base.interval.next'} = sub {
@@ -1248,6 +1258,136 @@ SKIP_EVENT: {
             $r->{'max_gap'}, $r->{'fail_why'}
         )
     );
+
+    ## ---- host names resolve in a child, never in the loop ---- the stub ##
+    ## lookup sleeps like a dead resolver [ 2026-12-24 ]                   ##
+    say 'link tcp : name lookup in a child';
+    local $code{'link.transport.tcp.resolve_fork'};
+    local $code{'link.handler.resolve_result'};
+    compile_module( 'link.transport.tcp.resolve_fork', $zenka_open );
+    compile_module( 'link.handler.resolve_result',     $zenka_open );
+    my $real_resolve_fork = $code{'link.transport.tcp.resolve_fork'};
+    my $forks             = 0;
+    $code{'link.transport.tcp.resolve_fork'} = sub {
+        $forks++;
+        return $real_resolve_fork->(@ARG);
+    };
+
+    $r = $scenario->('answer');
+    ok( $forks == 0 && $r->{'state'} eq 'up',
+        "name lookup : an ip literal host starts no lookup child [ $forks ]"
+    );
+    my ( $lookup_sleep, @lookup_answer );
+    local $code{'link.transport.tcp.lookup'} = sub {
+        Time::HiRes::sleep($lookup_sleep);
+        return @lookup_answer;
+    };
+
+    ( $lookup_sleep, @lookup_answer ) = ( 0.2, '127.0.0.1' );
+    $r = $scenario->( 'answer', 'host' => 'link-test.invalid' );
+    ok( $r->{'state'} eq 'up' && $r->{'max_gap'} < 0.15,
+        sprintf(
+            'name lookup : a slow resolver answers, the '
+                . 'link comes up, no stall [ max gap %.3f s %s ]',
+            $r->{'max_gap'}, $r->{'state'} . ' ' . ( $r->{'fail_why'} // '' )
+        )
+    );
+    ok( grep( { grep( {m|127\.0\.0\.1|} @$ARG ) && $ARG->[1] =~ m{resolved} }
+            @logged ),
+        'name lookup : the child\'s address reaches the parent'
+    );
+    ok( $forks == 1,
+        "name lookup : a host name starts one child [ $forks ]" );
+
+    ## the first address fails at once : the next one is tried ##
+    {
+        my $real_tcp_open = $code{'link.transport.tcp.open'};
+        my @tried;
+        local $code{'link.transport.tcp.open'} = sub {
+            push @tried, $ARG[0];
+            return ( undef, 'no route' ) if $ARG[0] eq '192.0.2.99';
+            return $real_tcp_open->(@ARG);
+        };
+        ( $lookup_sleep, @lookup_answer )
+            = ( 0.05, '192.0.2.99', '127.0.0.1' );
+        $r = $scenario->( 'answer', 'host' => 'link-test.invalid' );
+        ok( $r->{'state'} eq 'up' && "@tried" eq '192.0.2.99 127.0.0.1',
+            "name lookup : an address that "
+                . "fails at once -> the next [ @tried ]"
+        );
+    }
+
+    ( $lookup_sleep, @lookup_answer ) = ( 2, '127.0.0.1' );
+    my $parent_pid = $PID;
+    $r = $scenario->( 'answer', 'host' => 'link-test.invalid' );
+    ok( $PID == $parent_pid
+            && $r->{'state'} eq 'down'
+            && ( $r->{'fail_why'} // '' ) =~ m{no name lookup}
+            && $r->{'max_gap'} < 0.15
+            && $r->{'ended_at'} < 1,
+        sprintf(
+            'name lookup : a dead resolver -> down at '
+                . 'the wait, no stall [ max gap %.3f s, %s ]',
+            $r->{'max_gap'}, $r->{'fail_why'} // '?'
+        )
+    );
+
+    ( $lookup_sleep, @lookup_answer ) = ( 0.05, undef, 'no such host' );
+    $r = $scenario->( 'answer', 'host' => 'link-test.invalid' );
+    ok( $r->{'state'} eq 'down'
+            && ( $r->{'fail_why'} // '' ) =~ m{no such host},
+        "name lookup : a failed lookup -> down [ $r->{'fail_why'} ]"
+    );
+
+    ## a dead resolver on tcp, then ssh-w : the failover reaches ssh-w ##
+    ( $lookup_sleep, @lookup_answer ) = ( 2, '127.0.0.1' );
+    {
+        my $two = sub {
+            my $peer = shift;
+            local $code{'link.records.list'} = sub {
+                return [ fake_record( 'transports' => [ 'tcp', 'ssh-w' ] ) ];
+            };
+            return $scenario->( $peer, 'host' => 'localhost' );
+        };
+        $r = $two->('answer');
+        ok( $r->{'state'} eq 'up' && $r->{'max_gap'} < 0.15,
+            sprintf(
+                'name lookup : dead resolver on tcp, '
+                    . 'ssh-w comes up [ max gap %.3f s %s ]',
+                $r->{'max_gap'}, $r->{'state'}
+            )
+        );
+        $r = $two->('silent');
+        ok( $r->{'state'} eq 'down'
+                && ( $r->{'fail_why'} // '' ) =~ m{no name lookup}
+                && grep( { grep( {m|no banner|} @$ARG ) } @logged ),
+            "name lookup : dead resolver then a silent "
+                . "ssh-w peer logs 'no banner' [ $r->{'fail_why'} ]"
+        );
+    }
+
+    my $tcp_open = $code{'link.transport.tcp.open'};
+    my ( $none, $why ) = $tcp_open->( 'link-test.invalid', 42 );
+    ok( !defined $none && $why =~ m{not an ip literal},
+        'name lookup : tcp.open refuses a host name [ no inline lookup ]' );
+}
+
+say 'link tcp : literal check + real lookup';
+{
+    my $literal = $code{'link.transport.tcp.is_literal'};
+    ok( $literal->('192.0.2.1') && $literal->('::1') && $literal->('[::1]'),
+        'is_literal : ipv4 \ ipv6 \ bracketed ipv6' );
+    ok( !$literal->('delta.example')
+            && !$literal->('')
+            && !$literal->('1.2.3'),
+        'is_literal : names and partial addresses are not literals'
+    );
+    compile_module('link.transport.tcp.lookup');
+    my @found = $code{'link.transport.tcp.lookup'}->( 'localhost', 42 );
+    ok( defined $found[0] && grep( { $literal->($ARG) } @found ),
+        "lookup : localhost resolves to literals "
+            . "[ @{[ map { $ARG // '?' } @found ]} ]"
+    );
 }
 
 say 'external route : supervised offline log dedup';
@@ -1290,8 +1430,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,,,,,,,,,,.,,,..,,.,,...,,.,,.,,,,.,,..,,..,,...,...,,..,.,,,.,.,.,,,,..,
-#ZX5KOHDODDREXU5WRENT3ILKOCU56WC7DKUTN6WGDEVBDTGRMM7K3XNM6WVLBJFUHX7IJFC25JTUS
-#\\\|567BQROF7M7XN5BOVLDWB2JUGHBUT2MVKHTHBZBIMKOMLYU66N2 \ / AMOS7 \ YOURUM ::
-#\[7]4P62FT3RKR4PSLMPGGPRJVML6I7BBEG4FZY5V5AANCMUXTGKNGBQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,.,,..,,,..,...,,.,,...,.,.,,,.,..,,...,...,,,,,...,.,.,...,,..,
+#FIBOIJZBIMHP4CYHWLHB5BEKZXPR2AN7EBVIE33XZ5ZORIX4BHZ3FIMFJW6L2MPSBT6NNZ3CP62G2
+#\\\|KMTRTVSPJXTDJCIGAW5DGTJ5XIUQJNFZYHNI23WJ5TDPY44K6YT \ / AMOS7 \ YOURUM ::
+#\[7]VZ3P2KRKWFBRKMB7TZFQMDVWZRJOQMJYLUG3JDL3VH2IIU2LOABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

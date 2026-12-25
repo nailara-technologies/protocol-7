@@ -1,0 +1,129 @@
+## [:< ##
+
+# name  = link.transport.tcp.resolve_fork
+# descr = resolve a tcp link's host name in a forked child, the result over a pipe
+# param = <record name>
+# return = TRUE when the lookup child runs, FALSE [ why in cycle.fork_why ]
+#
+# a slow or dead resolver [ router outage 2026-12-24 ] held the zenka
+# loop inside IO::Socket::IP->new. the lookup now runs in a child
+# [ link.transport.tcp.lookup ], the zenka only watches the pipe :
+#
+#   true <address> [ <address> .. ]
+#   false <why>
+#
+# link.handler.resolve_result reads it, keeps the addresses on the cycle
+# [ cycle.resolved.<host> ] and re-enters link.supervisor.transport_next,
+# which then opens the tcp stream to the first address. the child and
+# pipe use the cycle's child_pid \ pipe slots : a timeout, a teardown or
+# a failed transport reap it like the handshake child
+# [ link.supervisor.child_reap ]. the wait is bounded by the
+# 'link-handshake-wait' timer [ link.handler.handshake_timeout ].
+
+my $name = shift // '';
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'};
+return FALSE if ref $cycle ne qw| HASH |;
+
+my $host = $cycle->{'cube_host'};
+my $port = $cycle->{'cube_port'};
+if ( not length( $host // '' ) ) {
+    $cycle->{'fork_why'} = 'no host to resolve';
+    return FALSE;
+}
+
+require POSIX;
+
+## the bound for the lookup : also the child's own alarm ##
+my $wait = <[base.interval.next]>->(
+    {   qw| type |  => qw| link-handshake-wait |,
+        qw| state | => {}
+    }
+) // <link.cfg.timeout>;
+
+my ( $pipe_r, $pipe_w );
+if ( not pipe( $pipe_r, $pipe_w ) ) {
+    $cycle->{'fork_why'} = "pipe failed [ $OS_ERROR ]";
+    return FALSE;
+}
+binmode( $pipe_r, ':raw' );
+binmode( $pipe_w, ':raw' );
+
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    $cycle->{'fork_why'} = "fork failed [ $OS_ERROR ]";
+    close($pipe_r);
+    close($pipe_w);
+    return FALSE;
+}
+
+if ( $pid == 0 ) {    ## child : never returns into the zenka's loop ##
+    eval {
+        close($pipe_r);
+        $SIG{'ALRM'} = 'DEFAULT';
+        alarm( int( $wait // 13 ) + 1 );
+        ## log lines never go over the zenka's sockets : the result line ##
+        ## carries the why                                               ##
+        local $code{'base.log'}  = sub { return TRUE };
+        local $code{'base.logs'} = sub { return TRUE };
+        local $SIG{'__WARN__'}   = sub { return TRUE };
+        my @result = eval { <[link.transport.tcp.lookup]>->( $host, $port ) };
+        my $line;
+        if ( length $EVAL_ERROR ) {
+            ( my $error = "$EVAL_ERROR" ) =~ s{[\r\n]+}{ }g;
+            $line = "false name lookup died : $error";
+        } elsif ( scalar @result and defined $result[0] ) {
+            $line = join( ' ', qw| true |, @result );
+        } else {
+            ( my $why = $result[1] // 'no address' ) =~ s{[\r\n]+}{ }g;
+            $line = "false $why";
+        }
+        my $out = "$line\n";
+        utf8::encode($out) if utf8::is_utf8($out);
+        syswrite( $pipe_w, $out );
+    };
+    POSIX::_exit(0);
+}
+
+## parent ##
+close($pipe_w);
+$cycle->{'child_pid'} = $pid;
+$cycle->{'pipe'}      = $pipe_r;
+$cycle->{'result'}    = '';
+$cycle->{'resolving'} = $host;
+$cycle->{'wait'}      = $wait;
+
+my $timers     = <link.supervisor.timers> //= {};
+my $event_data = {
+    qw| name |   => $name,
+    qw| serial | => $cycle->{'serial'}
+};
+$timers->{$name}{'wait_io'} = <[event.add_io]>->(
+    {   qw| fd |      => $pipe_r,
+        qw| poll |    => qw| r |,
+        qw| handler | => qw| link.handler.resolve_result |,
+        qw| data |    => $event_data,
+        qw| desc |    => "link name lookup [$name]"
+    }
+);
+$timers->{$name}{'wait'} = <[event.add_timer]>->(
+    {   qw| after |   => $wait,
+        qw| handler | => qw| link.handler.handshake_timeout |,
+        qw| data |    => $event_data,
+        qw| desc |    => "link name lookup timeout [$name]"
+    }
+);
+
+<[base.logs]>->(
+    2, ': link %s : resolving %s in a child, wait %s s',
+    $name, $host, $wait
+);
+return TRUE;
+
+#,,..,.,.,.,,,,,.,.,.,,,.,.,.,,..,.,.,..,,,..,..,,...,...,,,.,,..,..,,,..,,,.,
+#U62G4RHRSQZFSLMM5WCZY6EFQRZC7YBBPZJWNPI4MVYS675IFXNEUFTBVQYY626DACKQSIXLSDI3M
+#\\\|2JY3XXJKFV3NSD26NLM3DIBEK7LF4RYCED5YREEM63FDNW6BMNH \ / AMOS7 \ YOURUM ::
+#\[7]TXBP5U6YGDSITJLDWX7V3Y7Y4V452PM6UQK65FGGVHNTQ34TLABI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

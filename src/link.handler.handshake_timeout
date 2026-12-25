@@ -23,12 +23,14 @@ return <[link.supervisor.transport_failed]>->(
     $name,
     qw| transport |,
     sprintf( '%s within %s s',
-        defined $cycle->{'child_pid'} ? 'no handshake' : 'no banner',
+          defined delete $cycle->{'resolving'} ? 'no name lookup'
+        : defined $cycle->{'child_pid'}        ? 'no handshake'
+        : 'no banner',
         $cycle->{'wait'} // '?' )
 );
 
-#,,.,,,,.,..,,.,,,,.,,...,,..,,..,.,.,...,,..,..,,...,...,.,.,,.,,,.,,...,...,
-#7RT3ECSOTRMQ6X3VIALTNM2TL7YAKJH6CJ7APQVZG527IW2CRBFVNWBBN3LSC53AFG6UNHDKOA2Z4
-#\\\|CYEQZERTDQ3WHRXS2N5526OGS3PG6ILQZIXDSTGFA3YLOJN5C3D \ / AMOS7 \ YOURUM ::
-#\[7]FHDBWZUB23RGT4ZPSGO5ZZGERDDBQBA74V7YZMDSAIZMRH2LX4AI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,.,,,,,,,,,,,...,..,,,,,,.,.,.,.,..,,...,...,...,..,,.,,,,,,,..,,
+#7HRZMZFAX3R2RD3L2BJG2T35CJLTIC467LBSHGXL7UVYP6C5WOQNEGOD4IOGNZ6K6CRSJKNK46KM4
+#\\\|65Y6A73XEJEJFSJS6MMHHLMRYSKC5666LUTDB2DVJCCBSNALMEY \ / AMOS7 \ YOURUM ::
+#\[7]GROPX65WCBVOQ6LXA5EE6YFVDBRMRGUVPIGX7JTLLKBSY4ZAMQBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

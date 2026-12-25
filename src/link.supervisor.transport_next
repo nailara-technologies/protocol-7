@@ -36,10 +36,38 @@ while ( $cycle->{'index'} < scalar @{$transports} ) {
             = <[link.transport.ssh-w.open]>->( $cycle->{'record'} );
     } elsif ( $transport eq qw| tcp | ) {
         if ( defined $cube_host and defined $cube_port ) {
-            my $why;
-            ( $fd, $why )
-                = <[link.transport.tcp.open]>->( $cube_host, $cube_port );
-            $transport_info = defined $fd ? {} : { qw| why | => $why };
+            ## a host name resolves in a child first, never in this loop  ##
+            ## [ link.transport.tcp.resolve_fork ] : its answer re-enters ##
+            ## here with cycle.resolved.<host> set                        ##
+            my $address = $cube_host;
+            if ( not <[link.transport.tcp.is_literal]>->($cube_host) ) {
+                my $resolved = $cycle->{'resolved'} // {};
+                my $list     = $resolved->{$cube_host};
+                if ( ref $list ne qw| ARRAY | or not scalar @{$list} ) {
+                    $cycle->{'transport'} = $transport;
+                    return TRUE
+                        if <[link.transport.tcp.resolve_fork]>->($name);
+                    $transport_info = { qw| why | => $cycle->{'fork_why'}
+                            // 'name lookup child failed' };
+                }
+            }
+            ## every address in order : an at once failure        ##
+            ## [ no route to an ipv6 address ] tries the next, as ##
+            ## IO::Socket::IP did                                 ##
+            if ( not defined $transport_info ) {
+                my $resolved = $cycle->{'resolved'} // {};
+                my @addresses
+                    = ref $resolved->{$cube_host} eq qw| ARRAY |
+                    ? @{ $resolved->{$cube_host} }
+                    : ($address);
+                my $why;
+                foreach my $try (@addresses) {
+                    ( $fd, $why )
+                        = <[link.transport.tcp.open]>->( $try, $cube_port );
+                    last if defined $fd;
+                }
+                $transport_info = defined $fd ? {} : { qw| why | => $why };
+            }
         }
     } else {
         <[base.logs]>->(
@@ -121,8 +149,8 @@ while ( $cycle->{'index'} < scalar @{$transports} ) {
 <[link.supervisor.cycle_failed]>->($name);
 return FALSE;
 
-#,,..,...,.,,,.,.,,,,,.,.,,.,,,,.,...,...,..,,..,,...,...,...,.,,,.,,,...,..,,
-#2Z4M4FVVFTL4N4FU4VC6O2V5S2XYOW5KDKML3SM3MUVGRL27MY3EORYG6SUUNVJSSFDKB3JMKA5P4
-#\\\|JV4PVEHCI6VAMPBBDHG4XHCGBGSYB7REBMG3X5EP66KH745QWFI \ / AMOS7 \ YOURUM ::
-#\[7]VHG4XWHEBP7MDWGMQXH2SJ26OKQ2HMMT7GMQQ7ZVDOE2UN6I24CA 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,..,,...,.,,,,.,,,.,,.,.,,..,,,.,..,,...,...,,..,,,.,,,.,,..,.,.,
+#57IK25BRUDN5TZQ6VJXNZPINFY6MBUFIOHS3ZAGIFSJPQ73A4XGN4R7J2UQ2F7LK2B45KHPQDIHBU
+#\\\|SQ2LNVBIRA4CNHQA2D5UKKAKH3M4ACYU7EHOMHOZLNXUU5YJEKI \ / AMOS7 \ YOURUM ::
+#\[7]AD45EI2BOJBG7CMFMFMZRHE6X2LMKXKKILQZXZFUTAMJNW7QTWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

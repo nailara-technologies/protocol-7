@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = link.handler.resolve_result
+# descr = the tcp name lookup child answered : open the stream or fail over
+# param = <Event> [ io watcher, data { name, serial } ]
+#
+# reads the line of link.transport.tcp.resolve_fork. 'true <addr> ..'
+# stores the addresses as cycle.resolved.<host> and re-enters
+# link.supervisor.transport_next [ same transport index, it opens the
+# tcp stream to the first address ]. 'false <why>' or an eof without a
+# line is a transport failure [ the next transport is tried ].
+
+my $event  = shift;
+my $params = $event->w->data   // {};
+my $name   = $params->{'name'} // '';
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'};
+return FALSE    ## stale event of an older cycle ##
+    if ref $cycle ne qw| HASH |
+    or ( $params->{'serial'} // -1 ) != $cycle->{'serial'};
+
+my $pipe = $cycle->{'pipe'} // return FALSE;
+my $got  = sysread( $pipe, my $chunk, 4096 );
+return TRUE     ## spurious wake-up : wait on ##
+    if not defined $got and ( $OS_ERROR{'EAGAIN'} or $OS_ERROR{'EINTR'} );
+$cycle->{'result'} .= $chunk if $got;
+return TRUE                  if $got and $cycle->{'result'} !~ m{\n};
+
+## a full line or the end of the pipe : the child is done ##
+<[link.supervisor.wait_cancel]>->($name);
+<[link.supervisor.child_reap]>->($name);
+
+my $host   = delete $cycle->{'resolving'} // $cycle->{'cube_host'} // '';
+my ($line) = split m{\n}, delete( $cycle->{'result'} ) // '';
+$line //= '';
+
+if ( $line =~ m{\Atrue (\S.*)\z} ) {
+    my @addresses = split m{ }, $1;
+    my $resolved  = $cycle->{'resolved'} //= {};
+    $resolved->{$host} = \@addresses;
+    <[base.logs]>->(
+        2, ': link %s : %s resolved to %s',
+        $name, $host, join( ', ', @addresses )
+    );
+    return <[link.supervisor.transport_next]>->($name);
+}
+
+my $why
+    = $line =~ m{\Afalse (.*)\z}
+    ? $1
+    : 'lookup child ended without a result';
+return <[link.supervisor.transport_failed]>->(
+    $name, qw| transport |,
+    "tcp : $why"
+);
+
+#,,,.,,.,,.,.,...,.,.,..,,,.,,,..,,,.,.,,,,..,..,,...,...,.,,,,.,,..,,,,.,,,.,
+#ZNBDUZZX3ZKJ6LASEMHXOG6VBSSECL7VDKN2H2OXTAUQNFG6M7YFEINSVTF2UQIPI2AHLPIVOQSGQ
+#\\\|M56KV7JVLJIUR6HQMSZW5LYQQFLY22W7OIKLA5E5BTJHISGR6MB \ / AMOS7 \ YOURUM ::
+#\[7]NVYXVLZ34OFRHSLKKHL3HSVHG6DQHF32HH4STO5HQOTTSFLBWKBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
