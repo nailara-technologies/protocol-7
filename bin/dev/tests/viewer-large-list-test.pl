@@ -47,6 +47,7 @@ load_module($ARG) for qw|
     viewer.window.scale-fit
     viewer.window.image-area
     viewer.window.pixbuf-cache
+    viewer.window.neighbour-thumb
     viewer.window.pixbuf-load
     viewer.window.pixbuf-current
     viewer.window.decode-arm
@@ -78,8 +79,9 @@ $code{'base.interval.next'} = sub {
     push @interval_types, $_[0]{'type'};
     return 0.001;
 };
-$code{'event.add_timer'} = sub { return FakeTimer->new( $_[0] ) };
-$code{'base.logs'}       = sub { return TRUE };
+$code{'event.add_timer'}         = sub { return FakeTimer->new( $_[0] ) };
+$code{'base.logs'}               = sub { return TRUE };
+$code{'viewer.window.watch-arm'} = sub { return TRUE };
 my $ntime = 1000;
 $code{'base.ntime'}         = sub { return ++$ntime };
 $code{'viewer.parent.send'} = sub { return TRUE };
@@ -272,8 +274,9 @@ ok( keys %{ $data{'viewer.sessions'}{SMALL}{'detail-cache'} } == 3
         push @loads, $path;
         return bless { 'path' => $path, 'w' => 1000, 'h' => 500 }, $class;
     }
-    sub get_width  { return $_[0]{'w'} }
-    sub get_height { return $_[0]{'h'} }
+    sub get_width                  { return $_[0]{'w'} }
+    sub get_height                 { return $_[0]{'h'} }
+    sub apply_embedded_orientation { return $_[0] }
 
     sub scale_simple {
         my ( $self, $width, $height ) = @_;
@@ -285,6 +288,11 @@ ok( keys %{ $data{'viewer.sessions'}{SMALL}{'detail-cache'} } == 3
             },
             ref $self;
     }
+
+    package Gtk3::Gdk::PixbufAnimation;
+    our @ISA = qw| Gtk3::Gdk::Pixbuf |;
+    sub is_static_image  { return 1 }
+    sub get_static_image { return $_[0] }
 }
 $data{'viewer.window.decode-cache-size'} = 3;
 my @decode_items = map {
@@ -343,8 +351,8 @@ ok( ( grep { $_ eq 'viewer-decode-ahead' } @interval_types ) > 0
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,.,,...,,,.,,..,,,,,...,..,,.,,,.,,,..,,,,.,..,,...,.,,,...,,,,,,..,.,,,,,,,
-#MUAE5KRFBFTX5YCWDPGD7PJZQBYXHTTSDBDHCECCV7FAUAE5QUOB3TVQHO7FL2WAPMAAPEKYD3Z5I
-#\\\|3TGSQO2B5SK64C6GXWHKRDUO2DOROYPFTOJAE6WUNB5ZCFGLU3V \ / AMOS7 \ YOURUM ::
-#\[7]VG3E2G4QVSYAU5EK2ETW6PY5COGQZBIPU23LDI6QD543QYMCEKAI 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,,.,,.,,,..,,,,.,.,,,,,,,,..,,..,..,,...,.,.,.,.,.,,,,..,,..,,..,
+#FPNUMTFOUWWG7Y4NWWJ5OEKFG35GX6WA37VEOMMSHOXWLKYSARB6TGWMCP52VETABFMA46JX2GA5U
+#\\\|QJWSXILAO53YUOXXE5PJQX52WRHAHJJ2ITDOCSSDFYOHUYK4S46 \ / AMOS7 \ YOURUM ::
+#\[7]NM34KKTJI273OTG6X75UIVPUGHNQYM6ALMBDAE4OLXOTD3YYNEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -104,7 +104,8 @@ if (    @cpan_list
         ##  cpanm lines go through the zenka log, not to the console  ##
         no warnings qw| once |;
         local $AMOS7::deps::module::output_handler = sub {
-            my $line = shift;
+            my $line = shift // '';
+            return if not length $line;
             if ( $line =~ m|^Successfully installed (\S+)| ) {
                 <[base.logs]>->( 1, ": :. pm-src : %s installed", $1 );
             } elsif ( $line !~ m|distributions? installed| ) {
@@ -215,8 +216,8 @@ if ( !@{ $result->{failed_deb} } and !@{ $result->{failed_cpan} } ) {
 
 return $result;
 
-#,,,,,.,,,...,,,,,..,,...,,,,,,.,,...,...,,,,,.,.,...,...,..,,,,.,.,.,,.,,.,.,
-#FWQPSVWBCCS43OWY2ILKGHCQDHOVVXRMCKJ2SWI7TC3WBSH5GTTX6HVQNHOLEKENOY3NLAQ364V56
-#\\\|U3OS47OAGOPUD33H3EZLPOHDIJOKDYFHQUP7FFEINOUWYHZXUZO \ / AMOS7 \ YOURUM ::
-#\[7]YV3SUEWZC6H3BJWHWXL52SCC7VOULP4FF3P6XFJTPFEOPLTX3MBY 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,,.,,...,.,,,.,,,.,.,,,,,,.,,,,,,.,.,...,...,.,.,..,,...,,..,,..,
+#7VDIPTV6ABFZJJLRP7GKATN56SI2C3EEXWPK64AXYNGPC4ZKLIWNPUADJQ3FCUENHAQTQKYXV7ZIC
+#\\\|2MWZDAUCYITVHZIOFHVAQ2RSCAPPOJOGJ534KZI4OW7H2JG6AVX \ / AMOS7 \ YOURUM ::
+#\[7]IIKM6ZNUSOZ4TEPOWWZA5S3PVZU62KF7ICD3YHVT4QYH2TF7FUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
