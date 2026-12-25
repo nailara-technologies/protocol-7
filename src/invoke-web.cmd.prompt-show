@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = invoke-web.cmd.prompt-show
+# descr = the stored text of one prompt template
+#         [ or a kept revision ]
+# param = <name> [ <file revision> ]
+
+my ( $name, $revision ) = split m{\s+},
+    ( $call->{'args'} // '' ) =~ s{^\s+|\s+$}{}gr;
+return { mode => qw| false |, data => 'usage : prompt-show <name> [ rev ]' }
+    if not length( $name // '' );
+my $t = <[prompt-template.load]>->( $name, $revision );
+return { mode => qw| false |, data => $t->{'error'} }
+    if defined $t->{'error'};
+return { mode => qw| size |, data => $t->{'text'} };
+
+#,,,,,,,,,,.,,..,,,..,,.,,.,.,..,,,.,,...,...,..,,...,...,...,.,.,.,,,..,,,..,
+#4YS333ISLGIKX4DVHW6M2TPHDCU3WJCX3UKVULHXCFAY32JRJMBK4ZBM7DDU3JANMZB6VLRUWFXV4
+#\\\|YMHQLCR6BWOEK6C46JFXO4YZ4DDGRXZDIPL3DHCMGQGY4W3Q4JW \ / AMOS7 \ YOURUM ::
+#\[7]5TBIR6GRO7QP3UXIJISXDRKJY3STFKPTCC3LUSQRD5L65ZFI4UDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

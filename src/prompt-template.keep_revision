@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = prompt-template.keep_revision
+# descr  = keep the chain files of one resolved revision [ so a recorded
+#          name + revision resolves the same text later ]
+# param  = name, revision, \@chain [ name@file-rev ], \%loaded templates
+# return = TRUE | FALSE [ some file not kept ]
+
+my ( $name, $revision, $chain, $loaded ) = @ARG;
+my $ok = TRUE;
+foreach my $link (@$chain) {
+    my ( $member, $file_rev ) = split m{@}, $link, 2;
+    my $path = <[prompt-template.path]>->( $member, $file_rev ) // next;
+    next if -e $path;
+    my $t = $loaded->{$member} // next;
+    $ok = FALSE
+        if not <[prompt-template.write_file]>->( $path, $t->{'text'} );
+}
+my $record = <[prompt-template.path]>->( $name, $revision ) // return FALSE;
+$record =~ s{\.prompt\z}{.chain};
+return $ok if -e $record;
+return FALSE
+    if not <[prompt-template.write_file]>->(
+    $record, join( '', map {"member = $ARG\n"} @$chain )
+    );
+return $ok;
+
+#,,,,,.,,,..,,,..,.,,,,,,,,,,,..,,,,,,,,,,,,.,..,,...,...,.,.,.,.,,..,,,,,.,,,
+#A3DQTJIBBHAKKJSX3CYQ5N3ILR4V3HPOZDL7C6XB7TD5WKKZDUPMLGYWDBXZP4XZGST4C7QGOEETO
+#\\\|JA3OZ5477ENSJ32G2DBAFUF6QVYV42Y3XMU5BE6WYSGDT2WM3KP \ / AMOS7 \ YOURUM ::
+#\[7]HITHVSO3MQZKPZGBV7DS5C3BZ5JJR7WNDHGC72W2EB3U6STZYCAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

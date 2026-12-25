@@ -1,0 +1,50 @@
+## [:< ##
+
+# name   = invoke-web.cmd.follow-renders
+# descr  = open a STRM that carries every finished render image
+#          [ one line per image : <item> <tab> <absolute path> ]
+# param  = follower token [ word, a viewer session id e.g. ]
+# return = deferred [ the stream stays open until unfollow \ the peer goes ]
+
+my $token = $call->{'args'} // '';
+$token =~ s|^\s+||;
+$token =~ s|\s+$||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : follow-renders <token>'
+    }
+    if $token !~ m|^[\w.-]{1,64}\z|;
+
+my $handle = <[base.stream.open]>->(
+    {   'sid'    => $call->{'session_id'},
+        'cmd_id' => $call->{'command_id'},
+        'type'   => qw| STRM |,
+        'total'  => undef,
+    }
+);
+return <[base.callback.cmd_reply]>->(
+    $call->{'reply_id'},
+    { 'mode' => qw| false |, 'data' => 'stream open refused' }
+) if not defined $handle;
+
+## a repeated follow under one token replaces the older stream ##
+my $followers = <invoke-web.followers> //= {};
+my $previous  = delete $followers->{$token};
+<[base.stream.close]>->( $previous->{'handle'} ) if defined $previous;
+
+$followers->{$token} = {
+    'handle' => $handle,
+    'since'  => scalar <[base.ntime]>,
+    'sent'   => 0,
+};
+<[base.logs]>->(
+    1,      'render follower %s added [ %d following ]',
+    $token, scalar keys %{$followers}
+);
+return { 'mode' => qw| deferred | };
+
+#,,,,,,..,,.,,.,.,...,,..,...,,.,,..,,...,,.,,..,,...,...,,..,...,,..,,.,,,..,
+#XJVY7B45P3PRXZFVYIXOQU6Q27WN2VQR77AH6OEIG3JV6OV3VP67BSF3WAK422H5C5SW6QFRAZ3FI
+#\\\|ASNHDEB2SYFM4FNYIBRP3QD4GFORXQXFO3WPL4ASFMXHH52LXK4 \ / AMOS7 \ YOURUM ::
+#\[7]HU445MUEFD33XMETKQISWLF5ZVD4CX6GPKWYFLKJTNDW6T7K6IBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

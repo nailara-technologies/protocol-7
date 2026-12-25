@@ -1,0 +1,31 @@
+## [:< ##
+
+# name   = prompt-template.write_file
+# descr  = write one store file atomically [ temp file, then rename ]
+# param  = path, text
+# return = TRUE | FALSE [ logged ]
+
+my ( $path, $text ) = @ARG;
+return FALSE if not defined $path;
+( my $dir = $path ) =~ s{/[^/]+\z}{};
+eval { File::Path::make_path( $dir, { 'mode' => 0775 } ) } if not -d $dir;
+my $tmp = "$path.tmp.$PID";
+my $fh;
+if ( not open( $fh, '>:encoding(UTF-8)', $tmp ) ) {
+    <[base.logs]>->( 2, 'prompt template : not writable [ %s ]', $path );
+    return FALSE;
+}
+print {$fh} $text;
+if ( not close $fh or not rename $tmp, $path ) {
+    unlink $tmp;
+    <[base.logs]>->( 0, 'prompt template : write failed [ %s ]', $path );
+    return FALSE;
+}
+chmod 0664, $path;
+return TRUE;
+
+#,,.,,,,,,...,,..,...,..,,.,,,,,,,.,,,..,,,,,,..,,...,...,..,,..,,.,.,.,.,.,,,
+#4L2S6I2PHDFGUPBCPZXHROBS6GGSI2SJXAHDJNMGPR7YVGIEZCTUN3MXSMT66JZ5CZKL7SWL5H62C
+#\\\|YUSU4LB65G4BQQQYTRAZPI6W335TVH3SV7NKHMQDO3VOQKSG4KP \ / AMOS7 \ YOURUM ::
+#\[7]KLHX32UZZDJRXGNLRBO7NLJG6N3CW7B4M4MYAU2ZGZ7RX3MVPQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

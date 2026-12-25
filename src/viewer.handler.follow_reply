@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = viewer.handler.follow_reply
+# descr = follow-renders reply : a refusal ends the waiting follow session,
+#         STRM open registers the consumer that appends each image line
+
+my $reply  = shift                               // {};
+my $id     = eval { $reply->{'params'}->{'id'} } // '';
+my $cmd    = $reply->{'cmd'}                     // '';
+my $exists = exists <viewer.sessions>->{$id};
+
+if ( $cmd eq qw| FALSE | ) {
+    my ( undef, $text ) = <[base.reply.mode_text]>->($reply);
+    <[base.logs]>->(
+        0,   'viewer follow %s refused : %s',
+        $id, $text // 'no reason'
+    );
+    if ($exists) {
+        my $session = <viewer.sessions>->{$id};
+        delete $session->{'follow'};
+        <[viewer.detach]>->($id) if not $session->{'window-wanted'};
+    }
+    return;
+}
+return if $cmd ne qw| STRM | or ( $reply->{'args'} // '' ) ne qw| open |;
+
+my $cmd_id = $reply->{'cmd_id'};
+return if not defined $cmd_id or $cmd_id !~ m|^\d+$|;
+if ( not $exists or not defined <viewer.sessions>->{$id}->{'follow'} ) {
+    ## closed before the stream opened : !TRM! ends it at the producer ##
+    <[strm.local.terminate]>->($cmd_id);
+    return;
+}
+my $session = <viewer.sessions>->{$id};
+my $old     = $session->{'follow-cmd-id'};
+<[strm.local.terminate]>->($old) if defined $old and $old != $cmd_id;
+$session->{'follow-cmd-id'} = $cmd_id;
+
+<[strm.local.register]>->(
+    $cmd_id,
+    {   'watcher' => sub {
+            my $consumer = shift;
+            return if not length $consumer->{'buf'};
+            ## complete lines only : a partial path waits for its rest ##
+            my $end = rindex( $consumer->{'buf'}, "\n" );
+            return if $end < 0;
+            my $lines = substr( $consumer->{'buf'}, 0, $end + 1, '' );
+            foreach my $line ( split m|\n|, $lines ) {
+                next if not length $line;
+                eval { <[viewer.follow.add]>->( $id, $line ) };
+                <[base.logs]>->(
+                    0, 'viewer follow add failed : %s', $EVAL_ERROR
+                ) if length $EVAL_ERROR;
+            }
+        },
+        'on_eof' => sub {
+            my $current = <viewer.sessions>->{$id} // return;
+            return if not defined $current->{'follow'};
+            ## a replaced stream closing never ends the newer follow ##
+            return if ( $current->{'follow-cmd-id'} // -1 ) != $cmd_id;
+            <[base.logs]>->(
+                1,   'viewer follow %s ended by %s',
+                $id, $current->{'follow'}
+            );
+            delete @{$current}{qw| follow follow-cmd-id |};
+            <[viewer.detach]>->($id) if not $current->{'window-wanted'};
+        },
+    }
+);
+<[base.logs]>->( 2, 'viewer follow %s stream open', $id );
+
+#,,.,,...,,.,,...,.,.,.,.,,.,,,,.,.,,,...,.,.,..,,...,.,.,..,,,..,.,,,..,,,,,,
+#4UYQNIYJQANI2YCYKNZHVZTW22Z7AOSB2CUJBECM5INDACWAMEZL4T6LR25M45B7LQ5OY2IAGOZES
+#\\\|NWVI4C37PXCTXEBNHYHXBEYJDN623MPW3RO3KN3XLRBFQMGKRFK \ / AMOS7 \ YOURUM ::
+#\[7]N6OG6G3D64SHHRBTIDTS6KXYW662LHOOBRQSWSY6MTWXQ7JUKEAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

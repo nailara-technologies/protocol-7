@@ -1,0 +1,21 @@
+## [:< ##
+
+# name   = prompt-template.list
+# descr  = template names in the store [ dotted namespace order ]
+# param  = [ name prefix ]
+# return = [ name .. ]
+
+my $prefix = shift // '';
+my $dir    = <[prompt-template.dir]>;
+opendir( my $dh, $dir ) or return [];
+my @names = sort
+    grep { <[prompt-template.valid_name]>->($ARG) }
+    map { m{\A(.+)\.prompt\z} ? $1 : () } readdir $dh;
+closedir $dh;
+return [ grep { index( $ARG, $prefix ) == 0 } @names ];
+
+#,,,.,,..,.,.,.,.,,,.,,.,,..,,.,,,...,,..,,,.,..,,...,...,.,,,,..,...,,..,.,.,
+#YD36Y2CWSD6FTE2X4EU43YMWEMG3RMGFAGVK2ZJOLEWEQJX4BB4T6PLVYVFAKEMMLH6FSYTDYVI7K
+#\\\|KBLSBCOR6HU5WSUOBPQRATADS2KVZWK65G5A2IIP4FP6VQLSZXO \ / AMOS7 \ YOURUM ::
+#\[7]RA7K664ZKF5N24WKOBHN36B6O76YLGTBRLLDP7LMH6Y7BV2Y6YAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,16 +9,21 @@
 my ( $rec, $cid ) = @ARG;
 my $cfg = <[tts.avatar.cfg]>;
 my $c   = $rec->{'cand'}{$cid} // return FALSE;
-my $prompt
-    = <[tts.avatar.prompt]>->(
-    [ map { ( $rec->{'trait'} // {} )->{$ARG} // '' } qw| fur eyes accent | ]
-    );
+my %from;
+my $prompt = <[tts.avatar.prompt]>->(
+    [ map { ( $rec->{'trait'} // {} )->{$ARG} // '' } qw| fur eyes accent | ],
+    \%from
+) // return FALSE;
+## template name + revision next to the seed : a candidate is reproducible
+$c->{'template'} = "$from{'template'}\@$from{'revision'}";
 my @args = (
-    "prompt=$prompt",        "seed=$c->{'seed'}",
-    "width=$cfg->{'width'}", "height=$cfg->{'height'}"
+    "seed=$c->{'seed'}",       "width=$cfg->{'width'}",
+    "height=$cfg->{'height'}", "template=$c->{'template'}"
 );
 push @args, "model=$cfg->{'model'}"
     if ( $cfg->{'model'} // '' ) =~ m|\A[\w.:/-]{1,120}\z|;
+## prompt last : invoke-web.generate takes the rest of the line as prompt
+push @args, "prompt=$prompt";
 return <[tts.route_send]>->(
     {   'command'   => $cfg->{'render_cmd'},
         'call_args' => { 'args' => join( ' ', @args ) },
@@ -29,8 +34,8 @@ return <[tts.route_send]>->(
     }
 ) ? TRUE : FALSE;
 
-#,,..,,.,,...,.,.,,,,,...,,,.,,..,..,,,,.,.,,,..,,...,..,,,..,,,.,.,.,.,.,...,
-#WFVWUOSFLU525WXUI4BY7P3JFFAPHNTRMXIKDQCRURYBQNIXJKFC4CCACKZIKUCE7QRQUIWJ6LEJU
-#\\\|HJMOSJJ7MQOZSCBTL4274X674VW2J3BU34HJX7LCVSILKGKXHWI \ / AMOS7 \ YOURUM ::
-#\[7]RNUPZAKJXDOXHRT3PEETNVK3PHW4MVAZ3ISGGIGPTUDHS5SGU6DY 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,...,...,,,.,.,.,,,.,...,,.,,.,,,..,,...,...,.,,,.,,,,,.,,,,,.,,,
+#CVB5AMRQTXHTNLFOUGR77ESPIPOEKSBHSZF4B4THTDPFPXAXDF5KEQZW66KAUT7IKR2MXUXS5MRIA
+#\\\|ST36L2N4QQAFB24INFBX5TGGK3EVKLYLTX53XNYHBENS4NYNPT7 \ / AMOS7 \ YOURUM ::
+#\[7]LEMIMIC4YUU5N2GV2GP24QVHON4D3YNJJXHG3QJHE2XM5E665OBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

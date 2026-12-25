@@ -1,0 +1,52 @@
+## [:< ##
+
+# name   = prompt-template.save
+# descr  = store one template text under its dotted name [ the earlier
+#          text stays as a kept revision ]
+# param  = name, text
+# return = { name, file_rev, previous } | { error }
+
+my ( $name, $text ) = @ARG;
+$text //= '';
+return { 'error' => "invalid template name '" . ( $name // '' ) . "'" }
+    if not <[prompt-template.valid_name]>->($name);
+$text =~ s{\r\n}{\n}g;
+$text .= "\n" if length $text and $text !~ m{\n\z};
+my $parsed = <[prompt-template.parse]>->($text);
+return { 'error' => $parsed->{'error'} } if defined $parsed->{'error'};
+return { 'error' => 'template has no section, parent or include' }
+    if not $parsed->{'section'}->%*
+    and not defined $parsed->{'parent'}
+    and not $parsed->{'include'}->@*;
+return { 'error' => 'template names itself' }
+    if ( $parsed->{'parent'} // '' ) eq $name
+    or grep { $ARG->[0] eq $name } $parsed->{'include'}->@*;
+
+## the earlier text first into the kept revisions ##
+my $previous;
+my $old = <[prompt-template.load]>->($name);
+if ( not defined $old->{'error'} ) {
+    my $old_text = $old->{'text'};
+    $previous = <[prompt-template.rev]>->($old_text);
+    my $kept = <[prompt-template.path]>->( $name, $previous );
+    return { 'error' => 'earlier revision could not be kept' }
+        if not -e $kept
+        and not <[prompt-template.write_file]>->( $kept, $old_text );
+}
+
+my $file_rev = <[prompt-template.rev]>->($text);
+my $path     = <[prompt-template.path]>->($name);
+return { 'error' => 'write failed' }
+    if not <[prompt-template.write_file]>->( $path, $text );
+<[prompt-template.write_file]>->(
+    <[prompt-template.path]>->( $name, $file_rev ), $text
+);
+
+<[base.logs]>->( 2, 'prompt template : %s saved [ %s ]', $name, $file_rev );
+return { 'name' => $name, 'file_rev' => $file_rev, 'previous' => $previous };
+
+#,,..,,..,,,,,,,.,.,,,..,,,.,,...,.,,,,,,,..,,..,,...,...,.,,,,,.,,..,,,.,...,
+#426KACFCXPFYZER6KJQ27YUKQWCZQACZGMVIZTYSUJO2ZCA4UUJ2YY7HUJXBR4QN75A3TIGIAI6NG
+#\\\|B5Q7LDDJYAALIVZZWBXML4RKTC3EGKU5NYDFYSITHXXHB4IKIHC \ / AMOS7 \ YOURUM ::
+#\[7]255VGLLUSEYRSYDM74BVHSKFNQ5OP4O5YPYQ5GAM73OC4IXL76CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

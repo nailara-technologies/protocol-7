@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = invoke-web.cmd.prompt-list
+# descr = prompt templates in the store, with their description
+# param = [ name prefix ]
+
+my $prefix = ( $call->{'args'} // '' ) =~ s{^\s+|\s+$}{}gr;
+my $names  = <[prompt-template.list]>->($prefix);
+return {
+    mode => qw| size |,
+    data => 'no prompt templates' . ( length $prefix ? " under $prefix" : '' )
+    }
+    if not @$names;
+
+my $width = max map {length} @$names;
+my $out   = '';
+foreach my $name (@$names) {
+    my $t = <[prompt-template.load]>->($name);
+    $out
+        .= sprintf "%-*s  %s\n", $width, $name,
+        defined $t->{'error'}
+        ? "[ $t->{'error'} ]"
+        : $t->{'parsed'}->{'descr'} // '';
+}
+return { mode => qw| size |, data => $out };
+
+#,,,.,,..,.,,,,,.,...,,,.,,,.,.,,,,.,,,,,,,.,,..,,...,...,...,,.,,..,,,,,,.,,,
+#6ALQVTWLTKNITJQHHZVEZHCXUUW5IXRV5SO3BKKE5MBJVG6KRWJZESJJXHEPDPUFAD7M2YYCQEOYG
+#\\\|IVXPFDWQEOYHGBB2JBAUQDT4A6JH62JEWDIXOZCPTRZTA76TAN5 \ / AMOS7 \ YOURUM ::
+#\[7]44MX6ZBMLGDJC7ZLMPXYATGTGMLFUNHS57WTROV64OI7KQ2ZMGCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

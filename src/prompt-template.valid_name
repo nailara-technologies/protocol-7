@@ -1,0 +1,19 @@
+## [:< ##
+
+# name   = prompt-template.valid_name
+# descr  = a dotted template name [ style.blacklight-goa ] : names become
+#          file names, nothing else passes
+# param  = name
+# return = TRUE | FALSE
+
+my $name = shift // return FALSE;
+return FALSE if length $name > 120;
+return $name =~ m{\A[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*)*\z}
+    ? TRUE
+    : FALSE;
+
+#,,,,,.,.,.,.,.,,,.,,,..,,,,,,,,.,...,,..,.,,,..,,...,...,...,.,.,,.,,,,,,,..,
+#KYYZZGFKQ6Z6D4BF7M4JM6RT7CNXPDKPRVKXURP45RYS5UU53UXT5MURSISWT6D4UGYGOZELXW4ZM
+#\\\|RA6CMJSGNHUN6WHCSW32L5QASN6AB7WM3B5ZQ3VGVRHL32BHTKV \ / AMOS7 \ YOURUM ::
+#\[7]DFBTB455NE4QC55JNB27IGGSNQ7ICK7E7QIY4ZK5CIJ2MPFPPKAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

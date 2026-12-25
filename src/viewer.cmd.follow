@@ -1,0 +1,68 @@
+## [:< ##
+
+# name   = viewer.cmd.follow
+# descr  = follow finished renders of a producer zenka
+#          [ default invoke-web ] : a closed session, the
+#          window opens on the first image, every new image
+#          joins the group selected
+# param  = optional producer zenka name
+# return = 'viewer : <id>' [ the stream opens asynchronously ]
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request      = $parsed->{'data'}->{'params'};
+my ($arg_source) = split( m|\s+|, $parsed->{'data'}->{'args'} // '', 2 );
+my $source       = $request->{'source'}
+    // ( length( $arg_source // '' ) ? $arg_source : undef )
+    // qw| invoke-web |;
+return { 'mode' => qw| false |, 'data' => 'invalid source zenka name' }
+    if $source !~ m|^[\w-]{1,64}\z|;
+
+## one follow session per producer : a second follow subscribes it again ##
+## [ a producer restart may have ended the stream unseen ]               ##
+my ( $id, $session );
+foreach my $known ( sort keys %{ <viewer.sessions> // {} } ) {
+    next if ( <viewer.sessions>->{$known}->{'follow'} // '' ) ne $source;
+    $id      = $known;
+    $session = <viewer.sessions>->{$known};
+    my $old = delete $session->{'follow-cmd-id'};
+    <[strm.local.terminate]>->($old) if defined $old;
+    last;
+}
+if ( not defined $id ) {
+    ## the open route : keys and actions behave as in p7-view windows ##
+    my $attached = <[viewer.attach]>->(
+        "follow-$source", qw| viewer.open.action |,
+        undef,            undef, { 'closed' => TRUE }
+    );
+    return $attached if $attached->{'mode'} ne qw| true |;
+    $id                        = $attached->{'data'};
+    $session                   = <viewer.sessions>->{$id};
+    $session->{'follow'}       = $source;
+    $session->{'open-session'} = TRUE;    ## idle rules of open windows ##
+}
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => "$source.follow-renders",
+        'call_args' => { 'args' => $id },
+        'reply'     => {
+            'handler' => qw| viewer.handler.follow_reply |,
+            'params'  => { 'id' => $id },
+        },
+    }
+);
+if ( not $sent ) {
+    delete $session->{'follow'};
+    <[viewer.detach]>->($id) if not $session->{'window-wanted'};
+    return { 'mode' => qw| false |, 'data' => "$source is not reachable" };
+}
+## no window yet : the idle stop of the zenka would end the follow ##
+<[base.zenki.pause_ondemand_timeout]>->(qw| viewer |);
+<[base.logs]>->( 1, 'viewer session %s follows %s renders', $id, $source );
+return { 'mode' => qw| true |, 'data' => "viewer : $id" };
+
+#,,,.,,,.,,,.,,.,,,,.,..,,,,.,,,,,...,..,,.,.,..,,...,...,.,,,.,,,...,.,,,...,
+#RCCGNBWYALBG4FX6T5QER7CVXQAXS72RLHAZXBHFV4RI5COSHXGFDYYWAETUHRCAJIVX6DBPTKONO
+#\\\|PFAKLL5KKTQB3PUJCRO77GE7CGZQ6UH5QTQOLLPTQTLVEBTLUJC \ / AMOS7 \ YOURUM ::
+#\[7]2OJM7JQTR2EVAM72KWDWF5LIHZYY6ODJ2USHG6JWMNJYKMXPLACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

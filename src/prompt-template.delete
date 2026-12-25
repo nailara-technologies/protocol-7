@@ -1,0 +1,38 @@
+## [:< ##
+
+# name   = prompt-template.delete
+# descr  = remove one template from the store [ kept revisions stay, so
+#          recorded renders still resolve ]
+# param  = name
+# return = { name, referrers => [ .. ] } | { error }
+
+my $name = shift // '';
+my $path = <[prompt-template.path]>->($name)
+    // return { 'error' => "invalid template name '$name'" };
+return { 'error' => "no template '$name'" } if not -e $path;
+
+## keep its last text as a revision before it goes ##
+my $old = <[prompt-template.load]>->($name);
+if ( not defined $old->{'error'} ) {
+    my $old_text = $old->{'text'};
+    my $kept     = <[prompt-template.path]>->(
+        $name, <[prompt-template.rev]>->($old_text)
+    );
+    return { 'error' => 'last revision could not be kept' }
+        if not -e $kept
+        and not <[prompt-template.write_file]>->( $kept, $old_text );
+}
+return { 'error' => "remove failed [ $OS_ERROR ]" } if not unlink $path;
+
+my $refs = <[prompt-template.referrers]>->($name);
+<[base.logs]>->(
+    1,     'prompt template : %s deleted%s',
+    $name, @$refs ? ' : still named by ' . join( ' ', @$refs ) : ''
+);
+return { 'name' => $name, 'referrers' => $refs };
+
+#,,,.,.,,,..,,.,.,.,.,,,.,.,,,..,,,..,.,.,,,.,..,,...,...,.,.,,.,,.,,,.,.,,,,,
+#7S2L32Z2BXQWDCL7ZMP4RBMTKZUZODKKQR4H5VT7THLPIHVTG2O7SLQYQUFTC42DW46GPQBQH5GW4
+#\\\|Y543HEODG6JAGJ73LG57PQ3HZPVUOS7BTJQSSJZXQJCJVMG5B2E \ / AMOS7 \ YOURUM ::
+#\[7]4DPN6MREAAHBVJ5YFNEXMYJQDNQRU2IUJGWD3IXEZSJLZBDLCKBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

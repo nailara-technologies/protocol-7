@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = invoke-web.cmd.prompt-resolve
+# descr = the final prompt of a template and the
+#         chain it came from
+# param = <name>[@<revision>] [ <var>=<value> .. ]
+#         [ values may hold spaces, up to the
+#         next <var>= ]
+
+my $args = ( $call->{'args'} // '' ) =~ s{^\s+|\s+$}{}gr;
+my ( $name, $rest ) = split m{\s+}, $args, 2;
+return {
+    mode => qw| false |,
+    data => 'usage : prompt-resolve <name>[@revision] [ var=value .. ]'
+    }
+    if not length( $name // '' );
+my %vars;
+$rest //= '';
+while (
+    $rest =~ m{([a-z][a-z0-9_-]*)=(\S+(?:\s+(?![a-z][a-z0-9_-]*=)\S+)*)}g ) {
+    $vars{$1} = $2;
+}
+
+my $r = <[prompt-template.resolve]>->( $name, \%vars );
+if ( defined $r->{'error'} ) {
+    return {
+        mode => qw| false |,
+        data => $r->{'error'}
+            . (
+            $r->{'chain'}->@*
+            ? ' : chain ' . join ' ',
+                $r->{'chain'}->@*
+            : ''
+            )
+    };
+}
+my $out = "$r->{'text'}\n\ntemplate : $r->{'name'}\@$r->{'revision'}\norder "
+    . "   : @{ $r->{'order'} }\n";
+$out .= "chain    : $ARG\n" for $r->{'chain'}->@*;
+return { mode => qw| size |, data => $out };
+
+#,,,,,..,,.,,,,,,,,,,,.,,,,,.,.,.,.,.,,,,,..,,..,,...,...,..,,,..,.,,,.,,,,..,
+#JTZB5W3NLGDE6KUZNDCRHFU4W5PNDZ33UT6S2IERTNVJC4W5ETEGOJPXFTBJEUCQTTK2EWKRAIHZK
+#\\\|X2E4TUBN4UNNOFEII7NQEGYOHN7XBFZD4BFC2Q7D3XLNZUO7T2I \ / AMOS7 \ YOURUM ::
+#\[7]3KVUNYFL5Z46NFPIVTN4V5C5GJSYOPOG2KDAVJ7HLQXJRREB2QDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

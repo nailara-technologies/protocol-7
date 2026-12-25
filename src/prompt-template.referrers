@@ -1,0 +1,25 @@
+## [:< ##
+
+# name   = prompt-template.referrers
+# descr  = templates that name another as parent or include
+# param  = name
+# return = [ referring name .. ]
+
+my $name = shift // return [];
+my @refs;
+foreach my $other ( <[prompt-template.list]>->@* ) {
+    next if $other eq $name;
+    my $t = <[prompt-template.load]>->($other);
+    next if defined $t->{'error'};
+    my $p = $t->{'parsed'};
+    push @refs, $other
+        if ( $p->{'parent'} // '' ) eq $name
+        or grep { $ARG->[0] eq $name } $p->{'include'}->@*;
+}
+return \@refs;
+
+#,,,,,,..,...,.,.,...,.,,,,.,,..,,,,.,,..,,.,,..,,...,...,...,,,,,.,.,,,,,.,,,
+#2EK46YFYDIJHTHS4WWASIASCKS2NN3Y67Y7VCW43C5MYGAWXNNJ57LALYREJT3DYTRUF34TET7NZE
+#\\\|FBK2M3QQSSDVDF7XYJQNDHKOGJVASZORXATRUQ7XZGNSX73KFHG \ / AMOS7 \ YOURUM ::
+#\[7]HVPH2BXXICPOLQGXI7WA5HXNZFDQLUXW4O6PREKA6EITVZZWQUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

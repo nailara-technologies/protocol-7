@@ -3,7 +3,8 @@
 # name   = invoke-web.handler.generate_submitted
 # descr  = enqueue result of invoke-web.generate : answer the deferred reply
 #          with item and batch id [ invoke.cancel needs the batch id ]
-# param  = submit result, params { fingerprint, base, template_item }
+# param  = submit result, params { fingerprint, base, template_item
+#          [, seed, template name@revision ] }
 # note   = every reply_id that joined the same request gets the answer
 
 my ( $result, $params ) = @ARG;
@@ -44,6 +45,13 @@ if ( not $result->{'ok'} or not @ids ) {
         $params->{'template_item'} // '-',
         $result->{'adopted'} ? ' [ adopted late answer ]' : ''
     );
+    <[invoke-web.prompt_record.add]>->(
+        {   'item'     => $ids[0],
+            'seed'     => $params->{'seed'},
+            'template' => $params->{'template'},
+            'base'     => $params->{'base'},
+        }
+    ) if defined $params->{'template'};
     $answer = {
         mode => qw| true |,
         data => sprintf( 'queued [item:%s batch:%s]', $ids[0], $batch_id )
@@ -52,8 +60,8 @@ if ( not $result->{'ok'} or not @ids ) {
 <[base.callback.cmd_reply]>->( $ARG, {%$answer} ) for @reply_ids;
 return $answer->{'mode'} eq qw| true | ? TRUE : FALSE;
 
-#,,,,,,,,,,,.,,,,,.,,,..,,,..,..,,,,,,...,,..,..,,...,..,,,..,.,.,.,.,.,,,...,
-#FCVH232PFWBUPVGS25NWVXQU5C674CMPNU37MTXC7UZYWELRDG2QX57E2L45NEEFIWWS2QINMUFYW
-#\\\|EFERQUNRIBUXQJMMQUF3ZAYD45V3QYF6U7QQATQXRFA3SLWFQXD \ / AMOS7 \ YOURUM ::
-#\[7]7SVII3TJRYTZBWQQ6S7ABOEELXF53FIY3W62ZKXJ43YQHYYIAICA 7  DATA SIGNATURE ::
+#,,..,..,,,,.,,,,,,,,,.,.,...,.,.,.,,,,.,,,.,,..,,...,..,,...,.,.,.,,,...,.,.,
+#36KLWCQPQNV2LYP2HHYYXSE74ZREWFFM7IRQZCMONLWMA26CWOPGGO4ASIP7RZZGN5Q3KZVOITW5K
+#\\\|HRKLK5RTN42OSQBDKYEZJXWPKHXKJBZE3VRMFW4I22CEZ5L46IZ \ / AMOS7 \ YOURUM ::
+#\[7]4ADAFLNVTH5QODEAHJ2EHFBGFPRK7YUBRPR5IQI7IAMWUD726WDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

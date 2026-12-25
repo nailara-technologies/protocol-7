@@ -1,0 +1,18 @@
+## [:< ##
+
+# name   = prompt-template.dir
+# descr  = the shared prompt template store [ one native file per dotted
+#          name, read by every zenka that loads prompt-template ]
+# return = store directory
+# note   = <prompt-template.cfg.dir> overrides the default under the
+#          protocol-7 root [ data/prompt-templates ]
+
+my $dir = <prompt-template.cfg.dir> // '';
+return $dir if length $dir;
+return catdir( <system.root_path>, qw| data prompt-templates | );
+
+#,,.,,.,,,,,,,,.,,,,.,,..,,,,,..,,...,..,,,.,,..,,...,...,...,.,.,,,.,,..,.,.,
+#VAUFNPPCK2BLMBZK4ADNBQJRYFEUVQJ4D6XRSOJV56DPCTBR77TUS4AOJ2QE4VQP4VYM3ONCZTEPY
+#\\\|KFCMXRF5WAVNFJTK5OQWFIGL3NYELCPKYAOADMTOE5AEL4LDAHZ \ / AMOS7 \ YOURUM ::
+#\[7]NLENYYPJMUL5SKRYMHQMARQJW5EDKKZRLOCLWZX3BCARNB75SGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

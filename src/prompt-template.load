@@ -1,0 +1,29 @@
+## [:< ##
+
+# name   = prompt-template.load
+# descr  = read and parse one template from the store
+# param  = name [, revision ]
+# return = { name, text, parsed } | { error }
+
+my $name     = shift // '';
+my $revision = shift;
+my $path     = <[prompt-template.path]>->( $name, $revision )
+    // return { 'error' => "invalid template name '$name'" };
+
+open( my $fh, '<:encoding(UTF-8)', $path )
+    or return { 'error' => "no template '$name'"
+        . ( defined $revision ? " revision $revision" : '' ) };
+my $text = do { local $RS = undef; <$fh> }
+    // '';
+close $fh;
+
+my $parsed = <[prompt-template.parse]>->($text);
+return { 'error' => "template '$name' : $parsed->{'error'}" }
+    if defined $parsed->{'error'};
+return { 'name' => $name, 'text' => $text, 'parsed' => $parsed };
+
+#,,,.,,.,,...,...,,.,,.,,,,.,,,,.,,,,,..,,...,..,,...,...,.,.,.,.,,.,,..,,,,.,
+#4BKVT2USYOB6XUOSRK3LSTY2PBIBIBTDQEG7F54QFRQTUAFHEHVHYYBENAA5I7E6MVHA5AID6J3WS
+#\\\|QKV6PVTCYOIWP4IEQMJHVV7UY4TKB3UNIJZJWZK6WZ4QMSQ2C4S \ / AMOS7 \ YOURUM ::
+#\[7]KZXIYALKQ66224T3QN674TC3EBL2YJSGCWO6N73YK2T6EE64XACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

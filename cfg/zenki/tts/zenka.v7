@@ -221,7 +221,12 @@ tts.cfg.voice.s2-female.traits   = female elf-like light
 ## auto = 1 queues missing zenki after start, else tts.avatar-rerender    ##
 tts.cfg.avatar.auto             = 0
 tts.cfg.avatar.style_id         = kitten-v4
-tts.cfg.avatar.style            = blacklight futuristic goa-trance, high-resolution photorealistic, fluorescent neon blue violet and cyan rim light, deep indigo background with faint glowing grid
+## the prompt : template avatar.kitten                                    ##
+## [ data/prompt-templates, invoke-web. prompt-show \ prompt-save+ ], its ##
+## style is style.blacklight-goa [ was the style line here ] -- a host    ##
+## variant : a template with parent = avatar.kitten, named here           ##
+## [ the revision then still is the prompt ]                              ##
+tts.cfg.avatar.template         = avatar.kitten
 tts.cfg.avatar.candidates       = 7
 tts.cfg.avatar.max_tries        = 4
 tts.cfg.avatar.size.small       = 48
@@ -347,7 +352,8 @@ base.interval.cfg.type.tts-player-reap.cap    = 3
 
 modules.load = auth.client net protocol io.unix ui stream_child \
                channels.client channels.envelope channels.lane.cfg_defaults \
-               channels.lane.category channels.lane.receive tts
+               channels.lane.category channels.lane.receive \
+               prompt-template tts
 
 [load_modules:<modules.load>]
 [init_modules]
@@ -359,8 +365,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,,,,,..,...,,,,,.,.,,,.,.,,,..,,,.,,.,.,,,,,..,,...,...,.,.,,,.,..,,,.,,,..,
-#N6TIPXUKRTG2DUCGOBXJCPRTAHUXC7RCH6Z2V327IKYWKSLLJCROBPPXMGOS4WY4XSRTOXF2GNENC
-#\\\|NMPAEZZEQJFG4YJJ7ZTDBAAXLT4SGWONWDY7S6TB2I3UXC5OUXY \ / AMOS7 \ YOURUM ::
-#\[7]FFKYLTUFPKPJSXLG4CQECR6JW6OPBV5SJCG3UL6VTUG27JDOFOBQ 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,...,,..,..,,,,,,.,.,,.,,.,.,,,,,..,,...,...,...,.,,,.,.,...,..,,
+#V3XKFCXA66CAIVB4NMFNRGTT26AWV5N2A3MBHAXNRDAH5S7JNYWNDOHAWKBV6TZ5LJK2TSOIJRY7I
+#\\\|XZUFD3GNMP5KTHW4UQ6LRBSPR7QG7RAOWOQ4MCNC26DKPCAI4DF \ / AMOS7 \ YOURUM ::
+#\[7]H6ZW7MBCJ6ORNBTMAQ3VHTLV4LKPRLBIWGQBJWXRXZAR2SDLRUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

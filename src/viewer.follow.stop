@@ -1,0 +1,21 @@
+## [:< ##
+
+# name   = viewer.follow.stop
+# descr  = end the follow of a session : !TRM! to the producer
+#          [ its next push is gated, the follower dropped ]
+# param  = session id
+
+my $id      = shift                       // '';
+my $session = <viewer.sessions>->{$id}    // return FALSE;
+my $source  = delete $session->{'follow'} // return FALSE;
+my $cmd_id  = delete $session->{'follow-cmd-id'};
+## no route-send : an unfollow command would start a stopped producer ##
+<[strm.local.terminate]>->($cmd_id) if defined $cmd_id;
+<[base.logs]>->( 1, 'viewer session %s stops following %s', $id, $source );
+return TRUE;
+
+#,,.,,,..,,,.,,,,,,,,,...,..,,,,.,..,,.,.,..,,..,,...,...,,,,,,.,,,,,,,..,,.,,
+#EAWTFLSCXYGEOTEK47MED5IFKTQDUJAIMJIIIHVDKNN6EMTHPVWHRRUPU5PGGTS3FNRORIWNIGJGO
+#\\\|BMXGA7LV3QH45SSTMIMI34R54AIMDVB27XV4OX2L4QPARFJN4FJ \ / AMOS7 \ YOURUM ::
+#\[7]HNMMAGGLLYLELPJUNZE5HNOKLM7FJ37WOD7GOQP3FIY7F5W77CAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -32,6 +32,8 @@ foreach my $id ( sort keys %{ <viewer.sessions> // {} } ) {
     my $session = <viewer.sessions>->{$id};
     my $shown   = $session->{'window-wanted'} && $session->{'window-shown'};
     next if $session->{'keep-open'};
+    ## a follow session waits closed for its first image ##
+    next if defined $session->{'follow'} and not $session->{'follow-shown'};
 
     my $kind
         = $session->{'open-session'}        ? qw| open |
@@ -69,8 +71,8 @@ return { 'mode' => qw| true |, 'data' => \@expired };
 
 0;
 
-#,,..,,.,,,.,,,,.,,,,,,.,,...,..,,,,.,,..,,,.,..,,...,...,.,.,...,.,.,.,.,,,.,
-#HYJCOQTGPMISCZSPGDEVWG34S56AT6T4FH4SJRTZMTOO6MFJ6JYKLJKYMMLIVME5PP3DHU62N4JSY
-#\\\|KQDAHDOUYNXRILCQQG6HRXFLZXMMNDS3A4LQBJII45PACFXAZRQ \ / AMOS7 \ YOURUM ::
-#\[7]TGSIOU2ED4DJ5VOLOA7H6UPIFSVRJ5DFY75FZJ75V4A67AX7TCBY 7  DATA SIGNATURE ::
+#,,.,,,.,,..,,,.,,...,,,,,.,.,,,.,..,,,..,..,,..,,...,...,.,,,..,,..,,,,,,...,
+#F35SMEGR4XKL4UBAQEU2AIZIVFYHIFCEZJ2YA4BEZ4I2AUPOMQGIS7D5RUNXKOTOHDSQK42CJGPFM
+#\\\|3FUFH74TXR3FM4IZOUM5L7FUIZL26WNF3KOUTYYB33SBIIPB7GG \ / AMOS7 \ YOURUM ::
+#\[7]XUYUTILT25B6C47WLNXZTSW4AWUQFGAZSJ7QPB62CCAVEN4CLIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

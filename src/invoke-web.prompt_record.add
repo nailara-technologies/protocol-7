@@ -1,0 +1,33 @@
+## [:< ##
+
+# name   = invoke-web.prompt_record.add
+# descr  = record which prompt template revision a render came from, next
+#          to its seed [ native p7 lines, one per queued item ]
+# param  = { item, seed, template [ name@revision ], base }
+# return = TRUE | FALSE [ logged ]
+# note   = state file prompt-records : 'item = <id> seed = <n> template
+#          = <name>@<revision> base = <base> at = <ntime>' -- the revision
+#          resolves again with invoke-web.prompt-resolve <name>@<revision>
+
+my $r = shift // return FALSE;
+return FALSE if ( $r->{'item'} // '' ) !~ m|\A\d{1,12}\z|;
+my $line = join( ' ',
+    map {"$ARG = $r->{$ARG}"}
+        grep { defined $r->{$ARG} and $r->{$ARG} =~ m|\A\S{1,200}\z| }
+        qw| item seed template base | )
+    . ' at = '
+    . <[base.ntime]> . "\n";
+return TRUE
+    if <[file.zenka_dir.write]>->(
+    <[invoke-web.state_name]>->(qw| prompt-records |),
+    \$line, qw| >> |, 0640, ':encoding(UTF-8)'
+    );
+<[base.logs]>
+    ->( 0, 'prompt record : write failed [ item %s ]', $r->{'item'} );
+return FALSE;
+
+#,,..,.,.,.,.,,.,,,..,,,.,,.,,...,.,.,...,.,.,..,,...,..,,.,,,.,.,,,,,..,,,.,,
+#YBFHSCXORUJW7QL4N3HESF4HJIZBFJ3EC7TNPPXTEHC5UF2SZKGEOSNUQRUYRRRU44ER2ZD4CQPQG
+#\\\|44IUW6KCL67GIPCUCD5YC6EGBWZR3C2GRP5ROO5D5B76AIDIU6W \ / AMOS7 \ YOURUM ::
+#\[7]222TSLCWU6CAEXQDOHPGLYSB2QL4PLMNXAEUKFIHRO7TESKPDSDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

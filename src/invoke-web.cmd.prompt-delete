@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = invoke-web.cmd.prompt-delete
+# descr = remove a prompt template [ its kept revisions stay ]
+# param = <name>
+
+my $name = ( $call->{'args'} // '' ) =~ s{^\s+|\s+$}{}gr;
+return { mode => qw| false |, data => 'usage : prompt-delete <name>' }
+    if not length $name;
+my $r = <[prompt-template.delete]>->($name);
+return { mode => qw| false |, data => $r->{'error'} }
+    if defined $r->{'error'};
+return {
+    mode => qw| true |,
+    data => "deleted $r->{'name'}"
+        . (
+        $r->{'referrers'}->@*
+        ? ' : still named by ' . join( ' ', $r->{'referrers'}->@* )
+        : ''
+        )
+};
+
+#,,,,,.,.,,.,,,..,,..,,,.,...,..,,,,.,...,.,,,..,,...,...,.,,,..,,.,.,,.,,..,,
+#MUOUOWJG7IV5PBHJGI43ULBPCZJTGGJUR76EEOQDUD3UKVQ2SRLONJ2WTOC63SUVHI3BGCPKJ56YM
+#\\\|2NGU5E56N6NU3GFICMOHWGV3G4XWRCKDG74EKX5Z7OJRG6HL5CA \ / AMOS7 \ YOURUM ::
+#\[7]LG7GE6FQFNRDF53LBKPIDLJUKF4BBMI5EKJOCEYNHTRQAZVAEADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

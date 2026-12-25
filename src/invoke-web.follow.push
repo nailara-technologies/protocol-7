@@ -1,0 +1,47 @@
+## [:< ##
+
+# name   = invoke-web.follow.push
+# descr  = send the result images of a done render to every follower ;
+#          a follower whose stream is gone [ push gated ] is dropped
+# param  = render hashref [ result done, images from render_check ]
+# return = number of followers that got the images
+
+my $render = shift // return 0;
+return 0 if ( $render->{'result'} // '' ) ne qw| done |;
+my $followers = <invoke-web.followers> // return 0;
+return 0 if not keys %{$followers};
+
+## images are known only when the check read them [ no db : none ] ##
+my $images = $render->{'images'};
+return 0 if ref $images ne qw| ARRAY | or not @{$images};
+
+my $dir  = sprintf '%s/outputs/images', <invoke-web.root> // '';
+my $item = $render->{'item'} // '?';
+$item =~ s|[\t\r\n]+| |g;
+my $payload = '';
+foreach my $image ( @{$images} ) {
+    my $name = ref $image eq qw| HASH | ? $image->{'name'} // '' : '';
+    next if not length $name or $name =~ m{[/\t\r\n]};
+    $payload .= sprintf "%s\t%s/%s\n", $item, $dir, $name;
+}
+return 0 if not length $payload;
+
+my $count = () = $payload =~ m|\n|g;
+my $sent  = 0;
+foreach my $token ( sort keys %{$followers} ) {
+    my $follower = $followers->{$token};
+    if ( <[base.stream.push]>->( $follower->{'handle'}, \$payload ) ) {
+        $follower->{'sent'} += $count;
+        $sent++;
+        next;
+    }
+    delete $followers->{$token};
+    <[base.logs]>->( 1, 'render follower %s gone : dropped', $token );
+}
+return $sent;
+
+#,,,,,...,,,.,,..,,.,,,.,,...,,.,,,,.,,.,,.,.,..,,...,...,...,.,,,..,,...,,..,
+#7OI3OFIAJ7V5C5M663JVLDYJLD2XBLVIMKZHPTTF67OIZEZTEG2XKCZWSPZPJXNI7X2XLD3JZ7T3U
+#\\\|TZGIYQ5WGZ5CIIHKPXKA5T5IQKC6NVYZZ75FUWUZKS4ACQJQ35I \ / AMOS7 \ YOURUM ::
+#\[7]LPIQ757F6OURKIA4QRVT67ZZZCA4GIF2XHQWDFQD7B6KGB7IA2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

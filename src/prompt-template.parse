@@ -1,0 +1,71 @@
+## [:< ##
+
+# name   = prompt-template.parse
+# descr  = one template file text into its parts [ native p7 lines ]
+# param  = text
+# return = { descr, parent, include => [ [ name, section | undef ] .. ],
+#          order => [ section .. ], section => { name => text },
+#          listed => [ section names in file order ],
+#          var => { name => default } } | { error }
+# note   = lines : 'descr = ..' 'parent = <name>' 'include = <name>' or
+#          'include = <name>:<section>' [ repeatable, in order ]
+#          'order = <section> ..' 'section.<name> = <text>'
+#          'var.<name> = <default>' -- '#' starts a comment line only, a
+#          trailing '\' continues a value on the next line
+
+my $text = shift // '';
+my %t    = (
+    'include' => [],
+    'order'   => [],
+    'section' => {},
+    'listed'  => [],
+    'var'     => {}
+);
+
+## join continued lines first [ a long section over several lines ] ##
+$text =~ s{[ \t]*\\[ \t]*\r?\n[ \t]*}{ }g;
+
+my $line_no = 0;
+foreach my $line ( split m{\r?\n}, $text ) {
+    $line_no++;
+    next if $line =~ m{\A\s*(?:#|\z)};
+    if ( $line !~ m{\A\s*([a-z][a-z0-9_.-]*)\s*=\s*(.*?)\s*\z} ) {
+        return { 'error' => "line $line_no not 'key = value'" };
+    }
+    my ( $key, $value ) = ( $1, $2 );
+    if ( $key eq qw| descr | ) {
+        $t{'descr'} = $value;
+    } elsif ( $key eq qw| parent | ) {
+        return { 'error' => "line $line_no parent name invalid" }
+            if not <[prompt-template.valid_name]>->($value);
+        return { 'error' => "line $line_no second parent" }
+            if defined $t{'parent'};
+        $t{'parent'} = $value;
+    } elsif ( $key eq qw| include | ) {
+        my ( $name, $section ) = split m{:}, $value, 2;
+        return { 'error' => "line $line_no include name invalid" }
+            if not <[prompt-template.valid_name]>->($name)
+            or ( defined $section and $section !~ m{\A[a-z][a-z0-9_-]*\z} );
+        push $t{'include'}->@*, [ $name, $section ];
+    } elsif ( $key eq qw| order | ) {
+        my @order = split m{\s+}, $value;
+        return { 'error' => "line $line_no order section name invalid" }
+            if grep { $ARG !~ m{\A[a-z][a-z0-9_-]*\z} } @order;
+        $t{'order'} = \@order;
+    } elsif ( $key =~ m{\Asection\.([a-z][a-z0-9_-]*)\z} ) {
+        push $t{'listed'}->@*, $1 if not exists $t{'section'}->{$1};
+        $t{'section'}->{$1} = $value;
+    } elsif ( $key =~ m{\Avar\.([a-z][a-z0-9_-]*)\z} ) {
+        $t{'var'}->{$1} = $value;
+    } else {
+        return { 'error' => "line $line_no unknown key '$key'" };
+    }
+}
+
+return \%t;
+
+#,,,.,.,,,.,,,,,,,..,,...,,,,,,..,,..,,..,.,,,..,,...,...,.,.,,..,.,,,.,.,..,,
+#KOLXEY2MMKYIJRTZE5VRKEO4LESYCE4NWFBIPINRAXDF7IAYY33372WEVKPQPCSIU6CDH5JJN4476
+#\\\|4BVYOAPUG5DHZQEEKXNWJEWFVUI3A57SRGIXGID5HNK4GQYTR3H \ / AMOS7 \ YOURUM ::
+#\[7]V464PM6ZQJBEWFRECVZZEPHJM2CYP4UDDI5265ES2YJ54KBAJOAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

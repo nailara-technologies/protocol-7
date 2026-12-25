@@ -1,0 +1,16 @@
+## [:< ##
+
+# name   = prompt-template.rev
+# descr  = revision checksum of a template \ chain text [ amos over the
+#          utf-8 octets ]
+# param  = text
+# return = checksum string
+
+my $octets = Encode::encode( 'UTF-8', shift // '' );
+return <[chk-sum.amos]>->( \$octets );
+
+#,,,,,...,..,,,,,,,.,,.,,,,,.,,.,,,..,,.,,,,.,..,,...,...,...,...,.,,,,,,,...,
+#ZB6DKFV4GWOW26NZC5SFL3R42RRNEI4WP3FEZFTNIK4HA5WOCUSL25QFAK5HXSQ4MIRZWQMW75LRE
+#\\\|YFVT7LCM7G36LTDBZPIBXEUPLLJ474J22ZR67FXSLKYLLARG6RR \ / AMOS7 \ YOURUM ::
+#\[7]Z5H6I5NRJMKSFCKZ5BW4HSFWAVVMH5HVX4LD2NLPQG7LTLYUESCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

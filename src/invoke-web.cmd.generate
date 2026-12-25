@@ -9,7 +9,8 @@
 #         no references
 # param = base=<base> key=<model key> hash=<hash>
 #         name=<model name> [ width=<px> height=<px>
-#         steps=<n> seed=<n> ] prompt=<text>
+#         steps=<n> seed=<n> template=<name>@<revision> ]
+#         prompt=<text>
 # return = deferred : 'queued [item:N batch:B]' | false with the reason
 
 my $args = $call->{'args'} // '';
@@ -24,8 +25,8 @@ my $base   = $params{'base'}   // '';
 return {
     mode => qw| false |,
     data => 'usage : generate base=<base> key=<model key> hash=<hash> '
-        . 'name=<model name> [ width= height= steps= seed= ] '
-        . 'prompt=<text>'
+        . 'name=<model name> [ width= height= steps= seed= template= '
+        . '] prompt=<text>'
     }
     if not length $prompt
     or $base !~ m|\A[a-z0-9][a-z0-9._-]{0,60}\z|;
@@ -33,6 +34,11 @@ foreach my $key (qw| width height steps seed |) {
     return { mode => qw| false |, data => "invalid $key" }
         if defined $params{$key} and $params{$key} !~ m|\A\d{1,10}\z|;
 }
+## the prompt template + revision a render came from [ prompt-template ] ##
+return { mode => qw| false |, data => 'invalid template' }
+    if defined $params{'template'}
+    and $params{'template'}
+    !~ m|\A[a-z0-9][a-z0-9_.-]{0,119}\@[A-Za-z0-9]{1,80}\z|;
 
 ## the same request again [ a caller retry after a timeout ] : never a ##
 ## second enqueue while the first is open or turned up late            ##
@@ -57,6 +63,13 @@ if ( my $open = $pending->{$fingerprint} ) {
             = $found->{'batch_id'} =~ m{\A[\w-]+\z}
             ? $found->{'batch_id'}
             : '-';
+        <[invoke-web.prompt_record.add]>->(
+            {   'item'     => $found->{'item_ids'}->[0],
+                'seed'     => $params{'seed'},
+                'template' => $params{'template'},
+                'base'     => $base,
+            }
+        ) if defined $params{'template'};
         <[base.logs]>->(
             1,
             'generate : retry of an unknown '
@@ -188,6 +201,8 @@ my $submitted = <[invoke-web.batch.submit]>->(
     {   'fingerprint'   => $fingerprint,
         'base'          => $base,
         'template_item' => $template_item,
+        'seed'          => $params{'seed'},
+        'template'      => $params{'template'},
     }
 );
 if ( ref $submitted eq qw| HASH | ) {
@@ -201,8 +216,8 @@ if ( ref $submitted eq qw| HASH | ) {
 $open->{'destination'} = $submitted;
 return { mode => qw| deferred | };
 
-#,,,.,,,.,,..,,.,,,,.,,.,,,..,,,.,.,,,,,.,,,,,..,,...,...,..,,.,,,.,.,..,,,.,,
-#7VOMDPMWO5J6UFGJZEFGD2CZXQTVBQQRYD6WUM4STV5MUWRS7G5EWIHKL55VFWF2VUKHBG3SYK27E
-#\\\|WBXGXJ6W4LQUQ37WM6QP76CQOBWPCZPGDOPNNUUCMZZ2EEJVTIR \ / AMOS7 \ YOURUM ::
-#\[7]YIRFSEZAL36E3JCZESGUXTZJ7MGI6ZHXNR2RLERPWPOV4SAZNOAA 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,,,,,,,,,,..,.,.,.,,,..,,,..,...,..,,...,..,,,..,.,,,.,.,,,.,,.,,
+#7XAEGKBYA36A6F4OTKGTQ7IZXEUHKSYZVPUPS6FY3QGRN4UHUGZHCMRLBBJ7WEQ4UXRFGAXUHDGIS
+#\\\|7V3NTTABCEAFMXJIIM6AFHMA62POU5XL3LCUKT6YOLO5OEAT45E \ / AMOS7 \ YOURUM ::
+#\[7]Z5QHTQ6XLNZRFGBYDXGOKGSKR3Z3NOAOU3AJTTKT7DN3ZGDLK2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

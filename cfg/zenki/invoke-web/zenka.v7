@@ -132,7 +132,10 @@ access.cmd.usr.cube = heart working verify-instance commands reload \
                       model-source fetch-missing requeue requeue-failed \
                       requeue-cancelled requeue-missing \
                       session-park session-resume sessions index render-stats \
-                      gpu-lease-yield gpu-lease-granted
+                      gpu-lease-yield gpu-lease-granted \
+                      follow-renders unfollow-renders \
+                      prompt-list prompt-show prompt-resolve prompt-save \
+                      prompt-delete
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant      ##
@@ -147,7 +150,7 @@ invoke-web.gpu_lease.stop_on_unload_failure = no
 ## memory guard callbacks cross-loaded from the coding zenka    ##
 ## [ same dependency objects gate its inference server spawns ] ##
 modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
-               format.json \
+               format.json prompt-template \
                image.analyze \
                coding.callback.object_memory_system \
                coding.callback.object_memory_gpu
@@ -163,8 +166,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,.,,,,.,,,.,,,.,,,.,...,..,,.,.,..,,.,,,,,.,..,,...,...,.,.,..,,,,,,,..,,.,,
-#G2CGNM42KIBWTCHI5A3MH2C2V4IC2W6Z7XIDWZ4YU5VGJCHA7SAKCTOLQKLLCXQHFRFXJNX3JX3YQ
-#\\\|QJ6XQDUVITHOKDV3PWBBOWWN4IT6PYNNGJYMMGSX4SIGFFRCMA3 \ / AMOS7 \ YOURUM ::
-#\[7]JHJPNE6HB7WRXHEWPYWGJV24H6AJCLUCN4EDAV2SLKW2KGTRR6BY 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,,,.,,,,,,,,,,..,.,.,.,.,,.,,,.,,..,,...,...,,,,,...,,.,,.,.,...,
+#27DHBTOJJTLKSHGIE6M6YQ7HVGDUN22TQ4CQTB4ZFTKWS4NMFEJWLPCA3QXB23JUFYDFIYXKFD7TW
+#\\\|OANIA2T53IPIVREY2HJ3532733IQ7DN6GHLAS4YMXK35CQ5DKIM \ / AMOS7 \ YOURUM ::
+#\[7]LPN76RK3FBV5IZLERDIZOATL6GYEYPOCZPEZWQ2HSK553G5BGEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name   = prompt-template.chain_record
+# descr  = the kept chain of one resolved revision
+# param  = name, revision
+# return = { member name => file revision } | undef [ not kept ]
+
+my ( $name, $revision ) = @ARG;
+my $record = <[prompt-template.path]>->( $name, $revision ) // return undef;
+$record =~ s{\.prompt\z}{.chain};
+open( my $fh, '<:encoding(UTF-8)', $record ) or return undef;
+my %member;
+while ( my $line = <$fh> ) {
+    $member{$1} = $2
+        if $line =~ m{\A\s*member\s*=\s*([a-z0-9_.-]+)@([A-Za-z0-9]+)\s*\z};
+}
+close $fh;
+return %member ? \%member : undef;
+
+#,,..,..,,,,,,..,,..,,,.,,.,,,...,,,.,,,,,.,.,..,,...,...,..,,..,,,,,,...,,,,,
+#55WT6QXETKS6QSODBJJ52IG76A6JNMYO4G7CIQVKPGTV34E22YE62G2OV35CTD2PKTXEEE743UFKE
+#\\\|Q3TRV2KJ7C6M7MP4T64QCXTXM5TGK632K5HTU3GZTNO7OGWD4MJ \ / AMOS7 \ YOURUM ::
+#\[7]NW2MJDSHTNHOEPT46KYCNSBG24CPJR2CIVS47MPD5SGL7C5DZAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

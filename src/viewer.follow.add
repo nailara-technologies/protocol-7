@@ -1,0 +1,52 @@
+## [:< ##
+
+# name   = viewer.follow.add
+# descr  = append one followed image to its session, newest selected ;
+#          the first image opens the window, the oldest leave at the cap
+# param  = session id, line [ <item> <tab> <absolute path> ]
+# return = reply hash, data = the new current index
+
+my ( $id, $line ) = @ARG;
+my $session = <viewer.sessions>->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+my ( $item_id, $path ) = split( m|\t|, $line // '', 2 );
+return { 'mode' => qw| false |, 'data' => 'invalid follow line' }
+    if not length( $path // '' )
+    or $path !~ m|^/|;
+
+my $item = <[viewer.open.image-info]>->($path);
+if ( not defined $item ) {
+    <[base.logs]>->(
+        1,   'viewer follow %s : no readable image [ %s ]',
+        $id, $path
+    );
+    return { 'mode' => qw| false |, 'data' => "no readable image : $path" };
+}
+$item->{'follow-item'} = $item_id;
+
+## a path seen again moves to the end, the cap drops the oldest ##
+my $cap = <viewer.cfg.follow.cap> // 89;
+$cap = 89 if $cap !~ m|^\d+$| or $cap < 1;
+my $items = $session->{'items'} //= [];
+@{$items} = grep { ( $ARG->{'path'} // '' ) ne $path } @{$items};
+push @{$items}, $item;
+splice( @{$items}, 0, @{$items} - $cap ) if @{$items} > $cap;
+
+$session->{'current-index'} = $#{$items};
+$session->{'live-rotate'}   = 0;
+@{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
+$session->{'last-activity'} = scalar <[base.ntime]>;
+
+if ( not $session->{'follow-shown'} ) {
+    $session->{'follow-shown'} = TRUE;
+    my $opened = <[viewer.window.open]>->($id);
+    return $opened if $opened->{'mode'} ne qw| true |;
+}
+<[viewer.parent.push-session]>->($id);
+return { 'mode' => qw| true |, 'data' => $session->{'current-index'} };
+
+#,,,,,.,,,.,,,.,,,,,,,,,,,,.,,...,...,.,,,.,.,..,,...,...,.,,,...,,,.,,,.,,..,
+#TVMIALWB5EPEYIJR22XJKCTWPWH2VTOVFCXDLIDZ2PKOFSQQVGH3FUQTQW3UEYHJYXUWDIN7FFZFU
+#\\\|KAGPS4SBRE7MWX2TZXKJSWLPULKUFOIHVHJ35DQBPO5DUAM6VKR \ / AMOS7 \ YOURUM ::
+#\[7]SYKPF6MWVI2P7MZRAQQNIRFSBRIAAIZHT7FNOS6WDSGFKTNA7WAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

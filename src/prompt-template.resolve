@@ -1,0 +1,169 @@
+## [:< ##
+
+# name   = prompt-template.resolve
+# descr  = the final prompt text of a template and the chain it came from
+# param  = name [ or name@revision ], { var => value } [, { section =>
+#          text } overrides, applied last ]
+# return = { name, text, revision, chain => [ name@file-rev .. ],
+#          sections => { .. }, order => [ .. ] } | { error, chain }
+# note   = merge order, later wins : parent, then each include in listed
+#          order [ whole or one section ], then the template's own
+#          sections -- the including template wins. order : the nearest
+#          'order' line, else sections as first met. cycles over parent
+#          and include edges are errors, a diamond [ two includes of one
+#          template ] is not. variables {name} are filled in one pass,
+#          never re-expanded, an unfilled one is an error. the revision
+#          covers every file of the chain before variables are filled, a
+#          name@revision resolves the kept files of that revision
+
+my $want      = shift // '';
+my $vars      = shift // {};
+my $overrides = shift // {};
+
+my ( $name, $pin ) = split m{@}, $want, 2;
+return { 'error' => "invalid template name '$want'", 'chain' => [] }
+    if not <[prompt-template.valid_name]>->($name)
+    or ( defined $pin and $pin !~ m|\A[A-Za-z0-9]{1,80}\z| );
+
+## a pinned revision : the file revision of every chain member ##
+my %pinned;
+if ( defined $pin ) {
+    my $record = <[prompt-template.chain_record]>->( $name, $pin )
+        // return {
+        'error' => "no kept revision $pin of '$name'",
+        'chain' => []
+        };
+    %pinned = %$record;
+}
+
+my ( %file_rev, @visit, %cache );
+my $error;
+my $walk;
+$walk = sub {
+    my ( $current, $path ) = @ARG;
+    if ( grep { $ARG eq $current } @$path ) {
+        $error = 'cycle : ' . join ' -> ', @$path, $current;
+        return undef;
+    }
+    my $t = $cache{$current};
+    if ( not defined $t ) {
+        $t = <[prompt-template.load]>->( $current, $pinned{$current} );
+        if ( defined $t->{'error'} ) {
+            $error
+                = $t->{'error'}
+                . ' [ via '
+                . join( ' -> ', @$path, $current ) . ' ]';
+            return undef;
+        }
+        $cache{$current} = $t;
+        my $text = $t->{'text'};
+        $file_rev{$current} = <[prompt-template.rev]>->($text);
+        push @visit, $current;
+    }
+    my $p     = $t->{'parsed'};
+    my @next  = ( @$path, $current );
+    my %out   = ( 'section' => {}, 'var' => {}, 'order' => [] );
+    my $merge = sub {
+        my ( $from, $only ) = @ARG;
+        foreach my $s ( defined $only ? ($only) : $from->{'order'}->@* ) {
+            next if not exists $from->{'section'}->{$s};
+            push $out{'order'}->@*, $s
+                if not grep { $ARG eq $s } $out{'order'}->@*;
+            $out{'section'}->{$s} = $from->{'section'}->{$s};
+        }
+        $out{'var'}->{$ARG} = $from->{'var'}->{$ARG}
+            for keys $from->{'var'}->%*;
+    };
+    if ( defined $p->{'parent'} ) {
+        my $parent = $walk->( $p->{'parent'}, \@next ) // return undef;
+        $merge->($parent);
+        $out{'order_line'} = $parent->{'order_line'};
+    }
+    foreach my $inc ( $p->{'include'}->@* ) {
+        my $got = $walk->( $inc->[0], \@next ) // return undef;
+        if ( defined $inc->[1]
+            and not exists $got->{'section'}->{ $inc->[1] } ) {
+            $error = "'$inc->[0]' has no section '$inc->[1]' [ via "
+                . join( ' -> ', @next ) . ' ]';
+            return undef;
+        }
+        $merge->( $got, $inc->[1] );
+    }
+    my %own = (
+        'section' => $p->{'section'},
+        'var'     => $p->{'var'},
+        'order'   => [ $p->{'listed'}->@* ],
+    );
+    $own{'order'} = [
+        $p->{'order'}->@*,
+        grep {
+            my $s = $ARG;
+            not grep { $ARG eq $s } $p->{'order'}->@*
+        } $own{'order'}->@*
+        ]
+        if $p->{'order'}->@*;
+    $merge->( \%own );
+    $out{'order_line'} = $p->{'order'} if $p->{'order'}->@*;
+    return \%out;
+};
+my $merged = $walk->( $name, [] );
+undef $walk;
+my @chain = map {"$ARG\@$file_rev{$ARG}"} @visit;
+return { 'error' => $error, 'chain' => \@chain } if not defined $merged;
+
+my $chain_text = join "\n", @chain;
+my $revision   = defined $pin ? $pin : <[prompt-template.rev]>->($chain_text);
+
+## overrides last [ a caller's own style \ scene text ] ##
+my %section = $merged->{'section'}->%*;
+my @order   = $merged->{'order'}->@*;
+foreach my $s ( sort keys %$overrides ) {
+    $section{$s} = $overrides->{$s};
+    push @order, $s if not grep { $ARG eq $s } @order;
+}
+
+## the nearest order line first, the rest as first met ##
+if ( my $line = $merged->{'order_line'} ) {
+    my %seen;
+    @order = grep { not $seen{$ARG}++ }
+        ( grep { exists $section{$ARG} } @$line ), @order;
+}
+
+my %value = ( $merged->{'var'}->%*, %$vars );
+my @missing;
+my @parts;
+foreach my $s (@order) {
+    my $part = $section{$s} // '';
+    $part =~ s{\{([a-z][a-z0-9_-]*)\}}{
+        exists $value{$1} ? $value{$1} : do { push @missing, $1 ; "{$1}" }
+    }ge;
+    push @parts, $part if length $part;
+}
+if (@missing) {
+    my %seen;
+    return {
+        'error' => 'unfilled variables : '
+            . join( ' ', grep { not $seen{$ARG}++ } @missing ),
+        'chain' => \@chain
+    };
+}
+
+## keep the files of this revision [ best effort : a reader zenka may lack ##
+## write access, the saving zenka keeps them anyway ]                      ##
+<[prompt-template.keep_revision]>->( $name, $revision, \@chain, \%cache )
+    if not defined $pin;
+
+return {
+    'name'     => $name,
+    'text'     => join( ', ', @parts ),
+    'revision' => $revision,
+    'chain'    => \@chain,
+    'sections' => \%section,
+    'order'    => \@order,
+};
+
+#,,..,.,,,,..,.,.,,.,,,..,.,,,,,.,.,,,,,.,...,..,,...,...,,,.,.,,,.,,,...,...,
+#BYDXHRNKFH5ODMSUL5XDBZAHZZUE3XPTAWM6R65RCOYJVTOTWUZDTGPRSUJR63CNVINFGCCX3K5V4
+#\\\|A3RZRYYVVTYEZBWZO7LB4QWIQIK7RH5YWEEKM2M6DRIEKJGWOEO \ / AMOS7 \ YOURUM ::
+#\[7]W376P67HGS6TMXRDIZZ2LQWG3BJIPZFG36PLEEQ2JGOCAONHSSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

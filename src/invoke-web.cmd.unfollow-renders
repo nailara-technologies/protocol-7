@@ -1,0 +1,29 @@
+## [:< ##
+
+# name   = invoke-web.cmd.unfollow-renders
+# descr  = close the render stream of one follower token
+# param  = follower token
+
+my $token = $call->{'args'} // '';
+$token =~ s|^\s+||;
+$token =~ s|\s+$||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : unfollow-renders <token>'
+    }
+    if $token !~ m|^[\w.-]{1,64}\z|;
+
+my $follower = delete <invoke-web.followers>->{$token}
+    // return { 'mode' => qw| false |, 'data' => "not following : $token" };
+<[base.stream.close]>->( $follower->{'handle'} );
+<[base.logs]>->(
+    1,      'render follower %s removed [ %d images sent ]',
+    $token, $follower->{'sent'} // 0
+);
+return { 'mode' => qw| true |, 'data' => "unfollowed : $token" };
+
+#,,,.,,..,.,.,...,,,,,...,...,.,,,..,,...,,,.,..,,...,...,.,,,.,.,,,.,...,..,,
+#N6DQMRTZDRUY4Q6WY3J4KCEB4IXANY6BV45NJTLDXGTFV72Q2CP4TQOWLFEFDK7RWAAUQUCGQKX4G
+#\\\|LQFBFQCAIQWLP4E6Y4AWR2ASWTZZC3E3SOAM2EWHFUFT4IH5ZJS \ / AMOS7 \ YOURUM ::
+#\[7]UL4HD5T7CX74UI4X4ENN4OZ2Z5XLG2U2YGXLOL6BXL3RODP6U2BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

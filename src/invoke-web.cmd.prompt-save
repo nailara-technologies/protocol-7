@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = invoke-web.cmd.prompt-save
+# descr = store a prompt template [ the template
+#         lines come as the body : p7c
+#         invoke-web.prompt-save+ <name> < file ]
+# param = <name> + template lines
+
+my $name = ( $call->{'args'} // '' ) =~ s{^\s+|\s+$}{}gr;
+my $body = $call->{'data'} // '';
+## the name on the first body line                                      ##
+## [ p7c with a linebreak in its argument sends all of it as body ], or ##
+## name + lines as args                                                 ##
+if ( not length $name and $body =~ s{\A\s*(\S+)[ \t]*\r?\n}{} ) {
+    $name = $1;
+} elsif ( not length $body and $name =~ m{\A(\S+)\s*\n(.*)\z}s ) {
+    ( $name, $body ) = ( $1, $2 );
+}
+return {
+    mode => qw| false |,
+    data => 'usage : prompt-save+ <name> [ template lines as body ]'
+    }
+    if not length $name or not length $body;
+utf8::decode($body) if not utf8::is_utf8($body);
+
+my $r = <[prompt-template.save]>->( $name, $body );
+return { mode => qw| false |, data => $r->{'error'} }
+    if defined $r->{'error'};
+return {
+    mode => qw| true |,
+    data => "saved $r->{'name'} [ $r->{'file_rev'} ]"
+        . (
+        defined $r->{'previous'}
+        ? " : earlier $r->{'previous'} kept"
+        : ''
+        )
+};
+
+#,,.,,..,,...,,,.,.,,,...,,..,.,.,.,,,..,,,.,,..,,...,...,.,.,,.,,,.,,,,.,,..,
+#SD5FVJ4MDTTZB4S4IGZ56265MESXRVQAFXYI7ZVEPV6V7ELC6IZT3FZHIWKNF47NRPWEVHFGWDUQK
+#\\\|7YUM2BWOHQBL4ED7PVDKZ7CFGVAFGM2A47MPYDDJ5ORKLOF6KYC \ / AMOS7 \ YOURUM ::
+#\[7]LK2FYBPDWHEPISXGCQCC6QIIDUWEYFWFXETDRB6NHHIQJJJELOBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

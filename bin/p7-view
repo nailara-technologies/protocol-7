@@ -3,6 +3,20 @@ use v5.32;
 use strict;
 use warnings;
 use utf8;
+
+BEGIN {
+    use File::Spec;
+    use Cwd     qw| abs_path |;
+    use FindBin qw| $RealBin |;
+    my $root_path = abs_path(
+        File::Spec->rel2abs(
+            File::Spec->catdir( $RealBin, File::Spec->updir )
+        )
+    );
+    ## project-local AMOS7 pm tree [ option table colours ] ##
+    my $lib_pm = defined $root_path ? "$root_path/data/lib-path/pm" : undef;
+    unshift @INC, $lib_pm if defined $lib_pm and -d $lib_pm;
+}
 use English;
 use Encode qw| decode |;
 use Cwd    qw| getcwd |;
@@ -10,24 +24,49 @@ use File::Spec;
 use File::Temp qw| tempfile |;
 use IPC::Open3;
 use IO::Select;
-use Symbol   qw| gensym |;
-use YAML::XS qw| Dump |;
+use Symbol               qw| gensym |;
+use YAML::XS             qw| Dump |;
+use AMOS7::TERM::Options qw| print_option_list print_option_hint |;
 use constant { TRUE => 5, FALSE => 0 };
 
+my $option_list = <<'EOL';
+ .: p7-view command line options :.
+
+    <path ..> ..............  show images [ a directory : all of it ]
+    - ......................  show one image read from stdin
+    new <path ..> ..........  in a new window, not the reused one
+
+    follow-invoke ..........  follow invoke-web renders : the window opens
+                              on the first new image, newest selected
+
+    -- .....................  end of options, paths follow
+    -options ...............  show this option list
+EOL
+
 my $new     = FALSE;
+my $follow  = FALSE;
 my $options = TRUE;
 my @paths;
 foreach my $arg (@ARGV) {
     if ( $options and $arg eq qw| -- | ) {
         $options = FALSE;
+    } elsif ( $options and grep { $arg eq $ARG } qw| -options -h -help | ) {
+        print_option_list( $option_list, 'p7-view' );
+        exit 5;
     } elsif ( $options and ( $arg eq qw| new | or $arg eq qw| --new | ) ) {
         $new = TRUE;
+    } elsif ( $options and not @paths and $arg eq qw| follow-invoke | ) {
+        $follow = TRUE;
     } else {
         push @paths, $arg;
     }
 }
-if ( not @paths ) {
-    print STDERR "usage : p7-view [new] <path .. | ->\n";
+if ( $follow and ( @paths or $new ) ) {
+    print STDERR "p7-view : follow-invoke takes no paths\n";
+    exit 1;
+}
+if ( not @paths and not $follow ) {
+    print_option_hint('p7-view');
     exit 1;
 }
 if ( not length( $ENV{'DISPLAY'} // '' ) ) {
@@ -76,11 +115,21 @@ foreach my $path (@paths) {
     push @absolute, decode( 'UTF-8', File::Spec->rel2abs( $path, $cwd ) );
 }
 
-my $body = Dump(
-    { paths => \@absolute, new => $new ? 1 : 0, temporary => $temporary } );
+my @command = ( 'p7c', 'viewer.open+' );
+my $body    = '';
+if ($follow) {
+    @command = ( 'p7c', 'viewer.follow', 'invoke-web' );
+} else {
+    $body = Dump(
+        {   paths     => \@absolute,
+            new       => $new ? 1 : 0,
+            temporary => $temporary
+        }
+    );
+}
 my ( $in, $out );
 my $error = gensym;
-my $pid   = eval { open3( $in, $out, $error, 'p7c', 'viewer.open+' ) };
+my $pid   = eval { open3( $in, $out, $error, @command ) };
 if ( not defined $pid ) {
     print STDERR "p7-view : protocol-7 is not running\n";
     unlink $temporary if length $temporary;
@@ -129,8 +178,8 @@ if ( $status or $stdout !~ m|^viewer\s*:| ) {
 print "$stdout\n" if length $stdout;
 exit 0;
 
-#,,..,,.,,...,,,.,,..,..,,.,,,,..,,,.,...,.,,,..,,...,...,.,,,,,,,,,,,,..,.,.,
-#6HBYMDXFA377UVNIB4OFYYSAQ5SUYI5ACGYQRY43SVPWTRA3A73PEKLMDJQFOTAST74J3MPDJDIX4
-#\\\|W23RUG6A5UZCJDFCUDKSPVFLG3EG7ENWCJHE5SKP44TFLYR4QTH \ / AMOS7 \ YOURUM ::
-#\[7]MLENAD43EXAI6XJPBT6OVM7F6VDVS2HKAKUDVIBYWBXCTIBAGOAY 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,,,,,...,,,,,...,,..,.,.,,,.,,,.,..,,...,...,...,...,.,,,,..,,,.,
+#DYOB4DZ53NHDKYVJW6WZ4F6JQBN45DKQWP4UKESQ3FGOKQ5LQ7R3NGCSRURNRAPQS6JYPL3PVB7JG
+#\\\|RWPYTFBREKT5T3FOTAL3FP77GMINPJAYVDALJFCFJLKXYVLJO5G \ / AMOS7 \ YOURUM ::
+#\[7]B6RACONNZ65F6GTAX7S5MUHYYCBFJOCX7NDHPRUMJ35OIYA7VADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

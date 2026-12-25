@@ -1,24 +1,38 @@
 ## [:< ##
 
 # name   = tts.avatar.prompt
-# descr  = render prompt from traits and the shared style [ no 'word=' parts ]
-# param  = \@traits
+# descr  = render prompt from traits through the avatar template [ no
+#          'word=' parts ]
+# param  = \@traits [, \%out : gets template + revision ]
+# return = prompt text | undef [ template not resolvable, logged ]
+# note   = template tts.cfg.avatar.template [ avatar.kitten ] -- no
+#          text beside it, so the recorded revision is the prompt
 
 my $traits = shift // [];
+my $out    = shift // {};
 my $cfg    = <[tts.avatar.cfg]>;
 my ( $fur, $eyes, $accent ) = @{$traits};
-my $p
-    = "avatar portrait, a single $fur kitten with glowing fluorescent $eyes "
-    . "blacklight eyes, wearing $accent, centered head and shoulders, "
-    . "dark indigo background, a flowing trail of fluorescent "
-    . "holographic source code from its network environment curling "
-    . "around it, "
-    . $cfg->{'style'};
+my $r = <[prompt-template.resolve]>->(
+    $cfg->{'template'},
+    {   'fur'    => $fur    // '',
+        'eyes'   => $eyes   // '',
+        'accent' => $accent // ''
+    }
+);
+if ( defined $r->{'error'} ) {
+    <[base.logs]>->(
+        0,                  'avatar prompt : template %s not resolved [ %s ]',
+        $cfg->{'template'}, $r->{'error'}
+    );
+    return undef;
+}
+$out->{'template'} = $r->{'name'};
+$out->{'revision'} = $r->{'revision'};
 ## invoke.generate splits key=value pairs : keep '=' out of the prompt ##
-return $p =~ s{[=\n\r]}{ }gr =~ s{\s+}{ }gr;
+return $r->{'text'} =~ s{[=\n\r]}{ }gr =~ s{\s+}{ }gr;
 
-#,,.,,,,.,,,,,,..,..,,..,,,.,,.,,,,..,,,.,,..,..,,...,...,.,,,,,.,,,.,...,..,,
-#HEV2ROLHHJJLQDP2RXOM6DENJ7KIAR4VJD32DS7MTSX3B6C46KBN3SFM3UGKLKSB7WBO3F62GKQ2Q
-#\\\|EABL74IIHNHGB3BLMSK2PI4V2RI3PJKXZTSJKBCMFQBXYW4SHDD \ / AMOS7 \ YOURUM ::
-#\[7]ZU4TVJ2IZVX7QFVOC3CGXUMWHXJ7MNDDO7ENJV4FC4ZKPQ7OWQDA 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,.,.,..,,,,.,,.,,,.,,,,.,...,,.,,..,,...,...,...,...,,,,,.,,,,,.,
+#C3GYSVPWP265IGYKAEV4SEXTC7N4HKMFRDYMHT6VQDICVA7FSLGXLULB4VUWHEDCRB5Q4MNKHAZHS
+#\\\|PWPTFBS3CHFAUNMKZHPGCSA4Y3JP5L5WWN7OB7NKYQYTNGNQVWU \ / AMOS7 \ YOURUM ::
+#\[7]TNK4Y27RTWTLCFQ5CRKAFGSKOE5GEI4FCBKVB5YYCQA7FVG4QCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

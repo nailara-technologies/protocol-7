@@ -1,0 +1,20 @@
+## [:< ##
+
+# name   = prompt-template.path
+# descr  = file of one template, or of one kept revision of it
+# param  = name [, revision ]
+# return = path | undef [ invalid name or revision ]
+
+my $name     = shift // return undef;
+my $revision = shift;
+return undef if not <[prompt-template.valid_name]>->($name);
+my $dir = <[prompt-template.dir]>;
+return catfile( $dir, "$name.prompt" ) if not defined $revision;
+return undef if $revision !~ m|\A[A-Za-z0-9]{1,80}\z|;
+return catfile( $dir, qw| revisions |, "$name.$revision.prompt" );
+
+#,,..,,..,..,,,,.,,,.,,.,,,,,,,,,,,..,...,,.,,..,,...,..,,..,,..,,,,.,,,.,..,,
+#UNYEY3X4ZZ752AZC2SLW57XE4DESM4T3Y3TEYZET6O4WSRM3JYUXUBZAG6PO2BNL5TRY5TWIP6YXY
+#\\\|B4RV3Q7JLEJ6R2GO6LHTKLOTT45BWNME2L5XRA4C5277IX6NCVH \ / AMOS7 \ YOURUM ::
+#\[7]ICTK7FMQ7BI4BPH4DYOIPQJYXXSTLQAB2BMHZJMVR2YY7O76PUDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,6 +9,8 @@ my $session = <viewer.sessions>->{$id};
 return { 'mode' => qw| true |, 'data' => $id } if not defined $session;
 
 if ( not <viewer.child.active> ) {
+    ## a closed follow window ends the follow : no render reopens it ##
+    <[viewer.follow.stop]>->($id) if defined $session->{'follow'};
     for my $kind (qw| light fill place |) {
         my $timer = delete $session->{"$kind-timer"} // next;
         $timer->cancel if $timer->is_active;
@@ -18,8 +20,10 @@ if ( not <viewer.child.active> ) {
     delete $session->{'await-placement'};
     delete $session->{'window'};
     <[viewer.parent.send]>->( qw| window.close |, { 'args' => $id } );
+    ## a follow waiting closed for its first image holds the zenka too ##
     <[base.zenki.resume_ondemand_timeout]>->(qw| viewer |)
-        if not grep { $ARG->{'window-wanted'} } values <viewer.sessions>->%*;
+        if not grep { $ARG->{'window-wanted'} or defined $ARG->{'follow'} }
+        values <viewer.sessions>->%*;
     return { 'mode' => qw| true |, 'data' => $id };
 }
 
@@ -51,8 +55,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,..,.,,,,.,,,,.,.,.,,.,,,..,,,.,.,,,,.,,.,,,..,,...,...,..,,,..,...,,..,.,,,
-#AQHF47WKVA5NMKFJDM6Y7GEVHICBCKG5NQUZHGXBWNESDAHCCRXL4MSZHQXY7WQLRXCBRZ54YCPJG
-#\\\|5LWRGSSSHQ4R7KIA4JJC7IZ4XKEBODT6RLXTR6UGWV6PRTAQRPN \ / AMOS7 \ YOURUM ::
-#\[7]D5W3BWCZAJVM7P4Z6MYM2OOCVOVTAZING77WMI26ZF4GRRYX4KDI 7  DATA SIGNATURE ::
+#,,..,..,,,.,,..,,,.,,...,.,,,...,,.,,,..,,,.,..,,...,..,,.,.,...,,.,,,.,,,,.,
+#A64FHDVFPC6JHY2BTFRFMBN2BBEFMXBMRTCKPFJ7H4TLONVJSHGWCV6RF7Y35MI7WZQ5PBLYPPPRG
+#\\\|CIINRFRBTZ5XD33BHPVXRWLVGEE7W3464VCBJKFZEBAEZWF2ZN3 \ / AMOS7 \ YOURUM ::
+#\[7]I4VADAOXE34SABS56DP3OMMTONVKEW3ZGT35GNAT6HB7HVXD5ICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
