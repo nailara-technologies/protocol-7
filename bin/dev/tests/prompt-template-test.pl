@@ -252,11 +252,12 @@ close $v7_fh;
 my $old_prompt = sub {
     my ( $fur, $eyes, $accent ) = @ARG;
     my $p
-        = "avatar portrait, a single $fur kitten with glowing fluorescent "
-        . "$eyes blacklight eyes, wearing $accent, centered head and "
-        . "shoulders, dark indigo background, a flowing trail of "
-        . "fluorescent holographic source code from its network "
-        . "environment curling around it, "
+        = "avatar portrait, a single $fur kitten, fine fluorescent rim light "
+        . "along its fur, a $eyes blacklight nebula reflecting in its "
+        . "glowing eyes, wearing $accent, centered head and shoulders, "
+        . "dark indigo background, a flowing trail of fluorescent "
+        . "holographic source code from its network environment "
+        . "curling around it, "
         . $old_style;
     return $p =~ s{[=\n\r]}{ }gr =~ s{\s+}{ }gr;
 };
@@ -480,8 +481,8 @@ is( cmd( 'delete', 'kitten.ice' )->{'mode'},
 
 done_testing();
 
-#,,.,,..,,,..,.,.,,,,,,,,,,,,,..,,,.,,,,.,,,,,..,,...,...,..,,,..,.,.,,,.,.,.,
-#NEGAWBWBNZP2OPKBXUYECSGSBL75FW2FFNPVZH57CVZEGMP54NSXRTC5JPZKON7XV33BNJBCLATRW
-#\\\|Q2YAWMVLZCN2BP7XJAY2336WXBGBRZVCE6HC7WL3ZTD7AW2NODQ \ / AMOS7 \ YOURUM ::
-#\[7]CVOXIUYOD2IJI7VQS333OTKUXJKEWS334I3PKUUCSTZU5HCV5AAA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,.,.,..,,..,,,.,,,,,,...,.,.,,,.,..,,...,..,,.,,,,,,,..,,,..,...,
+#NZN5VL6AKKQNKPBUSAMVJROOA7JAVGGHIIMQ6D7ZF4UENHROTP6X2GFEGHFEOWTDU6EWXL27DFXAK
+#\\\|QQILTFUMHT2GC4I7KRPGVGPRVLQOI27OSIZCP7F7QIC4R2ZIDNU \ / AMOS7 \ YOURUM ::
+#\[7]JPA3UMCN64U7I6CQTKQ6TD2UN5VQ6APLPEESLI7XUEXQ4GX436CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
