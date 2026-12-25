@@ -118,7 +118,10 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
             my @cmd_param;
             if ( $command_mode == 1 ) {    ##  single command line mode  ##
 
-                @cmd_param = ( 'cmd_args' => $args_orig );
+                ## the aliased arguments, as the live path sends them : the ##
+                ## cube caller prefix [ source_zenka_kind .. ] is already   ##
+                ## in front, the pre-alias args_orig lack it                ##
+                @cmd_param = ( 'cmd_args' => $call_args->{'args'} );
 
             } elsif ( $command_mode == 2 ) {    ##  multiline cmd mode  ##
 
@@ -447,8 +450,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
 return undef;    ##  fell through : caller handles unknown-command  ##
 
-#,,..,,,.,..,,,..,.,,,.,,,..,,.,.,.,,,,..,...,..,,...,...,...,...,,,,,.,,,,..,
-#52JTATHXM6XGX5USQK3AKUQB674VTYQJDX2ZSFLTOY52E3H5QDKXHVI3ULCIMCL7K4HXED3IHD672
-#\\\|PPKB7OUECGSW3XUP54ZLD3FTR2XHVGYSK2O3UMCT4ECKEG5Q26P \ / AMOS7 \ YOURUM ::
-#\[7]6DR3PAZ2FJHFK4CMSRLMYOYVAAMG7U2WVGULNTEOG7CYD6KZA6DI 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,.,,,,,,,..,,,.,,,,.,,,.,,..,,,.,..,,...,..,,...,.,.,,.,,.,.,.,.,
+#NNQONIS6IXMDA3N3DVH2VTX2XGUFXGEGX7AEU2Z6WALBVNOPOQ73FRF4DQNGHVWCJVXAIU3W4BX4U
+#\\\|PNBKB7X3XW2AT4MDUTDE4DIGVE3TFOZ3KLY5OUNZA7NGHDVRE2L \ / AMOS7 \ YOURUM ::
+#\[7]QVRWH45KLZ6JVSTYBICY4CWAJM5WHZCA2U63AUEIX4JQ6FGMH4BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

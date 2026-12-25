@@ -8,14 +8,17 @@ my $traits = shift // [];
 my $cfg    = <[tts.avatar.cfg]>;
 my ( $fur, $eyes, $accent ) = @{$traits};
 my $p
-    = "network kitten avatar, a single $fur kitten with $eyes eyes wearing "
-    . "$accent, centered head and shoulders, plain dark background, "
+    = "avatar portrait, a single $fur kitten with glowing fluorescent $eyes "
+    . "blacklight eyes, wearing $accent, centered head and shoulders, "
+    . "dark indigo background, a flowing trail of fluorescent "
+    . "holographic source code from its network environment curling "
+    . "around it, "
     . $cfg->{'style'};
 ## invoke.generate splits key=value pairs : keep '=' out of the prompt ##
 return $p =~ s{[=\n\r]}{ }gr =~ s{\s+}{ }gr;
 
-#,,,.,,..,,..,,,,,..,,,.,,.,,,..,,..,,,..,,,.,..,,...,...,...,...,..,,.,.,.,.,
-#XG6XT5LTXQ32JTVTUSCC4JI5RNFJ4EZX7NCSCLCJJCBIN4NSSBRQMAN7USQLJYORD4IKBWDMC4TSS
-#\\\|AKMSEUARI7YWCYXHND6IXBEUZ2RYR36CM6H5EC2F24YOE5QJOPP \ / AMOS7 \ YOURUM ::
-#\[7]3USEKZ7EKLBKQ4CRHGUI5XORADEEGKTESIJLLWSWJSRET452P2BA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,..,..,,..,,,.,,.,,,,..,,,.,,..,..,,...,...,.,,,,,.,,,.,...,..,,
+#HEV2ROLHHJJLQDP2RXOM6DENJ7KIAR4VJD32DS7MTSX3B6C46KBN3SFM3UGKLKSB7WBO3F62GKQ2Q
+#\\\|EABL74IIHNHGB3BLMSK2PI4V2RI3PJKXZTSJKBCMFQBXYW4SHDD \ / AMOS7 \ YOURUM ::
+#\[7]ZU4TVJ2IZVX7QFVOC3CGXUMWHXJ7MNDDO7ENJV4FC4ZKPQ7OWQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

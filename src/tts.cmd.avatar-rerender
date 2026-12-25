@@ -46,6 +46,9 @@ foreach my $name (@names) {
     $retired += $retire->( $name, $r->{'generation'} );
     push @done, "$name gen $r->{'generation'}";
 }
+## start rendering at once, a cleared cancel leaves resume nothing to do ##
+<[tts.avatar.schedule]>->(qw| tts-avatar-render |) if @done;
+
 return {
     'mode' => @done ? qw| true | : qw| false |,
     'data' => join(
@@ -61,8 +64,8 @@ return {
     )
 };
 
-#,,,.,,.,,..,,.,.,,..,...,.,,,,..,,,.,,..,,,,,..,,...,...,..,,.,.,,.,,,.,,,,.,
-#AXCCMXUNY7MPX76PWCNAOCSGORQFOX56QAAKJAOMXLOGRMGTPQJWY2HG356ICKJKNYV7C36O7SXAW
-#\\\|7WYHU47C6WDFEWNZOTOYSRBAB2LSQAOKQHPO772Q4QSFUIGLTAR \ / AMOS7 \ YOURUM ::
-#\[7]ILML3PU63LDTJZ4IY4GSKVJ64K5LRIQEDJFWB5D2FIJOKVJJ4KCY 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,,,,,.,,,,..,,,.,,..,,..,.,,,,..,..,,...,...,...,,,,,,.,,,.,,.,.,
+#57UMZJQDOUUOI3YTSDKNICLEGN2M7J7E43R4Y43UW2PT3ESXXRA2SEHALBDW2DTMWHLO64EGSMNCQ
+#\\\|5XPCIX27P6BGVEL5XW4EEKTBYASCG2JV2ZESSFAVDBPM6Y7SA7V \ / AMOS7 \ YOURUM ::
+#\[7]YRBH2PBAPM5YFHOAPDQWBDH3QTYF6HJUYJEL4AV7KRAIY24YYGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
