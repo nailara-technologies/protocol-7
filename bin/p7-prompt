@@ -27,6 +27,7 @@ use Encode               qw| decode encode |;
 use IPC::Open3           qw| open3 |;
 use AMOS7::TERM::Options qw| print_option_list print_option_hint |;
 use AMOS7::NTIME;
+use File::Path qw| make_path |;
 use Glib;
 use Gtk3;
 use AMOS7::Prompt::Editor qw|
@@ -176,7 +177,14 @@ if ( eval { require AMOS7::Desktop::FontScale; 1 } ) {
         $height = $monitor->get_geometry->{'height'} if $monitor;
     }
     my $scale = AMOS7::Desktop::FontScale::scale_value( undef, $height );
-    $font_size = AMOS7::Desktop::FontScale::scaled_size( 13, $scale, 15 );
+    $font_size = AMOS7::Desktop::FontScale::scaled_size( 16, $scale, 18 );
+}
+my $font_default = $font_size;
+## ctrl + \ - set a size of its own, kept in the state dir ##
+if ( open( my $fh, '<', "$state_dir/font-size" ) ) {
+    my $saved = <$fh> // '';
+    close $fh;
+    $font_size = $1 if $saved =~ m|^(\d{1,2})\s*$| and $1 >= 8;
 }
 $font_size = $ENV{'P7_PROMPT_FONT_SIZE'}
     if ( $ENV{'P7_PROMPT_FONT_SIZE'} // '' ) =~ m|^\d{1,2}$|;
@@ -188,9 +196,6 @@ if ( eval { require AMOS7::Desktop::Theme; 1 } ) {
             { 'font_size' => $font_size } );
     } // '';
 }
-## every text widget at the same size [ the theme sets window \ box only ] ##
-$theme_css .= "textview, entry, label, button, spinbutton, "
-    . "combobox, checkbutton { font-size: ${font_size}px; }\n";
 ## dark blue base, fluorescent accents for states, no grey surfaces ##
 my $css = $theme_css . <<'EOC';
 @define-color placeholder_text_color #3A3AB8;
@@ -201,15 +206,16 @@ textview text selection { background-color: #1A0946; color: #00F5FF; }
 spinbutton, combobox, combobox button, entry { background-color: #000042; color: #0088FF; border-color: #003A8C; }
 checkbutton, checkbutton label { color: #0088FF; }
 checkbutton check { background-color: #000042; border: 1px solid #00F5FF; }
-checkbutton check:checked { background-color: #00F5FF; }
+checkbutton check:checked { background-color: #0A2A6E; border-color: #00F5FF; color: #00F5FF; -gtk-icon-source: -gtk-icontheme("window-close-symbolic"); }
 .p7-frame { border: 1px solid #51409a; }
 .p7-title { background-color: #191333; color: #b9c8ff; padding: 3px 4px 3px 10px; }
 .p7-close { color: #b9c8ff; min-height: 0; min-width: 0; padding: 0 8px; }
 .p7-close:hover { color: #FF00E6; }
 .section-name { color: #B026FF; }
 .chain { color: #4D4DFF; }
-.render { background-color: #071B4B; color: #00F5FF; border: 1px solid #00F5FF; }
-.render:hover, .render:focus { background-color: #0E2C7A; color: #39FF14; }
+.rounded { border-radius: 13px; }
+.render { background-color: #071B4B; color: #00F5FF; border: 1px solid #00F5FF; border-radius: 13px; }
+.render:hover, .render:focus { background-color: #0E2C7A; color: #4D8BFF; border-color: #4D8BFF; }
 .state-queued { color: #4D4DFF; }
 .state-rendering { color: #00F5FF; }
 .state-done { color: #39FF14; }
@@ -220,6 +226,30 @@ my $provider = Gtk3::CssProvider->new;
 $provider->load_from_data($css);
 Gtk3::StyleContext::add_provider_for_screen( Gtk3::Gdk::Screen::get_default(),
     $provider, 600 );
+
+## every widget at one size, above the theme [ it sets window \ box only ] ##
+my $font_provider = Gtk3::CssProvider->new;
+Gtk3::StyleContext::add_provider_for_screen( Gtk3::Gdk::Screen::get_default(),
+    $font_provider, 700 );
+
+sub apply_font_size {
+    $font_provider->load_from_data("* { font-size: ${font_size}px; }");
+}
+
+sub set_font_size {
+    my ($size) = @ARG;
+    $size = 8  if $size < 8;
+    $size = 72 if $size > 72;
+    return if $size == $font_size;
+    $font_size = $size;
+    apply_font_size();
+    make_path($state_dir) if not -d $state_dir;
+    if ( open( my $fh, '>', "$state_dir/font-size" ) ) {
+        print {$fh} "$font_size\n";
+        close $fh;
+    }
+}
+apply_font_size();
 
 my $window = Gtk3::Window->new('toplevel');
 $window->set_title('p7-prompt');
@@ -276,6 +306,7 @@ $label->( $r1, 'template' );
 my $template_combo = Gtk3::ComboBoxText->new_with_entry;
 $r1->pack_start( $template_combo, TRUE, TRUE, 0 );
 my $load_button = Gtk3::Button->new_with_label('load');
+$load_button->get_style_context->add_class('rounded');
 $r1->pack_start( $load_button, FALSE, FALSE, 0 );
 $label->( $r1, 'save as' );
 my $save_entry = Gtk3::Entry->new;
@@ -287,6 +318,7 @@ $derive_check->set_tooltip_text(
     'save as parent = <loaded template> + the changed sections');
 $r1->pack_start( $derive_check, FALSE, FALSE, 0 );
 my $save_button = Gtk3::Button->new_with_label('save');
+$save_button->get_style_context->add_class('rounded');
 $r1->pack_start( $save_button, FALSE, FALSE, 0 );
 
 my $chain_label = Gtk3::Label->new('');
@@ -893,6 +925,20 @@ $window->signal_connect(
             render() if $render_button->get_sensitive;
             return TRUE;
         }
+        if ( $state * 'control-mask' ) {
+            if ( $key =~ m{\A(?:plus|equal|KP_Add)\z} ) {
+                set_font_size( $font_size + 2 );
+                return TRUE;
+            }
+            if ( $key =~ m{\A(?:minus|KP_Subtract)\z} ) {
+                set_font_size( $font_size - 2 );
+                return TRUE;
+            }
+            if ( $key =~ m{\A(?:0|KP_0)\z} ) {
+                set_font_size($font_default);
+                return TRUE;
+            }
+        }
         if ( $state * 'mod1-mask' and $key =~ m{\A(Left|Right)\z} ) {
             step_history( $1 eq 'Left' ? -1 : 1 );
             return TRUE;
@@ -919,8 +965,8 @@ Gtk3::main();
 kill qw| TERM |, $follow_pid if defined $follow_pid;
 exit 0;
 
-#,,.,,.,.,,,,,,,.,.,.,.,.,...,..,,.,.,,.,,,.,,..,,...,...,.,,,.,,,,..,,.,,.,,,
-#TKF236DCPJLVIYF5COI5PCK3UVY2GVDOHSNXMG5LY5HSDPNMNVOREXZHY5MIMTASONYONDWNGDRME
-#\\\|AG36RMCVJQNOIZBSRINAK6GXHEZITTOFOBI2SZFALZXURB35Q32 \ / AMOS7 \ YOURUM ::
-#\[7]3QGILLSTAUPWVL5NTOZL3AL25RJ5KS2YYGFCJCZIMHN3ADLQ76DA 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,.,,,.,,,,,,..,,,..,,.,,..,,,,,,..,,...,...,.,.,.,.,..,,.,.,,,,,
+#DDPGUOUJC6ZJBRKZPV3EJ36TJUGWNCKGJQJD4HI467ONY7W5CQOEBFC2TIQP4W3KFIS47DZCLGSQ4
+#\\\|5JJHBU3DYFA4SEDPMIJ7OLPMM2SUJGIF7JMOKKHHG2YXT5TAVZK \ / AMOS7 \ YOURUM ::
+#\[7]2WNCZPZU3OPWWFY46ZBAUYB4T5Q6RYKYEFQ6EWI52FALQLK4KQCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
