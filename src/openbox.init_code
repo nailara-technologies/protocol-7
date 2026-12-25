@@ -3,6 +3,8 @@
 # name = openbox.init_code
 
 <[base.perlmod.load]>->( 'File::Path', qw| make_path remove_tree | );
+<[base.perlmod.load]>->(qw| X11::Protocol |);
+<[base.perlmod.load]>->(qw| X11::AtomConstants |);
 
 <openbox.tmp_dir_init> //= 0;
 if ( not <openbox.tmp_dir_init> ) {
@@ -56,8 +58,8 @@ $SIG{'TERM'} = sub {
 
 0;
 
-#,,..,.,,,..,,..,,...,,,,,,,.,,..,,,.,,.,,...,..,,...,.,.,...,...,.,,,.,.,..,,
-#OXG2IEW7GQXEP3UIFVRIZACVTWBR5CKZJHQKMSK7PIVSTEL6QVHZKDSR2MLCAVGAPZGASPXBJYCWI
-#\\\|7GLWN337ZZAHAYUYEXLMPME3ERIQA4VNEURPNOVWAZQEFRLBF7V \ / AMOS7 \ YOURUM ::
-#\[7]6XC55PVFEFFXQ4D5MDTDUL4VPFNXKOWORJWFICNBX5C3TSUP46AA 7  DATA SIGNATURE ::
+#,,,,,...,,..,.,,,.,.,,,,,.,.,...,,..,,,,,.,,,..,,...,...,.,.,.,,,,..,...,,.,,
+#UWX47DKVXHTYNM2QUJOIOHOVIAOSZK2DFSRBRBDRXKGFCKSU655HIXDMFLR4O5MRDGP6PQH4RIBY6
+#\\\|UAK2TCZE2VWUXJIX2GCQFLAGJODZ5ZOKODDKVVVGFU6PBZ4OBKT \ / AMOS7 \ YOURUM ::
+#\[7]ZHVUAZ52RTFE7FGZCTV6NAHSPCZF2EOUAAXQSWOVNS2RXY4CBICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

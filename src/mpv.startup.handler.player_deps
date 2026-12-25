@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = mpv.startup.handler.player_deps
+# descr = open the lazy player after openbox and X-11 are ready
+
+my $reply = shift // {};
+delete <mpv.startup.dependencies_pending>;
+
+if ( lc( $reply->{'cmd'} // '' ) ne qw| true | ) {
+    my $reason = $reply->{'call_args'}->{'args'} // 'openbox start failed';
+    <[base.logs]>->(
+        0, '[startup] player dependencies unavailable : %s', $reason
+    );
+    delete <mpv.pending_commands>;
+    my $pending = delete <mpv.pending_reply> // {};
+    foreach my $entry ( values %{$pending} ) {
+        next if ref($entry) ne qw| HASH |;
+        my $reply_id = $entry->{'reply_id'};
+        next if not defined $reply_id;
+        <[base.callback.cmd_reply]>->(
+            $reply_id,
+            {   'mode' => qw| false |,
+                'data' => "player dependencies unavailable : $reason"
+            }
+        );
+    }
+    return FALSE;
+}
+
+<mpv.player_deps_ready> = TRUE;
+<[mpv.startup.init]>->(TRUE);
+return TRUE;
+
+#,,.,,...,,,.,.,.,..,,,,,,,.,,.,,,,..,,,,,,,,,..,,...,...,,.,,,,,,,.,,.,.,...,
+#XDV4A6N6ETXLVT7ROURF4P4UZ5IK7C2ADIWD7CTKFBZJHBNBJOQFT7YSU7B3K2BVPOJR3QB47EIT2
+#\\\|RWHR5JNM4AF7ZZBH25DVM3LRSE777TY2M5VLDTHJZSFX3FEOQWI \ / AMOS7 \ YOURUM ::
+#\[7]SCJAGQ4FWNQDDELTICKZVVUGOSBAAHLBJXPXURXX2LZMSVH372CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

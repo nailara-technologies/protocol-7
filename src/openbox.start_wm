@@ -6,6 +6,59 @@ my $cfg_name = <openbox.config_name>;
 
 $ENV{'DISPLAY'} = <x11.display>;
 
+my $replace_existing
+    = <[base.cfg_bool]>->( <openbox.replace_existing> // FALSE ) == TRUE;
+my $display = $ENV{'DISPLAY'} // '';
+my $screen  = $display =~ m|:\d+\.(\d+)$| ? $LAST_PAREN_MATCH : 0;
+my ( $X, $selection_owner, $supporting_wm_check );
+my $probe_error = '';
+{
+    local $SIG{'__WARN__'} = sub { };
+    $X           = eval { X11::Protocol->new($display) };
+    $probe_error = $EVAL_ERROR;
+    if ( defined $X ) {
+        eval {
+            ($selection_owner)
+                = $X->GetSelectionOwner( $X->atom("WM_S$screen") );
+            ($supporting_wm_check) = $X->GetProperty(
+                $X->root,
+                $X->atom('_NET_SUPPORTING_WM_CHECK'),
+                X11::AtomConstants::WINDOW(),
+                0, 1, 0
+            );
+        };
+        $probe_error = $EVAL_ERROR;
+    }
+}
+if ( length $probe_error or not defined $X ) {
+    $probe_error =~ s|\s+| |g;
+    $probe_error =~ s| at \S+ line \d+\.?$||;
+    <[base.logs]>->(
+        0, "cannot open display ['%s'] : %s",
+        $display,
+        length($probe_error) ? $probe_error : 'X11 connection failed'
+    );
+    exit(1);
+}
+
+my $managed_by = '';
+if (    defined $selection_owner
+    and $selection_owner =~ m|^\d+$|
+    and $selection_owner > 0 ) {
+    $managed_by = sprintf 'WM_S%u owner %u', $screen, $selection_owner;
+} elsif ( defined $supporting_wm_check and length $supporting_wm_check ) {
+    $managed_by = '_NET_SUPPORTING_WM_CHECK present';
+}
+if ( length $managed_by and not $replace_existing ) {
+    <openbox.display_managed> = TRUE;
+    <openbox.managed_by>      = $managed_by;
+    <[base.logs]>->(
+        1,        "display %s already managed [ %s ] : openbox start skipped",
+        $display, $managed_by
+    );
+    return TRUE;
+}
+
 my $openbox_rc_path = <system.conf_path> . '/zenki/' . <system.zenka.name>;
 
 <[base.log]>->( 1, "starting openbox with $cfg_name-config.," );
@@ -16,10 +69,12 @@ if ( !-f $cfg_path ) {
     exit(1);
 }
 
+my $replace_arg = $replace_existing ? ' --replace' : '';
 <child.openbox.pid> = open(
     my $out_fh,
     join( ' ',
-        <openbox.bin_path>, "--sm-disable --config-file $cfg_path 2>&1 |" )
+        <openbox.bin_path>,
+        "--sm-disable$replace_arg --config-file $cfg_path 2>&1 |" )
 );
 binmode( $out_fh, ':raw' )
     if defined $out_fh;    ## strip :utf8 from pipe-open ##
@@ -69,8 +124,8 @@ if ( -f <openbox.log_file> ) {
 
 <[event.once:0.07]>;
 
-#,,,,,,,,,,.,,...,.,.,,..,,.,,..,,,..,,,,,,,,,..,,...,...,..,,,,,,..,,,.,,,..,
-#EQODN4PGS6RBZ7CVYKZRRQB5APAJRNKGRUWR5HYYFIEDZM363FYKVV6OPCXZDK4325ZJOULNDH5G4
-#\\\|2JMYPKKJJDLK4JGQN3HZGGU3TMQOHGPEI7MSDHQRN2R3YVMSXRV \ / AMOS7 \ YOURUM ::
-#\[7]37DPCWW5GYXDQQYXNQO2KENNQVASJRYNLBXIXPR35QE37HRQY2AI 7  DATA SIGNATURE ::
+#,,..,...,..,,..,,,.,,..,,...,,..,,..,.,.,...,..,,...,..,,..,,,,.,.,.,..,,.,,,
+#HRFH33ZITCGBVGVPF66V3NBAMVMHPEDLGQOKSVV5TQFHOMMNAX77ZXNJPZMKP5CSI6PF7VHKLKTAQ
+#\\\|QLI3QVYJDZWXA2CR5PKQMVN5O44NYMCBA7W32BZCI6ZOLDCSBC4 \ / AMOS7 \ YOURUM ::
+#\[7]3NSNKNW2JUWETNZY7ADMZOXTSYZSCE7F7UCNMPTDJQIG2OFJBEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

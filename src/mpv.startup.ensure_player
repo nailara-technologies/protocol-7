@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = mpv.startup.ensure_player
+# descr = request graphical dependencies before the first player command
+
+return TRUE if not <mpv.player_lazy>;
+return TRUE if defined <mpv.pid> or defined <mpv.socket>;
+return TRUE if <mpv.startup.dependencies_pending>;
+
+<mpv.startup.dependencies_pending> = TRUE;
+<[base.log]>->( 1, '[startup] requesting X-11 and openbox for player' );
+
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| v7-zenki.notify_online |,
+        'call_args' => { 'args'    => ':start: openbox' },
+        'reply'     => { 'handler' => qw| mpv.startup.handler.player_deps | }
+    }
+);
+
+return TRUE;
+
+#,,..,...,.,.,.,,,,.,,,..,,,.,...,.,,,...,,.,,..,,...,...,...,.,,,,.,,,,.,,..,
+#GWY6V4HQK6ETU2A3XZ5Y263UANG7LLT5BWK4CIC5VTQXC7DPWUH4OAYINHCARQWY7XXPCS5W3SIAI
+#\\\|LCMNNGKXTLSULE6ZSMP6XC5BWWOB34VSPYF3JZT3AGQRA66KCQ3 \ / AMOS7 \ YOURUM ::
+#\[7]7FUG24VI4KIUIAUKX7AFQVRPJ6M4LDROSAQ5KYQ6BRHIFZFBMWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

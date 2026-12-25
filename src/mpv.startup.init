@@ -1,29 +1,49 @@
 ## [:< ##
 
 # name  = mpv.startup.init
-# descr = geometry-aware startup: audio bypass,
+# descr = geometry-aware startup : audio bypass, lazy graphical player,
 #          local profile fast path, deferred placement
 ##
-## all paths push onto system.callbacks.initialized —  open_player is never
-## called before the event loop
+## initial startup defers work to system.callbacks.initialized. the lazy
+## dependency reply calls this directly after the event loop is running
+my $direct = shift               // FALSE;
 my $zenka  = <system.zenka.name> // '';
 my $sub    = <system.zenka.subname>;
 my $caller = defined $sub ? "${zenka}[${sub}]" : $zenka;
+my $mode   = <system.zenka.mode> // qw| stand-alone |;
 
 <mpv.startup.caller> = $caller;
 
+my $start = sub {
+    my $module = shift;
+    return $code{$module}->() if $direct;
+    push @{ <system.callbacks.initialized> //= [] }, $module;
+};
+
 ## audio mode: no geometry needed — defer open until event loop ##
-if (    <system.zenka.mode> eq qw| stand-alone |
+if (    $mode eq qw| stand-alone |
     and defined $sub
     and $sub =~ m|^audio(?:-\d+)?$| ) {
 
     <[base.logs]>->(
         2, '[startup] audio mode [%s] — deferring open', $caller
     );
-    push @{ <system.callbacks.initialized> //= [] },
-        qw| mpv.startup.job.fork_player |;
+    $start->(qw| mpv.startup.job.fork_player |);
     return;
 }
+
+## a stand-alone graphical zenka may exist only for grab commands. its     ##
+## first player command asks for X-11 + openbox and returns here with deps ##
+## ready                                                                   ##
+if ( $mode eq qw| stand-alone | and not <mpv.player_deps_ready> ) {
+    <mpv.player_lazy> = TRUE;
+    <[base.logs]>->(
+        2, '[startup] graphical player deferred until first player command'
+    );
+    return;
+}
+
+<[mpv.startup.resolve_x11_info]>;
 
 ## graphical mode: check mpv-local saved profile first ##
 my $profile = <[window.profile.load]>->($caller);
@@ -35,13 +55,11 @@ if ( defined $profile ) {
         2, '[startup] local profile [%s] — deferring open',
         <mpv.geometry>
     );
-    push @{ <system.callbacks.initialized> //= [] },
-        qw| mpv.startup.job.fork_player |;
+    $start->(qw| mpv.startup.job.fork_player |);
     return;
 }
 
-## no local profile — resolve fallback geometry now,  before cube is ##
-## available                                                         ##
+## no local profile — resolve fallback geometry now, before opening player ##
 <mpv.geometry> = <[window.geometry.resolve]>;
 
 if ( length( <mpv.placement_mode> // '' ) ) {
@@ -50,8 +68,7 @@ if ( length( <mpv.placement_mode> // '' ) ) {
         1,                    '[startup] deferring to %s [fallback: %s]',
         <mpv.placement_mode>, <mpv.geometry>
     );
-    push @{ <system.callbacks.initialized> //= [] },
-        qw| mpv.startup.request_geometry |;
+    $start->(qw| mpv.startup.request_geometry |);
     return;
 }
 
@@ -60,11 +77,10 @@ if ( length( <mpv.placement_mode> // '' ) ) {
     1, '[startup] deferring open with resolved geometry [%s]',
     <mpv.geometry>
 );
-push @{ <system.callbacks.initialized> //= [] },
-    qw| mpv.startup.job.fork_player |;
+$start->(qw| mpv.startup.job.fork_player |);
 
-#,,.,,..,,..,,.,,,..,,,,,,,,,,,,,,...,.,.,...,..,,...,..,,.,.,.,.,,.,,.,,,,.,,
-#CRHILJDIDPVRADS26N52SLFWI5EBHVJLIOB76GK2CQDSAU3RA6NZ25JQH3LQP43U2R3PRPT6CVS4O
-#\\\|BI3ASUA4O34KEE3IYYD2LMO57W2XNF7RIG63FBX5HCIBCHT4UHX \ / AMOS7 \ YOURUM ::
-#\[7]I2QISU2XZ34CSVUVVAG4BXNSLFSFEHR3ZGGI7LST4WR5CAY6W4BY 7  DATA SIGNATURE ::
+#,,,,,,.,,...,.,,,,..,,..,.,.,.,.,.,,,..,,,,,,..,,...,...,.,.,.,,,.,.,.,.,.,.,
+#K7JFXWU7ZO4KRYTGNA4BWDEQAGEBW4CO7YFP2BGMCH7JYEWD5EWSKX6I6WR7J3FXDFJ7EPZJUAOD6
+#\\\|COSR56ERQJKNPDU7EMALILASCBEELJKKEYZL6RKDQF4HLN2VBIZ \ / AMOS7 \ YOURUM ::
+#\[7]F4JZX5TQOXA2OKA6AW6BSWU5RSGKFLF3KYVX7QO5OAXVZRVNE6AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

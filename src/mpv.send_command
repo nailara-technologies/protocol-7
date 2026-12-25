@@ -5,6 +5,10 @@
 
 return <[base.log]>->( 0, 'no command defined' ) if not @ARG;
 
+## grab-only startup has no player. the first player command starts its    ##
+## graphical dependencies, then this command replays from the buffer below ##
+<[mpv.startup.ensure_player]>;
+
 <mpv.request_id_seq> = ( <mpv.request_id_seq> // 0 ) + 1;
 my $request_id = <mpv.request_id_seq>;
 
@@ -52,8 +56,8 @@ if ( not defined <mpv.socket> ) {
 
 <[base.s_write]>->( <mpv.socket>, $json_string );
 
-#,,,,,.,.,..,,,,.,.,,,,..,..,,.,,,...,..,,,,,,..,,...,...,.,,,,,.,,..,,.,,..,,
-#CPF4LMAB6WIUXGJ54W6JDTE37LAJETERTNG2ZXTT4LKZ35W2E65C75FILVGFTDX2HHFLT3Q573BHO
-#\\\|GUFJM34EY5MW2KQQKYSSAVC3RXDYWYK6VBCANXQCZN3C26DSDPO \ / AMOS7 \ YOURUM ::
-#\[7]UTC6Q3JF4FK56N3VNVE4YAYE64QG42MGYFJJON5CR2RCY7F27YDA 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,.,,..,,...,,,,,,.,,.,.,.,,,,.,,..,,...,...,...,,.,,.,.,..,,,,,,
+#MQZPKA2XRJYEVSDPXGBON5JXCZQQNUCVW3C6O3Q2XTXUYGG3JHX5QRD3W5MCK5OGHICAFOHDFLUCK
+#\\\|VOQA3HJGWIVL3BFEFHW3EQ5VCMH6ALOFSXSMTVWOWMDFXQDM7FT \ / AMOS7 \ YOURUM ::
+#\[7]5AT7JDTAXOA7EVNEUPOVX3CVFK5IGPAZZNP5U3USKENPGOPCBYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
