@@ -433,7 +433,7 @@ like(
     'prompt-list with descr'
 );
 like(
-    cmd( 'show', 'style.blacklight-goa' )->{'data'},
+    cmd( 'show', 'style.blacklight-goa-trance' )->{'data'},
     qr{section\.style = blacklight},
     'prompt-show'
 );
@@ -447,7 +447,7 @@ like(
 );
 like(
     $out->{'data'},
-    qr{chain    : style\.blacklight-goa\@},
+    qr{chain    : style\.blacklight-goa-trance\@},
     'resolve shows the chain'
 );
 like(
@@ -480,8 +480,8 @@ is( cmd( 'delete', 'kitten.ice' )->{'mode'},
 
 done_testing();
 
-#,,.,,...,.,,,,,,,.,.,,..,,,.,...,.,,,.,.,.,.,..,,...,...,..,,,,.,..,,..,,.,,,
-#VJZ4GDHRDPJQJFDSJI3WK6RQVW7TQCBPC35IF7LR5SERPNBUEENN2UUJXSGR6VISENSXBQHWCZP52
-#\\\|JKH2IRAUIBFG3APV3XDCA2YGLSMZ5G67UMKSZVIWZPWUZKOCFKL \ / AMOS7 \ YOURUM ::
-#\[7]BUYHMITP3FIOW77XNDM2KLGEFRIIYQF63P6S52VHQPUVIMUBZGAI 7  DATA SIGNATURE ::
+#,,.,,..,,,..,.,.,,,,,,,,,,,,,..,,,.,,,,.,,,,,..,,...,...,..,,,..,.,.,,,.,.,.,
+#NEGAWBWBNZP2OPKBXUYECSGSBL75FW2FFNPVZH57CVZEGMP54NSXRTC5JPZKON7XV33BNJBCLATRW
+#\\\|Q2YAWMVLZCN2BP7XJAY2336WXBGBRZVCE6HC7WL3ZTD7AW2NODQ \ / AMOS7 \ YOURUM ::
+#\[7]CVOXIUYOD2IJI7VQS333OTKUXJKEWS334I3PKUUCSTZU5HCV5AAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
