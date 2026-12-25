@@ -33,6 +33,10 @@ foreach my $token ( sort keys %{$followers} ) {
     if ( <[base.stream.push]>->( $follower->{'handle'}, \$payload ) ) {
         $follower->{'sent'} += $count;
         $sent++;
+        <[base.logs]>->(
+            2, 'render follower %s : item %s pushed [ %d image%s ]',
+            $token, $item, $count, $count == 1 ? '' : 's'
+        );
         next;
     }
     delete $followers->{$token};
@@ -40,8 +44,8 @@ foreach my $token ( sort keys %{$followers} ) {
 }
 return $sent;
 
-#,,,,,...,,,.,,..,,.,,,.,,...,,.,,,,.,,.,,.,.,..,,...,...,...,.,,,..,,...,,..,
-#7OI3OFIAJ7V5C5M663JVLDYJLD2XBLVIMKZHPTTF67OIZEZTEG2XKCZWSPZPJXNI7X2XLD3JZ7T3U
-#\\\|TZGIYQ5WGZ5CIIHKPXKA5T5IQKC6NVYZZ75FUWUZKS4ACQJQ35I \ / AMOS7 \ YOURUM ::
-#\[7]LPIQ757F6OURKIA4QRVT67ZZZCA4GIF2XHQWDFQD7B6KGB7IA2AA 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,..,,,,,,,..,...,...,,,,,,.,,...,..,,...,...,.,,,.,,,.,.,,,.,.,,,
+#QEB6NVVOF5KROKNLH3HPYFZGHFU7BT4LIEWUZV6MWHA46EM6SPAJ6MMVHNZZ6YUR353FKH2JI22W6
+#\\\|66O2RMCOIDJ22IIWJSJAZKWJ3PTV7I3YAMKYWK66O2FIA64KJ3M \ / AMOS7 \ YOURUM ::
+#\[7]FJUI7SPVF24GYPHL7BKBW24RTTY7AK7RN4EB2TYMQG5EQJCM3MDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

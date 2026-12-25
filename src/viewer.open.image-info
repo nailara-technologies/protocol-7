@@ -1,33 +1,91 @@
 ## [:< ##
 
 # name  = viewer.open.image-info
-# descr = identify a readable image through the installed gdk pixbuf loaders
+# descr = identify a readable image : its size from the file header
+#         [ png, jpeg, gif, webp, bmp ], other formats by the extensions
+#         of the installed gdk pixbuf loaders, no size
+# note  = never Gdk::Pixbuf::get_file_info here : it starts the glycin
+#         loader threads in the parent, a viewer child forked after that
+#         hangs in its first pixbuf load [ black window, brief 77 ]
 # param = absolute path
 
 my $path = shift // '';
 return undef if not length $path or $path !~ m|^/| or not -f $path;
 return undef if not CORE::open( my $readable, '<:raw', $path );
+my $head = '';
+CORE::read( $readable, $head, 32 );
+my @size;
+if ( $head =~ m|^\x89PNG\r\n\x1a\n.{4}IHDR|s ) {
+    @size = unpack 'NN', substr( $head, 16, 8 );
+} elsif ( $head =~ m|^GIF8[79]a|s ) {
+    @size = unpack 'vv', substr( $head, 6, 4 );
+} elsif ( $head =~ m|^RIFF.{4}WEBPVP8 |s and length $head >= 30 ) {
+    @size = map { $ARG & 0x3fff } unpack 'vv', substr( $head, 26, 4 );
+} elsif ( $head =~ m|^RIFF.{4}WEBPVP8L|s and length $head >= 25 ) {
+    my $bits = unpack 'V', substr( $head, 21, 4 );
+    @size = ( 1 + ( $bits & 0x3fff ), 1 + ( ( $bits >> 14 ) & 0x3fff ) );
+} elsif ( $head =~ m|^RIFF.{4}WEBPVP8X|s and length $head >= 30 ) {
+    @size = map { 1 + unpack 'V', substr( $head, $ARG, 3 ) . "\0" } 24, 27;
+} elsif ( $head =~ m|^BM|s and length $head >= 26 ) {
+    my $header = unpack 'V', substr( $head, 14, 4 );
+    @size
+        = $header == 12
+        ? unpack( 'vv', substr( $head, 18, 4 ) )
+        : map {abs} unpack( 'l<l<', substr( $head, 18, 8 ) );
+} elsif ( $head =~ m|^\xff\xd8|s ) {
+    ## markers up to the first frame header [ exif blocks come before it ] ##
+    my $offset = 2;
+    while ( $offset < 16777216 ) {
+        my $marker = '';
+        last if not CORE::seek( $readable, $offset, 0 );
+        last if CORE::read( $readable, $marker, 9 ) != 9;
+        my ( $ff, $type, $length ) = unpack 'CCn', $marker;
+        last if $ff != 0xff;
+        if ( $type == 0xff ) { $offset++; next }    ## fill byte ##
+        if ( $type == 0x01 or ( $type >= 0xd0 and $type <= 0xd8 ) ) {
+            $offset += 2;
+            next;
+        }
+        if (    $type >= 0xc0
+            and $type <= 0xcf
+            and $type != 0xc4
+            and $type != 0xc8
+            and $type != 0xcc ) {
+            my ( $height, $width ) = unpack 'nn', substr( $marker, 5, 4 );
+            @size = ( $width, $height );
+            last;
+        }
+        last if $type == 0xd9 or $type == 0xda or $length < 2;
+        $offset += 2 + $length;
+    }
+}
 CORE::close($readable);
-
-## loader discovery, not an extension whitelist : file contents decide the ##
-## parent has no window : load gtk here, no display needed for this        ##
-<[base.perlmod.autoload]>->(qw| Gtk3 |)
-    if not defined &Gtk3::Gdk::Pixbuf::get_file_info;
-my @formats = eval { Gtk3::Gdk::Pixbuf::get_formats() };
-return undef if not @formats;
-my @info = eval { Gtk3::Gdk::Pixbuf::get_file_info($path) };
-return undef if not @info or not defined $info[0];
+@size = () if @size != 2 or grep { not $ARG } @size;
+if ( not @size ) {
+    ## a format the header probe does not know : the loaders' extensions ##
+    ## decide [ get_formats starts no loader thread ]                    ##
+    my ($extension) = $path =~ m|\.([^./]+)\z|;
+    return undef if not defined $extension;
+    ## a probed format without its header is broken or still written ##
+    return undef if $extension =~ m{^(?:png|jpe?g|jpe|jfif|gif|webp|bmp)\z}i;
+    <[base.perlmod.autoload]>->(qw| Gtk3 |)
+        if not defined &Gtk3::Gdk::Pixbuf::get_formats;
+    my @extensions = map {
+        my $format = $ARG;
+        eval { @{ $format->get_extensions } }
+    } eval { Gtk3::Gdk::Pixbuf::get_formats() };
+    return undef if not grep { lc $ARG eq lc $extension } @extensions;
+}
 return {
     'path'           => $path,
     'image-checksum' => $path,
-    'image-size'     => [ @info[ 1, 2 ] ],
-    'overlay'        => [],
+    @size ? ( 'image-size' => [@size] ) : (),
+    'overlay' => [],
 };
-
 0;
 
-#,,.,,,,,,,,.,.,.,.,,,,.,,.,,,.,,,.,,,,..,.,,,..,,...,...,,,.,..,,...,..,,..,,
-#6U4XO5GYHAT7EHLMDEKJBGMFNTA5GXFYQAV4GFNQZBBO6DWA5K2PGSWROZAALWTWS5NFJPB7EAESE
-#\\\|GOPCUNWZFHUK2DKSWUYMHRRJ2MGN2KOXYADXU6DPZAILBCWWGWV \ / AMOS7 \ YOURUM ::
-#\[7]L4AQP2PA7HZ57O4GF3DLG27DX3C4S3CVUYDATCVT44YW7UVEIIBQ 7  DATA SIGNATURE ::
+#,,.,,.,.,...,...,...,.,,,...,,..,,,.,,,.,...,..,,...,...,...,,,,,...,,..,.,.,
+#GDOZOEBM3KJTGJABHUNHMC7FKJ7F27JZ374IHYLLYUSSUYJE45I6HBGNVSM7BGIYPYYEOCQTASCDU
+#\\\|GFFOXUB3QYOEI6NVF6DKJQRAU24WLZ5WWGNPCW7NMZ7VBX6MI4D \ / AMOS7 \ YOURUM ::
+#\[7]LYGR3ZZXDS3CDK7XXIGOT36FCYJ63UXGSOTYGYFN4QQ6SHO5GYAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

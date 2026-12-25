@@ -111,6 +111,11 @@ if ( !$pid ) {
     $data{'session'}{$id}{'input'}{'handler'} = qw| base.handler.command |;
     $data{'session'}{$id}{'authenticated'}    = qw| yes |;
     $entry->{'session-id'}                    = $id;
+    ## its cube. commands route through the parent's cube session : a ##
+    ## viewer that never forked the main child had it unmarked        ##
+    ## [ 'no perm.' ]                                                 ##
+    $data{'session'}{$cube_session_id}{'authenticated'} = qw| yes |
+        if defined $cube_session_id;
     <[base.logs]>->(
         2,        'viewer display %s : child %d started',
         $display, $pid
@@ -136,8 +141,8 @@ return $pid;
 
 0;
 
-#,,..,,,.,.,,,.,.,...,,,.,.,.,.,,,..,,,.,,,..,..,,...,.,.,,,,,,,,,,,,,.,.,,,.,
-#JONE64PCNFIBJKN3BSKX2RHH2E5BHSZHMKAWXUIY4F5SEGNCOHYEWJUSC5T4ZIJ7XDYGMBZXUKQC4
-#\\\|KZC6VF57LZNATFDCPJKXK6NZWQAVPO2CHNTCMXMBMSGZQKRW2TJ \ / AMOS7 \ YOURUM ::
-#\[7]MPG6ZHIPD2WHAPXHIH22UAQE56B4ANYOMIKTFTH3VXOLVZZQLKAA 7  DATA SIGNATURE ::
+#,,,.,...,,,,,.,.,,.,,,.,,,,,,.,,,.,.,,,.,...,..,,...,..,,.,,,.,.,,,.,,,.,...,
+#E5U4IKT6DSYX3GAULPY6YQPPKKWKYARINEBIJATJDLWW3ZYIRUGXGH6SMQXCYQJ4TQYHTKXN2Y7TA
+#\\\|ET7RA55OA4UH7O3W27BVTA3P26AWR4Q7HZZVCZTTHDVNVIZQ3GX \ / AMOS7 \ YOURUM ::
+#\[7]UM6R7VYRVTSSAYQLJ6HJB6NJNC4LLUYRM2BJRNIHBCDNVQO6WYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
