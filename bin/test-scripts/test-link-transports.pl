@@ -548,7 +548,8 @@ $code{'link.transport.tcp.open'} = sub {
 
 ## the name lookup child, synchronous here : the record's host resolves at ##
 ## once [ the real child runs in the event loop section below ]            ##
-compile_module('link.transport.tcp.is_literal');
+compile_module($ARG)
+    for qw| base.net.resolve.is_literal link.transport.tcp.is_literal |;
 $code{'link.transport.tcp.resolve_fork'} = sub {
     my $name  = shift;
     my $cycle = $data{'external'}{'links'}{$name}{'cycle'};
@@ -1382,7 +1383,8 @@ say 'link tcp : literal check + real lookup';
             && !$literal->('1.2.3'),
         'is_literal : names and partial addresses are not literals'
     );
-    compile_module('link.transport.tcp.lookup');
+    compile_module($ARG)
+        for qw| base.net.resolve.lookup link.transport.tcp.lookup |;
     my @found = $code{'link.transport.tcp.lookup'}->( 'localhost', 42 );
     ok( defined $found[0] && grep( { $literal->($ARG) } @found ),
         "lookup : localhost resolves to literals "
@@ -1430,8 +1432,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,.,,,,.,,,.,,..,,,..,...,,.,,...,.,.,,,.,..,,...,...,,,,,...,.,.,...,,..,
-#FIBOIJZBIMHP4CYHWLHB5BEKZXPR2AN7EBVIE33XZ5ZORIX4BHZ3FIMFJW6L2MPSBT6NNZ3CP62G2
-#\\\|KMTRTVSPJXTDJCIGAW5DGTJ5XIUQJNFZYHNI23WJ5TDPY44K6YT \ / AMOS7 \ YOURUM ::
-#\[7]VZ3P2KRKWFBRKMB7TZFQMDVWZRJOQMJYLUG3JDL3VH2IIU2LOABY 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,..,,,,,,,,,,..,,,.,,,.,,.,,,,,,,..,,...,...,..,,,,,,...,,..,,..,
+#42H5PVBTKNSZJGU5Q4D3STQ463VWO6XC4SHTBXM25DH2NFNFF3NP6GK6Y2FUV7H2ZATBCEMUKZRQQ
+#\\\|E6GLWHH6YPJQRCO3I365LVP3CTNTQST77Q7AFGRMCOPCOSE76AX \ / AMOS7 \ YOURUM ::
+#\[7]K6KBLI4KOY65VCQ4OAK7ZAF7VBNHSMRTZOPTUPY2AXHE3KAIZKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

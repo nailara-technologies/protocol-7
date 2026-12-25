@@ -6,14 +6,14 @@
 #
 # the loop callers [ nameserv.sync.client.start, nameserv.sync.peer.arm ]
 # resolve a host name in a child [ base.net.resolve_async ] and hand the
-# numeric list in : it is only ordered here [ ipv6 first ]. without a
-# list a host name still goes to getaddrinfo [ BLOCKING : no loop caller ]
+# numeric list in : it is only ordered here [ ipv6 first ]. a host name
+# without a list is refused [ empty list ] : no blocking lookup here
 
 my $host     = shift // return [];
 my $port     = shift // 0;
 my $resolved = shift;
 
-require Socket;    ## getaddrinfo \ inet_pton : not imported into a zenka ##
+require Socket;    ## inet_pton : not imported into a zenka ##
 
 ## a literal address is a list of one : nothing to resolve ##
 return [ { family => qw| ipv4 |, host => $host } ]
@@ -36,36 +36,12 @@ if ( ref $resolved eq qw| ARRAY | ) {
     return [ @v6, @v4 ];
 }
 
-## host name without a list : getaddrinfo, blocking ##
-my ( $error, @results )
-    = Socket::getaddrinfo( $host, $port,
-    { socktype => Socket::SOCK_STREAM() } );
+## host name without a list : refused, a name resolves in a child ##
+## [ base.net.resolve_async ] before it comes here                ##
+return [];
 
-return [] if length $error;
-
-my ( @v6, @v4 );
-my %seen;
-for my $result (@results) {
-    my ( $err, $numeric )
-        = Socket::getnameinfo( $result->{'addr'}, Socket::NI_NUMERICHOST() );
-    next if length $err or $seen{$numeric}++;
-    my $entry = {
-        family => $result->{'family'} == Socket::AF_INET6()
-        ? qw| ipv6 |
-        : qw| ipv4 |,
-        host => $numeric
-    };
-    if ( $entry->{'family'} eq qw| ipv6 | ) {
-        push @v6, $entry;
-    } else {
-        push @v4, $entry;
-    }
-}
-
-return [ @v6, @v4 ];
-
-#,,,.,.,,,..,,.,.,,.,,..,,,,.,.,,,,.,,..,,.,.,..,,...,...,..,,,,,,.,,,.,,,,,,,
-#HVV4SQXJ3EWYOINB3VSHG7GVYUWF3OYSNTXB6J5YAA6SU7TLKLFNTVTLR5BWQV2NFBHSK7MXC6B4Y
-#\\\|D4HW5MGMS27YPUU62SAKFDVUO3ORACQC5GAOAXOB4VMXRJPISRR \ / AMOS7 \ YOURUM ::
-#\[7]N5LWYHIUIIKQJIRDF6SUX53TP4CNEXFSWDUQRKJ45BEJQQCF2CCA 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,,,.,.,...,..,,,..,.,.,..,,,.,,..,,...,.,.,..,,.,,,.,.,.,,,,.,,
+#67BBVHJFIFKQ75XKFFPLERDUQRZHVYX6J2DIO6JESUBHSYJ3DNPPE2H37YHLX7HIICIJQCK4DMONA
+#\\\|EAGB7D4QIGUCYPX66FR4BC6H6ZRKLSPVAFFAACPRKW54JX4SZ57 \ / AMOS7 \ YOURUM ::
+#\[7]7MDHESVQTSPMUJILM73MMOY7JQ5U3PBZYSQV2FI3MBW74RJUTEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

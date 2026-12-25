@@ -317,7 +317,15 @@ sub unreachable_lines {
 
 ## --- the resolver : ordering and literals ---------------------------- ##
 
+$gai_calls = 0;
 my $list = $code{'nameserv.sync.addresses'}->( 'host-a.example.net', 7753 );
+check 'name without a list is refused, no getaddrinfo',
+    ( scalar @$list == 0 and $gai_calls == 0 );
+
+$list = $code{'nameserv.sync.addresses'}->(
+    'host-a.example.net', 7753,
+    [ '203.0.113.6', '2001:db8::1', '203.0.113.6' ]
+);
 
 check 'name resolves to two addresses', scalar @$list == 2;
 check 'ipv6 ordered first',
@@ -700,8 +708,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,...,.,.,.,,,.,.,,.,,...,,.,,,,,,,.,,,,.,..,,...,...,...,,,.,,,.,..,,.,.,
-#DIKDWP3SLBKGIIZJE52NASMRIUJTINU5TOSRFDOFO4ERKH6KK36IH3XRV6NPAS7SROLAJAULQG33E
-#\\\|ZISJUFGKHWXF4LLYWH2Q3MDNKTXJCICK3XB7WGEWFOPSUDAIJ3G \ / AMOS7 \ YOURUM ::
-#\[7]ZSINWUEYHD6KYUJY6DPB2USTZMNMROVNSB5TGXQKWYOB5RLU3IAQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,...,..,,,..,.,.,..,,,.,,...,,..,..,,...,...,...,.,,,.,.,,.,,,,,,
+#2FC5ECB6XCGLCXHZZWDJ4EL4J77EHRDRGUSXJF5IMQJ4MDN73GBM2E6U54LZBKKYG5I2AIQR4F672
+#\\\|MPOIIIA4RSAF6H7F4MU3QVDVF6Y7YENM26YY2GO4ZLEICV4WQXN \ / AMOS7 \ YOURUM ::
+#\[7]NSFOJFERGIBSV7LOL4YPN4T7KNJIVZXYH2QSW5ZGZS3LRGPQBKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

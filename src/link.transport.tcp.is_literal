@@ -4,20 +4,13 @@
 # descr = TRUE when a link host is an ip literal [ nothing to resolve ]
 # param = <host> [ an ipv6 literal may come in [ ] ]
 # return = TRUE \ FALSE
+#
+# a thin delegate to base.net.resolve.is_literal
 
-my $host = shift // '';
-$host =~ s{\A\[(.*)\]\z}{$1};
-return FALSE if not length $host;
+return <[base.net.resolve.is_literal]>->( shift // '' );
 
-require Socket;
-return TRUE if defined Socket::inet_pton( Socket::AF_INET(), $host );
-return TRUE
-    if index( $host, ':' ) >= 0
-    and defined Socket::inet_pton( Socket::AF_INET6(), $host );
-return FALSE;
-
-#,,,.,,,.,,,,,,,.,...,.,.,..,,.,.,.,.,,..,,,.,..,,...,...,..,,,..,,..,,.,,.,,,
-#4EBXXNUXBUQ4A35TVDLYYMHFCST27FXJ7P4CCLSX4IBQAYGATT3FKRX2K2BCX3FETR2Q74HKSFVSS
-#\\\|2PWICUSURGIVXZMZPBXFSB5JVL2R3NLD32ABN4X2RPHTCLBZGA7 \ / AMOS7 \ YOURUM ::
-#\[7]WIAB2YEPF7QBKSZVHSQ6245H5XUH4A3L4NU5HE3U2PR35BH244AA 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,,.,,.,,,.,,,,,,,,.,,,.,,..,,...,..,,...,...,...,...,,.,,,.,,,.,,
+#I3PWAB2A6TXFSXM2VFZOME3K43OFIDYLMILKKQ6UJO3ATCVE77AQB6GKMPHWNDWBVQWEYXDAGDSK2
+#\\\|2OBIAKYVEIPQLL7LVE2O47PQ5NCUQWXCDH32THDFATMLXXQQ4SW \ / AMOS7 \ YOURUM ::
+#\[7]XRPZRHR2C6BWE3JUGWQEXE57UA6LGNX5LW4JXR64NDRBI2TKIODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
