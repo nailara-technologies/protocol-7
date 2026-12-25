@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = base.net.resolve.is_literal
+# descr = TRUE when a host is an ip literal [ nothing to resolve ]
+# param = <host> [ an ipv6 literal may come in [ ] ]
+# return = TRUE \ FALSE
+
+my $host = shift // '';
+$host =~ s{\A\[(.*)\]\z}{$1};
+return FALSE if not length $host;
+
+require Socket;
+return TRUE if defined Socket::inet_pton( Socket::AF_INET(), $host );
+return TRUE
+    if index( $host, ':' ) >= 0
+    and defined Socket::inet_pton( Socket::AF_INET6(), $host );
+return FALSE;
+
+#,,.,,,.,,.,.,,..,..,,.,.,,..,.,.,.,,,.,.,.,,,..,,...,...,..,,...,,,.,,,.,,.,,
+#5WSA3I7Y46XOK2FIE64TC5ULYAXTFJYE2OKJNQQY5JTZI23XNNQFD26GUFUT4ZGMUKJQ2BJRNMV7M
+#\\\|JH2BKNFLCU276NEORBJD4LPED5555BDPNYKJMEOSHPU36WHAGUO \ / AMOS7 \ YOURUM ::
+#\[7]YLUYOX5642DG2IQKUVRVOVA3IGWGJ6EROR7S245K6EQW3V6B5KCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

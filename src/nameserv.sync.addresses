@@ -2,9 +2,16 @@
 
 # name  = nameserv.sync.addresses
 # descr = resolve a sync peer host to an ordered address list
+# param = <host> <port> [ [ <numeric address>, .. ] ]
+#
+# the loop callers [ nameserv.sync.client.start, nameserv.sync.peer.arm ]
+# resolve a host name in a child [ base.net.resolve_async ] and hand the
+# numeric list in : it is only ordered here [ ipv6 first ]. without a
+# list a host name still goes to getaddrinfo [ BLOCKING : no loop caller ]
 
-my $host = shift // return [];
-my $port = shift // 0;
+my $host     = shift // return [];
+my $port     = shift // 0;
+my $resolved = shift;
 
 require Socket;    ## getaddrinfo \ inet_pton : not imported into a zenka ##
 
@@ -14,7 +21,22 @@ return [ { family => qw| ipv4 |, host => $host } ]
 return [ { family => qw| ipv6 |, host => $host } ]
     if defined Socket::inet_pton( Socket::AF_INET6(), $host );
 
-## host name : one getaddrinfo per connect attempt is acceptable ##
+## numeric addresses of a lookup child : order them ##
+if ( ref $resolved eq qw| ARRAY | ) {
+    my ( @v6, @v4, %seen );
+    for my $address (@$resolved) {
+        next if not length( $address // '' ) or $seen{$address}++;
+        ## numeric already : a colon is ipv6 [ a scoped fe80::1%eth0 too ] ##
+        if ( index( $address, ':' ) >= 0 ) {
+            push @v6, { family => qw| ipv6 |, host => $address };
+        } else {
+            push @v4, { family => qw| ipv4 |, host => $address };
+        }
+    }
+    return [ @v6, @v4 ];
+}
+
+## host name without a list : getaddrinfo, blocking ##
 my ( $error, @results )
     = Socket::getaddrinfo( $host, $port,
     { socktype => Socket::SOCK_STREAM() } );
@@ -42,8 +64,8 @@ for my $result (@results) {
 
 return [ @v6, @v4 ];
 
-#,,,,,,..,,,,,,.,,...,,,,,,..,.,,,,..,.,,,...,..,,...,...,..,,...,,,,,..,,,..,
-#QIHIUFO5QCJRTA34X3YACPHJZ66XKYACCI2UFUOZX35IG67GFC7VS2GQXG5JC7HZBTYDQAQEVBMRK
-#\\\|56R6SN4LBEYZIAYSPGIQ5TDP5LVTA2T2FNDYL7GVCIVQEKRIH7B \ / AMOS7 \ YOURUM ::
-#\[7]NPPWXJSFGZC2LYYJFZI35WRSLX4YWRNERGY7HDSHTOU6357LG6CA 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,.,.,,.,,..,,,,.,.,,,,.,,..,,.,.,..,,...,...,..,,,,,,.,,,.,,,,,,,
+#HVV4SQXJ3EWYOINB3VSHG7GVYUWF3OYSNTXB6J5YAA6SU7TLKLFNTVTLR5BWQV2NFBHSK7MXC6B4Y
+#\\\|D4HW5MGMS27YPUU62SAKFDVUO3ORACQC5GAOAXOB4VMXRJPISRR \ / AMOS7 \ YOURUM ::
+#\[7]N5LWYHIUIIKQJIRDF6SUX53TP4CNEXFSWDUQRKJ45BEJQQCF2CCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

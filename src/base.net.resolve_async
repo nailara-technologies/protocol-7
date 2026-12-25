@@ -1,0 +1,172 @@
+## [:< ##
+
+# name  = base.net.resolve_async
+# descr = resolve a host name in a forked child, the zenka loop never waits
+# param = { host, port, socktype => stream | dgram, addrconfig => 0 \ 1,
+#           handler => <code name> | CODE, params => { .. }, desc }
+# return = <request id> or ( undef, <why> ) [ pipe \ fork failed ]
+#
+# a slow or dead resolver held whole zenka loops inside getaddrinfo
+# [ router outage 2026-12-24 ]. the lookup [ base.net.resolve.lookup ]
+# runs in a child, the zenka only watches the pipe :
+#
+#   true <address> [ <address> .. ]
+#   false <why>
+#
+# the handler gets one hash, exactly once and never before this call
+# returned :
+#
+#   { ok => TRUE \ FALSE, id, host, addresses => [ .. ], why, params }
+#
+# the wait is bounded by base.interval.next [ type net-resolve-wait ] :
+# at the wait the child gets KILL and the handler a failure. an ip
+# literal starts no child, it comes back on the next loop round.
+# base.net.resolve.cancel <id> drops a request without a call back.
+
+my $args = shift;
+return ( undef, 'expected { host, handler }' ) if ref $args ne qw| HASH |;
+
+my $host    = $args->{'host'} // '';
+my $handler = $args->{'handler'};
+return ( undef, 'host required' ) if not length $host;
+return ( undef, 'handler required' )
+    if not defined $handler
+    or ( not ref $handler and not length $handler );
+
+my $pending = <base.net.resolve.pending> //= {};
+my $id      = ( <base.net.resolve.seq> // 0 ) + 1;
+<base.net.resolve.seq> = $id;
+
+my $request = {
+    qw| id |      => $id,
+    qw| host |    => $host,
+    qw| handler | => $handler,
+    qw| params |  => $args->{'params'} // {},
+    qw| result |  => ''
+};
+my $desc = $args->{'desc'} // $host;
+
+## an ip literal : nothing to resolve, the answer on the next loop round ##
+my $bare = $host =~ s{\A\[(.*)\]\z}{$1}r;
+if ( <[base.net.resolve.is_literal]>->($bare) ) {
+    $request->{'literal'} = $bare;
+    $pending->{$id}       = $request;
+    $request->{'timer'}   = <[event.add_timer]>->(
+        {   qw| after |   => 0,
+            qw| handler | => qw| base.net.resolve.handler.literal |,
+            qw| data |    => $id,
+            qw| desc |    => "name lookup literal [ $desc ]"
+        }
+    );
+    return $id;
+}
+
+## the wait defaults : the type may be set in a zenka's config ##
+my $wait_cfg = <base.interval.cfg.type.net-resolve-wait> //= {};
+$wait_cfg->{'start'}                                     //= 6.5;
+$wait_cfg->{'factor'}                                    //= 1.2;
+$wait_cfg->{'cap'}                                       //= 13;
+$wait_cfg->{'cap_jitter'}                                //= 0.3;
+my $wait = <[base.interval.next]>->(
+    {   qw| type |  => qw| net-resolve-wait |,
+        qw| state | => {}
+    }
+) // $wait_cfg->{'start'};
+
+require POSIX;
+
+my ( $pipe_r, $pipe_w );
+return ( undef, "pipe failed [ $OS_ERROR ]" ) if not pipe( $pipe_r, $pipe_w );
+binmode( $pipe_r, ':raw' );
+binmode( $pipe_w, ':raw' );
+
+my $port = $args->{'port'};
+my $opts = {
+    qw| socktype |   => $args->{'socktype'}   // qw| stream |,
+    qw| addrconfig | => $args->{'addrconfig'} // TRUE
+};
+
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    my $why = "fork failed [ $OS_ERROR ]";
+    close($pipe_r);
+    close($pipe_w);
+    return ( undef, $why );
+}
+
+if ( $pid == 0 ) {    ## child : never returns into the zenka's loop ##
+    eval {
+        $SIG{'ALRM'} = 'DEFAULT';
+        alarm( int($wait) + 1 );
+
+        ## inherited sockets close at the fd level                          ##
+        ## [ never perl close : an ssl handle would talk to its peer ] -- a ##
+        ## client socket the parent closes is not held open by the lookup   ##
+        my $keep = fileno($pipe_w);
+        my @fds;
+        if ( opendir( my $dir, '/proc/self/fd' ) ) {
+            @fds = grep {m{\A\d+\z}} readdir($dir);
+            closedir($dir);
+        } else {
+            @fds = 3 .. 255;
+        }
+        foreach my $fd (@fds) {
+            next if $fd <= 2 or $fd == $keep;
+            POSIX::close($fd);
+        }
+
+        ## log lines never go over the zenka's sockets : the result line ##
+        ## carries the why                                               ##
+        local $code{'base.log'}  = sub { return TRUE };
+        local $code{'base.logs'} = sub { return TRUE };
+        local $SIG{'__WARN__'}   = sub { return TRUE };
+        my @result
+            = eval { <[base.net.resolve.lookup]>->( $host, $port, $opts ) };
+        my $line;
+        if ( length $EVAL_ERROR ) {
+            ( my $error = "$EVAL_ERROR" ) =~ s{[\r\n]+}{ }g;
+            $line = "false name lookup died : $error";
+        } elsif ( scalar @result and defined $result[0] ) {
+            $line = join( ' ', qw| true |, @result );
+        } else {
+            ( my $why = $result[1] // 'no address' ) =~ s{[\r\n]+}{ }g;
+            $line = "false $why";
+        }
+        my $out = "$line\n";
+        utf8::encode($out) if utf8::is_utf8($out);
+        syswrite( $pipe_w, $out );
+    };
+    POSIX::_exit(0);
+}
+
+## parent ##
+close($pipe_w);
+$request->{'pid'}  = $pid;
+$request->{'pipe'} = $pipe_r;
+$request->{'wait'} = $wait;
+$pending->{$id}    = $request;
+
+$request->{'watcher'} = <[event.add_io]>->(
+    {   qw| fd |      => $pipe_r,
+        qw| poll |    => qw| r |,
+        qw| handler | => qw| base.net.resolve.handler.result |,
+        qw| data |    => $id,
+        qw| desc |    => "name lookup [ $desc ]"
+    }
+);
+$request->{'timer'} = <[event.add_timer]>->(
+    {   qw| after |   => $wait,
+        qw| handler | => qw| base.net.resolve.handler.timeout |,
+        qw| data |    => $id,
+        qw| desc |    => "name lookup timeout [ $desc ]"
+    }
+);
+
+<[base.logs]>->( 2, ': resolving %s in a child [ wait %s s ]', $host, $wait );
+return $id;
+
+#,,..,.,.,.,,,..,,...,.,.,..,,,,.,.,,,.,.,...,..,,...,...,.,.,..,,,,,,,..,,..,
+#OMIGTCD2CZ5JWZLVB2XCTPKPYZUIIKZ3W7LC2SXOPMJD46SJRTTJKE62USVUYHA6KB34L5FXP3T7E
+#\\\|S2GR4T5UG6BRMJW4VRLYGLQ7LAP76WNSR3REZH22ZZCWHSFWODK \ / AMOS7 \ YOURUM ::
+#\[7]R3V42LEG3PKISC3CJPWKT5ZAZYTOCCXAY2YGRZZBTIZSK27MI6DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

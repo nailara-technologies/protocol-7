@@ -25,12 +25,16 @@ if ( ref $peer->{'conn_timer'} ) {
 close $peer->{'sock'} if defined $peer->{'sock'};
 $peer->{'sock'} = undef;
 
+## still in its name lookup : the child goes ##
+<[base.net.resolve.cancel]>->( delete $peer->{'resolve'} )
+    if defined $peer->{'resolve'};
+
 $peer->{'state'} = qw| idle |;
 
 return TRUE;
 
-#,,.,,,..,,..,.,.,..,,,..,..,,,,.,,,.,,,,,,,,,..,,...,..,,,,.,.,.,..,,,,.,..,,
-#2RT4UDDVUQXYGFW6V4FZTA4VTOASWZSRLLOAUHLQGP6UBZQAUBKW6UF5GNYZHPJ676ECJ46EZWY6Q
-#\\\|X4NKWGELRVP5P55KPXR2AI2IAZOFO57EDKOYN5PZYTIZ4XQMMM7 \ / AMOS7 \ YOURUM ::
-#\[7]R6ANGW55EPRVTFP7SWQJMS6PQAO74XLBS7NXUFUOW3POY6RCP2BQ 7  DATA SIGNATURE ::
+#,,,,,,..,...,,..,.,,,.,.,,..,,..,,.,,..,,.,,,..,,...,...,.,.,.,,,,,.,,..,,..,
+#FEQYCMOWEWMLRMU3RFBNPOF5N3B32LNXWXT65QMYKLXKVVANA5XUXR46WJR33GFPCKEJTRLKJWLGK
+#\\\|Q523KL5HKI4QMLIFIK7Y42VKWD3NGCXA6HCUTRZFCEUDVEPTCGT \ / AMOS7 \ YOURUM ::
+#\[7]GC552MOW36ILWQG4AQEL3I7EM55XLMNICE3VJS5HSJTDL4RA64DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

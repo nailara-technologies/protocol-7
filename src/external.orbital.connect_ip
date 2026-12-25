@@ -1,0 +1,111 @@
+## [:< ##
+
+# name  = external.orbital.connect_ip
+# descr = connect to an orbital node once its ip is known
+# param = { name, hostname, p7ref, pkey_bin, ip } [ external.cmd.connect-orbital ]
+# return = the command reply hash
+
+my $context = shift
+    // return { 'mode' => qw| false |, 'data' => 'no context' };
+my $name     = $context->{'name'};
+my $hostname = $context->{'hostname'} // '';
+my $p7ref    = $context->{'p7ref'}    // '';
+my $pkey_bin = $context->{'pkey_bin'} // '';
+my $ip       = $context->{'ip'}       // '';
+
+## derive connection name ##
+if ( not defined $name or not length $name ) {
+    $name = $hostname;
+    if ( not length $name and $p7ref =~ m|^NODE:([^:]+):| ) {
+        $name = $1;
+    }
+}
+
+## encode public key to base32 ##
+my $pkey_b32 = Crypt::Misc::encode_b32r($pkey_bin);
+
+## preserve retry state from any previous attempt ##
+my $old_conn = <external.connections>->{$name} // {};
+
+## cancel stale retry / reset timers before resetting state ##
+if ( exists $old_conn->{'timer'}->{'retry'} ) {
+    $old_conn->{'timer'}->{'retry'}->cancel
+        if $old_conn->{'timer'}->{'retry'}->is_active;
+    delete $old_conn->{'timer'}->{'retry'};
+}
+if ( exists $old_conn->{'timer'}->{'reset_retry_delay'} ) {
+    $old_conn->{'timer'}->{'reset_retry_delay'}->cancel
+        if $old_conn->{'timer'}->{'reset_retry_delay'}->is_active;
+    delete $old_conn->{'timer'}->{'reset_retry_delay'};
+}
+delete $old_conn->{'timer'} if not keys $old_conn->{'timer'}->%*;
+
+## store preliminary connection state ##
+<external.connections> //= {};
+<external.connections>->{$name} = {
+    'p7ref'       => $p7ref,
+    'ip'          => $ip,
+    'hostname'    => $hostname,
+    'status'      => qw| connecting |,
+    'encrypted'   => FALSE,
+    'retry_delay' => $old_conn->{'retry_delay'},
+    'timer'       => $old_conn->{'timer'},
+};
+eval { <[external.orbital.push_update]>->($name); };
+
+## initiate trunc registration via nodes zenka ##
+my $sent = eval {
+    <[protocol-7.route-send]>->(
+        {   'command'   => 'nodes.cmd.add-tronk',
+            'call_args' =>
+                { 'args' => sprintf( '%s %s %s', $name, $ip, $pkey_b32 ) },
+            'reply' => {
+                'handler' => qw| external.handler.orbital_connect_reply |,
+                'params'  => {
+                    'name'  => $name,
+                    'p7ref' => $p7ref,
+                    'ip'    => $ip,
+                }
+            }
+        }
+    );
+};
+
+if ($EVAL_ERROR) {
+    <[base.logs]>->(
+        1, qq| connect-orbital route-send error: %s |, $EVAL_ERROR
+    );
+    <external.connections>->{$name}->{'status'} = qw| error |;
+    eval { <[external.orbital.push_update]>->($name); };
+    eval { <[external.orbital.schedule_retry]>->($name); };
+    return {
+        'mode' => qw| false |,
+        'data' => qq| failed to initiate connection to $name |
+    };
+}
+
+if ( not $sent ) {
+    <external.connections>->{$name}->{'status'} = qw| error |;
+    eval { <[external.orbital.push_update]>->($name); };
+    eval { <[external.orbital.schedule_retry]>->($name); };
+    return {
+        'mode' => qw| false |,
+        'data' => qq| nodes zenka unavailable for $name |
+    };
+}
+
+<[base.logs]>->(
+    2, qq| connecting to orbital node %s at %s via %s |,
+    $name, $ip, $p7ref
+);
+
+return {
+    'mode' => qw| true |,
+    'data' => qq| connecting to $name |
+};
+
+#,,..,,.,,...,,.,,.,,,,.,,...,,,,,...,.,,,..,,.,.,...,...,..,,.,.,,,.,,,,,,..,
+#JVNCH7ZKYMHZI7QNJRGMTCQNURQRAD2I7O4JMBC2JMDG3EEOR7VQI4R25MFW2XLQMWNSBVJNRKVM6
+#\\\|QAFESV7IRVAJSVR7TNEBTWL3OPOK2TZXNWG55RGFPP7A4YHQITS \ / AMOS7 \ YOURUM ::
+#\[7]5CMNDKVMO2XZNTGENN275LOWAFMGKEOOH46CUBF7MUKIX7L456BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

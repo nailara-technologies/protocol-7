@@ -17,6 +17,10 @@ for my $key (qw| watcher timer conn_timer |) {
 
 close $state->{'sock'} if defined $state->{'sock'};
 
+## still in its name lookup [ a timeout ] : the child goes ##
+<[base.net.resolve.cancel]>->( delete $state->{'resolve'} )
+    if defined $state->{'resolve'};
+
 delete <nameserv.sync.client.pending>->{ $state->{'id'} }
     if length( $state->{'id'} // '' );
 
@@ -35,8 +39,8 @@ if ( $result->{'mode'} eq qw| true | and not defined $result->{'ts'} ) {
 
 return $result;
 
-#,,.,,,,.,,..,.,.,.,,,,,,,..,,.,.,,,,,,.,,,..,..,,...,...,...,..,,...,,..,,,,,
-#G3P2ZDU7PS6LK4W7ZSMLLDZ6LRTLZCBEWELVWJDGSHQRZPT5SCPH3OHPBRXOX6PC2FJJ6Z7H3NLSI
-#\\\|BD3RX3F5K3VHP7B4W3U67RU75S2EINZG2RJ47AMPTCQMNMPYKLI \ / AMOS7 \ YOURUM ::
-#\[7]5USY3DFVSHRHPFQDVT2JP3RB7C4M7AX5FH7M65QWI6VBLTHFIKCA 7  DATA SIGNATURE ::
+#,,..,...,..,,...,..,,..,,,..,.,.,..,,,,.,,..,..,,...,...,.,,,,,.,,,,,.,.,,.,,
+#ZTVNU5G2KAXHBCKVQ2K3QBH5NHXT5XBI4D6VXMVBD5VQADUTBBGPBBDUHSLF7K2CL4HIDBINIPBJO
+#\\\|L4BSS7QPF5UYE52BLYCAZB6XKVC65B3K2ERYROPMDAZ3UHYS2LB \ / AMOS7 \ YOURUM ::
+#\[7]4YG25526TADHTXGJIO5MIU6BCB7W5434VZKEGO6DIRV6I4KNDOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

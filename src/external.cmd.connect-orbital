@@ -7,13 +7,16 @@
 <[base.perlmod.load]>->(qw| Crypt::Misc |);
 
 my $args_str;
+my $reply_id = '';    ## a timer \ retry call has no one to answer ##
 
 ## support timer callback context ##
-if ( ref $ARG[0] and eval { $ARG[0]->can('w') } ) {
+my $from_timer = ( ref $ARG[0] and eval { $ARG[0]->can('w') } ) ? 1 : 0;
+if ($from_timer) {
     my $timer_data = $ARG[0]->w->data // {};
     $args_str = $timer_data->{'args'} // '';
 } else {
-    $args_str = $call->{'args'} // '';
+    $args_str = $call->{'args'}     // '';
+    $reply_id = $call->{'reply_id'} // '';
 }
 
 my @params = split( m| +|, $args_str );
@@ -76,110 +79,51 @@ return {
 my $online_hosts = <nodes.local-network.online-hosts>      // {};
 my $ip           = $online_hosts->{$hostname}->{'ip_addr'} // '';
 
-if ( not length $ip ) {
-    my $addr = gethostbyname($hostname);
-    $ip = defined $addr ? inet_ntoa($addr) : '';
+## an ipv4 literal needs no lookup [ the address stays ipv4 : nodes ##
+## add-tronk took gethostbyname answers so far ]                    ##
+$ip = $hostname
+    if not length $ip
+    and <[base.net.resolve.is_literal]>->($hostname)
+    and index( $hostname, ':' ) < 0;
+
+my $context = {
+    'name'       => $name,
+    'hostname'   => $hostname,
+    'p7ref'      => $p7ref,
+    'pkey_bin'   => $pkey_bin,
+    'from_timer' => $from_timer,
+};
+
+if ( length $ip ) {
+    $context->{'ip'} = $ip;
+    return <[external.orbital.connect_ip]>->($context);
 }
+
+## a host name resolves in a child : the connect goes on in its handler ##
+## [ external.orbital.resolved ], the reply follows from there          ##
+$context->{'reply_id'} = $reply_id;
+my ( $lookup, $why ) = <[base.net.resolve_async]>->(
+    {   'host'    => $hostname,
+        'handler' => qw| external.orbital.resolved |,
+        'params'  => $context,
+        'desc'    => "orbital $hostname"
+    }
+);
 
 return {
     'mode' => qw| false |,
     'data' => qq| could not resolve ip for $hostname |
     }
-    if not length $ip;
+    if not defined $lookup;
 
-## derive connection name ##
-if ( not defined $name or not length $name ) {
-    $name = $hostname;
-    if ( not length $name and $p7ref =~ m|^NODE:([^:]+):| ) {
-        $name = $1;
-    }
-}
-
-## encode public key to base32 ##
-my $pkey_b32 = Crypt::Misc::encode_b32r($pkey_bin);
-
-## preserve retry state from any previous attempt ##
-my $old_conn = <external.connections>->{$name} // {};
-
-## cancel stale retry / reset timers before resetting state ##
-if ( exists $old_conn->{'timer'}->{'retry'} ) {
-    $old_conn->{'timer'}->{'retry'}->cancel
-        if $old_conn->{'timer'}->{'retry'}->is_active;
-    delete $old_conn->{'timer'}->{'retry'};
-}
-if ( exists $old_conn->{'timer'}->{'reset_retry_delay'} ) {
-    $old_conn->{'timer'}->{'reset_retry_delay'}->cancel
-        if $old_conn->{'timer'}->{'reset_retry_delay'}->is_active;
-    delete $old_conn->{'timer'}->{'reset_retry_delay'};
-}
-delete $old_conn->{'timer'} if not keys $old_conn->{'timer'}->%*;
-
-## store preliminary connection state ##
-<external.connections> //= {};
-<external.connections>->{$name} = {
-    'p7ref'       => $p7ref,
-    'ip'          => $ip,
-    'hostname'    => $hostname,
-    'status'      => qw| connecting |,
-    'encrypted'   => FALSE,
-    'retry_delay' => $old_conn->{'retry_delay'},
-    'timer'       => $old_conn->{'timer'},
-};
-eval { <[external.orbital.push_update]>->($name); };
-
-## initiate trunc registration via nodes zenka ##
-my $sent = eval {
-    <[protocol-7.route-send]>->(
-        {   'command'   => 'nodes.cmd.add-tronk',
-            'call_args' =>
-                { 'args' => sprintf( '%s %s %s', $name, $ip, $pkey_b32 ) },
-            'reply' => {
-                'handler' => qw| external.handler.orbital_connect_reply |,
-                'params'  => {
-                    'name'  => $name,
-                    'p7ref' => $p7ref,
-                    'ip'    => $ip,
-                }
-            }
-        }
-    );
-};
-
-if ($EVAL_ERROR) {
-    <[base.logs]>->(
-        1, qq| connect-orbital route-send error: %s |, $EVAL_ERROR
-    );
-    <external.connections>->{$name}->{'status'} = qw| error |;
-    eval { <[external.orbital.push_update]>->($name); };
-    eval { <[external.orbital.schedule_retry]>->($name); };
-    return {
-        'mode' => qw| false |,
-        'data' => qq| failed to initiate connection to $name |
-    };
-}
-
-if ( not $sent ) {
-    <external.connections>->{$name}->{'status'} = qw| error |;
-    eval { <[external.orbital.push_update]>->($name); };
-    eval { <[external.orbital.schedule_retry]>->($name); };
-    return {
-        'mode' => qw| false |,
-        'data' => qq| nodes zenka unavailable for $name |
-    };
-}
-
-<[base.logs]>->(
-    2, qq| connecting to orbital node %s at %s via %s |,
-    $name, $ip, $p7ref
-);
-
+return { 'mode' => qw| deferred | } if length $reply_id;
 return {
     'mode' => qw| true |,
-    'data' => qq| connecting to $name |
+    'data' => qq| resolving $hostname |
 };
 
-#,,,.,.,.,,,.,,,,,.,.,,..,,..,.,,,,.,,,..,,.,,..,,...,...,.,.,,,.,.,,,,.,,,,.,
-#CZV4BIWMSUHIZSYBYAVOFXXOSNMCGCRQYSJJGBVUWRRO6SKGWP6RAWNS5XGDXVXYJH24MPHXQWR6Q
-#\\\|6JC7VMRFZOKA5A2QHM2LH6WEQBBG2GBT4JZYX65XPHOKP3CQGAH \ / AMOS7 \ YOURUM ::
-#\[7]OZVGK7U6CXMFNNVZOAPQOVL4CAQQ34L5ZFLCME4DVARZCCMPGSBQ 7  DATA SIGNATURE ::
+#,,,.,...,.,,,,,,,,..,..,,,,,,...,...,,..,,.,,..,,...,...,...,,,.,,,.,,,,,.,.,
+#EDWE4HIGN6SDUYT4YKL543FRSOYO2CAOWMNRGCFTA3BWE3J3F662WCWXKWPH3AY47BJ755E2INHVQ
+#\\\|HOIPRYNJ2JMZCHQB5PO3HYQBFDN2AOZ7HXN6GVKSUP5QBAFA336 \ / AMOS7 \ YOURUM ::
+#\[7]CEO4RFQ4XS2JAOGS3SG4Y6R5PXGBZ6HALYYMVLLUS5VT6MOJ6YAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

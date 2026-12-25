@@ -15,34 +15,12 @@ return undef if $port !~ m|^\d+$| or $port < 1 or $port > 65535;
 my $zone = lc( $params->{'zone'} // '' );
 $zone =~ s{\.+$}{};
 
-## resolve to an ordered address list [ ipv6 first ] : one getaddrinfo per ##
-## connect attempt is acceptable [ see nameserv.sync.addresses ]           ##
-my $addrs = <[nameserv.sync.addresses]>->( $host, $port );
-
-if ( not scalar @$addrs ) {
-    <[base.logs]>->(
-        1, ': sync pull connect failed [ %s:%d ] : %s',
-        $host, $port, <[base.str.os_err]>
-    );
-    return undef;
-}
-
-## the address that worked last time is tried first ##
-my $worked_all = <nameserv.sync.client.addr_worked> // {};
-my $worked     = $worked_all->{ sprintf '%s:%d', $host, $port };
-if ( length( $worked // '' ) ) {
-    @$addrs = (
-        ( grep { $ARG->{'host'} eq $worked } @$addrs ),
-        ( grep { $ARG->{'host'} ne $worked } @$addrs )
-    );
-}
-
 my $pending = <nameserv.sync.client.pending> //= {};
 <nameserv.sync.client.seq> //= 0;
 my $id = sprintf '%s:%d:%d', $host, $port, <nameserv.sync.client.seq>++;
 $id .= '.' while exists $pending->{$id};
 
-$pending->{$id} = {
+my $state = {
     id        => $id,
     sock      => undef,
     host      => $host,
@@ -54,13 +32,66 @@ $pending->{$id} = {
     peer      => $params->{'peer'},
     buf       => '',
     phase     => 'connect',
-    addrs     => $addrs,
+    addrs     => [],
     addr_idx  => -1,    ## next-addr advances before each attempt ##
     checksums => {},
     full_done => {},
 };
 
-my $ok = <[nameserv.sync.client.next-addr]>->( $pending->{$id}, '', FALSE );
+## nothing may hang forever on an unauthenticated port ##
+my $arm_idle = sub {
+    $state->{'timer'} = <[event.add_timer]>->(
+        {   after   => <nameserv.cfg.sync.idle_timeout> // 390,
+            handler => qw| nameserv.sync.client.timeout |,
+            data    => $id,
+            desc    => "sync pull timeout [ $host:$port ]"
+        }
+    );
+};
+
+## a host name resolves in a child : the pull goes on in its handler ##
+## [ nameserv.sync.client.resolved ], the idle timeout covers it     ##
+if ( not <[base.net.resolve.is_literal]>->($host) ) {
+    my ( $lookup, $why ) = <[base.net.resolve_async]>->(
+        {   host       => $host,
+            port       => $port,
+            addrconfig => FALSE,
+            handler    => qw| nameserv.sync.client.resolved |,
+            params     => { id => $id },
+            desc       => "sync pull $host:$port"
+        }
+    );
+    if ( not defined $lookup ) {
+        <[base.logs]>->(
+            1, ': sync pull connect failed [ %s:%d ] : %s',
+            $host, $port, $why
+        );
+        return undef;
+    }
+    $state->{'phase'}   = qw| resolve |;
+    $state->{'resolve'} = $lookup;
+    $pending->{$id}     = $state;
+    $arm_idle->();
+    return $id;
+}
+
+## an ip literal : a list of one, the connect starts at once ##
+my $addrs = <[nameserv.sync.addresses]>->( $host, $port );
+
+if ( not scalar @$addrs ) {
+    <[base.logs]>->(
+        1, ': sync pull connect failed [ %s:%d ] : %s',
+        $host, $port, <[base.str.os_err]>
+    );
+    return undef;
+}
+
+## the address that worked last time is tried first ##
+<[nameserv.sync.client.order_worked]>->( $state, $addrs );
+$state->{'addrs'} = $addrs;
+$pending->{$id} = $state;
+
+my $ok = <[nameserv.sync.client.next-addr]>->( $state, '', FALSE );
 
 if ( not $ok ) {
     ## every address refused synchronously : nothing was started ##
@@ -68,19 +99,12 @@ if ( not $ok ) {
     return undef;
 }
 
-## nothing may hang forever on an unauthenticated port ##
-$pending->{$id}{'timer'} = <[event.add_timer]>->(
-    {   after   => <nameserv.cfg.sync.idle_timeout> // 390,
-        handler => qw| nameserv.sync.client.timeout |,
-        data    => $id,
-        desc    => "sync pull timeout [ $host:$port ]"
-    }
-);
+$arm_idle->();
 
 return $id;
 
-#,,,.,,.,,..,,.,,,...,,.,,,,.,..,,.,.,,..,..,,..,,...,...,.,.,,.,,...,.,,,..,,
-#TJFWYM22BPQYAPCUGSFTFD3UOFBO3JQAYT63L3ULQN26LG2J2W2FP4NGNP7K2W26REJVUIRHDQFNE
-#\\\|47ZT3QPV7GEH77YGOZUODMLC4LQ7JJE5YVTB53IYEULGAJSCYLC \ / AMOS7 \ YOURUM ::
-#\[7]FR3ONWNK2RARYIICTHL7KT74NJ37KNBJCBO2MRD6VIONTN3UMYBQ 7  DATA SIGNATURE ::
+#,,,.,,..,,,,,...,,,,,.,.,.,.,...,,..,,,.,.,.,..,,...,...,.,.,,..,...,.,.,,..,
+#W2LL24IUPWI3ZRG2RQO3MXAXP6GGUMP7BZVTCGIFN66V3YLL25GQUCOS2NXXQHJOAQEBQV25AJOX2
+#\\\|FHBPET6KLLTN4K7UQ4QWTIAZ7FNXAWDDUFD44T7N6ISWWHYJODW \ / AMOS7 \ YOURUM ::
+#\[7]RLEVIN6XBALZAWFYU4KUZJ27GFIIVNLNX2MREXCJO3UPPO7QJIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

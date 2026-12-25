@@ -48,11 +48,43 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
     <[base.logs]>->( 'ondemand %s zenka has come online..,', $zenka_name )
         if $log_status;
 
+    ## a gone caller is skipped, never ends the drain : 'last' here left    ##
+    ## the callers behind it queued, and every later cold start shifted one ##
+    ## stale entry and stranded the live caller behind it, silently         ##
+    ## [ brief 67 ]                                                         ##
+    my $skipped_gone = 0;
     while ( my $element = shift <zenki.virtual>->{$v_id}->{'queue'}->@* ) {
-        ##  source is gone, abort sending  ##
-        last if not exists $data{'session'}{ $element->{'source_id'} };
-        ##  destination gone  ##
-        last if not exists $data{'session'}{$target_sid};    ##  unlikely  ##
+        ##  source is gone, skip it  ##
+        if ( not exists $data{'session'}{ $element->{'source_id'} } ) {
+            $skipped_gone++;
+            next;
+        }
+        ##  destination gone : the remaining callers get a FALSE reply  ##
+        if ( not exists $data{'session'}{$target_sid} ) {    ## unlikely ##
+            unshift <zenki.virtual>->{$v_id}->{'queue'}->@*, $element;
+            <[base.logs]>->(
+                0,
+                'ondemand %s zenka session %d gone before '
+                    . 'replay : failing %d queued command%s back',
+                $zenka_name,
+                $target_sid,
+                scalar <zenki.virtual>->{$v_id}->{'queue'}->@*,
+                <[base.cnt_s]>->(
+                    scalar <zenki.virtual>->{$v_id}->{'queue'}->@*
+                )
+            );
+            while ( my $failed
+                = shift <zenki.virtual>->{$v_id}->{'queue'}->@* ) {
+                my $src_id = $failed->{'source_id'};
+                next if not exists $data{'session'}{$src_id};
+                my $cmd_id = $failed->{'src_cmd_id'} // 0;
+                my $cmd_id_str
+                    = $cmd_id > 0 ? sprintf( '(%d)', $cmd_id ) : '';
+                $data{'session'}{$src_id}{'buffer'}{'output'}
+                    .= <[base.sprint_t]>->( qw| USMP72A |, $cmd_id_str );
+            }
+            last;
+        }
 
         ## set up reply route ##
         my $route = <[base.route.add]>->(
@@ -90,6 +122,10 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
 
         }
     }
+    <[base.logs]>->(
+        1, 'ondemand %s zenka : %d queued caller%s gone before replay',
+        $zenka_name, $skipped_gone, <[base.cnt_s]>->($skipped_gone)
+    ) if $skipped_gone;
 } else {
     <[base.s_warn]>->(
         "unexpected notify_online reply syntax ['%s']",
@@ -106,8 +142,8 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
     }
 }
 
-#,,,.,.,,,,,.,...,.,,,,,.,,,,,,,,,..,,.,.,.,.,..,,...,..,,.,.,,..,..,,..,,.,.,
-#SAOGVHQ52RIDVOXVEEAKUN5PDXEP6GLDYTIXOIELXZKE55I5WQFQF4GMYMPNQJOOVXWOVRIFWAAT6
-#\\\|ALJCYJNGB7HUI2JHKQNT7PYYJLXT2AUVZ45LQLPRYGSBMO63D55 \ / AMOS7 \ YOURUM ::
-#\[7]Y6PXZ75HH22XMJHSYN7UE5R3NKQZTNK5QP4OIEXJNKSKU7AAYQCQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,..,,,,,,,,.,..,,,..,,.,,,,.,,,,,..,,...,...,,,,,,.,,.,.,.,,,...,
+#CN6TZVS6IOQQZACD3NGQXUCKOVFFSU6QFQN5CBEXTBU3ACXAYZMYPHRYOWZHTMBHOBBBKSOWDBYI2
+#\\\|II4GMBXY75L54G56J7FUROVJPG5W32ATUN2DLXTILYKCQILBWW5 \ / AMOS7 \ YOURUM ::
+#\[7]I4PZ4NMMROQCDJNULWO2RTMIHSIKQIDZRNE7A3XY246IC35X5CDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

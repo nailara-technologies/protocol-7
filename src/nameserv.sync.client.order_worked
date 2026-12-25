@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = nameserv.sync.client.order_worked
+# descr = put the address that worked last time first [ in place ]
+# param = $state [ host, port ], [ { family, host }, .. ]
+
+my $state = shift // return;
+my $addrs = shift // return;
+
+my $worked_all = <nameserv.sync.client.addr_worked> // {};
+my $worked
+    = $worked_all->{ sprintf '%s:%d', $state->{'host'}, $state->{'port'} };
+return if not length( $worked // '' );
+
+@$addrs = (
+    ( grep { $ARG->{'host'} eq $worked } @$addrs ),
+    ( grep { $ARG->{'host'} ne $worked } @$addrs )
+);
+return TRUE;
+
+#,,..,,.,,.,.,...,...,,,.,,.,,,..,..,,,,,,..,,..,,...,...,.,.,...,.,.,,,,,,..,
+#JQTPK34NQEB3R6TCL5QBUFFRCEYUK3P2RNDITEWHGVHW67WNTWVFK5TIH5TG23NAS5NU5TWGOV6BI
+#\\\|AYHPZGVGCW457IC6K5IFGK74H2BCQY4XSA52F56HB4PTL32IQW7 \ / AMOS7 \ YOURUM ::
+#\[7]QB3OT6O6ZH7C5KKOQ74HXAP2QYX7KA23S6ETEM3JEKM2SZL64ECY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

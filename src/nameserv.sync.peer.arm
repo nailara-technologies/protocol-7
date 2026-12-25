@@ -11,8 +11,28 @@ my $peer  = $peers->{$key}        // return;
 
 return if $peer->{'state'} ne qw| idle |;
 
-## resolve to an ordered address list [ ipv6 first ] : one getaddrinfo per ##
-## connect attempt is acceptable [ see nameserv.sync.addresses ]           ##
+## a host name resolves in a child : the arm goes on in its handler ##
+## [ nameserv.sync.peer.resolved ], a second arm waits for it       ##
+if ( not <[base.net.resolve.is_literal]>->( $peer->{'host'} ) ) {
+    my ( $lookup, $why ) = <[base.net.resolve_async]>->(
+        {   host       => $peer->{'host'},
+            port       => $peer->{'port'},
+            addrconfig => FALSE,
+            handler    => qw| nameserv.sync.peer.resolved |,
+            params     => { key => $key, peer => $peer },
+            desc       => "sync peer $key"
+        }
+    );
+    if ( not defined $lookup ) {
+        <[nameserv.sync.peer.fail]>->( $key, "resolve : $why" );
+        return;
+    }
+    $peer->{'state'}   = qw| resolving |;
+    $peer->{'resolve'} = $lookup;
+    return TRUE;
+}
+
+## an ip literal : a list of one ##
 my $addrs = <[nameserv.sync.addresses]>->( $peer->{'host'}, $peer->{'port'} );
 
 if ( not scalar @$addrs ) {
@@ -23,24 +43,12 @@ if ( not scalar @$addrs ) {
     return;
 }
 
-## the address that worked last time is tried first ##
-my $worked = $peer->{'addr_worked'};
-if ( length( $worked // '' ) ) {
-    @$addrs = (
-        ( grep { $ARG->{'host'} eq $worked } @$addrs ),
-        ( grep { $ARG->{'host'} ne $worked } @$addrs )
-    );
-}
-
-$peer->{'addrs'}    = $addrs;
-$peer->{'addr_idx'} = -1;       ## next-addr advances before each attempt ##
-
-<[nameserv.sync.peer.next-addr]>->($key);
+<[nameserv.sync.peer.connect_addrs]>->( $key, $addrs );
 
 return TRUE;
 
-#,,.,,,.,,,.,,.,.,,..,.,,,...,...,,.,,.,.,..,,..,,...,.,.,.,.,...,.,,,.,.,,..,
-#OMNHIUEHIFQWCITKXL42PVENULMVMDSYND54ZRMKZ3LYJGYOOICTHVW744QPKWIVIWCJLA3M5BL52
-#\\\|NG3MO6ICDSZLLOTURCLSTW5MRBKIABT5FABZQZLBKR2QFTXYIGF \ / AMOS7 \ YOURUM ::
-#\[7]H65TGSUAM7OPOMOVON3WAC7FFTVQPENGLKQVKGCENGYTRKZIMSDQ 7  DATA SIGNATURE ::
+#,,,.,,.,,...,,.,,.,.,,,,,,..,.,.,.,.,...,,,,,..,,...,...,,..,,,,,..,,.,.,,..,
+#4SQZRF4P7EHFBM7US7V3WGB43XKGTNFHGFJVYPYB3DGPCU5M2PF5KQWWACDO7EPSY4V665P64ZIGS
+#\\\|ZQWROPIMSG7BRZC7AQ3OON3KFJGRWBZUR3ZEM6KKPZBKWC7DEI4 \ / AMOS7 \ YOURUM ::
+#\[7]BFYYDP3XNCETJHR3FZXTPNQGEHJ3N65MJFVBOGSWO6MAAOEU6ICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

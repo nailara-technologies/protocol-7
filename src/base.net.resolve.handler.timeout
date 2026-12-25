@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = base.net.resolve.handler.timeout
+# descr = a name lookup child gave no answer in its wait
+# param = <Event> [ timer, data <request id> ]
+
+my $id      = shift->w->data;
+my $request = ( <base.net.resolve.pending> // {} )->{$id} // return FALSE;
+
+return <[base.net.resolve.deliver]>->(
+    $id, FALSE, sprintf 'no name lookup answer for %s in %s s',
+    $request->{'host'}, $request->{'wait'} // '?'
+);
+
+#,,,.,.,,,...,,..,,,,,..,,,..,..,,.,.,...,.,,,..,,...,...,,.,,,.,,,,.,.,,,,,,,
+#WVISJNJMYCM7KTOK7K4XYS4OWXXM2SPDGGVWCS42N7DO62V2RAZ5N2V3CFBE27GKDS3JDK2N7TSSA
+#\\\|KSED6QZL7SUZ3SL64VT2ZOZQMQTUHKVHI6QIC723EBAZ3Y3IL7W \ / AMOS7 \ YOURUM ::
+#\[7]CXM7VRD5UO4WZMRMTXOHDOFGZUPMBKWX4MWQNR3PO6WNM2NGGCBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

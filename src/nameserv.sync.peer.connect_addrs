@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = nameserv.sync.peer.connect_addrs
+# descr = start a peer's long-poll connect over its ordered address list
+# param = <peer key>, [ { family, host }, .. ]
+
+my $key   = shift // return;
+my $addrs = shift // return;
+
+my $peer = ( <nameserv.sync.peers> // {} )->{$key} // return;
+
+## the address that worked last time is tried first ##
+my $worked = $peer->{'addr_worked'};
+if ( length( $worked // '' ) ) {
+    @$addrs = (
+        ( grep { $ARG->{'host'} eq $worked } @$addrs ),
+        ( grep { $ARG->{'host'} ne $worked } @$addrs )
+    );
+}
+
+$peer->{'addrs'}    = $addrs;
+$peer->{'addr_idx'} = -1;       ## next-addr advances before each attempt ##
+
+<[nameserv.sync.peer.next-addr]>->($key);
+
+return TRUE;
+
+#,,.,,,,,,,.,,.,.,...,,..,,..,,,,,,,.,,..,,.,,..,,...,...,...,...,...,..,,,..,
+#NC3YRNAOBUNP7A7L35I6WT46HO7UHZ3WDY5YH4PU6SDB7FQVMCVLJKVCGYGCCMTY7FBFTJOYAL2IW
+#\\\|RCNOKEDXOX2LUEFTGVNGZJZ2NCKKNRRHXSGSGA4AGZMTYTZUOGO \ / AMOS7 \ YOURUM ::
+#\[7]UWNENL45RBEBBM2AJJDCTMUYEDWIR5MBIHL76IP723VU4AK2H6CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

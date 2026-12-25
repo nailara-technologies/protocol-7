@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = base.net.resolve.handler.result
+# descr = the name lookup child answered : deliver its addresses or its why
+# param = <Event> [ io watcher, data <request id> ]
+
+my $id      = shift->w->data;
+my $request = ( <base.net.resolve.pending> // {} )->{$id} // return FALSE;
+
+my $pipe = $request->{'pipe'} // return FALSE;
+my $got  = sysread( $pipe, my $chunk, 4096 );
+return TRUE    ## spurious wake-up : wait on ##
+    if not defined $got and ( $OS_ERROR{'EAGAIN'} or $OS_ERROR{'EINTR'} );
+$request->{'result'} .= $chunk if $got;
+return TRUE                    if $got and $request->{'result'} !~ m{\n};
+
+## a full line or the end of the pipe : the child is done ##
+my ($line) = split m{\n}, $request->{'result'} // '';
+$line //= '';
+
+return <[base.net.resolve.deliver]>->( $id, TRUE, [ split m{ }, $1 ] )
+    if $line =~ m{\Atrue (\S.*)\z};
+
+return <[base.net.resolve.deliver]>->(
+    $id, FALSE,
+    $line =~ m{\Afalse (.*)\z} ? $1 : 'lookup child ended without a result'
+);
+
+#,,,,,..,,,..,.,.,...,.,.,.,,,...,..,,,..,,,.,..,,...,...,.,,,,,.,,..,.,,,,..,
+#OJWFCLM7UHOCXRFVQXILELCMPSBBYL6MLO7TV6E4S6XTQK6NZ3HRTE75GHQWCZDYZVLPKPU5ZFDGO
+#\\\|HNPOGL6O5KMA5R3RQWGCGLYBGRFSJILETWVMBSSZCWZ2JLYZVRK \ / AMOS7 \ YOURUM ::
+#\[7]XXTJK74FW5O2WZRS3PN6KTUDLFLTBQ46QQUPRE5JVXCFCOHMLWDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

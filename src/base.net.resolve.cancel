@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = base.net.resolve.cancel
+# descr = drop a pending name lookup : watchers off, child KILLed and reaped
+# param = <request id>
+# return = the request hash [ its handler is NOT called ] or undef
+
+my $id = shift // return undef;
+
+my $pending = <base.net.resolve.pending> // return undef;
+my $request = delete $pending->{$id}     // return undef;
+
+for my $key (qw| watcher timer |) {
+    my $w = delete $request->{$key} // next;
+    $w->cancel if not $w->can('is_active') or $w->is_active;
+}
+
+my $pipe = delete $request->{'pipe'};
+close($pipe) if defined $pipe;
+
+my $pid = delete $request->{'pid'};
+if ( defined $pid and waitpid( $pid, 1 ) != $pid ) {    ## WNOHANG == 1 ##
+    kill qw| KILL |, $pid;
+    waitpid( $pid, 0 );
+}
+
+return $request;
+
+#,,,.,,.,,,,,,.,,,,..,.,,,,.,,.,,,,.,,...,,,.,..,,...,...,.,.,,,.,,.,,,,.,.,,,
+#HLP5DBGXCCM6ZR473J6TWNK5TAS2JFC4N4OCZNAM5MA7KMUUEGAGSZNIFFXAXE2F6YBBV3N4HVJ54
+#\\\|PCIYLFS2XNLKKVDSRWHIUALLWLXVEO7SQLFBFQJO6GYR7H6BQP6 \ / AMOS7 \ YOURUM ::
+#\[7]QIPBZQGJJCTUR6VCAMMOFKD6XRSBZQQJQZZQ6ATIBEYFWANCY2DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

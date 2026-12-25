@@ -125,8 +125,43 @@ compile_module($_) for qw|
     proxy.exit.race.endpoint proxy.exit.race.start proxy.exit.race.live
     proxy.exit.race.arm proxy.exit.race.handler.head_start
     proxy.exit.race.launch proxy.exit.race.result proxy.exit.race.finish
-    proxy.log.visit
+    proxy.log.visit proxy.outbound.open_addresses base.net.resolve.is_literal
     |;
+
+## the name lookup child [ base.net.resolve_async ] : queued, answered by ##
+## hand -- never inside the caller                                        ##
+my ( @lookups, @lookup_cancelled );
+my $lookup_seq = 0;
+$code{'base.net.resolve_async'} = sub {
+    my $args = shift;
+    push @lookups, { %$args, 'id' => ++$lookup_seq };
+    return $lookup_seq;
+};
+$code{'base.net.resolve.cancel'} = sub {
+    my $id = shift;
+    push @lookup_cancelled, $id;
+    @lookups = grep { $_->{'id'} != $id } @lookups;
+    return;
+};
+
+sub answer_lookups {
+    my @answer = @_;         ## addresses, or ( undef, why ) : a failure ##
+    my @now    = @lookups;
+    @lookups = ();
+    foreach my $req (@now) {
+        my $ok = defined $answer[0];
+        $req->{'handler'}->(
+            {   'ok'        => $ok ? TRUE : FALSE,
+                'id'        => $req->{'id'},
+                'host'      => $req->{'host'},
+                'addresses' => $ok ? [@answer] : [],
+                'why'       => $ok ? undef     : $answer[1],
+                'params'    => $req->{'params'} // {}
+            }
+        );
+    }
+    return scalar @now;
+}
 $code{'proxy.block.read'} = sub { return {} };
 
 ## three local listeners stand for three exits ##
@@ -472,11 +507,74 @@ ok( $race && $race->{'racers'}[2]{'status'} eq 'capped',
 $data{'proxy'}{'cfg'}{'exit_race'}{'width'}     = 2;
 $data{'proxy'}{'cfg'}{'exit_race'}{'group_cap'} = 4;
 
+say 'host names : the lookup runs in a child';
+{
+    my @named
+        = map { 'exit-' . $_ . '.example:' . $listen[$_]->sockport } 0 .. 2;
+    set_exits(@named);
+    reset_all();
+    @lookups = ();
+    my $c   = ctx();
+    my $got = run($c);
+    ok( @lookups == 1 && !@ios && !@$got,
+        'a host name exit : one lookup, no socket yet, nothing delivered' );
+    my ($race)
+        = grep { $_->{'ctx'} && $_->{'ctx'} == $c }
+        values %{ $data{'proxy'}{'exit_races'} };
+    ok( $race && $race->{'racers'}[0]{'status'} eq 'connecting',
+        'the racer is connecting during its lookup [ counts for the cap ]'
+    );
+    answer_lookups('127.0.0.1');
+    accept_peer( $listen[0] );
+    my $w = io_for( $listen[0]->sockport );
+    ok( defined $w, 'the answer starts the connect to the resolved address' );
+    if ($w) { fire($w) for 1 .. 3 }
+    ok( @$got == 1 && ( $c->{'transport'}{'exit'} // '' ) eq $named[0],
+        'the resolved racer wins' );
+
+    ## a failed lookup : resolve-failed, not counted against the exit ##
+    reset_all();
+    @lookups = ();
+    $c       = ctx();
+    $got     = run($c);
+    ($race)
+        = grep { $_->{'ctx'} && $_->{'ctx'} == $c }
+        values %{ $data{'proxy'}{'exit_races'} };
+    answer_lookups( undef, 'name lookup of exit-0.example failed [ stub ]' );
+    ok( !@memory
+            && $race
+            && $race->{'racers'}[0]{'status'} eq 'resolve-failed',
+        'a failed lookup : resolve-failed, no exit blamed'
+    );
+    ok( @lookups == 1, 'the next racer starts its lookup at once' );
+
+    ## the race settles while a racer still resolves : its lookup goes ##
+    reset_all();
+    @lookups          = ();
+    @lookup_cancelled = ();
+    set_exits( $exit[0], $named[1] );
+    $c   = ctx();
+    $got = run($c);
+    accept_peer( $listen[0] );
+    fire($_) for active_timers();    ## second racer : a lookup ##
+    ok( @lookups == 1, 'the delayed racer waits in its lookup' );
+    my @late = @lookups;
+    fire( io_for( $listen[0]->sockport ) ) for 1 .. 3;
+    ok( @$got == 1 && @lookup_cancelled == 1,
+        'the race settled : the pending lookup is cancelled' );
+    @lookups = @late;
+    my $ios_before = scalar @ios;
+    answer_lookups('127.0.0.1');
+    ok( @ios == $ios_before && @$got == 1,
+        'a late answer opens no socket, delivers nothing' );
+    set_exits(@exit);
+}
+
 say "\n$pass_count passed, $fail_count failed";
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,.,,,..,,..,,,,,,..,,,..,.,.,...,,.,,,.,,..,,...,..,,,.,,.,.,,.,,,.,,.,,,
-#YNLOMYS25SOGYOJTCCBCWPG6BERMV45BFSEGTKHRZHP3E7QHGR5SINNUKQTNPU4IHOH7B3C7ZR3ZQ
-#\\\|365LEIBK6BYD4PTKUH5APLBC6ZI6Y3WHVGYGOVKJKEJRX4S4XZV \ / AMOS7 \ YOURUM ::
-#\[7]NAIWKRQPS5Z6QSEEKWOVZI3G4KSTSC6URAIRH4NK3YE76N72RYDA 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,,,,,...,,.,,.,.,,.,,..,,...,.,.,..,,...,...,...,,.,,..,,,..,.,.,
+#GI7RGNKCEMDRV63UZITOX635A7JG6HW254V6ENIZIWDOK2AXV5GUSFLW3HEJPZYR3MF77X6YLLSOK
+#\\\|7ULGSWV2647PZ24WI4QZAXZIXKKHNP73O26Z56AAP3A4KC72AW3 \ / AMOS7 \ YOURUM ::
+#\[7]VPPW26P65ECB7M2A6PUKNPNG2LBJHWJYPMLTZGPHHHGONDVRJICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -162,6 +162,11 @@ compile_module($_) for qw|
     proxy.handler.outbound_connect_timeout proxy.handler.connect_ready
     proxy.template.passthrough.connect proxy.client.close
     proxy.log.visit proxy.client.send_error
+    proxy.outbound.watch_connect proxy.outbound.open_addresses
+    base.net.resolve_async base.net.resolve.is_literal
+    base.net.resolve.cancel base.net.resolve.deliver
+    base.net.resolve.handler.literal base.net.resolve.handler.result
+    base.net.resolve.handler.timeout
     |;
 $code{'base.s_write'} = sub { length ${ $_[1] } };
 $data{'protocol'}{'http'}{'status_codes'} = { 502 => 'Bad Gateway' };
@@ -279,12 +284,101 @@ if ( defined $ctx->{'outcome'}{'connect'} ) {
         'timeout visit logged with exit' );
 }
 
+say ':: host names resolve in a child [ base.net.resolve_async ]';
+{
+    my $forks = 0;
+    local $code{'base.fork'} = sub { $forks++; return CORE::fork };
+    my ( $lookup_sleep, @lookup_answer );
+    local $code{'base.net.resolve.lookup'} = sub {
+        Time::HiRes::sleep($lookup_sleep);
+        return @lookup_answer;
+    };
+    my $gap_run = sub {    ## loop with a 0.02 s tick, returns the max gap ##
+        my $seconds = shift;
+        my ( $last, $max ) = ( Time::HiRes::time(), 0 );
+        my $stop = Time::HiRes::time() + $seconds;
+        $code{'test.gap'} = sub {
+            my $now = Time::HiRes::time();
+            $max  = $now - $last if $now - $last > $max;
+            $last = $now;
+            $code{'event.add_timer'}
+                ->( { after => 0.02, handler => 'test.gap' } )
+                if $now < $stop;
+        };
+        $code{'event.add_timer'}
+            ->( { after => 0.02, handler => 'test.gap' } );
+        run_loop( $seconds + 0.3 );
+        return $max;
+    };
+
+    my $srv2 = IO::Socket::IP->new(
+        LocalHost => '127.0.0.1',
+        LocalPort => 0,
+        Listen    => 5
+    ) or die "listen : $!";
+    ( $lookup_sleep, @lookup_answer ) = ( 0.3, '127.0.0.1' );
+    $ctx = fake_client( 'c4', 'site-n.invalid:' . $srv2->sockport, 'exit-n' );
+    my $t0 = Time::HiRes::time();
+    $code{'proxy.template.passthrough.connect'}->( 'c4', $ctx );
+    my $took = Time::HiRes::time() - $t0;
+    my $gap  = $gap_run->(0.8);
+    ok( $took < 0.1 && $gap < 0.15 && $forks == 1,
+        sprintf 'slow lookup : the call returns at once, the loop '
+            . 'runs [ call %.3f s, max gap %.3f s, forks %d ]',
+        $took,
+        $gap,
+        $forks
+    );
+    ok( ( $ctx->{'outcome'}{'connect'} // '' ) eq 'connected',
+        'slow lookup : the resolved address connects [ '
+            . ( $ctx->{'outcome'}{'connect'} // 'undef' ) . ' ]'
+    );
+    $code{'proxy.client.close'}->('c4');
+
+    ( $lookup_sleep, @lookup_answer )
+        = ( 0.05, undef, 'name lookup of site-f.invalid failed [ stub ]' );
+    @log_lines = ();
+    $ctx       = fake_client( 'c5', 'site-f.invalid:443', 'exit-f' );
+    $code{'proxy.template.passthrough.connect'}->( 'c5', $ctx );
+    $gap_run->(0.4);
+    ok( ( $ctx->{'outcome'}{'connect'} // '' ) eq 'resolve-failed'
+            && grep( {m{direct tcp to site-f\.invalid:443 : resolve-failed}}
+            @log_lines ),
+        'failed lookup : resolve-failed with the old log line [ '
+            . ( $ctx->{'outcome'}{'connect'} // 'undef' ) . ' ]'
+    );
+
+    ( $lookup_sleep, @lookup_answer ) = ( 3, '127.0.0.1' );
+    $ctx = fake_client( 'c6', 'site-d.invalid:443', 'exit-d' );
+    $t0  = Time::HiRes::time();
+    $code{'proxy.template.passthrough.connect'}->( 'c6', $ctx );
+    $gap = $gap_run->(0.8);
+    ok( ( $ctx->{'outcome'}{'connect'} // '' ) eq 'resolve-failed'
+            && ( $ctx->{'outcome'}{'connect_detail'} // '' )
+            =~ m{no name lookup answer}
+            && $gap < 0.15,
+        sprintf 'dead resolver : resolve-failed at the '
+            . 'wait, no stall [ max gap %.3f s, %s ]',
+        $gap,
+        $ctx->{'outcome'}{'connect_detail'} // 'undef'
+    );
+
+    $forks = 0;
+    $ctx   = fake_client( 'c7', '127.0.0.1:' . $srv2->sockport, undef );
+    $code{'proxy.template.passthrough.connect'}->( 'c7', $ctx );
+    run_loop(0.3);
+    ok( $forks == 0 && ( $ctx->{'outcome'}{'connect'} // '' ) eq 'connected',
+        "an ip literal starts no lookup child [ forks $forks ]"
+    );
+    $code{'proxy.client.close'}->('c7');
+}
+
 say '';
 say sprintf ':: %d passed, %d failed', $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,,,,...,,,,,...,,.,,.,,,,,,,.,,,...,,.,,..,,...,..,,,.,,,.,,,,.,,.,,..,,
-#NLESXNSV2PZNAWPB5WZZIZUTNYUWH7F3XQ7MKTUH2WBCYZCHEY5J5BY5KTNYPXKMMVU2JKCEYIYYM
-#\\\|2RQDBIKYN6WE465L7ZBUZTXNDCFEDRLH7IBDIKBOC6IWSXDLPO5 \ / AMOS7 \ YOURUM ::
-#\[7]NKWXTTXNWBJHO3TJFMWFUHRTUVVSW3GWDXKRM5HWL5OTQZZW7EAY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,...,,,.,,..,,,,,,,,,,,,,,..,,,,,..,,...,...,..,,,,,,,..,,,,,.,,,
+#62CVW3EPJQ5EFDWZHBFVWK36GXJKZ3LT2E55TIYMLGUZBB5T5L4CA44A2A7GHY4JLPUVDJOUXWK7S
+#\\\|MDZVX53RMGQKKTP5AOFMZPXYBNKV6BGCONV65G2GV4ANMAGZLUC \ / AMOS7 \ YOURUM ::
+#\[7]WFNNL7STM2EAFAWYROQGTGTTHL5P6HARVZ4TYTBH77LJTYB7MGBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

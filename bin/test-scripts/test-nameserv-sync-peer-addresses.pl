@@ -240,9 +240,52 @@ for my $mod (
     nameserv.sync.client.handler.connect-timeout
     nameserv.sync.client.connected
     nameserv.sync.client.finish
+    nameserv.sync.client.order_worked
+    nameserv.sync.client.resolved
+    nameserv.sync.peer.connect_addrs
+    nameserv.sync.peer.resolved
+    base.net.resolve.is_literal
     |
 ) {
     load_module($mod);
+}
+
+## the name lookup child [ base.net.resolve_async ] : queued here, answered ##
+## by run_lookups from the canned getaddrinfo -- never inside the caller    ##
+my @lookups;
+my $lookup_seq  = 0;
+my %lookup_plan = ();    ## host -> 'fail' : the lookup answers false ##
+my @cancelled;
+$code{'base.net.resolve_async'} = sub {
+    my $args = shift;
+    push @lookups, { %$args, id => ++$lookup_seq };
+    return $lookup_seq;
+};
+$code{'base.net.resolve.cancel'} = sub {
+    my $id = shift;
+    push @cancelled, $id;
+    @lookups = grep { $ARG->{'id'} != $id } @lookups;
+    return;
+};
+
+sub run_lookups {
+    my @now = @lookups;
+    @lookups = ();
+    foreach my $req (@now) {
+        my $fail = ( $lookup_plan{ $req->{'host'} } // '' ) eq 'fail';
+        $code{ $req->{'handler'} }->(
+            {   ok        => $fail ? 0 : 5,
+                id        => $req->{'id'},
+                host      => $req->{'host'},
+                addresses => $fail
+                ? []
+                : [ map { $ARG->{'addr'}{'host'} } @$gai_results ],
+                why    => $fail ? 'name lookup of x failed [ stub ]' : undef,
+                params => $req->{'params'}
+            }
+        );
+    }
+    return scalar @now;
 }
 
 ## assertion helpers ##
@@ -323,7 +366,17 @@ my $peer = $peers->{$pkey};
     '203.0.113.6' => 'connect'
 );
 
+$gai_calls = 0;
 $code{'nameserv.sync.peer.arm'}->($pkey);
+check 'peer arm : a host name waits in its lookup, no inline getaddrinfo',
+    (       $peer->{'state'} eq qw| resolving |
+        and scalar @lookups == 1
+        and $gai_calls == 0
+        and not defined $peer->{'sock'} );
+$code{'nameserv.sync.peer.arm'}->($pkey);
+check 'peer arm : a second arm while resolving starts no second lookup',
+    scalar @lookups == 1;
+run_lookups();
 
 check 'peer armed on the ipv6 address first',
     (       $peer->{'addr_idx'} == 0
@@ -381,6 +434,7 @@ check 'fallback family still logged only once', unreachable_lines() == 1;
 
 @io_watches = ();
 $code{'nameserv.sync.peer.arm'}->( fake_event($pkey) );
+run_lookups();
 
 check 're-armed through the event-delivered key',
     (       $peer->{'state'} eq qw| connecting |
@@ -397,6 +451,7 @@ $peers->{$pkey}{'watcher'}     = undef;
 $peers->{$pkey}{'sock'}        = undef;
 
 $code{'nameserv.sync.peer.arm'}->($pkey);
+run_lookups();
 
 check 'remembered address tried first',
     (       $peer->{'addr_idx'} == 0
@@ -417,6 +472,12 @@ my $id      = $code{'nameserv.sync.client.start'}->(
         reply_id => 'reply-1'
     }
 );
+check 'client start : a host name returns its id before the lookup ends',
+    (       defined $id
+        and $pending->{$id}{'phase'} eq qw| resolve |
+        and scalar @lookups == 1
+        and ref timer_like(qw| nameserv.sync.client.timeout |) );
+run_lookups();
 
 check 'client start returned an id', defined $id;
 
@@ -480,6 +541,7 @@ my $id2 = $code{'nameserv.sync.client.start'}->(
         reply_id => 'reply-2'
     }
 );
+run_lookups();
 
 my $state2 = $pending->{$id2};
 check 'client skipped the dead ipv6 literal',
@@ -503,18 +565,143 @@ my $id3 = $code{'nameserv.sync.client.start'}->(
         reply_id => 'reply-3'
     }
 );
+run_lookups();
 
 check 'client start tries the remembered address first',
     (       defined $id3
         and $pending->{$id3}{'addr_idx'} == 0
         and $pending->{$id3}{'addrs'}[0]{'host'} eq '203.0.113.6' );
 
+## --- a failed lookup takes the old failure paths ------------------- ##
+
+$lookup_plan{'host-b.example.net'} = 'fail';
+my $bkey = 'host-b.example.net:7753';
+$peers->{$bkey} = {
+    host    => 'host-b.example.net',
+    port    => 7753,
+    backoff => 13,
+    state   => qw| idle |,
+};
+@log_lines = ();
+$code{'nameserv.sync.peer.arm'}->($bkey);
+run_lookups();
+check 'peer : a failed lookup -> peer.fail with resolve : <why>', (
+    $peers->{$bkey}{'state'} eq qw| idle |
+        and scalar grep {
+        m|sync peer host-b.example.net:7753 failed \[ resolve : name lookup|
+        } @log_lines
+);
+
+my $id4 = $code{'nameserv.sync.client.start'}->(
+    {   host     => 'host-b.example.net',
+        port     => 7754,
+        reply_id => 'reply-4'
+    }
+);
+run_lookups();
+check 'client : a failed lookup -> the old log line + connect failed reply',
+    (       not exists $pending->{$id4}
+        and ( $replies{'reply-4'}{'data'} // '' ) eq 'connect failed'
+        and scalar
+        grep {m|sync pull connect failed \[ host-b.example.net:7754 \]|}
+        @log_lines );
+
+my $id5 = $code{'nameserv.sync.client.start'}->(
+    {   host    => 'host-b.example.net',
+        port    => 7754,
+        peer    => $bkey,
+        on_done => 'test.on_done'
+    }
+);
+my @done;
+$code{'base.code.call_optional'} = sub {
+    my $name = shift;
+    push @done, [@ARG] if $name eq 'test.on_done';
+    return;
+    }
+    if not defined $code{'base.code.call_optional'};
+my $real_optional = $code{'base.code.call_optional'};
+local $code{'base.code.call_optional'} = sub {
+    my $name = shift;
+    push @done, [@ARG] if $name eq 'test.on_done';
+    return $real_optional->( $name, @ARG );
+};
+run_lookups();
+check 'client : a peer pull whose lookup failed reports sync pull refused',
+    ( scalar @done and ( $done[0][1]{'data'} // '' ) eq 'sync pull refused' );
+
+## a pull that times out mid-lookup : the lookup is cancelled ##
+@cancelled = ();
+my $id6 = $code{'nameserv.sync.client.start'}->(
+    {   host     => 'host-a.example.net',
+        port     => 7754,
+        reply_id => 'reply-6'
+    }
+);
+$code{'nameserv.sync.client.timeout'} //= sub {
+    my $tid = shift->w->data;
+    $code{'nameserv.sync.client.finish'}->(
+        $pending->{$tid}, { mode => 'false', data => 'sync pull timeout' }
+    );
+};
+$code{'nameserv.sync.client.finish'}
+    ->( $pending->{$id6}, { mode => 'false', data => 'sync pull timeout' } );
+check 'client : a timeout mid-lookup cancels the lookup child',
+    (       scalar @cancelled == 1
+        and scalar @lookups == 0
+        and not exists $pending->{$id6} );
+
+## a resolved list with a scoped ipv6 address keeps it ##
+my $scoped = $code{'nameserv.sync.addresses'}
+    ->( 'host-c.example.net', 7753, [ '192.0.2.8', 'fe80::1%eth0' ] );
+check 'a scoped ipv6 address from the child is kept, ipv6 first',
+    (       scalar @$scoped == 2
+        and $scoped->[0]{'family'} eq qw| ipv6 |
+        and $scoped->[0]{'host'} eq 'fe80::1%eth0' );
+
+## every resolved address refused at once : the old start texts ##
+%sock_plan = ( '2001:db8::1' => 'fail', '203.0.113.6' => 'fail' );
+my $id7 = $code{'nameserv.sync.client.start'}->(
+    {   host     => 'host-a.example.net',
+        port     => 7755,
+        reply_id => 'reply-7'
+    }
+);
+run_lookups();
+check 'client : all resolved addresses refused '
+    . '-> connect failed, no double text',
+    ( not exists $pending->{$id7}
+        and ( $replies{'reply-7'}{'data'} // '' ) eq 'connect failed' );
+@done = ();
+my $id8 = $code{'nameserv.sync.client.start'}->(
+    {   host    => 'host-a.example.net',
+        port    => 7755,
+        peer    => $bkey,
+        on_done => 'test.on_done'
+    }
+);
+run_lookups();
+check 'client : a peer pull with all addresses refused -> sync pull refused',
+    ( scalar @done and ( $done[0][1]{'data'} // '' ) eq 'sync pull refused' );
+
+## a released peer drops its lookup, a late answer is ignored ##
+$lookup_plan{'host-b.example.net'} = '';
+$peers->{$bkey}{'timer'} = undef;
+$code{'nameserv.sync.peer.arm'}->($bkey);
+my @late = @lookups;
+$code{'nameserv.sync.peer.release'}->($bkey);
+@lookups = @late;
+run_lookups();
+check 'peer : a release mid-lookup cancels it, a late answer is ignored',
+    ( $peers->{$bkey}{'state'} eq qw| idle |
+        and not defined $peers->{$bkey}{'sock'} );
+
 say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,..,,.,,,,,,,,,.,,,.,.,.,..,,.,,,,.,,..,,..,,...,.,,,...,...,,..,,,.,.,.,
-#EIEKGZFSL3V5VVSW56MQ7WDKZ4DN7UY3HY5JSZIP64TM3XKSACJC4N6QI5R5GBK7T7OKBRF5M37YG
-#\\\|56YQ27JUPTC2B2ZIREUQO5YCUDURIQ2LUA6FS7URXV3EFOXAPCY \ / AMOS7 \ YOURUM ::
-#\[7]QZYPEEKMYOSFP3ZSDZGKPFNNAZPM34HLFYCNHGZYRLKGVG5YBGCI 7  DATA SIGNATURE ::
+#,,.,,...,.,.,.,,,.,.,,.,,...,,.,,,,,,,.,,,,.,..,,...,...,...,,,.,,,.,..,,.,.,
+#DIKDWP3SLBKGIIZJE52NASMRIUJTINU5TOSRFDOFO4ERKH6KK36IH3XRV6NPAS7SROLAJAULQG33E
+#\\\|ZISJUFGKHWXF4LLYWH2Q3MDNKTXJCICK3XB7WGEWFOPSUDAIJ3G \ / AMOS7 \ YOURUM ::
+#\[7]ZSINWUEYHD6KYUJY6DPB2USTZMNMROVNSB5TGXQKWYOB5RLU3IAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

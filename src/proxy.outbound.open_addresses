@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = proxy.outbound.open_addresses
+# descr = start a non-blocking tcp connect over resolved addresses
+# args  = [ <address>, .. ], <port>
+# return = $socket | undef [ $OS_ERROR \ $IO::Socket::errstr say why ]
+#
+# the addresses come from base.net.resolve_async : numeric only, so the
+# addrinfo built here never asks a resolver [ AI_NUMERICHOST ]. as with a
+# name, IO::Socket::IP moves on to the next address when one fails at
+# once [ a v6 address without a route ].
+
+my $addresses = shift // return undef;
+my $port      = shift // return undef;
+
+require IO::Socket::IP;
+require Socket;
+
+my @infos;
+foreach my $address (@$addresses) {
+    my ( $error, @found ) = Socket::getaddrinfo(
+        $address, $port,
+        {   qw| flags |    => Socket::AI_NUMERICHOST(),
+            qw| socktype | => Socket::SOCK_STREAM(),
+            qw| protocol | => Socket::IPPROTO_TCP()
+        }
+    );
+    push @infos, @found if not $error;
+}
+if ( not scalar @infos ) {
+    $IO::Socket::errstr = 'no usable address';
+    return undef;
+}
+
+return IO::Socket::IP->new(
+    PeerAddrInfo => \@infos,
+    Type         => Socket::SOCK_STREAM(),
+    Blocking     => 0,
+);
+
+#,,,.,,,.,,.,,.,.,,,,,...,.,.,,,.,...,...,,.,,..,,...,...,.,.,,,.,..,,...,.,.,
+#BIBB2BXGPVHWXXFVTVIOKFKYCJPBFPQ5U5QMLHDUIPMMQLIZ6SMTKM5LIP5BAQNMIY7YENEX4WQOU
+#\\\|FR6J7G3XITCJLCY6EYPHXSNQTD6TATFUBMNJDYBL6YI5FTHDMZP \ / AMOS7 \ YOURUM ::
+#\[7]MFY7MPZDXRRPCMTNYAILOM7L6BQXMFVFUUOID7AGPGTOWTYPOCBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

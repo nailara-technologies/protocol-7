@@ -86,14 +86,8 @@ if ( $url =~ m{^https?://([^/:]+)(?::(\d+))?} ) {
     return;
 }
 
-## the name lookup inside new is still synchronous [ getaddrinfo ] ##
-my $sock = IO::Socket::IP->new(
-    PeerHost => $host,
-    PeerPort => $port,
-    Type     => SOCK_STREAM(),
-    Blocking => 0,
-);
-
+## the name lookup runs in a child [ base.net.resolve_async ] : the loop ##
+## goes on, the connect starts in the lookup's handler                   ##
 my $classify = sub {
     my $errno = shift;
     return qw| connect-refused | if $errno->{ECONNREFUSED};
@@ -101,73 +95,81 @@ my $classify = sub {
     return qw| connect-failed |;
 };
 
-if ( not $sock ) {
-    my $err    = "$OS_ERROR";
-    my $result = $classify->( \%OS_ERROR );
-    $result = qw| resolve-failed |
-        if $EVAL_ERROR =~ m{getaddrinfo|resolve}i
-        or $IO::Socket::errstr =~ m{getaddrinfo|resolve|Name or service}i;
+my $resolve_failed = sub {
+    my $why = shift // 'name lookup failed';
     <[base.logs]>->(
         1, 'proxy.outbound.connect_or_use: direct tcp to %s:%d : %s : %s',
-        $host, $port, $result, $err
+        $host, $port, qw| resolve-failed |, $why
     );
-    $deliver->( undef, $result, $err );
+    $deliver->( undef, qw| resolve-failed |, $why );
+    return;
+};
+
+my $connect = sub {
+    my $addresses = shift;
+    my $sock      = <[proxy.outbound.open_addresses]>->( $addresses, $port );
+    if ( not $sock ) {
+        my $err    = "$OS_ERROR";
+        my $result = $classify->( \%OS_ERROR );
+        $result = qw| resolve-failed |
+            if ( $IO::Socket::errstr // '' )
+            =~ m{getaddrinfo|resolve|Name or service|no usable address}i;
+        <[base.logs]>->(
+            1, 'proxy.outbound.connect_or_use: direct tcp to %s:%d : %s : %s',
+            $host, $port, $result, $err
+        );
+        $deliver->( undef, $result, $err );
+        return;
+    }
+    my $conn = {
+        'socket'    => $sock,
+        'type'      => 'direct-tcp-fallback',
+        'transport' => undef,
+    };
+    if ( $sock->connected ) {    ## connect already done ##
+        $deliver->( $conn, qw| connected | );
+        return;
+    }
+
+    ## pending connect : writability watch plus a timeout from the interval ##
+    ## helper [ type proxy-connect ]                                        ##
+    <[proxy.outbound.watch_connect]>->(
+        {   'sock'     => $sock,
+            'conn'     => $conn,
+            'deliver'  => $deliver,
+            'classify' => $classify,
+            'target'   => "$host:$port",
+        }
+    );
+    return;
+};
+
+## an ip literal : no lookup ##
+if ( <[base.net.resolve.is_literal]>->($host) ) {
+    $connect->( [ $host =~ s{\A\[(.*)\]\z}{$1}r ] );
     return;
 }
 
-my $conn = {
-    'socket'    => $sock,
-    'type'      => 'direct-tcp-fallback',
-    'transport' => undef,
-};
-
-if ( $sock->connected ) {    ## connect already done ##
-    $deliver->( $conn, qw| connected | );
-    return;
-}
-
-## pending connect : writability watch plus a timeout from the interval ##
-## helper [ type proxy-connect ]                                        ##
-<proxy.connect_pending> = {} if ref <proxy.connect_pending> ne qw| HASH |;
-my $pending = <proxy.connect_pending>;
-my $id      = ( <proxy.connect_seq> // 0 ) + 1;
-<proxy.connect_seq> = $id;
-my $state = {
-    'sock'     => $sock,
-    'conn'     => $conn,
-    'deliver'  => $deliver,
-    'classify' => $classify,
-    'target'   => "$host:$port",
-    'interval' => {},
-};
-$pending->{$id} = $state;
-
-$state->{'watcher'} = <[event.add_io]>->(
-    {   'fd'      => $sock,
-        'poll'    => 'w',
-        'handler' => qw| proxy.handler.outbound_connect |,
-        'data'    => $id,
-        'desc'    => "proxy connect [ $host:$port ]",
+my ( $lookup, $why ) = <[base.net.resolve_async]>->(
+    {   qw| host |    => $host,
+        qw| port |    => $port,
+        qw| desc |    => "proxy $host:$port",
+        qw| handler | => sub {
+            my $found = shift;
+            return $resolve_failed->( $found->{'why'} )
+                if not $found->{'ok'};
+            return $connect->( $found->{'addresses'} );
+        },
     }
 );
-$state->{'timer'} = <[event.add_timer]>->(
-    {   'after' => <[base.interval.next]>->(
-            {   'type'  => qw| proxy-connect |,
-                'state' => $state->{'interval'}
-            }
-        ),
-        'handler' => qw| proxy.handler.outbound_connect_timeout |,
-        'data'    => $id,
-        'desc'    => "proxy connect timeout [ $host:$port ]",
-    }
-);
+$resolve_failed->($why) if not defined $lookup;
 
 return;
 
 ## [ end ] ###################################################################
 
-#,,..,.,.,..,,.,.,.,,,,..,,.,,,.,,..,,,.,,,,.,..,,...,...,.,.,...,,,.,..,,,,,,
-#FQN2UCKQVJGMJD6XERIXOQQ5XZ4BTC7XJHC54PEK5LIHVM67TRLUFAS6MBFOI4SMSCRRKHM3TVPHQ
-#\\\|JOAOZNGJC72VFKZNSVZWPXQHWXEQWIEDPRQ2MXPLV7PCQ4LY3GX \ / AMOS7 \ YOURUM ::
-#\[7]YMTVP3QRWJKGFBFAFCCLMVRS3RF33RA6JJP76RLP2ZIXALLABECQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,..,,.,,..,,,,,,..,,,.,,,,,,.,,,,.,,..,,...,...,,..,,,.,,,.,,..,,,,,
+#JY6236PGIFWND425ZM3Q2EKSUCBYRQ6ASR6WLABTILCYZLFQGN556KRPTAVHKLKPZSZWGDCWJBJ4K
+#\\\|E43D5PLCWAV5SNWMADU73773IGVI3GLEN65ZZUK2I7JGQW67YBR \ / AMOS7 \ YOURUM ::
+#\[7]MFQCXUCHDS2N43JXAXIB4JYHLZRKAAHTKQFJALXBI6RCALOJS2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

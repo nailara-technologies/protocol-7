@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = external.orbital.resolved
+# descr = an orbital node's host name lookup answered : connect or refuse
+# param = { ok, addresses, why, params <connect-orbital context> }
+#
+# the first ipv4 address is the node's ip [ as gethostbyname gave it
+# before ] : a node with only ipv6 addresses is not resolved. a failed
+# lookup schedules no retry, as before. a retry whose connection was
+# removed during the lookup [ disconnect-orbital ] is dropped.
+
+my $found   = shift              // return;
+my $context = $found->{'params'} // return;
+
+my $hostname = $context->{'hostname'} // '';
+my $reply_id = $context->{'reply_id'} // '';
+
+my $reply;
+if (    $context->{'from_timer'}
+    and length( $context->{'name'} // '' )
+    and not
+    exists( ( <external.connections> // {} )->{ $context->{'name'} } ) ) {
+    <[base.logs]>->(
+        2,
+        ': orbital %s : disconnected during the name lookup, retry dropped',
+        $context->{'name'}
+    );
+    return;
+}
+
+my ($ip) = grep { index( $ARG, ':' ) < 0 } @{ $found->{'addresses'} // [] };
+if ( not $found->{'ok'} or not length( $ip // '' ) ) {
+    $reply = {
+        'mode' => qw| false |,
+        'data' => qq| could not resolve ip for $hostname |
+    };
+} else {
+    $context->{'ip'} = $ip;
+    $reply = <[external.orbital.connect_ip]>->($context);
+}
+
+<[base.callback.cmd_reply]>->( $reply_id, $reply ) if length $reply_id;
+
+return $reply;
+
+#,,..,.,.,,,.,.,,,.,.,.,,,.,.,,..,,,.,.,.,.,.,..,,...,...,.,,,.,,,.,,,.,,,.,,,
+#NLQIWW3JA7Y672H4NZHVR5UYLQDIFU5UEDLKXTK3QZ453WJY3O77EV5OAE54SV6YFMHOARUC7UKVW
+#\\\|5WBXMFVKUGAYRDPX57ZVN4EKDYS5W5JKFJNT4WZS35BGFPLCFOY \ / AMOS7 \ YOURUM ::
+#\[7]HAQYW3YPV2ACPE3XJZRPFB4V6I2VVAI2JUVOABFDZ2KGKFWVASBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = nameserv.sync.peer.resolved
+# descr = a sync peer's host name lookup answered : connect or fail the arm
+# param = { ok, addresses, why, params { key, peer } } [ base.net.resolve_async ]
+
+my $found  = shift              // return;
+my $params = $found->{'params'} // {};
+my $key    = $params->{'key'}   // return;
+
+my $peer = ( <nameserv.sync.peers> // {} )->{$key} // return;
+return    ## a re-configured peer or a released arm : stale answer ##
+    if $peer != ( $params->{'peer'} // 0 )
+    or ( $peer->{'state'}   // '' ) ne qw| resolving |
+    or ( $peer->{'resolve'} // -1 ) != $found->{'id'};
+delete $peer->{'resolve'};
+$peer->{'state'} = qw| idle |;
+
+my $addrs
+    = $found->{'ok'}
+    ? <[nameserv.sync.addresses]>->(
+    $peer->{'host'}, $peer->{'port'}, $found->{'addresses'}
+    )
+    : [];
+
+if ( not scalar @$addrs ) {
+    <[nameserv.sync.peer.fail]>->(
+        $key,
+        sprintf 'resolve : %s',
+        $found->{'why'} // 'no usable address'
+    );
+    return;
+}
+
+return <[nameserv.sync.peer.connect_addrs]>->( $key, $addrs );
+
+#,,,.,,,,,,..,..,,,,.,.,,,..,,,.,,...,..,,,..,..,,...,...,.,,,.,,,,,.,.,,,,.,,
+#FNFSE472ZAMYVDUKBKES7FY2VVIGHWCOPWKSQ7TZBHKUVSRF34OAJ56VKGVSSHQIDMLSLIR5HFWTI
+#\\\|XY3N3R6TKQKPYDAHVSYVEXKCGYO2M4SXH5KBEXUDI7E7KEW27FY \ / AMOS7 \ YOURUM ::
+#\[7]3RBE5QXQVZKWYSQWQYMMDAVYE7HNEVNIPCVSILXOORVFOZSMGOCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

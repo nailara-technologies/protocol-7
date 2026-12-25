@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = base.net.resolve.handler.literal
+# descr = an ip literal needs no lookup : hand it back as the address
+# param = <Event> [ timer, data <request id> ]
+
+my $id      = shift->w->data;
+my $request = ( <base.net.resolve.pending> // {} )->{$id} // return FALSE;
+
+return <[base.net.resolve.deliver]>->( $id, TRUE, [ $request->{'literal'} ] );
+
+#,,,,,...,,.,,,.,,...,,.,,,,,,,..,,.,,.,.,..,,..,,...,...,..,,.,,,,,,,..,,,..,
+#KM4WAEN5EOHDUR6P5GG4QIHBES5ISESQDUH44TRPX34TJRM6KGSWIGIU5GLUUIHZVAEDE6XNP3O6I
+#\\\|CDB7SGVGVJCMYY43DB2VH44DA5CFW5DYJ2RDXU6NOYX3YOWJC5E \ / AMOS7 \ YOURUM ::
+#\[7]YA3TJOVSUGVRSPWCBG7EUFXMNL5SNEA5RRDMC5WIWOB46NP7JWDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

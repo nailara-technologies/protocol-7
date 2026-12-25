@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = base.net.resolve.deliver
+# descr = end a name lookup and call its handler once
+# param = <request id>, TRUE \ FALSE, [ <address>, .. ] | <why>
+
+my ( $id, $ok, $answer ) = @ARG;
+
+my $request = <[base.net.resolve.cancel]>->($id) // return FALSE;
+
+my $result = {
+    qw| ok |        => $ok ? TRUE : FALSE,
+    qw| id |        => $id,
+    qw| host |      => $request->{'host'},
+    qw| addresses | => $ok ? $answer : [],
+    qw| why |       => $ok ? undef   : $answer // 'name lookup failed',
+    qw| params |    => $request->{'params'}
+};
+
+my $handler = $request->{'handler'};
+if ( ref $handler eq qw| CODE | ) {
+    $handler->($result);
+} elsif ( exists $code{$handler} ) {
+    $code{$handler}->($result);
+} else {
+    <[base.logs]>->(
+        0,                  ': name lookup of %s : handler %s not loaded',
+        $request->{'host'}, $handler
+    );
+}
+
+return TRUE;
+
+#,,.,,,.,,,,.,.,.,,.,,,..,..,,,.,,...,,..,,.,,..,,...,..,,...,.,.,,,,,...,.,,,
+#UY6PGAJF4U3WZZDE7NIYVSDXV42HOHRYMDNB64IV6XUW6XTYO7OEEXVSAQKBOJ7LCES2PBZ5R4BR6
+#\\\|NN3URN6T35LVRFBKBUGK73SPP4WUCK24TRW4H5RO7ROB2DYX5Q3 \ / AMOS7 \ YOURUM ::
+#\[7]LPNXVE633VS3MNYZCPS2HNF6JTN4EHSWAKILLGFAX7SXT7XHNUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

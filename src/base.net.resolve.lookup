@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = base.net.resolve.lookup
+# descr = resolve a host name to its address list [ blocking ]
+# param = <host> <port> [ { socktype => stream | dgram, addrconfig => 0 \ 1 } ]
+# return = ( <address>, .. ) or ( undef, <why> )
+#
+# BLOCKING : getaddrinfo waits on the resolver. only the resolver child
+# of base.net.resolve_async calls this, never the zenka loop.
+# addrconfig [ default on, as IO::Socket::IP sets it ] : no AAAA without
+# a v6 address. the addresses keep the resolver's order, duplicates go.
+
+my ( $host, $port, $opts ) = @ARG;
+return ( undef, 'host required' ) if not length( $host // '' );
+$opts = {}                        if ref $opts ne qw| HASH |;
+
+require Socket;    ## getaddrinfo \ getnameinfo : not imported into a zenka ##
+
+my $dgram = ( $opts->{'socktype'} // '' ) eq qw| dgram |;
+my %hints = (
+    qw| socktype | => $dgram ? Socket::SOCK_DGRAM()  : Socket::SOCK_STREAM(),
+    qw| protocol | => $dgram ? Socket::IPPROTO_UDP() : Socket::IPPROTO_TCP()
+);
+$hints{'flags'} = eval { Socket::AI_ADDRCONFIG() } || 0
+    if $opts->{'addrconfig'} // TRUE;
+
+my ( $error, @found )
+    = Socket::getaddrinfo( $host, length( $port // '' ) ? $port : undef,
+    \%hints );
+return ( undef, "name lookup of $host failed [ $error ]" ) if $error;
+
+my ( @addresses, %seen );
+foreach my $info (@found) {
+    my ( $name_error, $address )
+        = Socket::getnameinfo( $info->{'addr'},
+        Socket::NI_NUMERICHOST(), Socket::NIx_NOSERV() );
+    next if $name_error or not length( $address // '' );
+    next if $seen{$address}++;
+    push @addresses, $address;
+}
+return ( undef, "name lookup of $host gave no address" )
+    if not scalar @addresses;
+
+return @addresses;
+
+#,,,.,.,,,..,,...,.,,,,,.,,.,,..,,,,.,,,,,.,.,..,,...,...,..,,.,.,.,.,,,.,.,,,
+#JRRKRHRWNDM33RNXUXSFIOVHGPLO7MNBQ3W242HUDS466DKL2WJSBET4LCIJYXJIZDLO64HNDSQ7Y
+#\\\|F5AEKP2DSBLYGHBF2JVVLAXLRILTMW3TTJN5TGYPJ5O64QFFZ3Q \ / AMOS7 \ YOURUM ::
+#\[7]JCU3LVA437EZA25KGX7Y5WUR2Q6WO7MD3SSNYC3E6G3CCVOENICA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = nameserv.sync.client.resolved
+# descr = a sync pull's host name lookup answered : connect or fail the pull
+# param = { ok, addresses, why, params { id } } [ base.net.resolve_async ]
+#
+# a failed lookup takes the old failure line and texts : 'connect failed'
+# for a sync-pull reply, 'sync pull refused' for a peer's pull.
+
+my $found = shift                                // return;
+my $id    = ( $found->{'params'} // {} )->{'id'} // return;
+
+my $pending = <nameserv.sync.client.pending> // return;
+my $state   = $pending->{$id}                // return;    ## timed out ##
+return if ( $state->{'phase'} // '' ) ne qw| resolve |;
+delete $state->{'resolve'};
+
+my $refused_text
+    = length( $state->{'peer'} // '' )
+    ? 'sync pull refused'
+    : 'connect failed';
+
+my $addrs
+    = $found->{'ok'}
+    ? <[nameserv.sync.addresses]>->(
+    $state->{'host'}, $state->{'port'}, $found->{'addresses'}
+    )
+    : [];
+
+if ( not scalar @$addrs ) {
+    <[base.logs]>->(
+        1,                ': sync pull connect failed [ %s:%d ] : %s',
+        $state->{'host'}, $state->{'port'},
+        $found->{'why'} // 'no usable address'
+    );
+    <[nameserv.sync.client.finish]>->(
+        $state, { mode => qw| false |, data => $refused_text }
+    );
+    return;
+}
+
+<[nameserv.sync.client.order_worked]>->( $state, $addrs );
+$state->{'addrs'}    = $addrs;
+$state->{'addr_idx'} = -1;
+$state->{'phase'}    = qw| connect |;
+
+## every address refused at once : the old start failure texts   ##
+## [ no extra line : next-addr logged the fallbacks, as before ] ##
+if ( not <[nameserv.sync.client.next-addr]>->( $state, '', FALSE ) ) {
+    <[nameserv.sync.client.finish]>->(
+        $state, { mode => qw| false |, data => $refused_text }
+    );
+    return;
+}
+
+return TRUE;
+
+#,,,.,,,.,.,.,,,,,,,,,..,,.,,,.,.,...,...,,,,,..,,...,...,...,...,...,.,.,,,.,
+#DNW5D6Q4LCIPO7SQ5UBBFTVY5DZ34GUUIWJYRHJ2DUUMWJJBVCBSZZYDGUEVO53VBECS7VB5ZIR4C
+#\\\|RKCPU2V3INXZ5B5MGC5QUFBOUVVKC3MEFCSPWY7LUCBD3PI2PFK \ / AMOS7 \ YOURUM ::
+#\[7]2GTXAGYQZSE2RU46QKA7ZZZ5BVDSZ4NCWINMXUZQEBD2X2RCUYDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
