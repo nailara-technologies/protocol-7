@@ -6,7 +6,8 @@
 #          stats do not show [ e.g. vae fp16 NaN -> black image ]
 # param  = session id
 # return = { images => [ { name, flags, hsv, entropy } ], bad => [ reasons ] }
-#          | undef [ no image found or no db ]
+#          | undef [ no image found or no db ] -- unchecked => error text
+#          when the analysis died [ those images listed without flags ]
 
 my $session = shift // return undef;
 
@@ -34,7 +35,19 @@ foreach my $name (@$names) {
         close $fh;
     }
     next if not defined $content;
-    my $analysis = <[image.analyze.file]>->( $path, \$content ) // next;
+
+    ## a broken image layer                                                 ##
+    ## [ a stale Imager after a perl-mods refresh : XS 1.040 vs .pm 1.041 ] ##
+    ## died here, the timer handler with it -- render.report never ran. the ##
+    ## image still counts [ unchecked ]                                     ##
+    my $analysis = eval { <[image.analyze.file]>->( $path, \$content ) };
+    if ( length $EVAL_ERROR ) {
+        ( my $error = $EVAL_ERROR ) =~ s|\s+| |g;
+        $check{'unchecked'} = substr( $error, 0, 200 );
+        push $check{'images'}->@*, { 'name' => $name, 'flags' => [] };
+        next;
+    }
+    next if not defined $analysis;
     my @flags
         = sort grep { $ARG ne 'tiny_file' } keys $analysis->{'flags'}->%*;
     push $check{'images'}->@*,
@@ -52,8 +65,8 @@ foreach my $name (@$names) {
 
 return \%check;
 
-#,,..,.,.,,..,,.,,,,.,,..,..,,,..,,,,,,,.,,.,,..,,...,..,,.,,,.,.,,..,.,.,.,,,
-#24HQTZKFGFQJPROXXTB3S25EO3P53G5PSJMQKZSVQZHWY6O7WGB4U24JCXPCUHJNYFW2P3ZRHYRTA
-#\\\|V3I3R4B3JRCOWBF5462H2DKJPY2MX6VSBBONZ4L5KVEFTMBMBS3 \ / AMOS7 \ YOURUM ::
-#\[7]VUKMHNH3JCUHIXUYVOARD6YNBFHKRBDKCA7JLDKEG6GWQQSNP2BA 7  DATA SIGNATURE ::
+#,,..,..,,...,.,,,.,,,,..,.,.,.,.,..,,...,.,.,..,,...,...,,.,,.,.,.,.,...,,,,,
+#RBZ2BSA7DNJB3S65SBOX7QYW6GRQ2L7IHCOJ7YRQQEWZQN72WRDD2HZYFDM7HQEWPL42BLYMVJ2FS
+#\\\|2F6MT7PQP4EE2I6TX43QITOZTUWHDQUFTRDATLUGIPIJB3N4JWG \ / AMOS7 \ YOURUM ::
+#\[7]6ZQWGPMWE6IMRYUHTLRHGG6ZR2H3H7W53PA6BIJ67BSPUMUU4ODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

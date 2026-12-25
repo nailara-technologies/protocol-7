@@ -194,6 +194,117 @@ ok( $unf->( { 'args' => 'AAAAAAA' } )->{'mode'} eq 'false',
         'render.report pushes in the done branch' );
 }
 
+## -- output path to the follower : any queue item [ planner \ batch \ ui ] ##
+## -- reaches render.report from invoke.ai's output, the image layer dead   ##
+{
+    load_module($ARG) for qw|
+        invoke-web.parse_output_line
+        invoke-web.render.report
+        invoke-web.render.check_images
+        invoke-web.handler.render_check
+        |;
+
+    ## the real pattern list of init_code ##
+    my $init
+        = do { local ( @ARGV, $RS ) = "$root/src/invoke-web.init_code"; <> };
+    my ($list) = $init =~ m|<invoke-web\.output_patterns> = (\[.*?\n\]);|s;
+    $data{'invoke-web.output_patterns'} = eval $list;
+    $data{'invoke-web.output_tail_max'} = 200;
+    ok( ref $data{'invoke-web.output_patterns'} eq 'ARRAY',
+        'init_code output patterns load' );
+
+    my $iroot = tempdir( CLEANUP => 1 );
+    mkdir "$iroot/outputs";
+    mkdir "$iroot/outputs/images";
+    open( my $fh, '>', "$iroot/outputs/images/p1.png" ) or die;
+    print {$fh} 'png';
+    close $fh;
+    $data{'invoke-web.root'} = $iroot;
+
+    my @timers;
+    $code{'invoke-web.activity.touch'}     = sub {TRUE};
+    $code{'invoke-web.stats.render_start'} = sub {TRUE};
+    $code{'invoke-web.index.session'}      = sub {TRUE};
+    $code{'base.time'}                     = sub { return time };
+    $code{'base.cfg_bool'}                 = sub { return $_[0] ? 1 : 0 };
+    $code{'event.once'}                    = sub {TRUE};
+    $code{'event.add_timer'}    = sub { push @timers, $_[0]; return TRUE };
+    $code{'image.analyze.file'} = sub {
+        die "Imager object version 1.040 does not match bootstrap 1.041\n";
+    };
+    {
+
+        package FakeDbh;
+        sub selectcol_arrayref { return ['p1.png'] }
+        sub selectrow_array    { return 'completed' }
+
+        package FakeWatcher;
+        sub data { return $_[0]->{'data'} }
+
+        package FakeEvent;
+        sub w { return $_[0]->{'w'} }
+    }
+    $code{'invoke-web.queue.db'} = sub { return bless {}, 'FakeDbh' };
+
+    @pushed = ();
+    $follow->( 'CCCCCCC', 6, 30 );
+    my $parse = $code{'invoke-web.parse_output_line'};
+    $parse->($ARG)
+        for (
+          '[2026-12-25 15:26:17,166]::[InvokeAI]::INFO --> '
+        . 'Executing queue item 17712, session abc123 on cuda:0',
+        '[2026-12-25 15:28:02,782]::[InvokeAI]::INFO --> Graph stats: abc123',
+        '                          Node   Calls   Seconds VRAM Change',
+        '             qwen_image_2_1_denoise       1   80.496s     -0.798G',
+        '                 qwen_image_2_1_l2i       1    2.758s     +0.629G',
+        'TOTAL GRAPH EXECUTION TIME: 109.106s',
+        'RAM used by InvokeAI process: 6.69G (+0.053G)',
+        'VRAM in use: 4.808G',
+        '   Cache high water mark: 5.98/8.00G',
+        );
+    my ($check)
+        = grep { $_->{'handler'} eq 'invoke-web.handler.render_check' }
+        @timers;
+    ok( defined $check, 'graph stats of item 17712 arm the render check' );
+
+    @logs = ();
+    my $event
+        = bless {
+        'w' => bless( { 'data' => $check->{'data'} }, 'FakeWatcher' ) },
+        'FakeEvent';
+    eval { $code{'invoke-web.handler.render_check'}->($event) };
+    ok( !length $EVAL_ERROR, 'a dying image layer does not kill the check' );
+    ok( ( grep {m|^render done \[ item 17712 :|} @logs ),
+        'render done logged with the image layer dead'
+    );
+    ok( ( grep {m|images unchecked|} @logs ),
+        'the unchecked images are logged'
+    );
+    ok( @pushed == 1
+            && $pushed[0][1] eq "17712\t$iroot/outputs/images/p1.png\n",
+        'the follower gets the rendered image'
+    );
+
+    ## the whole check dying still reports ##
+    @logs                        = ();
+    @pushed                      = ();
+    $code{'invoke-web.queue.db'} = sub { die "db locked\n" };
+    my $render = { %{ $check->{'data'}{'render'} } };
+    delete $render->{$ARG} for qw| stats_armed images |;
+    $code{'invoke-web.handler.render_check'}->(
+        bless {
+            'w' =>
+                bless( { 'data' => { 'render' => $render } }, 'FakeWatcher' )
+        },
+        'FakeEvent'
+    );
+    ok( ( grep {m|render check \[ item 17712 \] failed : db locked|} @logs )
+            && ( grep {m|^render done \[ item 17712|} @logs ),
+        'a dying check is logged and the render still reported'
+    );
+    $code{'invoke-web.cmd.unfollow-renders'}->( { 'args' => 'CCCCCCC' } );
+}
+
 ## -- viewer side --------------------------------------------------------- ##
 
 my $dir = tempdir( CLEANUP => 1 );
@@ -358,8 +469,8 @@ ok( !exists $data{'viewer.sessions'}{$id2},
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,...,,,.,,,,,,,,,,,.,,.,,,,,,,,,,.,.,..,,...,...,...,...,,,,,,.,,,.,,
-#JD26S5XVJY5WM4OZCPRISGCQ53ZG74MKYDWY53MEWXXQQ2JMEWIA3CC2PEXYYFL2ZDLALWUPHNHLI
-#\\\|AXTGUOQYFGRPVMG7NIOQSRT2TYS4KYQY2EN4AIENXORJQRZRZS6 \ / AMOS7 \ YOURUM ::
-#\[7]CRQIRBERDGL33TGH7CAZSHSDD6JZYM6ZW3HJPTN3UZR3XD4FDSCA 7  DATA SIGNATURE ::
+#,,..,.,,,..,,..,,,..,,,,,...,,.,,,.,,.,,,,,.,..,,...,...,,,.,.,,,.,,,.,.,.,,,
+#UVXCEEZ5IVQR4IYMPBAFWS7TBGTZEIVLWJ65XPKTGHUTN6JBX5LCX23BTAHGKWKBMVMHQSJUUORNU
+#\\\|NI24EM4QZDGFAUBC7MT5OSWQJVNL4MEVU5BT4Y5C5RHX644KCTX \ / AMOS7 \ YOURUM ::
+#\[7]RXHFFMMT67PAXQ6WL22AHSIV4NI2NIDXX56SNSEIUVY3UQJ5WIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

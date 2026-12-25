@@ -11,8 +11,32 @@ my $event  = shift;
 my $render = eval { $event->w->data->{'render'} } // return;
 
 my $started = <[base.time]>->(3);
-my $check   = <[invoke-web.render.check_images]>->( $render->{'session'} );
-my $took    = <[base.time]>->(3) - $started;
+## the outcome is reported whatever the check does : a death here   ##
+## [ db, image layer ] lost every render done \ follow push \ stats ##
+my $check
+    = eval { <[invoke-web.render.check_images]>->( $render->{'session'} ) };
+if ( length $EVAL_ERROR ) {
+    ( my $error = $EVAL_ERROR ) =~ s|\s+| |g;
+    <[base.logs]>->(
+        0,
+        'render check [ item %s ] failed : %s',
+        $render->{'item'} // '?',
+        substr( $error, 0, 200 )
+    );
+    $check = undef;
+}
+my $took = <[base.time]>->(3) - $started;
+
+## images listed but not analyzed : logged once per error text ##
+if ( defined $check and defined $check->{'unchecked'} ) {
+    my $unchecked = $check->{'unchecked'};
+    <[base.logs]>->(
+        0,
+        'render check [ item %s ] images unchecked : %s',
+        $render->{'item'} // '?', $unchecked
+    ) if ( <invoke-web.render_unchecked_logged> // '' ) ne $unchecked;
+    <invoke-web.render_unchecked_logged> = $unchecked;
+}
 
 <[base.logs]>->(
     $took > 2 ? 1 : 2,
@@ -36,8 +60,8 @@ if ( defined $check ) {
     if defined $render->{'session'}
     and <[base.cfg_bool]>->( <invoke-web.index.on_render> // TRUE );
 
-#,,,.,,..,...,..,,,,,,.,,,,,,,,.,,.,,,,,,,,,.,..,,...,...,,,.,,,.,.,,,...,,,,,
-#SXM7PFF3PYY5KCZ6EKG3RB63JNXZI3TFA3ZLGDWLDTWAEE4SCENHR5WO7HAOGWKWO3YIMU2IKEKLK
-#\\\|N6YXS5U7BOGPUB5OYPELDMQ4F64YYEGITWECPFEL4ICI2UWH7TT \ / AMOS7 \ YOURUM ::
-#\[7]OW6HYVDR522T7SDMKGENNZHL4PU4BE5BBAU2NGXI2OHTOQMR6UCQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,.,,,,,.,,..,,,,,,,.,,..,...,..,,..,,...,...,,,.,.,,,,,.,.,.,,.,,
+#DVGLQ5GE55RWNEFPZBSAMYHWQY6KBVL74NQQBSOH6PYARGZMI5BTTZNPMGZ3VNLB2BIJ7CIF2GX4O
+#\\\|RLQPCRX7FLLY4LLTNHFVWWDDTSR5ROZXVSJEWHGNRXN5NHP4OH5 \ / AMOS7 \ YOURUM ::
+#\[7]6ZSDSJOE2G6L6VLHEEOGB6EA3J5OIWXE55ZV3QYO6V55M75CQUAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
