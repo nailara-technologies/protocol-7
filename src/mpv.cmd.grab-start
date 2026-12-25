@@ -52,9 +52,13 @@ $max_count = $opt->{'count'}
 my $max_mib = <mpv.grab.max_mib> // 233;
 $max_mib = 233 if $max_mib !~ m{^\d+(\.\d+)?$} or $max_mib <= 0;
 
-## every= : an own interval type for the session, fixed with jitter ##
-my $interval_type = qw| mpv-grab |;
-my $own_type      = FALSE;
+## every= : an own interval type for the session, fixed with jitter     ##
+## select=1 : cats set the rhythm                                       ##
+## [ mpv-grab-activity : short while they move, longer while still ] -- ##
+## every= still wins when given                                         ##
+my $interval_type
+    = $opt->{'select'} ? qw| mpv-grab-activity | : qw| mpv-grab |;
+my $own_type = FALSE;
 if ( defined $opt->{'every'} ) {
     $interval_type = "mpv-grab-$sid";
     $own_type      = TRUE;
@@ -82,6 +86,14 @@ $sessions->{$sid} = {
     'rhythm'            => {},
     'pending'           => {},
     'request_seq'       => 0,
+    'select'            => $opt->{'select'}
+    ? { 'seq'        => 0,
+        'kept'       => 0,
+        'dropped'    => 0,
+        'unscored'   => 0,
+        'handed_out' => {}
+        }
+    : undef,
 };
 
 return { 'mode' => qw| false |, 'data' => 'grab player start failed' }
@@ -89,16 +101,17 @@ return { 'mode' => qw| false |, 'data' => 'grab player start failed' }
 
 return {
     'mode' => qw| true |,
-    'data' => sprintf 'grab %s started [ %s ] : %s',
+    'data' => sprintf 'grab %s started [ %s%s ] : %s',
     $sid,
     $output->{'xvfb'}              ? 'own xvfb'
     : defined $output->{'display'} ? "display $output->{'display'}"
     : 'headless',
+    $opt->{'select'} ? ', select' : '',
     $dir
 };
 
-#,,.,,,.,,,..,,,,,,.,,,.,,,.,,,,.,,.,,,..,,,,,..,,...,..,,,,,,..,,.,.,..,,,,.,
-#YYV2WKFAXSEWPAHHMFAAC3RPFAYQJGUMJQ6LGFIAIEGG2CEUTWDHYF232BV2YP4R5EIHSG7VEHHIS
-#\\\|JCABIFQW2ECOMGMG2JJABBU7ADKGC2JPY6TSKJ7P7XVH43BXGTM \ / AMOS7 \ YOURUM ::
-#\[7]JDRCMACEJHTL3YSQF2P4P75ZRK2WDSUZEBHR53GXQAOAB7WQQMAQ 7  DATA SIGNATURE ::
+#,,,.,...,,.,,,,,,.,.,.,.,...,,,,,,.,,..,,..,,..,,...,...,,..,,.,,,..,,,.,,..,
+#7AO6ZKQ5J4CKICLQ26TMAE23KH52DDC47IMIO5L2RP6ECEJZKAA4WYNNQ7XKCQSVK4YVU7JDNDMQA
+#\\\|XXG7UFKDWQO36D7LWOGMBCBIBAQU3INDZ7HDZFISMORUUEYMGKE \ / AMOS7 \ YOURUM ::
+#\[7]SGMCMVHKMHSM6MEGRV3ODMYJPTZWDCFIXLMIEVMOTNNUNMORU6BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

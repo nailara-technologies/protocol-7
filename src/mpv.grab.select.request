@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = mpv.grab.select.request
+# descr = send a grabbed frame to opencv.grab-select, a reply deadline beside
+# param = <session id> <frame path> -> TRUE | FALSE
+
+## detection runs in the opencv zenka, never in the mpv loop. the first  ##
+## frame runs the dark-region lift once [ no kept count to compare yet ] ##
+my ( $sid, $path ) = @ARG;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return FALSE if not defined $session;
+my $select = $session->{'select'};
+my $seq    = ++$select->{'seq'};
+my $last   = $select->{'last_kept'};
+my $args
+    = defined $last
+    ? sprintf( '%s min=%u lift=auto', $path, scalar $last->{'cats'}->@* )
+    : "$path lift=1";
+$select->{'in_flight'} = { 'seq' => $seq, 'path' => $path };
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| opencv.grab-select |,
+        'call_args' => { 'args' => $args },
+        'reply'     => {
+            'handler' => qw| mpv.grab.select.handler.reply |,
+            'params'  => { 'sid' => $sid, 'seq' => $seq, 'path' => $path }
+        }
+    }
+);
+
+if ( not $sent ) {
+    <[mpv.grab.select.done]>->( $sid, $seq, undef, 'opencv not reachable' );
+    return FALSE;
+}
+$select->{'wait_timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-select-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.select.handler.timeout |,
+        'data'    => "$sid $seq",
+        'desc'    => 'mpv : grab select reply wait'
+    }
+);
+return TRUE;
+
+0;
+
+#,,..,...,...,..,,.,.,..,,.,.,,.,,,.,,,,.,.,,,..,,...,..,,.,.,.,,,..,,.,.,,..,
+#7OG7RZNMWMJZFJH44KWUNAQDC4YPT42HKBOD5BGDKOB2DHFL3ELSKOJULYJZDIK2QDXYOWBDNAT7I
+#\\\|5X2QG6LZEHVPZEYZDHAGGJKLCICFI2WGP5DPEVYXLKF4XGQFGYH \ / AMOS7 \ YOURUM ::
+#\[7]EALN3J6C54DL77DSZ6HQF7DU2SVOD5TUFXASFKKDBKYBMVOC2GDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

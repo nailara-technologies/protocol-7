@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = mpv.grab.select.decide
+# descr = keep or drop a scored frame against the last kept one
+# param = <select state>, <parsed reply> -> { keep, reason }
+
+my ( $select, $reply ) = @ARG;
+return { 'keep' => FALSE, 'reason' => 'no cats' }
+    if not $reply->{'cats'}->@*;
+my $last = $select->{'last_kept'};
+return { 'keep' => TRUE, 'reason' => 'first' } if not defined $last;
+my $change = <[mpv.grab.select.compare]>->(
+    $last->{'cats'},
+    $reply->{'cats'},
+    {   'iou'    => <mpv.grab.select.iou>,
+        'shift'  => <mpv.grab.select.shift>,
+        'lift_a' => $last->{'lift'},
+        'lift_b' => $reply->{'lift'}
+    }
+);
+return {
+    'keep'   => $change->{'moved'} ? TRUE : FALSE,
+    'reason' => $change->{'reason'}
+};
+
+0;
+
+#,,,,,.,,,,,.,,.,,,.,,.,,,,.,,,.,,..,,,,,,...,..,,...,...,,..,,..,..,,.,.,,,,,
+#KI7KG7AKPNPSCNIWMPV62B2IJXMLYGW43FXCCWKKXEZWRZ5WEQNKAGLRVYPWHH2ZRFZX25Z5HG5LK
+#\\\|CNXS6M3NAAQNSL4Z3SK6OFP2YXYCIM5FAMXN3YWGP3R5E5EYKNG \ / AMOS7 \ YOURUM ::
+#\[7]3DI44BCSGMOA3HQOKTFNLM7QFKUOXJ3VDFQ6SZX5YTSBWDNKMICA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

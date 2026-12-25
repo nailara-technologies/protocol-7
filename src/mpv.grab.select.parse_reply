@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = mpv.grab.select.parse_reply
+# descr = opencv.grab-select reply lines -> { cats, plain, lift, sharpness, crop }
+# param = <reply text> -> hash | undef
+
+my $text   = shift // '';
+my $result = {
+    'cats'      => [],
+    'plain'     => 0,
+    'lift'      => 0,
+    'sharpness' => 0,
+    'crop'      => undef,
+    'size'      => undef
+};
+my $number = qr|-?\d+(?:\.\d+)?|;
+my $seen   = FALSE;
+foreach my $line ( split m|\n|, $text ) {
+    if ( $line =~ m{^cat ($number(?:,$number){3}) ($number) (plain|lift)$} ) {
+        push $result->{'cats'}->@*,
+            {
+            'rect'  => [ map { $ARG + 0 } split m|,|, $1 ],
+            'score' => $2 + 0,
+            'pass'  => $3
+            };
+    } elsif ( $line =~ m{^(plain|lift) (\d+)$} ) {
+        $result->{$1} = $2 + 0;
+    } elsif ( $line =~ m{^sharpness ($number)$} ) {
+        $result->{'sharpness'} = $1 + 0;
+        $seen = TRUE;
+    } elsif ( $line =~ m{^size (\d+) (\d+)$} ) {
+        $result->{'size'} = [ $1 + 0, $2 + 0 ];
+    } elsif ( $line =~ m|^crop (/\S+) (\d+(?:,\d+){3})$| ) {
+        $result->{'crop'}
+            = { 'path' => $1, 'rect' => [ map { $ARG + 0 } split m|,|, $2 ] };
+    }
+}
+return $seen ? $result : undef;
+
+0;
+
+#,,,,,.,,,,,.,,.,,.,.,.,.,,,.,.,.,,.,,.,.,..,,..,,...,...,.,.,.,,,.,.,...,.,.,
+#S4K7LXO2A23E35LPADWOQMSPLSHFJLHT2HB5LU5DGM4ENODIZOOPHVVOV6WCTIDBNBPCVAWSBHOCW
+#\\\|Q4RHIMLGE5U4HFTRTVTPCVK3QOHDEYAM7JO2GIP5IAZ7FQRMV6J \ / AMOS7 \ YOURUM ::
+#\[7]2LBYFZBWZWT7KZEKTF4WR3IZ33NZEPPWLHTDLSQQAYELKL2KCGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

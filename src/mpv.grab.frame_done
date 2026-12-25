@@ -53,22 +53,18 @@ $session->{'last_path'} = $path;
     $ARG, { 'mode' => qw| true |, 'data' => $path }
 ) foreach $pending->{'reply_ids'}->@*;
 
-## disk cap : count \ total size per session ##
-my $cap;
-$cap = sprintf '%u frames', $session->{'max_count'}
-    if $session->{'frames'} >= $session->{'max_count'};
-$cap //= sprintf '%.1f MiB', $session->{'max_bytes'} / 1048576
-    if $session->{'bytes'} >= $session->{'max_bytes'};
-
-if ( defined $cap ) {
-    <[mpv.grab.finish]>->( $sid, "cap reached [ $cap ]" );
+## select mode : cap \ next round wait for the opencv answer ##
+if ( defined $session->{'select'} ) {
+    $session->{'select'}->{'handed_out'}->{$path} = TRUE
+        if $pending->{'reply_ids'}->@*;
+    <[mpv.grab.select.request]>->( $sid, $path );
     return;
 }
 
-<[mpv.grab.arm_tick]>->($sid);
+<[mpv.grab.next_round]>->($sid);
 
-#,,,,,,.,,,,,,..,,...,,,,,..,,,..,...,,.,,...,..,,...,...,...,,,,,,..,,,.,,,,,
-#I7ZZ5YHFFCVNAOGWV3DTI4ERQU2U3UMURI2GDYN2KW7GPM7L2ABU7VDOUL6NYZYUJUNFXPD2IVXDI
-#\\\|76R4EOHC45466Z5NECZ2FEULJQRESK5NSOFB6GF2XXVEJG4Q4EH \ / AMOS7 \ YOURUM ::
-#\[7]L5IPPFXNGUDJSX7RSL7WX3SU2JXHZ3LNEOIFUBNSBT35S4T6MIAY 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,..,,.,,,...,.,.,,.,,...,,,.,,.,,..,,...,...,...,...,,..,,,.,.,.,
+#RDUSRKMKEO5AUEKYWIK5ASX5DJ3XX2XMTGNYMGEYSPI7M3TPEHC3D6ZTRF2SC23LRE5XF2GPFLF3Y
+#\\\|M6VKRLGXEAG6N44KNOW5WL2BYUHC4IVFI3BKZAT42VQ6DWDHE5I \ / AMOS7 \ YOURUM ::
+#\[7]T42C63QKFELIJU6YAXRR4UB45U6TK7ECVQHY77GG57XI2GD7AQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

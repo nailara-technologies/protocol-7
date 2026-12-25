@@ -120,6 +120,23 @@ base.interval.cfg.type.mpv-grab.start      = 13
 base.interval.cfg.type.mpv-grab.factor     = 1.3
 base.interval.cfg.type.mpv-grab.cap        = 55
 base.interval.cfg.type.mpv-grab.cap_jitter = 13
+## select=1 sessions : the cats set the rhythm -- back to start while they ##
+## move between grabs, growing toward the cap while still                  ##
+base.interval.cfg.type.mpv-grab-activity.start      = 8
+base.interval.cfg.type.mpv-grab-activity.factor     = 1.3
+base.interval.cfg.type.mpv-grab-activity.cap        = 89
+base.interval.cfg.type.mpv-grab-activity.cap_jitter = 13
+## opencv.grab-select answer deadline [ a cold opencv start loads python ] ##
+base.interval.cfg.type.mpv-grab-select-wait.start      = 55
+base.interval.cfg.type.mpv-grab-select-wait.factor     = 1.2
+base.interval.cfg.type.mpv-grab-select-wait.cap        = 55
+base.interval.cfg.type.mpv-grab-select-wait.cap_jitter = 5
+## near-duplicate skip against the last kept frame : a matched rect pair  ##
+## with iou below .iou or a centre shift above .shift [ of the diagonal ] ##
+## is movement. dropped frames leave the disk unless keep_dropped = 1     ##
+mpv.grab.select.iou          = 0.62
+mpv.grab.select.shift        = 0.13
+mpv.grab.select.keep_dropped = 0
 ## a source must play before this [ yt-dlp resolve + first video ] ##
 base.interval.cfg.type.mpv-grab-start-wait.start      = 89
 base.interval.cfg.type.mpv-grab-start-wait.factor     = 1.2
@@ -258,8 +275,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,.,,.,.,...,,,,,,,,,,..,...,.,,,,.,,,..,...,..,,...,..,,...,,,.,,,,,,.,,,.,,
-#EAMI2GTDYYXDVTOISMPA4SEV655IJ5EESLJWCESR53CHQY6JAITFI2SP6AIWDZ5HYL6CODVR6QBFU
-#\\\|HL6S4F752EGCMETPBSJJ6HA5E3EJ7HEWIPF6EZRLPQNGZ2ZOEF7 \ / AMOS7 \ YOURUM ::
-#\[7]EZKPZMJ3WIZNLDEGMBNGK7T55DJLNCLJAMRW7FW2JDSZN5SHPIAY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,,.,,,.,,.,,,.,,,.,,,,,,...,,,,,..,,...,...,,.,,.,.,,,,,,..,,..,
+#DOR6ZGM63VGMOPKCNJ77GJ4KK3OS56BTOBTDPLA6W2WLN2ZAAUMZWYIGT3STNDFHGCWUUFAY277AE
+#\\\|ANKY357564WHWIXSQEWEUSS5N62BJMCSN3U6MMW4DLA7OZJFIRF \ / AMOS7 \ YOURUM ::
+#\[7]36J62VRX346FPKTYWH53YRJIWJFTQYTAJEEGBKITEK7XKUGEUQCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

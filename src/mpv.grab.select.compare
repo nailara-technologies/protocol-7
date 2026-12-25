@@ -1,0 +1,78 @@
+## [:< ##
+
+# name  = mpv.grab.select.compare
+# descr = did the cats move between two rect sets [ count, iou, centre shift ]
+# param = [ cats a ], [ cats b ], { iou, shift } -> { moved, reason }
+
+## greedy best-iou pairing. a rect only one side has counts as movement --  ##
+## unless it came from the lift pass and the other frame never ran the lift ##
+## [ a pass difference is no motion ]. shift = centre distance over the     ##
+## diagonal of the earlier rect                                             ##
+my ( $before, $after, $limit ) = @ARG;
+$limit //= {};
+my $iou_min   = $limit->{'iou'}    // 0.62;
+my $shift_max = $limit->{'shift'}  // 0.13;
+my $lift_a    = $limit->{'lift_a'} // TRUE;
+my $lift_b    = $limit->{'lift_b'} // TRUE;
+
+my $overlap = sub {
+    my ( $p, $q ) = @ARG;
+    my $left = $p->[0] > $q->[0] ? $p->[0] : $q->[0];
+    my $top  = $p->[1] > $q->[1] ? $p->[1] : $q->[1];
+    my $right
+        = ( $p->[0] + $p->[2] < $q->[0] + $q->[2] )
+        ? $p->[0] + $p->[2]
+        : $q->[0] + $q->[2];
+    my $bottom
+        = ( $p->[1] + $p->[3] < $q->[1] + $q->[3] )
+        ? $p->[1] + $p->[3]
+        : $q->[1] + $q->[3];
+    return 0 if $right <= $left or $bottom <= $top;
+    my $inter = ( $right - $left ) * ( $bottom - $top );
+    my $union = $p->[2] * $p->[3] + $q->[2] * $q->[3] - $inter;
+    return $union > 0 ? $inter / $union : 0;
+};
+
+my @pairs;
+foreach my $i ( 0 .. $#{$before} ) {
+    foreach my $j ( 0 .. $#{$after} ) {
+        my $iou = $overlap->( $before->[$i]{'rect'}, $after->[$j]{'rect'} );
+        push @pairs, [ $iou, $i, $j ] if $iou > 0;
+    }
+}
+my ( %used_a, %used_b );
+foreach my $pair ( sort { $b->[0] <=> $a->[0] } @pairs ) {
+    my ( $iou, $i, $j ) = $pair->@*;
+    next if $used_a{$i} or $used_b{$j};
+    $used_a{$i} = TRUE;
+    $used_b{$j} = TRUE;
+    my ( $ra, $rb ) = ( $before->[$i]{'rect'}, $after->[$j]{'rect'} );
+    my $diagonal = sqrt( $ra->[2]**2 + $ra->[3]**2 ) || 1;
+    my $shift
+        = sqrt(
+              ( ( $ra->[0] + $ra->[2] / 2 ) - ( $rb->[0] + $rb->[2] / 2 ) )**2
+            + ( ( $ra->[1] + $ra->[3] / 2 ) - ( $rb->[1] + $rb->[3] / 2 ) )
+            **2 )
+        / $diagonal;
+    return { 'moved' => TRUE, 'reason' => sprintf 'iou %.2f', $iou }
+        if $iou < $iou_min;
+    return { 'moved' => TRUE, 'reason' => sprintf 'shift %.2f', $shift }
+        if $shift > $shift_max;
+}
+foreach my $i ( grep { not $used_a{$ARG} } 0 .. $#{$before} ) {
+    next if $before->[$i]{'pass'} eq qw| lift | and not $lift_b;
+    return { 'moved' => TRUE, 'reason' => 'cat gone' };
+}
+foreach my $j ( grep { not $used_b{$ARG} } 0 .. $#{$after} ) {
+    next if $after->[$j]{'pass'} eq qw| lift | and not $lift_a;
+    return { 'moved' => TRUE, 'reason' => 'cat new' };
+}
+return { 'moved' => FALSE, 'reason' => 'still' };
+
+0;
+
+#,,.,,,,.,,,,,,.,,...,..,,..,,.,,,.,.,,..,.,,,..,,...,...,,.,,,..,,.,,,.,,..,,
+#2GBEOZBUOFNWQSY5G6QL7QRMKFZ4TJ6LFC2PW5627XVWLNGCCT36KSFRPPU763IX4C4GJIOKNAVBS
+#\\\|4TRIL3UQFGVJPGOWB6IIQIPZT77XTEZD4VLLHKWLM2ATHL6VMLB \ / AMOS7 \ YOURUM ::
+#\[7]R6YMYLD2WD65KAPSTN5LG5AFNNPRA5OTPOLGVP652NCQTJG5WECA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

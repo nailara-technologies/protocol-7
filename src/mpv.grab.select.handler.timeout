@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = mpv.grab.select.handler.timeout
+# descr = opencv.grab-select gave no answer in time : the frame stays unscored
+
+my ( $sid, $seq ) = split m| |, shift->w->data;
+my $session = ( <mpv.grab.sessions> // {} )->{ $sid // '' };
+return if not defined $session;
+delete $session->{'select'}->{'wait_timer'};
+<[mpv.grab.select.done]>->( $sid, $seq, undef, 'no answer in time' );
+
+0;
+
+#,,..,..,,.,,,,..,.,.,,..,.,,,...,.,.,,,.,,,,,..,,...,...,..,,..,,.,,,...,.,.,
+#5M47HN77F6J56SJ6ISKTLMCES63LUYHZJ3WZO425IKVBBWZXOMOFIT5FPAESH2GU7YB4XBBEEPDUS
+#\\\|OCSIWDEXT4PIEGFCMEB6OR3LKVPIXXM7POVH6C4337TLIGTRYA5 \ / AMOS7 \ YOURUM ::
+#\[7]77MG66U6AY37MH2SU5VPGW2ZPW24RXR64LLS3V4HMXVRCWA27MBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

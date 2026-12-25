@@ -1,0 +1,106 @@
+## [:< ##
+
+# name  = mpv.grab.select.done
+# descr = a select answer [ or its absence ] : keep \ drop, index, rhythm
+# param = <session id> <seq> <parsed reply | undef> <error | undef>
+
+## two baselines : the rhythm compares with the last GRAB                 ##
+## [ moved -> short rounds again ], the near-duplicate skip with the last ##
+## KEPT frame. an error or a missing answer is no 'zero cats' : the frame ##
+## stays, unscored                                                        ##
+my ( $sid, $seq, $reply, $error ) = @ARG;
+my $session = ( <mpv.grab.sessions> // {} )->{ $sid // '' };
+return if not defined $session or not defined $session->{'select'};
+my $select = $session->{'select'};
+my $flight = $select->{'in_flight'};
+return if not defined $flight or $flight->{'seq'} != ( $seq // -1 );
+delete $select->{'in_flight'};
+
+if ( defined $select->{'wait_timer'} ) {
+    $select->{'wait_timer'}->cancel;
+    delete $select->{'wait_timer'};
+}
+my $path = $flight->{'path'};
+( my $name = $path ) =~ s{^.*/}{};
+$name =~ s{\.png$}{};
+
+my $line;
+if ( not defined $reply ) {
+    $select->{'unscored'}++;
+    ( my $why = $error // '?' ) =~ s|\s+| |g;
+    $line = sprintf '%s unscored reason=%s', $name, $why;
+} else {
+    my $previous = $select->{'last_grab'};
+    my $moved
+        = defined $previous
+        ? <[mpv.grab.select.compare]>->(
+        $previous->{'cats'},
+        $reply->{'cats'},
+        {   'iou'    => <mpv.grab.select.iou>,
+            'shift'  => <mpv.grab.select.shift>,
+            'lift_a' => $previous->{'lift'},
+            'lift_b' => $reply->{'lift'}
+        }
+        )->{'moved'}
+        : FALSE;
+    $session->{'rhythm_reset'} = TRUE if $moved;
+    $select->{'last_grab'}
+        = { 'cats' => $reply->{'cats'}, 'lift' => $reply->{'lift'} };
+
+    my $decision = <[mpv.grab.select.decide]>->( $select, $reply );
+    my $verdict;
+    if ( $decision->{'keep'} ) {
+        $verdict = qw| kept |;
+        $select->{'kept'}++;
+        $select->{'last_kept'} = {
+            'cats' => $reply->{'cats'},
+            'lift' => $reply->{'lift'},
+            'name' => $name
+        };
+        $select->{'best'}
+            = { 'score' => $reply->{'sharpness'}, 'name' => $name }
+            if not defined $select->{'best'}
+            or $reply->{'sharpness'} > $select->{'best'}->{'score'};
+    } else {
+        $verdict = qw| dropped |;
+        $select->{'dropped'}++;
+        ## a dropped frame leaves the disk unless kept by config or handed ##
+        ## out by a grab-now                                               ##
+        if (    not <mpv.grab.select.keep_dropped>
+            and not $select->{'handed_out'}->{$path} ) {
+            unlink $path;
+            unlink $reply->{'crop'}->{'path'} if defined $reply->{'crop'};
+        }
+    }
+    $line = sprintf '%s %s reason=%s cats=%u plain=%u '
+        . 'lift=%u sharp=%.3f rects=%s',
+        $name, $verdict, $decision->{'reason'} =~ s|\s+|-|gr,
+        scalar $reply->{'cats'}->@*, $reply->{'plain'}, $reply->{'lift'},
+        $reply->{'sharpness'}, join(
+        ';',
+        map {
+            join( ',', map { int( $ARG + 0.5 ) } $ARG->{'rect'}->@* )
+        } $reply->{'cats'}->@*
+        ) || '-';
+    $line .= ' crop=' . ( $reply->{'crop'}->{'path'} =~ s{^.*/}{}r )
+        if $verdict eq qw| kept | and defined $reply->{'crop'};
+}
+delete $select->{'handed_out'}->{$path};
+if ( open my $fh, '>>:encoding(UTF-8)', "$session->{'dir'}/select.index" ) {
+    print {$fh} "$line\n";
+    close $fh;
+} else {
+    <[base.logs]>->(
+        0,    '[%s] select index not writable : %s',
+        $sid, $OS_ERROR
+    );
+}
+<[mpv.grab.next_round]>->($sid);
+
+0;
+
+#,,,.,...,.,.,.,.,...,,,.,.,.,.,.,.,,,.,.,,.,,..,,...,...,.,.,,,.,,.,,,.,,,..,
+#KKGFLUCKMBHR3O6VDA46B3CNMJJS6TO3M732GTN5OT23PBYKZKTOVDLMDY5A6HQ3MGJTVXTAANEN4
+#\\\|HJBJ2ED73C6YOI2VJXN3VEE6OJIMA7CJUGVJT6CSEKWW4HM7LZZ \ / AMOS7 \ YOURUM ::
+#\[7]2C2OVP3YDPP7PSFIXXZTT3KEPKNAX7ATIEC7ERG46WC4M2KJ2MDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

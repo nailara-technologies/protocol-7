@@ -13,6 +13,10 @@ return if not defined $session;
 
 my $open = $session->{'pending'} // {};
 <[mpv.grab.stop_process]>->($sid);
+## a select answer still on its way finds no session : the frame stays ##
+$session->{'select'}->{'wait_timer'}->cancel
+    if defined $session->{'select'}
+    and defined $session->{'select'}->{'wait_timer'};
 
 ## an open grab-now still waits : answer it ##
 foreach my $pending ( values $open->%* ) {
@@ -36,8 +40,8 @@ delete $data{'base'}{'interval'}{'cfg'}{'type'}{ $session->{'interval_type'} }
     $session->{'dir'}
 );
 
-#,,,.,,..,...,,.,,,,.,...,,.,,..,,,..,.,.,.,.,..,,...,...,,,,,,,,,..,,,,.,.,,,
-#P2CQ6C2LZGRVS2J665QPCINPEARZ7BUXSNFQELT473NXZQIMBCGIW35RSBMKXKETNTYS43OFPPZ4Q
-#\\\|D7MGL6DG5EBE7BVLP2CQSFYZGFYI7POYHMNIIUT66QF2JUF253B \ / AMOS7 \ YOURUM ::
-#\[7]YCDN7FCVAAVGUWF4T2BPSO2EKP2WEOO6IKHPV7SI272XAQWBRYBY 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,,,.,,,.,,..,..,,,,.,.,,,,..,,,,,..,,...,...,..,,,..,...,.,,,,,,,
+#KCWIFI6BW3AFMSKA473QQHLV3JHKR2ZQ2VZZIZA3TXSZI2OMJ3N6PDCE2XWMLPXVTO2CUF45LH7KY
+#\\\|GGUMCONXXQ5KNOKHFUVXXGLKAHZHDSOORWPX3YYB7YHW4UW2IX5 \ / AMOS7 \ YOURUM ::
+#\[7]O2IZA5O23JMN2TR34UWC5XYYXIY66XLL6LNTNTGGLSK3CO5UJIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

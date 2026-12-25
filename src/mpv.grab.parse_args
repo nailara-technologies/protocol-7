@@ -13,15 +13,16 @@ $args =~ s|\s+$||;
 my @words = split m|\s+|, $args;
 my %opt;
 
-while ( @words > 1 and $words[-1] =~ m{^(every|count|display)=(\S*)$} ) {
+while ( @words > 1 and $words[-1] =~ m{^(every|count|display|select)=(\S*)$} )
+{
     my ( $key, $value ) = ( $1, $2 );
     return { 'error' => "option $key given twice" } if exists $opt{$key};
     $opt{$key} = $value;
     pop @words;
 }
 
-return {  'error' => 'expected <url|path> [ every=<s|Nm> '
-        . '] [ count=N ] [ display=@|:N ]' }
+return {  'error' => 'expected <url|path> [ every=<s|Nm> ] [ '
+        . 'count=N ] [ display=@|:N ] [ select=1 ]' }
     if @words != 1
     or not length $words[0];
 
@@ -48,10 +49,15 @@ if ( exists $opt{'display'} ) {
     $result->{'display'} = $opt{'display'};
 }
 
+if ( exists $opt{'select'} ) {
+    return { 'error' => 'select : expected 1 or 0' }
+        if $opt{'select'} !~ m{^[01]$};
+    $result->{'select'} = $opt{'select'} ? TRUE : FALSE;
+}
 return $result;
 
-#,,.,,..,,.,,,,,,,,,,,,,.,,,.,,..,,,,,.,,,.,.,..,,...,...,.,,,.,.,.,,,.,,,,,,,
-#YFZEZGKKWH7NBZHOEYODJGOWK7XMBGIPMHHDMV4VVJS5K2AZKQGHW5KLC65MYCOH7XRWN72G67BR4
-#\\\|3ICCIVNYPMQZLZOQXNSHMUHO2ZC4KY4PR4DGTW5DMJGNEDFGCXJ \ / AMOS7 \ YOURUM ::
-#\[7]RTEDEOOE3QTZUYYRMC22VCYTPUGZRWLHZ4XR4NJI6Q6QEHBQVICY 7  DATA SIGNATURE ::
+#,,..,.,.,.,.,..,,..,,...,,,,,.,.,.,,,,,,,...,..,,...,...,,,.,.,,,..,,...,,.,,
+#VI5QLHOTGYUSUWAHIIG2MCK3GEJHZPIL4AONDOSMOVNQXEZMMN4RVLF2NC3WXKQAPBXIWT5FMZBBK
+#\\\|44UHSVBXMJOORH7KWMDB64Q7OLZTQ53UTWSBMIXSX7WDQ33FKFS \ / AMOS7 \ YOURUM ::
+#\[7]XPBV5ARDH26NQLNLSAG4YAL3RYST22PCKXAHSODN2GT7LBVXOYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -780,6 +780,166 @@ def pages(sequence_dir, settings=None):
             'motion_threshold': float(threshold), 'stretches': len(stretches)}
 
 
+def _lift_dark(image, clip=3.0, tile=4):
+    # contrast lift : clahe on the l channel only, hue stays
+    lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
+    lift = cv2.createCLAHE(clipLimit=clip, tileGridSize=(tile, tile))
+    lab[:, :, 0] = lift.apply(lab[:, :, 0])
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+
+
+def _dark_regions(image, level, minimum):
+    # dark areas of l at 1/8 scale, grown : a region pass sees them larger
+    height, width = image.shape[:2]
+    small = cv2.resize(cv2.cvtColor(image, cv2.COLOR_BGR2LAB)[:, :, 0],
+                       (max(1, width // 8), max(1, height // 8)))
+    mask = (cv2.blur(small, (5, 5)) < level).astype(np.uint8)
+    mask = cv2.dilate(mask, np.ones((5, 5), np.uint8))
+    count, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+    regions = []
+    for index in range(1, count):
+        x, y, box_width, box_height, area = [int(value) for value in stats[index]]
+        if area < minimum:
+            continue
+        regions.append([x * 8, y * 8, min(width - x * 8, box_width * 8),
+                        min(height - y * 8, box_height * 8)])
+    return regions
+
+
+def _overlap(a, b):
+    # [ iou, share of a inside b ]
+    left, top = max(a[0], b[0]), max(a[1], b[1])
+    right = min(a[0] + a[2], b[0] + b[2])
+    bottom = min(a[1] + a[3], b[1] + b[3])
+    if right <= left or bottom <= top:
+        return 0.0, 0.0
+    inter = (right - left) * (bottom - top)
+    area_a, area_b = a[2] * a[3], b[2] * b[3]
+    return inter / float(area_a + area_b - inter), inter / float(area_a or 1)
+
+
+def _region_cats(image, model_dir, score, level, minimum):
+    found = []
+    for x, y, width, height in _dark_regions(image, level, minimum):
+        part = image[y:y + height, x:x + width]
+        for variant in (part, _lift_dark(part)):
+            detected = _cats_yolo(variant, model_dir, score)
+            if detected is None:
+                return []
+            for cat in detected[0]:
+                rect = cat['rect']
+                found.append({'rect': [rect[0] + x, rect[1] + y, rect[2], rect[3]],
+                              'score': cat['score'], 'pass': 'lift'})
+    return found
+
+
+def _merge_cats(plain, lifted):
+    # region hits first [ larger view ], de-duplicated by iou + containment ;
+    # a plain rect holding two region rects was a merge of two cats : split
+    accepted = []
+    for cat in sorted(lifted, key=lambda item: item['score'], reverse=True):
+        if any(max(_overlap(cat['rect'], kept['rect'])[0],
+                   _overlap(cat['rect'], kept['rect'])[1]) > 0.6 for kept in accepted):
+            continue
+        accepted.append(cat)
+    merged = list(accepted)
+    for cat in plain:
+        inside = [kept for kept in accepted
+                  if _overlap(kept['rect'], cat['rect'])[1] > 0.8]
+        if len(inside) >= 2:
+            continue
+        if any(_overlap(cat['rect'], kept['rect'])[0] > 0.45
+               or _overlap(cat['rect'], kept['rect'])[1] > 0.8 for kept in accepted):
+            continue
+        merged.append(cat)
+    return merged
+
+
+def _union_crop(rects, width, height, margin, aspect_limit):
+    left = min(rect[0] for rect in rects)
+    top = min(rect[1] for rect in rects)
+    right = max(rect[0] + rect[2] for rect in rects)
+    bottom = max(rect[1] + rect[3] for rect in rects)
+    pad = margin * max(right - left, bottom - top)
+    left, top, right, bottom = left - pad, top - pad, right + pad, bottom + pad
+    box_width, box_height = right - left, bottom - top
+    # aspect kept sane : the short side grows around the centre
+    if box_width / box_height > aspect_limit:
+        grow = box_width / aspect_limit - box_height
+        top, bottom = top - grow / 2.0, bottom + grow / 2.0
+    elif box_height / box_width > aspect_limit:
+        grow = box_height / aspect_limit - box_width
+        left, right = left - grow / 2.0, right + grow / 2.0
+    box_width = min(right - left, float(width))
+    box_height = min(bottom - top, float(height))
+    left = min(max(0.0, left), width - box_width)
+    top = min(max(0.0, top), height - box_height)
+    return [int(round(left)), int(round(top)), int(round(box_width)),
+            int(round(box_height))]
+
+
+def _rect_sharpness(image, rects):
+    # laplacian variance over the cat pixels only [ union mask : overlaps once ]
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    height, width = gray.shape[:2]
+    mask = np.zeros(gray.shape, dtype=bool)
+    for x, y, box_width, box_height in rects:
+        left, top = max(0, int(x)), max(0, int(y))
+        right = min(width, int(x + box_width))
+        bottom = min(height, int(y + box_height))
+        if right > left and bottom > top:
+            mask[top:bottom, left:right] = True
+    if not mask.any():
+        return 0.0
+    return float(cv2.Laplacian(gray, cv2.CV_64F)[mask].var())
+
+
+def grab_select(image_path, model_dir, settings):
+    # one grabbed frame : cat rects [ plain, dark-region lift ], union crop,
+    # sharpness from the original pixels [ the lift inflates the laplacian ]
+    image = cv2.imread(image_path, cv2.IMREAD_COLOR)
+    if image is None:
+        raise RuntimeError('cv2 could not decode image')
+    height, width = image.shape[:2]
+    score = float(settings.get('score', 0.25))
+    detected = _cats_yolo(image, model_dir, score, settings.get('yolo_model'))
+    if detected is None:
+        found, detector, _ = _cats_haar(image, score)
+    else:
+        found, detector, _ = detected
+    plain = [{'rect': cat['rect'], 'score': cat['score'] or 0.0, 'pass': 'plain'}
+             for cat in found]
+    lift = str(settings.get('lift', 'auto'))
+    minimum = int(settings.get('min_count', 0))
+    lifted_run = 0
+    cats = plain
+    if detected is not None and (lift == '1' or (lift == 'auto' and len(plain) < minimum)):
+        lifted_run = 1
+        lifted = _region_cats(image, model_dir, float(settings.get('lift_score', 0.15)),
+                              int(settings.get('dark_level', 70)),
+                              int(settings.get('dark_minimum', 20)))
+        cats = _merge_cats(plain, lifted)
+    # fragments below a share of the frame are no cat [ paws, lift noise ]
+    smallest = float(settings.get('min_area', 0.006)) * width * height
+    cats = [cat for cat in cats if cat['rect'][2] * cat['rect'][3] >= smallest]
+    rects = [[float(value) for value in cat['rect']] for cat in cats]
+    result = {'width': int(width), 'height': int(height), 'detector': detector,
+              'plain_count': len(plain), 'lift_run': lifted_run,
+              'cats': [{'rect': rects[index], 'score': float(cat['score']),
+                        'pass': cat['pass']} for index, cat in enumerate(cats)],
+              'sharpness': _rect_sharpness(image, rects) if rects else 0.0,
+              'crop': None}
+    crop_path = settings.get('crop_path')
+    if rects and crop_path:
+        box = _union_crop(rects, width, height, float(settings.get('margin', 0.13)),
+                          float(settings.get('aspect_limit', 2.0)))
+        x, y, box_width, box_height = box
+        part = image[y:y + box_height, x:x + box_width]
+        if part.size and cv2.imwrite(crop_path, part):
+            result['crop'] = {'path': crop_path, 'rect': box}
+    return result
+
+
 def detect(kind, image_path, model_dir, crop_dir, settings):
     truncated = 0
     image = cv2.imread(image_path, cv2.IMREAD_COLOR)
@@ -829,8 +989,8 @@ PYTHON_END
 
 0;
 
-#,,..,..,,..,,,,,,...,.,.,.,.,...,...,.,,,,,.,..,,...,...,,,,,,,.,.,,,,.,,..,,
-#GI4QFJ3S57ENKF7ASD3URW63A56SYLJWI4H5GOX7UY3VH6CFULGFRN7CGHQ4SH55I563ODGP3XVV6
-#\\\|DDAHZEXV4TWFKKHMVDA5UEYG52G6QA5L5RH6UDJDXALKC7H5YBJ \ / AMOS7 \ YOURUM ::
-#\[7]RMD5NMM3O2GUF3YVLF3ILPTUUTICN4SJCDFZLRLREBLAPRUUMCBY 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,,,,,,,,,.,.,,,,,...,.,,,.,,,..,,..,,...,...,.,.,,..,,..,,,.,,,.,
+#D7ZKKDYOYXAHYFJ447HKOA4PAQCLNA6SVGRKY3UNZUQPKNZ4S2NTQJ6PCAMDVRYKALCHSVZ4IUT5E
+#\\\|CLMV4K6FDD372HJXWTBDNNY6K4DS3RB7XWB3YNZFQISOFZXOTXY \ / AMOS7 \ YOURUM ::
+#\[7]UVRFBOEAOTWHHMOQDLD2MUXWBH5ETHFJTOCFEINSIIBOARV3B2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

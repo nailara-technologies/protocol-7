@@ -10,17 +10,30 @@ return { 'mode' => qw| true |, 'data' => 'no grab sessions' }
 my @rows;
 foreach my $sid ( sort keys %{$sessions} ) {
     my $s = $sessions->{$sid};
-    push @rows, sprintf "%s\t%s\t%u/%u\t%.1fM\t%s\t%s",
+    ## select sessions : kept \ dropped [ + unscored ] and the best score ##
+    my $select = '';
+    if ( defined( my $sel = $s->{'select'} ) ) {
+        $select
+            = sprintf "\tkept %u dropped %u%s best %s",
+            $sel->{'kept'}, $sel->{'dropped'},
+            $sel->{'unscored'} ? " unscored $sel->{'unscored'}" : '',
+            defined $sel->{'best'}
+            ? sprintf( '%.1f %s',
+            $sel->{'best'}->{'score'},
+            $sel->{'best'}->{'name'} )
+            : '-';
+    }
+    push @rows, sprintf "%s\t%s\t%u/%u\t%.1fM\t%s%s\t%s",
         $sid, $s->{'state'}, $s->{'frames'}, $s->{'max_count'},
         $s->{'bytes'} / 1048576,
         $s->{'vo'} . ( defined $s->{'display'} ? "\@$s->{'display'}" : '' ),
-        $s->{'source'};
+        $select, $s->{'source'};
 }
 
 return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) };
 
-#,,.,,,,,,..,,,.,,...,,..,,,.,,,.,.,,,,,.,,..,..,,...,...,.,,,,,,,,,.,.,.,,,,,
-#L3WJD3MKQMS3LCBZWCQDPAKQVUTVO2OPJQJCWCFCUZPMJHQ4DIQBI6VGOCETVMKWRAYMQUSC2QJW4
-#\\\|YZGPOJUMOKWTZSH7FGRF7ZTFNDJJDMBCPH2TZJY2T3Q2YHJW57F \ / AMOS7 \ YOURUM ::
-#\[7]ABDZBZC4NPCCCAHBNT4V4RMIG52S2TTJW3N2DD7OVMJVKCPQUODA 7  DATA SIGNATURE ::
+#,,..,..,,,.,,...,.,.,..,,.,,,..,,.,.,.,,,,.,,..,,...,..,,,.,,,,,,,.,,,,.,..,,
+#HY3RGKJFWJRHRCYWDRHH6ZNSMLWL5ST5ZQA7PF2VILEG6JS5PKNWWDJGAVSXTHDNZEAPMYX26Z6TQ
+#\\\|TYZJJEWYNQ42JS7FTIW4JTI5X75WFPGSZPUAMBOGWAX3IUHEUWR \ / AMOS7 \ YOURUM ::
+#\[7]6P6SND22CDU5ATV75DX4Q2XVKEA2FV3W3D4NJDLEXNE2VEGI2CDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

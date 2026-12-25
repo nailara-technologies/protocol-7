@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = mpv.grab.next_round
+# descr = after a frame : disk cap check, else the next grab round
+# param = <session id>
+
+## disk cap : count \ total size per session [ every grabbed frame counts, ##
+## kept or dropped -- count= bounds the grab work, not the kept set ]      ##
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session;
+my $cap;
+$cap = sprintf '%u frames', $session->{'max_count'}
+    if $session->{'frames'} >= $session->{'max_count'};
+$cap //= sprintf '%.1f MiB', $session->{'max_bytes'} / 1048576
+    if $session->{'bytes'} >= $session->{'max_bytes'};
+if ( defined $cap ) {
+    <[mpv.grab.finish]>->( $sid, "cap reached [ $cap ]" );
+    return;
+}
+<[mpv.grab.arm_tick]>->($sid);
+
+0;
+
+#,,..,,..,,,,,...,,..,...,..,,,.,,..,,...,,.,,..,,...,...,,.,,,.,,,.,,,..,,,,,
+#HYKR3RKSDIAL5HHMZNUL2FWNBC4UGBVIP66A5EFCII4P6O6Z4FQF3CH4CIBHIXGQ5RHMKSLEHHBT4
+#\\\|FXRUK4YZ3WV2RE2BB7E7K6UUMFXAM4DOIDBZRMA4SETBGPPHQ2B \ / AMOS7 \ YOURUM ::
+#\[7]GX6F5EK6VK3ZTC54ETN4FILF2KOBWOICSJENRAKTDD5FUJUMTABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

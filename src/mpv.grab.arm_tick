@@ -9,7 +9,8 @@ return if not defined $session or defined $session->{'tick_timer'};
 
 my $delay = <[base.interval.next]>->(
     {   'type'  => $session->{'interval_type'},
-        'state' => $session->{'rhythm'}
+        'state' => $session->{'rhythm'},
+        'reset' => delete $session->{'rhythm_reset'}
     }
 );
 return <[base.logs]>->( 0, '[%s] grab rhythm gave no delay', $sid )
@@ -23,8 +24,8 @@ $session->{'tick_timer'} = <[event.add_timer]>->(
     }
 );
 
-#,,,,,.,,,.,,,.,,,,,,,..,,.,,,,,,,,,.,,..,.,,,..,,...,...,.,.,.,,,,..,..,,.,,,
-#X7WCO7LOPUBPKJH7YARGAFKKBMEANEZGDRAP6S3XZIBOVGOASNIJSW3YVMUYCVP6ARZINPUYYFEX6
-#\\\|NPE5SQNLPHCNB2CJWZBM2RHHBUWJAKJDHJCNIILSJKZAWI5XSTS \ / AMOS7 \ YOURUM ::
-#\[7]HCMTBNUBJ456MYRDYOTQYAO7EY44FBDW6YQ7Z5XNLOMQ5UPBQWAA 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,..,,,,.,...,,.,,.,,,.,.,.,.,,.,,..,,...,...,.,,,.,,,,.,,,,.,,..,
+#QE5QGXH6JKKZ6KJFJGQPVGHN3FN5W3I6XQZLVB5YIAKFGRUR7TWN2MCOGJ5CVEU7MUAUNVZVEJ7HW
+#\\\|HBRWBE47VPHHFV24W7R3LAPMGRBZIRINN7AKT4DQBRDBURVY2GX \ / AMOS7 \ YOURUM ::
+#\[7]H4AG3Y7N7AYFT2OOJAEQFR2I4JVTG6IPKWMDX77PQNUJ4WLJEYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

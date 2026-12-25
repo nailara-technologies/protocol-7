@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = mpv.grab.select.handler.reply
+# descr = opencv.grab-select answered a grabbed frame
+
+my $response = shift                 // {};
+my $params   = $response->{'params'} // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+my $parsed
+    = $mode eq qw| true | ? <[mpv.grab.select.parse_reply]>->($text) : undef;
+<[mpv.grab.select.done]>->(
+    $params->{'sid'}, $params->{'seq'}, $parsed,
+    defined $parsed ? undef : 'opencv : ' . ( $text // 'no answer' )
+);
+
+0;
+
+#,,,,,...,,.,,,,,,,,,,,..,,,.,.,.,,,.,,..,..,,..,,...,...,.,,,,.,,...,,,,,..,,
+#DVSLAZP4246KDXQNAVUDJ6GQHNEYUUJIV53RRXLFL4OTKVVNYRAREEPRACPDQCGIXCBJ4IDDVHJJI
+#\\\|UEM4WTUIVUEWBGG7MXPUOUGJEZTKRYSKR7W26OUDVZPWSBKJBME \ / AMOS7 \ YOURUM ::
+#\[7]MPNVQNHPRUPYSGLK24ZUZCBKHF2ICJWHYEHQQPBZPC5HJKVLC4CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

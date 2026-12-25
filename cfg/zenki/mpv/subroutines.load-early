@@ -139,7 +139,6 @@ trust.pin_decide
 stream_child.arm
 plugin.auth.unix
 mpv.startup.init
-mpv.startup.ensure_player
 mpv.send_command
 mpv.json.command
 mpv.get_playlist
@@ -267,6 +266,7 @@ stream_child.disarm
 plugin.auth.twofish
 mpv.grab.start_xvfb
 mpv.grab.parse_args
+mpv.grab.next_round
 mpv.grab.frame_done
 mpv.cmd.append-play
 jobqueue.remove_job
@@ -296,6 +296,7 @@ base.calc_unix_path
 mpv.snapshot.restore
 mpv.loop_plist_param
 mpv.grab.video_ready
+mpv.grab.select.done
 mpv.grab.handler.ipc
 mpv.cmd.pause-toggle
 mpv.cmd.drop-buffers
@@ -387,6 +388,7 @@ mpv.reference.dispatch
 mpv.handler.pipe.float
 mpv.handler.path_reply
 mpv.handler.audio_fade
+mpv.grab.select.decide
 mpv.grab.request_frame
 mpv.grab.choose_output
 mpv.cmd.start-autoskip
@@ -425,6 +427,8 @@ mpv.pulse.select_server
 mpv.open_control_socket
 mpv.handler.pipe_output
 mpv.handler.event.pause
+mpv.grab.select.request
+mpv.grab.select.compare
 mpv.cmd.reload-playlist
 mpv.cmd.playlist-update
 media.ytdl.handler.note
@@ -506,6 +510,7 @@ ui.render.tree.invalidate
 stream_child.handler.reap
 plugin.media.feed.resolve
 mpv.update_resc_timestamp
+mpv.startup.ensure_player
 mpv.handler.reenc_refresh
 mpv.handler.pipe.playlist
 mpv.handler.media_failure
@@ -584,6 +589,7 @@ mpv.startup.job.fork_player
 mpv.pulse.host_wait_expired
 mpv.handler.window_id_reply
 mpv.handler.reference_reply
+mpv.grab.select.parse_reply
 mpv.grab.handler.xvfb_ready
 mpv.callback.reenc_finished
 media.transcript.embeddings
@@ -642,6 +648,7 @@ protocol.protocol-7.init_code
 plugin.media.youtube.classify
 plugin.media.generic.classify
 mpv.handler.event.file-loaded
+mpv.grab.select.handler.reply
 media.transcript.rollup_merge
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
@@ -699,8 +706,10 @@ base.X-11.get_pointer_scr_rect
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
 plugin.media.house-mixes.result
+mpv.startup.handler.player_deps
 mpv.handler.rescale_video_reply
 mpv.handler.media_resolve_reply
+mpv.grab.select.handler.timeout
 media.transcript.captions.start
 crypt.C25519.decrypt_secret_key
 clients.https.handler.handshake
@@ -715,7 +724,6 @@ set-up.json.cmd.get-config-names
 plugin.media.house-mixes.resolve
 mpv.startup.handler.socket_ready
 mpv.startup.handler.coords_reply
-mpv.startup.handler.player_deps
 mpv.pulse.handler.host_restarted
 mpv.handler.snapshot_collect_pos
 mpv.handler.event.client-message
@@ -866,8 +874,8 @@ base.log.send-buffer.reply-handler.notify-online
 mpv.handler.event.property-change.partially-seekable
 mpv.handler.event.property-change.video-aspect-override
 
-#,,,.,..,,.,.,..,,,.,,...,,,.,,,,,..,,.,,,,,.,..,,...,...,.,,,...,,,.,,.,,,,.,
-#QAFGFLFHHTRK67E7GGOSYQDWVRNXK3QJIM3RUQPR7LUYUKJQRNPZXPCCWQNFCPHGPLWPEMIVI6T4A
-#\\\|WMJZX76JBQHSA7R3XYS2VEY5LG6ZHKE53IDWDJYRFILYS3SE46X \ / AMOS7 \ YOURUM ::
-#\[7]452QOYY4YD5RKZKV4GBXQT3T5T22YE74JGEHQQW3QS77SFW6C4BQ 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,,,,,.,.,.,.,..,,,..,.,.,,..,.,,,..,,...,...,,..,.,.,...,,,.,...,
+#UGGXRNN4UODQEP3ZQOCLQKJHLC2ROSXQPUPDSI7NXKMZCRTMJAJ7Y3XHFBK44JPOV45DVCXM742VO
+#\\\|PSFVLCFW4BEPJ7V6GIQBITTHR5J5CYYOZPXHIFOPETRLYW6DVVH \ / AMOS7 \ YOURUM ::
+#\[7]ONC6QCKQECRUDLACAROKRKBDVMNG5L53RTG6TGIMIBJIK6N3HWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

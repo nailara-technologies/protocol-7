@@ -8,7 +8,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer load-times buffer-erase \
                       features-detect features-match \
                       faces-detect faces-extract faces-compare \
-                      cats-detect nsfw-detect objects-detect \
+                      cats-detect grab-select nsfw-detect objects-detect \
                       batch-detect batch-extract batch-stop video-tracks pages \
                       set-up ring view filter-apply transform-warp view-snapshot \
                       view-close view-keep-open current snapshot child.reload child.commands
@@ -42,6 +42,15 @@ opencv.cfg.video_track_gap = 2
 opencv.cfg.video_track_overlap = 0.2
 opencv.cfg.video_track_best = 5
 opencv.cfg.video_track_distance = 13
+## grab-select [ mpv grab select mode ] : union crop margin, sane aspect, ##
+## dark-region lift : l level at 1/8 scale, smallest region, lift score   ##
+opencv.cfg.grab_select.margin       = 0.13
+opencv.cfg.grab_select.aspect_limit = 2
+opencv.cfg.grab_select.dark_level   = 70
+opencv.cfg.grab_select.dark_minimum = 21
+opencv.cfg.grab_select.lift_score   = 0.15
+## rects below this share of the frame are dropped [ paws, lift noise ] ##
+opencv.cfg.grab_select.min_area     = 0.006
 opencv.cfg.page_min_area = 0.12
 opencv.cfg.page_axis_tolerance = 12
 opencv.cfg.page_corner_tolerance = 18
@@ -114,8 +123,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,.,,.,.,,,,,...,,,,,.,.,,..,.,.,,.,,,.,,,..,.,.,...,...,...,.,,,.,,,,..,.,.,
-#VXE6WS2Z7FW7KKLKAX44XKOKIOXAWW3K7WFHCCJN26UHDNKCRS4V5U662OW562VI7Z4TDYZVJIQYS
-#\\\|5DPT755ZTHEJQCMRQNULVI4QCWHMGY5JAC25VYH22QDJK5B6AL6 \ / AMOS7 \ YOURUM ::
-#\[7]2B3O5VKT2BWURDTFTCIGPWTDFKLKD4JFGGJVPR2PDUDDJTUFKSDY 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,,,,,...,,,,,,,.,..,,...,.,.,.,.,.,.,...,...,.,.,,..,,..,...,.,.,
+#UYI7JOAFQC2LHXC2UO5Y7AMETBS7GLNH2BBE5KEFWEU3HQNVTT5TNNMA4LUQERZWQKVLGXREQXNS4
+#\\\|JZT5SRIIDVNS5IW2UZARSOQUVV47ZBHGYGSI6QIJNEGVLAOOGCL \ / AMOS7 \ YOURUM ::
+#\[7]MZRAPLP7BOKAXUFDHPZO2UUHQPWB2J4TGZGNWQAQOJ35JL7YD4BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
