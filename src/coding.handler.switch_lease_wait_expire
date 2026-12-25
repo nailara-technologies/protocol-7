@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = coding.handler.switch_lease_wait_expire
+# descr = a parked model switch got no gpu lease grant yet : wait on or fall back
+
+## the request still waits in models [ answered, models reachable ] : wait ##
+## on -- a fair handover takes max_wait 780 s + 77 s notice + the handover ##
+## itself. the cpu fallback runs once models is unreachable or after       ##
+## coding.cfg.gpu_lease.switch_wait_max [ 1300 s ]                         ##
+my $event = shift;
+my $data = ( ref $event and eval { $event->w } ) ? $event->w->data // {} : {};
+my $parked = <coding.gpu_lease.switch_wait>;
+return FALSE if ref $parked ne qw| HASH |;
+return FALSE if ( $parked->{'id'} // '' ) ne ( $data->{'id'} // '' );
+my $max = <coding.cfg.gpu_lease.switch_wait_max> // 1300;
+$max = 1300 if $max !~ m|^\d+$|;
+my $waited = <[base.time]> - ( $parked->{'at'} // 0 );
+
+if ( not <coding.gpu_lease.unavailable> and $waited < $max ) {
+    my $after = <[base.interval.next]>->(
+        {   'type' => qw| coding-switch-lease-wait |,
+            'state' => $parked->{'state'} //= {}
+        }
+    ) // 455;
+    $parked->{'timer'} = <[event.add_timer]>->(
+        {   'after'   => $after,
+            'handler' => qw| coding.handler.switch_lease_wait_expire |,
+            'data'    => { 'id' => $parked->{'id'} },
+            'desc'    => 'model switch waits for the gpu lease',
+        }
+    );
+    <[base.logs]>->(
+        1,
+        '[spawn_smart] model switch still waits for the gpu lease [ %d s ]',
+        $waited
+    );
+    return TRUE;
+}
+delete <coding.gpu_lease.switch_wait>;
+return <[coding.helper.switch_lease_wait_end]>->(
+    $parked,
+    <coding.gpu_lease.unavailable>
+    ? 'models unreachable'
+    : 'no gpu lease grant in time'
+);
+
+#,,.,,...,.,,,,,,,,,,,,.,,,,.,,,,,.,.,..,,.,.,..,,...,..,,..,,..,,...,,,,,,,,,
+#ZNFH5B25GHFKZBLJ467FRWCQFPMYNSFBVWNNM6Q4V5TJZUVMVG7SS43KYF5K3SDXFZILBOFDFVQTU
+#\\\|NDTXGZAFDY7COGGHATO6HLC52NVYSFBCUA2XAGZBP3UU3T3SJGH \ / AMOS7 \ YOURUM ::
+#\[7]6GVF5FKGPZEO44WEVBLZCDGVNRCPMK5BRWQ5BQED3JWZN36664AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

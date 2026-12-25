@@ -1,0 +1,66 @@
+## [:< ##
+
+# name   = coding.helper.switch_lease_wait
+# descr  = park a gpu model switch until its lease grant arrives
+# param  = spawn_smart params [ with on_done ]
+# return = TRUE
+
+## an auto switch saw 'lease held elsewhere' while its request waited in   ##
+## models and fell to cpu [ killed the cpu server, then the grant came and ##
+## was released as 'without gpu work', 2026-12-25 ]. parked instead :      ##
+## coding.gpu_lease.has_work counts it, coding.cmd.gpu-lease-granted runs  ##
+## it, coding.handler.switch_lease_wait_expire ends a wait that never gets ##
+## a grant with the old cpu fallback. a newer switch replaces an older     ##
+## parked one silently : its cpu fallback would load the old model and     ##
+## clear the newer switch's marker [ a repeated :switch: joins ]           ##
+my $params = shift // {};
+
+my $old = delete <coding.gpu_lease.switch_wait>;
+if ( ref $old eq qw| HASH | ) {
+    my $timer = $old->{'timer'};
+    $timer->cancel() if defined $timer and eval { $timer->is_active };
+    <[base.logs]>->(
+        2, '[spawn_smart] parked model switch replaced by a newer one'
+    );
+}
+
+## the wait rhythm : one long step, defaults when zenka.v7 sets none ##
+my $types = $data{'base'}{'interval'}{'cfg'}{'type'} //= {};
+my $type  = $types->{'coding-switch-lease-wait'}     //= {};
+$type->{'start'}      //= 455;
+$type->{'factor'}     //= 1.3;
+$type->{'cap'}        //= 780;
+$type->{'cap_jitter'} //= 13;
+my $state = {};
+my $after
+    = <[base.interval.next]>
+    ->( { 'type' => qw| coding-switch-lease-wait |, 'state' => $state } )
+    // 455;
+
+my $id = <[base.time]>->(3);
+<coding.gpu_lease.switch_wait> = {
+    'id'     => $id,
+    'params' => $params,
+    'at'     => <[base.time]>,
+    'state'  => $state,
+    'timer'  => <[event.add_timer]>->(
+        {   'after'   => $after,
+            'handler' => qw| coding.handler.switch_lease_wait_expire |,
+            'data'    => { 'id' => $id },
+            'desc'    => 'model switch waits for the gpu lease',
+        }
+    ),
+};
+<[base.logs]>->(
+    1,
+    '[spawn_smart] gpu lease requested : model '
+        . 'switch waits for the grant [ up to %d s ]',
+    $after
+);
+return TRUE;
+
+#,,.,,..,,.,.,...,..,,..,,,,.,,,,,,.,,,.,,,,,,..,,...,...,..,,...,,.,,.,,,..,,
+#BMSQDLCXJ26QOAW2ZU7KTKLL36YTIEGD35LENPTAIIQWJHLSFBXONOQXE56TGTLRI7CMRJ7PSO7YS
+#\\\|Y6IREZG5Z3JZEXXFTSVDYTWPSO5CZHLR4ZHX6X55VGDTDOBN5ID \ / AMOS7 \ YOURUM ::
+#\[7]ZTOU66OM2H7NLRE3IG7OCKELUDB5YMKIURYATITJSZX3IVP4DWBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

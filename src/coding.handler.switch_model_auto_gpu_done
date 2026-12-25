@@ -33,6 +33,14 @@ my $checksum    = $params->{'checksum'}    // '';
 my $model_path  = $params->{'model_path'}  // '';
 my $mmproj_path = $params->{'mmproj_path'} // '';
 
+## the labels before : restored when the cpu spawn is refused and the old ##
+## server keeps running [ switch_model_spawn_done ]                       ##
+my $restore = {
+    'cpu_model_id' => <inference.backend.cpu.model_id>,
+    'path'         => <inference.model.path>,
+    'amos_id'      => <inference.model.amos_id>,
+    'mmproj_path'  => <inference.model.mmproj_path>,
+};
 <inference.backend.cpu.model_id> = $checksum;
 <[base.logs]>->(
     2, '[switch_model_auto_gpu_done] updated CPU model to %s', $checksum
@@ -51,15 +59,15 @@ my $mmproj_path = $params->{'mmproj_path'} // '';
         'force'       => 1,
         'on_done'     => {
             'handler' => qw| coding.handler.switch_model_spawn_done |,
-            'params'  => { 'backend' => qw| cpu | },
+            'params'  => { 'backend' => qw| cpu |, 'restore' => $restore },
         },
     }
 );
 
 return TRUE;
 
-#,,..,,,,,.,.,.,,,...,...,.,.,...,.,.,,.,,,..,..,,...,...,...,.,.,,..,,,,,.,,,
-#4SHHN7T7PJYF6RWQLZTSJQGZD7BQDUFDQNQ7TOVPQ4PFYZHRPEDHQWDHXFFNIYGRPAXISLZWGHSWK
-#\\\|QFPYRKPNJXOVJFBVP2J647CZ42OWWB7UBIZJ4K7KF72KJ3HKH2J \ / AMOS7 \ YOURUM ::
-#\[7]SRJXNHSSIB25JJ3D25UQYCZOTZELJVLEZRZOEAR4M4CIRBCQGKDA 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,.,,,,,.,,..,,,.,,..,,,.,,,.,...,..,,...,...,...,..,,.,.,...,..,,
+#ORIXJZP7W2ZVBJ5E4JOBKK7UGSNDW3EWMLCGT47372ERH4WJ6KCSK244NSMTJJ754ZKJAMVW3UEAS
+#\\\|XXHNNQVJ7RHQ6IHIUYKX6GX7R5M7HGJ3H6XZFLRAKG2QNRESKG6 \ / AMOS7 \ YOURUM ::
+#\[7]QGJYHT3GVKFXGHLF7TRJFSCNFPYRISIFJTGJSJSXBJAMH5ATIUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

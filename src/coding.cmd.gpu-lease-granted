@@ -28,14 +28,26 @@ delete <coding.gpu_lease.retry_interval>;
 <coding.gpu_lease.dispatch_hold> = FALSE;
 <[base.logs]>->( 1, ': gpu lease acquired : reloading local gpu backend' );
 <[coding.gpu_lease.handler.renew]>;
+## a parked model switch resumes with its own spawn : the default spawn ##
+## would start a second gpu server beside it                            ##
+my $parked = delete <coding.gpu_lease.switch_wait>;
+
+if ( ref $parked eq qw| HASH | ) {
+    my $timer = $parked->{'timer'};
+    $timer->cancel() if defined $timer and eval { $timer->is_active };
+    <[base.logs]>
+        ->( 1, ': gpu lease acquired : parked model switch resumes' );
+    <[coding.handler.spawn_smart]>->( $parked->{'params'} );
+    return { 'mode' => qw| true |, 'data' => qw| done | };
+}
 <[coding.async_spawn_inference_servers]>;
 <[coding.async.backend_dispatch_next]>->(qw| gpu |)
     if ( ( <coding.inference_servers> // {} )->{'gpu'}->{'status'} // '' ) eq
     qw| ready |;
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,,,,,,,,...,,..,,.,,.,,,...,.,.,,.,,.,,,,,.,..,,...,...,...,,,,,,,,,,.,,.,,,
-#NX3ISFDVWTAEZ2IRRR5CHOVPDDLAVOWTBYWBH6OWQTLZR3FNJVBPZG4VAXYSLPIXDKTFABXT66RD6
-#\\\|F5BSZACIZ5R627VMUXIDESU7FDIAAEK5C7HBNLYV3N5UZI64Q3B \ / AMOS7 \ YOURUM ::
-#\[7]AXCK63Y6NN5GU2AA7B3C6RC26MRL7YICRHNNFJ6AH2I7SMOIYIDI 7  DATA SIGNATURE ::
+#,,,.,.,,,,.,,.,.,..,,..,,..,,..,,,,,,.,.,..,,..,,...,...,,,.,,,,,,.,,,,.,.,,,
+#BIT37MIQVITTWL4DT7HQKFTTPJGZGP4KLFHJ636DHK5JCPI2XWQA75CQRVXYVP2G2E4Y7DQ7MSJIO
+#\\\|PD5OIOXOZTLLJMDRIIXUHLJN5JIARULNZZB52OA35ASFIU665I5 \ / AMOS7 \ YOURUM ::
+#\[7]Q2BEBDKB2LOCT6NEDD3NEGGWFSXPEUBAKPM7LFTIUOZ6XKI7OGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

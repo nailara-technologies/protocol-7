@@ -169,7 +169,10 @@ if ( $backend eq qw| auto | ) {
             'model_path'  => $model_path,
             'mmproj_path' => $mmproj_path,
             'force'       => 1,
-            'on_done'     => {
+            ## a pending lease request is no 'gpu unavailable' : wait for ##
+            ## the grant [ fell to cpu before it, 2026-12-25 ]            ##
+            'lease_wait' => TRUE,
+            'on_done'    => {
                 'handler' => qw| coding.handler.switch_model_auto_gpu_done |,
                 'params'  => {
                     'checksum'    => $checksum,
@@ -201,8 +204,8 @@ if ( $backend eq qw| auto | ) {
 
 return TRUE;
 
-#,,,.,,.,,,.,,,,,,..,,.,.,..,,,..,..,,.,.,,..,.,.,...,..,,,.,,...,.,,,,,,,,.,,
-#I3C2FQLKI4BQK5JYNEMHTFZG6LZHG3YNNGIGPTCEESOGPIJ2RTTELMKZO7DXBN4ZRVF4H27F5R6WW
-#\\\|RO5JJFZBKMVBQ2J7NX3YBJ4HW74Y7GEEMBEEOIVOWGROIXAXPRF \ / AMOS7 \ YOURUM ::
-#\[7]FW4FVNMSCHLET4ICGZU7MLO3XMQE2W6E4ZVPFCOCZ5B62HHPRACI 7  DATA SIGNATURE ::
+#,,,.,...,.,,,...,,,,,,,.,,..,..,,...,...,,,,,.,.,...,...,...,,,,,,.,,.,,,,.,,
+#ISSILN2CEX6VXE7HGNXO2QFDDF23FIXE232OKGUADKP33757AMDYMI5IRMQQ3JG24VC4UU3E44ZMC
+#\\\|KZOZ6KGTDGKKXKZJP2JIWHXZBIMV6UAPCLAQZIRG6TUTSPR4JMU \ / AMOS7 \ YOURUM ::
+#\[7]JQVFN5ZMSHLJCKLX2FXILMZSRIVAX6PZI5UBCI7ZHQZFDHWKSKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

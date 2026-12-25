@@ -53,6 +53,14 @@ my $dispatch_on_done = sub {
 if (    $backend eq qw| gpu |
     and ( <models.cfg.gpu_lease.enabled> // '' ) =~ m{^(yes|true|1|on)$}i
     and <[coding.gpu_lease.gate]> == FALSE ) {
+    ## a switch that waits for its lease : park it until the grant          ##
+    ## [ coding.cmd.gpu-lease-granted ] or the wait expires                 ##
+    ## [ coding.handler.switch_lease_wait_expire ] -- never while models is ##
+    ## unreachable, that stays the cpu fallback                             ##
+    if ( $params->{'lease_wait'} and not <coding.gpu_lease.unavailable> ) {
+        <[coding.helper.switch_lease_wait]>->($params);
+        return TRUE;
+    }
     <[base.logs]>->(
         <coding.gpu_lease.wait_logged> ? 2 : 1,
         '[spawn_smart] gpu lease held elsewhere : switch deferred'
@@ -111,6 +119,69 @@ unless ( defined $matched_entry ) {
 
 my $had_live_pid = FALSE;
 my $killed_pid   = 0;
+
+## memory first : a running server is never killed for a spawn that cannot ##
+## fit [ 2026-12-25 : killed, then 5774 MB free, 9214 MB needed ] given    ##
+## back : cpu = its anonymous + shared memory                              ##
+## [ RssAnon RssShmem , mmap'd model pages already count in MemAvailable ] ##
+## , gpu = the size of the model it serves [ its vram ]                    ##
+if ($force) {
+    my $old     = ( <coding.inference_servers> // {} )->{$backend} // {};
+    my $old_pid = $old->{'pid'}                                    // 0;
+    if ( $old_pid and kill( 0, $old_pid ) ) {
+        my $reclaim_mb = 0;
+        if ( $backend eq qw| cpu | ) {
+            if ( open my $fh, '<', "/proc/$old_pid/status" ) {
+                while (<$fh>) {
+                    $reclaim_mb += int( $1 / 1024 )
+                        if m{^Rss(?:Anon|Shmem):\s+(\d+)};
+                }
+                close $fh;
+            }
+        } elsif ( length( $old->{'model'} // '' ) ) {
+            my $old_entry = (
+                <[coding.helper.resolve_model_checksum]>->(
+                    { model_name => $old->{'model'} }
+                ) // {}
+            )->{'matched_entry'} // {};
+            $reclaim_mb = int( ( $old_entry->{'size_gb'} // 0 ) * 1024 );
+            my $old_mmproj = $old->{'mmproj_path'} // '';
+            $reclaim_mb += int( ( -s $old_mmproj ) / 1024**2 )
+                if length $old_mmproj and -f $old_mmproj;
+        }
+        my $fit = <[coding.helper.check_resource_fit]>->(
+            {   backend     => $backend,
+                size_gb     => $matched_entry->{'size_gb'} // 0,
+                mmproj_path => $params->{'mmproj_path'}    // '',
+                reclaim_mb  => $reclaim_mb,
+            }
+        );
+        if ( !$fit->{'fits'} ) {
+            <[base.logs]>->(
+                1,
+                '[spawn_smart] %s server [pid:%d] kept : the new model '
+                    . 'cannot fit [ %d MB free with its %d MB, need %d MB ]',
+                $backend,
+                $old_pid,
+                $fit->{'free_mb'},
+                $reclaim_mb,
+                $fit->{'required_mb'}
+            );
+            <[coding.model_status.record]>->(
+                {   checksum => $matched_entry->{'amos'},
+                    backend  => $backend,
+                    status   => 'resource-insufficient',
+                    detail   => sprintf(
+                        '%d MB free, need %d MB',
+                        $fit->{'free_mb'}, $fit->{'required_mb'}
+                    ),
+                }
+            ) if length( $matched_entry->{'amos'} // '' );
+            $dispatch_on_done->(FALSE);
+            return FALSE;
+        }
+    }
+}
 
 ## kill existing server before memory check when force=1  ensures freed ##
 ## VRAM / RAM is reflected in the check below                           ##
@@ -301,8 +372,8 @@ if ($had_live_pid) {
 return
     <[coding.helper.complete_pending_switch]>->( { 'backend' => $backend } );
 
-#,,..,...,,,,,.,,,,..,...,...,.,.,..,,...,.,.,.,.,...,...,.,.,.,,,..,,,.,,,,.,
-#Z2BI5KSOOSXR4WAMFUXNQK64X673HQC5IXAG5T742NBOZ2N4KZL7KCMT3IYETSSHDDRC7UDHK25EY
-#\\\|SBJV2V7CTCW33UT33CCF7L6L4LUDBZT2K4X66VBOON5XF3LPPKP \ / AMOS7 \ YOURUM ::
-#\[7]OWPQ7B4C6QA6LN3BXZ7B75CVAHSPHRQ6PXWOVSIKCTUZTSOAHUAY 7  DATA SIGNATURE ::
+#,,..,..,,..,,..,,...,.,,,,..,,.,,,,.,,..,,..,.,.,...,...,,..,.,.,,..,,,,,,..,
+#JFVVO5CBFSE7KGPKOFLBT4XKD66FZNHY4JCW3DJ2SXDW2TGL77NBD4VHETT7EK3V6IQVI2S4S56OE
+#\\\|HRBYCGC6XK72QA3PHY2ZIXG2EZLMYI56R5T4RRUQOGKHLPBDZVW \ / AMOS7 \ YOURUM ::
+#\[7]XDMFFFJ7GZKJFQDWVOZINEEZLZ3LRCZXAM2J3BUN45LBOEJAGIBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

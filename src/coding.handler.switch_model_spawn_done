@@ -12,6 +12,22 @@
 my $params = shift;
 
 delete <coding.switch_model_active>;
+## a refused cpu fallback : the old server runs on, its labels come back ##
+## [ a later respawn would pick the model that cannot fit ]              ##
+my $restore = $params->{'restore'};
+if (    ref $restore eq qw| HASH |
+    and not( $params->{'spawn_result'} // FALSE )
+    and ( ( <coding.inference_servers> // {} )->{'cpu'} // {} )->{'pid'} ) {
+    <inference.backend.cpu.model_id> = $restore->{'cpu_model_id'};
+    <inference.model.path>           = $restore->{'path'};
+    <inference.model.amos_id>        = $restore->{'amos_id'};
+    <inference.model.mmproj_path>    = $restore->{'mmproj_path'};
+    <[base.logs]>->(
+        1,
+        '[switch_model_spawn_done] cpu model labels restored : %s',
+        $restore->{'cpu_model_id'} // 'none'
+    );
+}
 
 if ( $params->{'spawn_result'} // FALSE ) {
     my $backend = $params->{'backend'} // '';
@@ -32,8 +48,8 @@ if ( $params->{'spawn_result'} // FALSE ) {
 
 return TRUE;
 
-#,,,,,,.,,,..,,..,..,,.,.,,.,,..,,,,.,...,,,.,..,,...,...,...,,.,,,,.,,,.,,.,,
-#3W6RLFAICLF3GXGJ452OAOO3U5V5TC7YPKRY4GDVGKBTOMZ7HI4Y6VNT5YJSVFIM6I2DRT5XJM54S
-#\\\|MPWI4VEKC6HVHWRPQV2ZMKYYOXSLIKHZIOMDZOJU7K3FDQ3LXKT \ / AMOS7 \ YOURUM ::
-#\[7]J2N35IX5PKB4LRTM7C4Q7LY3GMSXCAIJS6S7XDSTC5BHQDK2ZKAQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,..,,,..,,,.,...,.,,,...,.,.,,,,,..,,...,...,...,.,,,,.,,.,.,.,.,
+#QPZW7ZZGJORAU44Y6T3A2AEUBJOELOBU2EIHTVUGEN7HBWYOH47RONHROAWBTH443GWWRDGWUZGH6
+#\\\|Q5SJMY4K5N5JG5PCYSNE4SKBZEBHK7QUWCROLS7QFLAK6Q7I4XT \ / AMOS7 \ YOURUM ::
+#\[7]FRA47INYXXXF425T6OILZZNGJB2KWHUQU6YDMBTPZMP2YJQPE4CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

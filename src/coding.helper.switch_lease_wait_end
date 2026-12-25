@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = coding.helper.switch_lease_wait_end
+# descr  = end a parked model switch without a grant : its on_done gets FALSE
+# param  = parked entry, reason for the log
+
+## the auto switch's on_done does the cpu fallback and clears ##
+## coding.switch_model_active, as for any failed gpu spawn    ##
+my ( $parked, $reason ) = @ARG;
+return FALSE if ref $parked ne qw| HASH |;
+my $params  = $parked->{'params'} // {};
+my $on_done = $params->{'on_done'};
+<[base.logs]>->(
+    1,
+    '[spawn_smart] parked model switch ends : %s',
+    $reason // 'ended'
+);
+return TRUE
+    if ref $on_done ne qw| HASH |
+    or not length( $on_done->{'handler'} // '' )
+    or not exists $code{ $on_done->{'handler'} };
+my $call_params = { %{ $on_done->{'params'} // {} } };
+$call_params->{'spawn_result'} = FALSE;
+$call_params->{'backend'}      = $params->{'backend'} // qw| gpu |;
+$code{ $on_done->{'handler'} }->($call_params);
+return TRUE;
+
+#,,..,,,.,..,,,,,,,,,,.,.,.,,,.,.,.,.,..,,...,..,,...,...,.,.,.,.,,,.,.,.,..,,
+#TES7EQNDBN4ZPE47OGMYUDKRAE3MZN4MI5IJVDTO4ESULPW54RKYJWSNWD2WIWLJIQV7I37O2WU4E
+#\\\|ZJZYBNO5SDDR3D4DUWHNN3EOJLUYUXPFBF2SR2BJHQWUEMTVP3B \ / AMOS7 \ YOURUM ::
+#\[7]XIU35NUVD6DHTBMUMYW6TMDQ4I3MUP4WHD5LQYNIJ7P74RCMJGAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

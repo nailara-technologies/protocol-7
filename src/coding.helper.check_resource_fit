@@ -15,6 +15,10 @@ my $mmproj_path = $params->{'mmproj_path'} // '';
 ## coding.handler.spawn_smart) correctly uses free-right-now instead -- an ##
 ## unrelated process holding memory at THAT moment is a real constraint.   ##
 my $pre_filter = $params->{'pre_filter'} // FALSE;
+## reclaim_mb : memory a still running server on this backend gives back  ##
+## when it is replaced [ spawn_smart checks before it kills the old one ] ##
+my $reclaim_mb = $params->{'reclaim_mb'} // 0;
+$reclaim_mb = 0 if $reclaim_mb !~ m|^\d+(?:\.\d+)?$|;
 
 ## vision-capable candidates load an additional multimodal projector file ##
 ## alongside the main model -- confirmed live 2026-09-17: a sweep         ##
@@ -54,7 +58,8 @@ if ( $backend eq qw| gpu | ) {
     my $vram = <[base.gpu.query_memory]>;
     if ( $vram->{'ok'} ) {
         $free_mb = $pre_filter ? $vram->{'total_mb'} : $vram->{'free_mb'};
-        $fits    = $free_mb >= $required_mb;
+        $free_mb += int $reclaim_mb if not $pre_filter;
+        $fits = $free_mb >= $required_mb;
 
         ## partial offload [ dense layers, moe experts ] : what does not ##
         ## fit vram may live in ram -- spawn_inference_server plans the  ##
@@ -99,6 +104,7 @@ if ( $backend eq qw| gpu | ) {
         }
         close $fh;
     }
+    $free_mb += int $reclaim_mb;
     $fits = $free_mb >= $required_mb;
 } else {
     return { fits => FALSE, free_mb => 0, required_mb => 0 };
@@ -110,8 +116,8 @@ return {
     required_mb => $required_mb
 };
 
-#,,.,,.,,,,,,,..,,.,.,.,.,,.,,,..,,,,,.,,,..,,..,,...,...,.,.,,..,,,,,...,,,,,
-#EASSKEOPWF7ZQK6PIF75LQOFOJEJDHDBK7BVZOXPLSDZJHMRRC4PDU2Y25MWPG3WFVSBMNKLDGYTO
-#\\\|IETJ4CUZMUEXDQ2N7TTXFPW4DC3H6TDRO6FSUAXSJQQCRK54KM3 \ / AMOS7 \ YOURUM ::
-#\[7]GKIQSHP53IMWEQTTBXT7WY2O3ZPJMEGJXGES6GF4HDTZOKRKIWAA 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,...,.,,,,.,,...,,.,,.,,,..,,.,,,..,,...,.,.,..,,..,,..,,,.,,,,,,
+#7OVZ4WQGI4W4C7HNXWU43BPJIGOSGCIZHMYOLX7J4KROPYN5UXINT7HTFBPUNRF57ZMKXM7QCWGMC
+#\\\|44MT4ENZVLJZN3C4RJJK2IE33NARZ6TK3VDHUXQ72TGBIVPXHW5 \ / AMOS7 \ YOURUM ::
+#\[7]22BZ7YEPWQ6A3U4WNL5V6EWUO64F4DE7DC7ILRJSEFPUKNIF6GDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
