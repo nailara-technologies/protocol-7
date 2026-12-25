@@ -34,10 +34,28 @@ my $job2 = {
     'cid'   => $cid,
     'crit'  => $crit
 };
+## the gpu held by the renderer : no try counted, other zenki's renders go ##
+## first meanwhile [ tts.avatar.next_job ] -- the score waited behind an   ##
+## idle invoke-web and blocked every render, 2026-12-25                    ##
+if ( $data =~ m{\Aunknown : gpu busy(?: \[ lease held by (\S+) \])?} ) {
+    my $holder = $1 // '';
+    <tts.avatar.score_blocked> = { 'at' => time, 'holder' => $holder };
+    my $a = ( $c->{'a'}{$crit} //= {} );
+    $a->{'answer'} = qw| unknown |;
+    $a->{'reason'} = 'gpu busy';
+    <[tts.avatar.record.save]>->($name);
+    <[base.logs]>->(
+        2, 'tts : avatar score %s %s waits : gpu held by %s',
+        $name, $cid, length $holder ? $holder : 'another zenka'
+    );
+    <[tts.avatar.schedule]>->(qw| tts-avatar-retry |);
+    return;
+}
 return <[tts.avatar.retry]>->( $job2, length $data ? $data : 'no reply' )
     if $mode !~ m{\A(?:true|size)\z};
 my ( $answer, $reason ) = <[tts.avatar.answer]>->($data);
 return <[tts.avatar.retry]>->( $job2, $reason ) if $answer eq qw| unknown |;
+delete <tts.avatar.score_blocked>;
 my $a = ( $c->{'a'}{$crit} //= {} );
 $a->{'answer'}     = $answer;
 $a->{'reason'}     = $reason;
@@ -51,8 +69,8 @@ $a->{'weight'}     = $cfg->{'crit'}{$crit}{'weight'};
 <[tts.avatar.schedule]>->(qw| tts-avatar-score |);
 return;
 
-#,,,.,.,.,.,.,..,,,.,,...,,,.,.,.,,.,,..,,..,,..,,...,...,.,.,,..,,.,,,..,...,
-#TFH2KKMVSY2VM7YIKYU3ZI5S46GCJKZ2G3ABTE2N4MV7D3QCC5CEJLWEXJNOFJDXEX3T5DFMRLMVQ
-#\\\|AOJH6IHSFVJRBQRZNIZ7AJVJUPPQ4BJ555L5VJUYG7RMURNE2MA \ / AMOS7 \ YOURUM ::
-#\[7]F43P3YFIM2DCUKEYSYXRTYIGCJOIDU3KBOPHAKRZL5CDDXHEGMAQ 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,,,,,...,,,.,.,,,...,..,,,,.,,,.,..,,...,...,,,.,.,.,,,.,.,.,,..,
+#2K5U7PT55N4HE5T5NHCWBYYHHKVM5SNPKJK3OL3XENTET27ZP6M2NFTYH4OYNTN6G2X5NEKU76BJ6
+#\\\|YX44C7Y6YNQUTJLAXZAAJD3GKGVEZRT6UEVCIBZT6BRJA7CXLCP \ / AMOS7 \ YOURUM ::
+#\[7]XOSGCUSUXW5B5AXX5QOGVGWIZROAAD6P7BQ47HXZCRTQDP35SIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -34,13 +34,29 @@ my $old = ( <lm-vision.lease_holder> // '' )
 ## waiting requests get their next step with this answer, a lease change ##
 ## restarts the poll rhythm                                              ##
 return if not @{ <lm-vision.pending_requests> // [] };
+## held by another zenka : wait in the lease queue, not only poll -- a    ##
+## coding claim [ models.cmd.gpu-lease-acquire ] so the fair handover and ##
+## an empty holder give way. one per poll round, a repeated acquire keeps ##
+## its first wait time                                                    ##
+if ( length $holder and $holder ne qw| coding | and not $idle ) {
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command'   => qw| models.gpu-lease-acquire |,
+            'call_args' => { 'args' => qw| lm-vision | },
+        }
+    );
+    <[base.logs]>->(
+        3,
+        '[lease_state] lease wait sent for coding : %s',
+        $sent ? 'queued' : 'not sent'
+    );
+}
 <[lm-vision.pending.check]>;
 <[lm-vision.poll.schedule]>->( { 'reset' => TRUE } )
     if $old ne $holder . ( $idle ? '+' : '' );
 return;
 
-#,,.,,..,,.,.,,.,,,,,,,.,,,.,,,.,,,..,..,,,..,..,,...,...,,..,.,.,.,,,,,,,,.,,
-#WSU7S7BN4SL3RTPT7P44MUKWOORRFHYKETPGQO4NITEYVFXRTKV3HCI5HIZPX64BXCGF6BH5Z6OD6
-#\\\|RXHMET3XEP2QKGB34ZSIQJEB4FK2ZXE4NHWVEMSQFG23HGQUZH3 \ / AMOS7 \ YOURUM ::
-#\[7]R2HTZEN2V2MP64ZSWHWWGX3OZ4JNKFSLZDBTA76N5OWMZV5H4OAQ 7  DATA SIGNATURE ::
+#,,,.,.,,,...,.,.,.,,,.,.,..,,,,.,,.,,.,.,,,,,..,,...,...,.,,,..,,.,,,.,,,,..,
+#7MU3AQ5XNBUH3BIAMRI5F2G2TZVJDV4HZWIUWHBP6Z45CTPG6AKQPDN6IAKMIT3I3SI5KJRHMZKPA
+#\\\|SMYWWDRBJXDV7JZ7SQNFDKT5PDZMDBQGNIORR6RTU3IMNNLY73O \ / AMOS7 \ YOURUM ::
+#\[7]M5A6LWIHF23ZAP33WURASVNRZFPH2IE4J7TEZIDEU3TXSIVWHQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

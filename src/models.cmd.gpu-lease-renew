@@ -15,13 +15,19 @@ $lease->{'interactive'}->{$owner} = time
     if $renewed and $flag{'interactive'};
 ## busy : an item renders or invoke.ai answers late , no fair handover ##
 $lease->{'busy'}->{$owner} = time if $renewed and $flag{'busy'};
+## empty : no render runs or waits , a waiter gets the gpu at once ##
+if ($renewed) {
+    my $empty = $lease->{'empty'} //= {};
+    if ( $flag{'empty'} ) { $empty->{$owner} = time }
+    else                  { delete $empty->{$owner} }
+}
 return {
     'mode' => $renewed ? qw| true | : qw| false |,
     'data' => $renewed ? qw| done | : 'not holder'
 };
 
-#,,..,...,,..,...,.,,,...,,..,,,.,,,.,,,,,,,.,..,,...,..,,,,.,,,.,.,,,..,,,,,,
-#XJTYHBSVWANETMTTTC6DJZ7OPWLDEZNXK7D326ZUARPWUURVWXQEVVX235NZQY2MZEZ32PPT4DQGE
-#\\\|A7RHQFAMPOSTUENXFEVM7KM7YLPWGA66MTYAK7KRXCFA3FXLLQC \ / AMOS7 \ YOURUM ::
-#\[7]2RK3PWXNPNMUPCSP6NAQHXOUHI5DX3CEKNI4F7Q4AOZTY5QX2ACI 7  DATA SIGNATURE ::
+#,,,,,..,,,..,...,,.,,,.,,,,,,,,,,.,,,,,.,,,,,..,,...,.,,,...,.,,,,,,,..,,,.,,
+#Y5Q6XQZTDP3NUN6VJHMJGYF36VIXSIHDK5AV3WMD6PIQWUZYN5PIGWTPQDDMTA6YJYJNFAQXZZLIW
+#\\\|X6P5NGXKMYWUEI3TCZPK4MMYVGMB7E2W24F3NJS5NJPNM2O7C3B \ / AMOS7 \ YOURUM ::
+#\[7]SIAOGL7JA6PL7SMQAP4IXR3TVXKZBOZ77LBS7ZFZ53OUBMHT6KBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

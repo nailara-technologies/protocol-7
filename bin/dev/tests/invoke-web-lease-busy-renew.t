@@ -82,7 +82,9 @@ load_module($ARG) for qw|
 $data{'invoke-web'}{'gpu_lease'}{'holder'} = 'invoke-web';
 $code{'invoke-web.gpu_lease.handler.renew'}->();
 is( $sent[-1]->{'call_args'}->{'args'},
-    'invoke-web', 'idle holder renews without busy' );
+    'invoke-web empty',
+    'idle holder renews empty, without busy'
+);
 
 $in_progress = 1;
 $code{'invoke-web.gpu_lease.handler.renew'}->();
@@ -97,7 +99,9 @@ $data{'invoke-web'}{'gpu_lease'}{'status_inflight'} = TRUE;
 $data{'invoke-web'}{'gpu_lease'}{'status_sent_at'}  = time;
 $code{'invoke-web.gpu_lease.handler.renew'}->();
 is( $sent[-1]->{'call_args'}->{'args'},
-    'invoke-web', 'a fresh status request on an idle queue is not busy' );
+    'invoke-web empty',
+    'a fresh status request on an idle queue is not busy'
+);
 $data{'invoke-web'}{'gpu_lease'}{'status_sent_at'} = time - 20;
 $code{'invoke-web.gpu_lease.handler.renew'}->();
 is( $sent[-1]->{'call_args'}->{'args'},
@@ -185,8 +189,8 @@ for my $age ( 60, undef ) {
 
 done_testing();
 
-#,,,,,,,.,...,.,.,,,,,,..,.,.,.,,,,.,,..,,..,,..,,...,...,..,,,,.,..,,,..,..,,
-#NACKHUQUHKP35KAW3YUHYX7FWPV7PXUGOYN3U47BDNQM276AGB6YMR4SLNFKSE37COOHZS7DDG4OM
-#\\\|ZPBZY5GZA43CSYZXPNXBAUQI7CEKXFXQUBRDCNDLDCLECUGBMLD \ / AMOS7 \ YOURUM ::
-#\[7]C6KNENMI6G7PB6SSYTGDBCQARFB5SRNUBSZOQDKS6OXQD7SXKYBA 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,.,,,,.,,,,.,,..,,.,,,,.,,.,,,.,,..,,...,...,.,,,.,.,..,,..,,.,.,
+#KEXC5JDH25A3M7XSOYC5AYEGNAX44FJ24P3CWLBT7CJXUXQKECKK5WJPPKVMPTB6LOR6YXWEPYZ4I
+#\\\|SOX5LVMFM6S6NUZEBEQVJ7HXVBCG7HRHBSE65VYMKCFKLB45YH2 \ / AMOS7 \ YOURUM ::
+#\[7]EJ6SSJH7ZK3KZPQSNCYYCBPDO56TMNR66PLO4VBLLWTCOOPPN4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

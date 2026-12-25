@@ -127,6 +127,22 @@ my @owners
 delete $lease->{'waiting'}->{ $lease->{'holder'} }
     if length( $lease->{'holder'} // '' );
 
+## a vision-only coding wait ends once lm-vision stops refreshing it        ##
+## [ its requests answered or gave up ] -- a stale claim would hold the gpu ##
+## for nothing while renders wait                                           ##
+my $vision_wait = <models.cfg.gpu_lease.vision_wait_secs> // 273;
+$vision_wait = 273 if $vision_wait !~ m|^\d+$| or $vision_wait < 60;
+foreach my $name ( keys %{ $lease->{'waiting'} // {} } ) {
+    my $wait = $lease->{'waiting'}->{$name};
+    next if ref $wait ne qw| HASH | or not $wait->{'via'};
+    next if $now - ( $wait->{'refreshed'} // 0 ) <= $vision_wait;
+    delete $lease->{'waiting'}->{$name};
+    <[base.logs]>->(
+        1,     ': gpu lease wait of %s for %s dropped : not refreshed',
+        $name, $wait->{'via'}
+    );
+}
+
 my $grant = sub {
     my $pending = shift;
     my $owner   = $pending->{'requester'};
@@ -157,6 +173,8 @@ my $grant = sub {
     delete $lease->{'waiting'}->{$owner};
     delete $lease->{'pending'};
     delete $lease->{'expired_owner'};
+    ## an empty flag from an earlier hold is no state of this grant ##
+    delete $lease->{'empty'}->{$owner} if ref $lease->{'empty'} eq qw| HASH |;
     <[base.logs]>->(
         1,      ': gpu lease granted to %s [ vram verified free%s ]',
         $owner, $pending->{'timed_out'} ? ' after handover timeout' : ''
@@ -231,9 +249,23 @@ if ( length( $lease->{'holder'} // '' ) ) {
     my $held       = $now - ( $lease->{'granted_at'} // 0 );
     my $fair_slice = ( $lease->{'fair_owner'} // '' ) eq $lease->{'holder'}
         && $now - ( $lease->{'fair_at'} // 0 ) < $max_wait;
-    ## an idle-only holder gives way to any waiter at once ##
+    ## an idle-only holder gives way to any waiter at once, so does one ##
+    ## whose last renew said its queue is empty and nothing renders     ##
+    ## [ an attached ui or a follower is no work ]                      ##
+    my $empty_holder
+        = $now - ( ( $lease->{'empty'} // {} )->{ $lease->{'holder'} } // 0 )
+        <= 45
+        && $now - ( ( $lease->{'busy'} // {} )->{ $lease->{'holder'} } // 0 )
+        > 45;
+    ## the user decides : a kept holder [ gpu-lease-keep ] stays even with ##
+    ## an empty queue                                                      ##
+    my $keep_empty = ( $lease->{'keep'} // {} )->{ $lease->{'holder'} };
+    $empty_holder = FALSE
+        if defined $keep_empty
+        and ( $keep_empty == 0 or $keep_empty > $now );
+    $fair_slice = FALSE if $empty_holder;
     my ($preempt) = grep {
-                ( $ARG eq $priority or $lease->{'idle'} )
+                ( $ARG eq $priority or $lease->{'idle'} or $empty_holder )
             and $ARG ne $lease->{'holder'}
             and exists $lease->{'waiting'}->{$ARG}
             and not $fair_slice
@@ -347,8 +379,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,.,,...,,,.,.,.,,,,,..,,,,,,,,,,.,,,,..,,,,,..,,...,..,,.,,,,..,,.,,.,.,..,,
-#65R2COK62I7ZMMJPPHQRZBFOG22UXGFW6KIGXYGUPLX42Q73FXGT6NZFS7QG4OVI4U5ICY5S4LJKG
-#\\\|ZPTJSP5BFCBVN63HGTLF32ZOHK7SRBDR5WOXDHFC7VG36ANK7WW \ / AMOS7 \ YOURUM ::
-#\[7]C7ARLNM4XEHI56NBXLBQ5NWLCX2LHYWIRP4RMEJAPU65NDVUC4AY 7  DATA SIGNATURE ::
+#,,.,,...,.,,,.,.,,,,,,.,,,,,,,,,,..,,,..,,.,,..,,...,.,.,,,.,,..,,,.,,,.,,,.,
+#4DRZOQSZJHAGZK7UUCGU4TXAFCOAN33TYBYQMUJLW75O7N62ZSRB5RHUG4IFL3RZVSGA7UDOBTAMK
+#\\\|F7BT2FKM732STSQVT5MUQR53GQQGIO2DSVPRVZDA7E77BXNL2DA \ / AMOS7 \ YOURUM ::
+#\[7]MYXZ3P73MBH362BNXZM2GV3S65J4OU5UGAWW4ZKUVT7FRSWSEKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -56,6 +56,10 @@ if ( $in_progress or $pending ) {
     my $grace = delete <invoke-web.gpu_lease.grace_timer>;
     $grace->cancel if defined $grace and $grace->is_active;
     delete <invoke-web.gpu_lease.grace_user_pause>;
+    ## the last renew said empty : renew now, a waiter would take the gpu ##
+    ## from the render that just arrived                                  ##
+    <[invoke-web.gpu_lease.handler.renew]>
+        if $holder and <invoke-web.gpu_lease.renew_empty>;
     my $requested = <[invoke-web.gpu_lease.request]>;
     if (    $requested == FALSE
         and not <invoke-web.gpu_lease.probe>
@@ -85,8 +89,8 @@ $grace = 120 if $grace !~ m|^\d+$|;
 );
 return TRUE;
 
-#,,.,,,.,,,..,.,.,.,,,,,,,,,.,,,,,,,,,,,.,.,.,..,,...,...,,..,...,.,,,.,.,,..,
-#VUA43D4BCASFFKTPOK5G3HLDOTA3ZOXIRCMSGC2LBHP26IPLTTQD2LIRTBW5F6YBJBFP3LA3XAPS2
-#\\\|FEB5CLBKDREXBCAEG6ZFMN36WNEIABFCIHDIFQ6CHADIXRG4RUK \ / AMOS7 \ YOURUM ::
-#\[7]225IT3PPLAVPW4X66GWVB7XH4PINATI3JICJ7ENHNVQVXR53XMAA 7  DATA SIGNATURE ::
+#,,.,,,,,,,..,.,,,...,,..,.,.,.,.,..,,,..,,,,,..,,...,..,,...,,..,..,,,..,,,.,
+#B5QWMFKRVSU4DG7QN56Z2WHHOAD5FJ6RATJVC2EJUJCZQK2FKGISPSA6IU5TOLCVF3OFAJJVQ3FPS
+#\\\|KSZ4BU5DDSY5F33OQ6TZF23F4CTLVFK4YJP3F7GUQYV2STQF2C2 \ / AMOS7 \ YOURUM ::
+#\[7]TDJFKJBV3PCPJJ7JWOEDSYUFHSSZNF73FZOJVTVPE6U4LX4YPGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

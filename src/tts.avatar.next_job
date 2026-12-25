@@ -77,6 +77,38 @@ if ( not defined $active ) {
 }
 return undef if not defined $active;
 
+## a score of the active zenka waits because the renderer holds the gpu     ##
+## [ lm-vision answered 'gpu busy' ] : renders of the other zenki first,    ##
+## they use the gpu the renderer already holds. blocked marks age out after ##
+## score_blocked_secs [ 780 , the models fair wait ]                        ##
+my $blocked = <tts.avatar.score_blocked>;
+if ( ref $blocked eq qw| HASH |
+    and time - ( $blocked->{'at'} // 0 )
+    > ( $cfg->{'score_blocked_secs'} || 780 ) ) {
+    delete <tts.avatar.score_blocked>;
+    $blocked = undef;
+}
+if (    ref $blocked eq qw| HASH |
+    and ( $blocked->{'holder'} // '' ) =~ m{\A(?:invoke-web|)\z}
+    and not $queued{$active}
+    and not $rendering{$active}
+    and $render_free ) {
+    foreach my $name ( sort keys %queued ) {
+        next if $name eq $active or not $queued{$name};
+        next if $all->{$name}{'cancelled'};
+        my $cand = $all->{$name}{'cand'};
+        foreach my $cid ( sort keys %{$cand} ) {
+            my $c = $cand->{$cid};
+            next if not $live->($c) or $c->{'state'} ne qw| queued |;
+            return {
+                'kind'  => qw| render |,
+                'zenka' => $name,
+                'cid'   => $cid
+            };
+        }
+    }
+}
+
 ## render phase : queued renders, wait while any is in the invoke queue ##
 if ( $queued{$active} ) {
     return undef if not $render_free;
@@ -92,8 +124,8 @@ return undef if $rendering{$active};
 ## score phase : every live candidate rendered or failed ##
 return $score_job->($active);
 
-#,,.,,,.,,..,,.,.,..,,,..,.,.,,.,,,,.,.,.,,,,,..,,...,...,...,...,.,.,,,,,.,,,
-#HVMNV64JDQJFGF2TKHGNIL5DTRGFZYQ5QGQY6WTNCTIBJM6DZTZS2AEBMAHRQ4PF7LH5JP2NGF4X4
-#\\\|NLKOY4E3OWGRX55EDQ5DQSR2BYDBQMQYV5WEDQNPAUBDQJCBU3H \ / AMOS7 \ YOURUM ::
-#\[7]KGIQNH5NEH54EBH5ZHSGNT3L5JLOD5UDVB335AAVR6P3OM23AUDI 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,,..,.,,,,..,,..,,..,,..,,,.,,,,,..,,...,...,.,,,,,,,.,.,,,,,,.,,
+#5XVGVLGUJ4PFVQM2FEJXK64CNMOMXPPFEYXU3A4LTHSR7M3Z6Y36ZHACS3IG5Y2IYDRUFRF3KZFI6
+#\\\|XOOMMJMLBS5GUVQFILVOGRCM426K5X7SQC4K7X3KAXNMVYPIY4Z \ / AMOS7 \ YOURUM ::
+#\[7]GFRYPNBFTCSMC7FGJMWXZH2MBR6B52K2YCQWAGKLM5KBWE3Q5YDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

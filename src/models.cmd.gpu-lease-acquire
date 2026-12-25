@@ -9,18 +9,44 @@ my ( $owner, @rest ) = split m|\s+|, $call->{'args'} // '';
 shift @rest if @rest and $rest[0] eq ( $owner // '' );
 ## args : [ need MB ] [ idle ] ##
 my ( $need_mb, $mode ) = @rest;
+## lm-vision runs on coding's gpu server : it waits as a coding claim, so   ##
+## the fair handover sees it [ it only polled the state before, nobody      ##
+## waited, an idle invoke-web kept the gpu, 2026-12-25 ]. the claim grant   ##
+## keeps coding's lease without a coding task, lm-vision then asks for the  ##
+## vision model  a vision-only wait is marked : the tick drops it when      ##
+## lm-vision stops refreshing it [ it gave up ], coding's own wait is never ##
+## marked                                                                   ##
+my $for_claim = FALSE;
+my $vision    = FALSE;
+if ( ( $owner // '' ) eq qw| lm-vision | ) {
+    my $lease   = <models.gpu_lease> //= {};
+    my $earlier = ( $lease->{'waiting'} // {} )->{'coding'};
+    $vision
+        = ( ref $earlier ne qw| HASH | or $earlier->{'via'} ) ? TRUE : FALSE;
+    $owner     = qw| coding |;
+    $for_claim = TRUE;
+    $mode      = '';
+    ## coding's own need stays [ undef keeps the earlier value ] ##
+    $need_mb = undef;
+}
 my $ok = <[models.gpu_lease.acquire]>->(
-    $owner   // '',
-    $need_mb // 0,
-    FALSE, ( $mode // '' ) eq qw| idle |
+    $owner // '',
+    $need_mb, $for_claim, ( $mode // '' ) eq qw| idle |
 );
+if ($vision) {
+    my $waiting = ( <models.gpu_lease> // {} )->{'waiting'} // {};
+    if ( ref $waiting->{'coding'} eq qw| HASH | ) {
+        $waiting->{'coding'}->{'via'}       = qw| lm-vision |;
+        $waiting->{'coding'}->{'refreshed'} = <[base.time]>;
+    }
+}
 return {
     'mode' => $ok ? qw| true | : qw| false |,
     'data' => $ok ? 'granted'  : 'pending or refused'
 };
 
-#,,.,,,,.,,.,,,..,,.,,,..,.,,,..,,,.,,,,,,...,..,,...,...,,..,...,,.,,,,,,,,,,
-#RHHRJL5NFWQB43XT4ISVSRUHSJYPJCJ75ZUZH5S3GDBHA6NN4QXI5NOHZHK5IAYMA6ZSBPYJM3VHI
-#\\\|DUMMOFXC2YS4GYMYXDO4HO2M5GOMHF4PGPIRZOIZMUKMK356QNI \ / AMOS7 \ YOURUM ::
-#\[7]KN3Q74MANY2KKM4EGIEJRGQZCCD6JTLN4S3QZ4KRHL6YT54BMYDQ 7  DATA SIGNATURE ::
+#,,..,.,,,...,,,,,,..,.,.,,..,,..,,.,,...,,..,..,,...,...,,,,,,,,,.,,,..,,,,.,
+#YPWBMIG7VMIG22WHVEHRHKW3FQD4PYML3YDXIAQDVNZCNLQRRNURCAF5JBFVKDJIGBTFHHQNEKNCC
+#\\\|MYJQ736F5CYO6YHKO6OTDM4CS5R52SRDVC72ZSJO3RKPG5Q4IGK \ / AMOS7 \ YOURUM ::
+#\[7]JID6VGAVBCPAZLSWADKGIDBI7DEAIKMRRCP2RXUAVHU5GULDCQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

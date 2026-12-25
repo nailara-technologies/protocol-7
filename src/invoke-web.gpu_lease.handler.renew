@@ -25,15 +25,27 @@ if ( $backend eq qw| release | ) {
 ## busy : an in_progress item or an unanswered status                     ##
 ## [ invoke.ai cold loads a model and answers late ] , models keeps the   ##
 ## lease for it, no fair handover in the middle of an item                ##
-## [ 2026-12-24 : sdxl cold load ]                                        ##
-my $busy = FALSE;
-my $dbh  = <[invoke-web.queue.db]>;
+## [ 2026-12-24 : sdxl cold load ]  empty : nothing renders or waits      ##
+## [ the release grace counts for nobody waiting ] , models hands the gpu ##
+## to a waiter at once. an attached ui \ follower renders nothing : no    ##
+## reason to keep the gpu                                                 ##
+my $busy  = FALSE;
+my $empty = FALSE;
+my $dbh   = <[invoke-web.queue.db]>;
 if ( defined $dbh ) {
-    my ($in_progress) = eval {
+    my ( $in_progress, $pending ) = eval {
         $dbh->selectrow_array(
-            "SELECT SUM( status = 'in_progress' ) " . 'FROM session_queue' );
+            "SELECT SUM( status = 'in_progress' ), SUM( status "
+                . "= 'pending' AND priority > ? ) FROM session_queue",
+            undef,
+            -( <invoke-web.session.park_offset> // 1000000 ) / 2
+        );
     };
-    $busy = TRUE if $in_progress;
+    $busy  = TRUE if $in_progress;
+    $empty = TRUE
+        if defined $in_progress
+        and not $in_progress
+        and not $pending;
 }
 ## a fresh request in phase with this renew is no sign : unanswered for a ##
 ## few seconds is                                                         ##
@@ -47,6 +59,8 @@ my @flags;
 ## interactive : someone works in the ui, no fair handover ##
 push @flags, qw| interactive | if <[invoke-web.gpu_lease.interactive]>;
 push @flags, qw| busy |        if $busy;
+push @flags, qw| empty |       if $empty and not $busy;
+<invoke-web.gpu_lease.renew_empty> = ( $empty and not $busy ) ? TRUE : FALSE;
 <invoke-web.gpu_lease.renew_sent_at> = time;
 <[protocol-7.route-send]>->(
     {   'command'   => qw| models.gpu-lease-renew |,
@@ -70,8 +84,8 @@ $old->cancel if defined $old and eval { $old->is_active };
 );
 return TRUE;
 
-#,,.,,,..,.,.,.,.,,.,,..,,..,,,,,,...,.,,,,,.,..,,...,...,,..,,,,,...,.,,,..,,
-#G6AKETDZX54GDOKOYHWHQ6ISNELATVCXQEI3BZFIZNIY4GCL2TO3W67NBN3PMCVDD4JS4QHST3UGG
-#\\\|W2HKFM7KMYEJIXMXLNH3TZS5UHCADA5NPFQ4H7NWE4NUFSGFAZT \ / AMOS7 \ YOURUM ::
-#\[7]ORWZLJOZRGGEYSS5FS4BL77ABCLX3M3WWIVPU6XIOUNAS6JONACA 7  DATA SIGNATURE ::
+#,,,,,,..,...,...,...,...,,.,,...,,,.,.,.,..,,..,,...,,..,,..,,,,,.,.,,..,.,.,
+#7AKO4GHSKQWCRMQACWGT232Y7ILCHLZFUR2BAUVP2KPWHEFIJWE4TYH6MSVU45V2LAZVJHYH4EZPI
+#\\\|7RRWDV3D5FNALPC6WI4J2TH63V7BKBHHQWDYPUWAWMV4TSF2KTF \ / AMOS7 \ YOURUM ::
+#\[7]UKARO7ZNZ4L36I665PL6SJ2CJVHW6E5W45P62KDLXQAS5LTFOUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
