@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = mpv.grab.parse_args
+# descr = split grab-start args : source + trailing every= count= display=
+# param = <args string> -> { source, every, count, display } | { error }
+
+## only known trailing keys are taken : urls carry '=' themselves ##
+
+my $args = shift // '';
+$args =~ s|^\s+||;
+$args =~ s|\s+$||;
+
+my @words = split m|\s+|, $args;
+my %opt;
+
+while ( @words > 1 and $words[-1] =~ m{^(every|count|display)=(\S*)$} ) {
+    my ( $key, $value ) = ( $1, $2 );
+    return { 'error' => "option $key given twice" } if exists $opt{$key};
+    $opt{$key} = $value;
+    pop @words;
+}
+
+return {  'error' => 'expected <url|path> [ every=<s|Nm> '
+        . '] [ count=N ] [ display=@|:N ]' }
+    if @words != 1
+    or not length $words[0];
+
+my $result = { 'source' => $words[0] };
+
+if ( exists $opt{'every'} ) {
+    return { 'error' => 'every : expected seconds or <n>m [ 21 \ 2.5m ]' }
+        if $opt{'every'} !~ m{^(\d+(?:\.\d+)?)(s|m)?$};
+    my $seconds = $1 * ( ( $2 // '' ) eq qw| m | ? 60 : 1 );
+    return { 'error' => 'every : at least 1 second' } if $seconds < 1;
+    $result->{'every'} = $seconds;
+}
+
+if ( exists $opt{'count'} ) {
+    return { 'error' => 'count : expected a number above 0' }
+        if $opt{'count'} !~ m{^\d+$}
+        or $opt{'count'} < 1;
+    $result->{'count'} = $opt{'count'} + 0;
+}
+
+if ( exists $opt{'display'} ) {
+    return { 'error' => 'display : expected @ or :N' }
+        if $opt{'display'} !~ m{^(?:\@|:\d+)$};
+    $result->{'display'} = $opt{'display'};
+}
+
+return $result;
+
+#,,.,,..,,.,,,,,,,,,,,,,.,,,.,,..,,,,,.,,,.,.,..,,...,...,.,,,.,.,.,,,.,,,,,,,
+#YFZEZGKKWH7NBZHOEYODJGOWK7XMBGIPMHHDMV4VVJS5K2AZKQGHW5KLC65MYCOH7XRWN72G67BR4
+#\\\|3ICCIVNYPMQZLZOQXNSHMUHO2ZC4KY4PR4DGTW5DMJGNEDFGCXJ \ / AMOS7 \ YOURUM ::
+#\[7]RTEDEOOE3QTZUYYRMC22VCYTPUGZRWLHZ4XR4NJI6Q6QEHBQVICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

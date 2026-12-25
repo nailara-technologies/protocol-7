@@ -1,0 +1,104 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-start
+# param = <src> [ every= count= display=@|:N ]
+# descr = grab frames from a source, own mpv
+
+## the user's player keeps playing beside it : the grab mpv is a second ##
+## instance with its own ipc. frames go to                              ##
+## '<var>/mpv/grab/<session>/<ntime>.png'                               ##
+
+my $opt = <[mpv.grab.parse_args]>->( $call->{'args'} );
+return { 'mode' => qw| false |, 'data' => $opt->{'error'} }
+    if defined $opt->{'error'};
+
+my $source = $opt->{'source'};
+if ( $source !~ m{^[a-z][a-z0-9+.-]*://}i ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'a local file needs an absolute path'
+        }
+        if $source !~ m{^/};
+    return { 'mode' => qw| false |, 'data' => 'no such file' }
+        if not -f $source;
+}
+
+my $output = <[mpv.grab.choose_output]>->( $opt->{'display'} );
+return { 'mode' => qw| false |, 'data' => 'invalid display' }
+    if not defined $output;
+
+my $sessions     = <mpv.grab.sessions> //= {};
+my $max_sessions = <mpv.grab.max_sessions> // 5;
+return { 'mode' => qw| false |, 'data' => 'too many grab sessions' }
+    if keys %{$sessions} >= $max_sessions;
+
+my $sid = lc <[base.ntime.b32]>->( 5, TRUE );
+$sid =~ s|[^a-z0-9]||g;
+my $seq = 0;
+$seq++ while exists $sessions->{ $seq ? "$sid$seq" : $sid };
+$sid = "$sid$seq" if $seq;
+
+my $dir = sprintf qw| %s/%s/grab/%s |,
+    <system.path.zenka-dirs.var_P7>, <system.zenka.name>, $sid;
+<[file.make_path]>->($dir) if not -d $dir;
+return { 'mode' => qw| false |, 'data' => 'no grab directory' }
+    if not -d $dir or not -w $dir;
+
+my $max_count = <mpv.grab.max_count> // 377;
+$max_count = 377 if $max_count !~ m{^\d+$} or $max_count < 1;
+$max_count = $opt->{'count'}
+    if defined $opt->{'count'} and $opt->{'count'} < $max_count;
+
+my $max_mib = <mpv.grab.max_mib> // 233;
+$max_mib = 233 if $max_mib !~ m{^\d+(\.\d+)?$} or $max_mib <= 0;
+
+## every= : an own interval type for the session, fixed with jitter ##
+my $interval_type = qw| mpv-grab |;
+my $own_type      = FALSE;
+if ( defined $opt->{'every'} ) {
+    $interval_type = "mpv-grab-$sid";
+    $own_type      = TRUE;
+    $data{'base'}{'interval'}{'cfg'}{'type'}{$interval_type}
+        = { 'minutes' => $opt->{'every'} / 60, 'jitter' => 0.08 };
+}
+
+$sessions->{$sid} = {
+    'sid'               => $sid,
+    'source'            => $source,
+    'dir'               => $dir,
+    'vo'                => $output->{'vo'},
+    'xvfb'              => $output->{'xvfb'},
+    'display'           => $output->{'display'},
+    'fallback_tried'    => defined $opt->{'display'} ? TRUE : FALSE,
+    'state'             => qw| starting |,
+    'started'           => time,
+    'frames'            => 0,
+    'bytes'             => 0,
+    'failures'          => 0,
+    'max_count'         => $max_count,
+    'max_bytes'         => $max_mib * 1048576,
+    'interval_type'     => $interval_type,
+    'own_interval_type' => $own_type,
+    'rhythm'            => {},
+    'pending'           => {},
+    'request_seq'       => 0,
+};
+
+return { 'mode' => qw| false |, 'data' => 'grab player start failed' }
+    if not <[mpv.grab.start_output]>->($sid);
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'grab %s started [ %s ] : %s',
+    $sid,
+    $output->{'xvfb'}              ? 'own xvfb'
+    : defined $output->{'display'} ? "display $output->{'display'}"
+    : 'headless',
+    $dir
+};
+
+#,,.,,,.,,,..,,,,,,.,,,.,,,.,,,,.,,.,,,..,,,,,..,,...,..,,,,,,..,,.,.,..,,,,.,
+#YYV2WKFAXSEWPAHHMFAAC3RPFAYQJGUMJQ6LGFIAIEGG2CEUTWDHYF232BV2YP4R5EIHSG7VEHHIS
+#\\\|JCABIFQW2ECOMGMG2JJABBU7ADKGC2JPY6TSKJ7P7XVH43BXGTM \ / AMOS7 \ YOURUM ::
+#\[7]JDRCMACEJHTL3YSQF2P4P75ZRK2WDSUZEBHR53GXQAOAB7WQQMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

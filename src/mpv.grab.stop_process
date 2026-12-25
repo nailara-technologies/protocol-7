@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = mpv.grab.stop_process
+# descr = end the mpv [ + own xvfb ] of a grab session, keep the session
+
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session;
+
+foreach my $key (qw| io start_timer tick_timer xvfb_io |) {
+    my $watcher = delete $session->{$key};
+    $watcher->cancel if defined $watcher;
+}
+close( delete $session->{'fh'} )      if defined $session->{'fh'};
+close( delete $session->{'xvfb_fh'} ) if defined $session->{'xvfb_fh'};
+
+my @pids = grep {defined} delete @{$session}{qw| pid xvfb_pid |};
+foreach my $pid (@pids) {
+    kill 15, $pid;
+    <[base.waitpid]>->($pid);
+}
+
+## only the own pids leave the kill list ##
+my %gone = map { $ARG => 1 } @pids;
+<system.kill_list> = [ grep { not $gone{$ARG} } <system.kill_list>->@* ]
+    if @pids and ref <system.kill_list> eq qw| ARRAY |;
+
+$session->{'pending'} = {};
+$session->{'buffer'}  = '';
+delete $session->{'display'} if $session->{'xvfb'};
+
+#,,.,,.,.,,,.,.,.,...,.,,,,,.,...,,..,.,.,.,.,..,,...,...,...,.,.,,,.,,,,,,.,,
+#FI7RCPMQSKEOQSTTZM5IDTRO7TSWLO3ZZPUSUOMNVJXQQBEWY573AZPJCN3EG3LZ7T57VEUUEA6KI
+#\\\|Y3J4TQNVLWIWGXP672BQY5NH42ILM7AMBVZ2BI6EDJABRKLM3YW \ / AMOS7 \ YOURUM ::
+#\[7]CZHLLDTJXMTQ6HDR5DP4I27KJ4WXDDELF6O4PVP5LHNO7ROWWSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

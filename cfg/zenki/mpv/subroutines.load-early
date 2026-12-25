@@ -46,13 +46,13 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
 net.init_code
 net.calc_port
 mpv.init_code
+mpv.grab.send
 mpv.cmd.pause
 media.resolve
 base.u2n_time
@@ -70,6 +70,7 @@ base.cmd.name
 base.cmd.list
 base.cfg_bool
 ui.render.tree
+mpv.grab.spawn
 mpv.cmd.resume
 mpv.cmd.append
 media.classify
@@ -97,12 +98,13 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
 mpv.open_player
 mpv.media.reply
+mpv.grab.params
+mpv.grab.finish
 mpv.cmd.version
 mpv.cmd.setting
 mpv.cmd.quality
@@ -115,7 +117,6 @@ media.init_code
 media.feed.read
 chk-sum.md5.hex
 chk-sum.crc.b32
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -136,12 +137,12 @@ base.calc_gauss
 ui.estimate.cost
 trust.pin_decide
 stream_child.arm
-set-up.init_code
 plugin.auth.unix
 mpv.startup.init
 mpv.send_command
 mpv.json.command
 mpv.get_playlist
+mpv.cmd.grab-now
 media.feed.parse
 jobqueue.add_job
 chk-sum.md5.b64u
@@ -168,7 +169,6 @@ base.chk-sum.elf
 base.change_prio
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 stream_child.stop
 stream_child.step
@@ -179,7 +179,10 @@ plugin.auth.zenka
 net.read_bytewise
 mpv.snapshot.save
 mpv.handler.event
+mpv.grab.arm_tick
 mpv.cmd.set-speed
+mpv.cmd.grab-stop
+mpv.cmd.grab-list
 mpv.cmd.get-speed
 media.ytdl.result
 media.ytdl.fields
@@ -223,6 +226,7 @@ mpv.handler.stderr
 mpv.cmd.set-volume
 mpv.cmd.screenshot
 mpv.cmd.reposition
+mpv.cmd.grab-start
 mpv.cmd.get-volume
 mpv.cmd.current-vo
 mpv.cmd.current-ao
@@ -249,6 +253,7 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 base.X-11.get_mode
@@ -259,6 +264,9 @@ stream_child.status
 stream_child.signal
 stream_child.disarm
 plugin.auth.twofish
+mpv.grab.start_xvfb
+mpv.grab.parse_args
+mpv.grab.frame_done
 mpv.cmd.append-play
 jobqueue.remove_job
 io.ip.tcp.init_code
@@ -282,21 +290,22 @@ base.event.add_idle
 base.diff.hash_keys
 base.dependency.add
 base.curve.register
+base.cmd.load-times
 base.calc_unix_path
 mpv.snapshot.restore
 mpv.loop_plist_param
+mpv.grab.video_ready
+mpv.grab.handler.ipc
 mpv.cmd.pause-toggle
 mpv.cmd.drop-buffers
 mpv.cmd.current-file
 mpv.callback.fade_in
 media.quality.format
 io.ip.tcp.input.open
-format.yaml.pre_init
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -326,6 +335,9 @@ stream_child.end_code
 stream_child.close_in
 set-up.json.init_code
 mpv.init_settings_map
+mpv.grab.stop_process
+mpv.grab.start_output
+mpv.grab.handler.tick
 mpv.cmd.stop-autoskip
 mpv.cmd.snapshot-save
 mpv.cmd.show-playlist
@@ -348,7 +360,6 @@ crypt.C25519.key_path
 crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
-clients.http.pre_init
 chk-sum.md5.init_code
 chk-sum.crc.init_code
 base.session.shutdown
@@ -367,7 +378,6 @@ base.event.add_signal
 base.dependency.setup
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 base.X-11.get_display
 mpv.snapshot.send_quit
@@ -376,6 +386,8 @@ mpv.reference.dispatch
 mpv.handler.pipe.float
 mpv.handler.path_reply
 mpv.handler.audio_fade
+mpv.grab.request_frame
+mpv.grab.choose_output
 mpv.cmd.start-autoskip
 mpv.cmd.clear-playlist
 mpv.cmd.change-subname
@@ -390,7 +402,6 @@ media.native_id_decode
 io.ip.tcp.output.close
 crypt.C25519.sign_data
 clients.https.pre_init
-clients.http.init_code
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -402,7 +413,6 @@ base.host.trusted_file
 base.get_max_verbosity
 base.exec.with_timeout
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 window.geometry.resolve
 set-up.json.import_file
@@ -472,7 +482,6 @@ crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
 clients.https.handler.io
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -574,6 +583,7 @@ mpv.startup.job.fork_player
 mpv.pulse.host_wait_expired
 mpv.handler.window_id_reply
 mpv.handler.reference_reply
+mpv.grab.handler.xvfb_ready
 mpv.callback.reenc_finished
 media.transcript.embeddings
 media.transcript.dedup.hash
@@ -615,9 +625,7 @@ mpv.callback.start_reenc_msg
 mpv.callback.object.mpv_flag
 media.transcript.dedup.index
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -668,6 +676,7 @@ mpv.pulse.handler.host_started
 mpv.pulse.disable_idle_suspend
 mpv.handler.scan_encoded_timer
 mpv.handler.reenc_notify_reply
+mpv.grab.handler.start_timeout
 mpv.callback.check_parent_dirs
 media.transcript.sections.save
 media.transcript.sections.path
@@ -807,7 +816,6 @@ protocol.amos-chksum.connect_callback
 plugin.media.jupiterbroadcasting.site
 plugin.media.jupiterbroadcasting.live
 mpv.handler.snapshot_collect_playlist
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -843,7 +851,6 @@ plugin.auth.auth-keypair.tofu-notification
 mpv.handler.event.property-change.seekable
 mpv.handler.event.property-change.window-id
 mpv.handler.event.property-change.core-idle
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.media.jupiterbroadcasting.handler.live
 plugin.media.jupiterbroadcasting.feed_results
@@ -857,8 +864,8 @@ base.log.send-buffer.reply-handler.notify-online
 mpv.handler.event.property-change.partially-seekable
 mpv.handler.event.property-change.video-aspect-override
 
-#,,..,,.,,,..,,,.,,..,...,..,,,..,,.,,.,,,.,.,..,,...,...,.,.,,,,,,..,...,,,,,
-#ZGEYSE2OMF7KSIMAL5Y6FNR2LB3GO2ZRGW6RUXAONNUJL2MTYTZB4LT5XTXE2FYSQFJD73KF757PE
-#\\\|CJ6HQHEKXX25IENZDYHRGVV3SFY4FYPU5QGERPTHIEIMVGI245X \ / AMOS7 \ YOURUM ::
-#\[7]4JFPPSE2CEOB4ZEBQBTFC2MHRHOSBEUWOXQFVLQTJ4H6CZ7AAICI 7  DATA SIGNATURE ::
+#,,.,,...,,.,,..,,..,,.,,,..,,,.,,.,.,.,.,,,,,..,,...,...,...,,,,,,..,..,,,.,,
+#5MKITGEUGS3WOKF4JBTYNTA3CGHJGXSZ6TZMFLMAA4O2FUN75RDCYA2OZTG5AI65D7HQIGBNYDMC2
+#\\\|W3PTQAIBSJVXIVBTMTHIZ2LB5LTQVTSVKDFRJTZTRKFL6EYHDZG \ / AMOS7 \ YOURUM ::
+#\[7]ESTA7NZKZ7RU4KTLLJP3OYD5CO53IWRJJVFM7RYLHVGNYQ7CCIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = mpv.grab.video_ready
+# descr = video plays [ playback-restart ] : first frame, then the rhythm
+
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session;
+
+if ( defined $session->{'start_timer'} ) {
+    $session->{'start_timer'}->cancel;
+    delete $session->{'start_timer'};
+}
+
+## a live seek \ reconnect restarts playback again : rhythm keeps going ##
+return if $session->{'state'} eq qw| grabbing |;
+$session->{'state'} = qw| grabbing |;
+
+<[mpv.grab.request_frame]>->( $sid, undef );
+
+#,,..,,..,,,.,,.,,..,,,,,,...,.,.,,,,,.,.,,,,,..,,...,...,...,.,.,..,,.,,,,..,
+#7LV446MVQ76GYO5JZ5IRXEQXRY2SULHS7BPDYUF3ZXUYBVEJAG5SEJ443FI6XPQIIZO4YCEFHY4A2
+#\\\|3U3I254MSQAYAO3BEUDFWHPR6MMEYYNDLBBQ66OHCJZNT4A7CQM \ / AMOS7 \ YOURUM ::
+#\[7]3XOTIFMED5MIZL4P7Z3SBYE2WRUOEFAELYD3B4B7GSMNQHD5AUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

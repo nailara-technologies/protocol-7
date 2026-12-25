@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-stop
+# param = <session|all>
+# descr = end a grab session
+
+my $sessions = <mpv.grab.sessions> // {};
+my $which    = $call->{'args'}     // '';
+$which =~ s|^\s+||;
+$which =~ s|\s+$||;
+
+return { 'mode' => qw| false |, 'data' => 'expected <session|all>' }
+    if not length $which;
+
+my @sids = $which eq qw| all | ? sort keys %{$sessions} : ($which);
+return { 'mode' => qw| true |, 'data' => 'no grab sessions' }
+    if not @sids;
+return { 'mode' => qw| false |, 'data' => 'no such grab session' }
+    if not exists $sessions->{ $sids[0] };
+
+<[mpv.grab.finish]>->( $ARG, 'stopped' ) foreach @sids;
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'stopped %s',
+    join ' ', @sids
+};
+
+#,,.,,..,,,..,,,,,.,.,,,,,,,.,...,,,,,..,,...,..,,...,...,.,.,..,,..,,..,,,.,,
+#6W5BHSQVQM4WTMCDSNIOTGP4VHAQZBCYXGS4MOTHQMGP6PZIF56Z3J5NIQ6SDJHS3ASJAEZA5CP3K
+#\\\|SR4ZA5XVHXETIA4ROVHNGEAH2W6Y4XMYMFIDQHU3ARN7XPURD2L \ / AMOS7 \ YOURUM ::
+#\[7]RERD3D4CXRH2YN5CADAOXA3K3L6OQQXQIAWVXPEKYMUXOT4L3OAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

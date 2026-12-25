@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = mpv.grab.start_output
+# descr = start a grab session's player : own xvfb first when asked
+# param = <session id> -> TRUE | FALSE
+
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return FALSE if not defined $session;
+
+my $started
+    = $session->{'xvfb'}
+    ? <[mpv.grab.start_xvfb]>->($sid)
+    : <[mpv.grab.spawn]>->($sid);
+
+<[mpv.grab.finish]>->( $sid, 'player start failed' ) if not $started;
+return $started;
+
+#,,..,..,,.,.,.,.,,.,,,,.,.,,,.,.,,.,,.,.,,,,,..,,...,...,,,,,.,.,,,,,...,,,.,
+#V624IELYA6D2IUB4QAUIFDT6YP247XLGGAL2UZO7OUOJ3SSBMSMUELNWOECGSR6MKUABHGZ46PRVE
+#\\\|DTNZ5T3HW7WXQLJ6CTUD6HZUIXY6RILWD7LHZY3LMFGDSX6S2S6 \ / AMOS7 \ YOURUM ::
+#\[7]VQQRDR6WNWSVXAT3KLOSDKJOSBKYEN6BCW5DJM4U3HVWMIWBYQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

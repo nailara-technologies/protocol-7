@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = mpv.grab.arm_tick
+# descr = next grab round [ base.interval.next, one-shot timer ]
+
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session or defined $session->{'tick_timer'};
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => $session->{'interval_type'},
+        'state' => $session->{'rhythm'}
+    }
+);
+return <[base.logs]>->( 0, '[%s] grab rhythm gave no delay', $sid )
+    if not defined $delay;
+
+$session->{'next_at'}    = time + $delay;
+$session->{'tick_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| mpv.grab.handler.tick |,
+        'data'    => $sid
+    }
+);
+
+#,,,,,.,,,.,,,.,,,,,,,..,,.,,,,,,,,,.,,..,.,,,..,,...,...,.,.,.,,,,..,..,,.,,,
+#X7WCO7LOPUBPKJH7YARGAFKKBMEANEZGDRAP6S3XZIBOVGOASNIJSW3YVMUYCVP6ARZINPUYYFEX6
+#\\\|NPE5SQNLPHCNB2CJWZBM2RHHBUWJAKJDHJCNIILSJKZAWI5XSTS \ / AMOS7 \ YOURUM ::
+#\[7]HCMTBNUBJ456MYRDYOTQYAO7EY44FBDW6YQ7Z5XNLOMQ5UPBQWAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

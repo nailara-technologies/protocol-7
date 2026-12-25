@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = mpv.grab.handler.start_timeout
+# descr = a grab source never started playing : end the session
+
+my $sid     = shift->w->data;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session;
+delete $session->{'start_timer'};
+return if $session->{'state'} eq qw| grabbing |;
+
+<[mpv.grab.finish]>->( $sid, 'no video before the start deadline' );
+
+#,,.,,..,,,..,,.,,,..,,,,,..,,..,,...,.,,,,,,,..,,...,...,.,.,,.,,..,,,..,,..,
+#6MGWFDBPQUAOA3ZOTRII6TMSIGNEDPS7ZYAAZLUZNRVGLWK34YRH4IXTX75F6KHDKX3YVVEZS3B52
+#\\\|2KMEBQRFTCJZ6TL4HQXP6KXSDIMIVD7P52BD2PF74637QKTQIJJ \ / AMOS7 \ YOURUM ::
+#\[7]55OJAWGFFTZKKN5U6EWIGGRL227FK5EVMNCSDRFFIKAII52QHOCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

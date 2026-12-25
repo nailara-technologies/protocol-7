@@ -1,0 +1,65 @@
+## [:< ##
+
+# name  = mpv.grab.handler.ipc
+# descr = read a grab mpv's ipc lines [ events, screenshot replies ]
+
+## own reader : the player's pipe handler exits the zenka on eof, a grab ##
+## eof only ends its session [ stream ended, mpv gone ]                  ##
+
+my $event   = shift->w;
+my $sid     = $event->data;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+
+if ( not defined $session or not defined $session->{'fh'} ) {
+    $event->cancel;
+    return;
+}
+
+my $bytes = sysread( $session->{'fh'}, $session->{'buffer'}, 65536,
+    length $session->{'buffer'} );
+
+return if not defined $bytes and $OS_ERROR{'EAGAIN'};
+
+if ( not $bytes ) {
+    my $reason = $session->{'end_reason'}
+        // ( $session->{'frames'} ? 'stream ended' : 'source did not play' );
+    <[mpv.grab.finish]>->( $sid, $reason );
+    return;
+}
+
+while ( $session->{'buffer'} =~ s|^([^\n]*)\n|| ) {
+    my $line    = $1;
+    my $decoded = eval { <mpv.json.parser>->decode($line) };
+    next if ref $decoded ne qw| HASH |;
+
+    if ( defined $decoded->{'event'} ) {
+        my $name = $decoded->{'event'};
+        if ( $name eq qw| playback-restart | ) {
+            <[mpv.grab.video_ready]>->($sid);
+        } elsif ( $name eq qw| end-file | ) {
+            my $why = $decoded->{'reason'} // qw| eof |;
+            $session->{'end_reason'}
+                = $why eq qw| error |
+                ? 'source failed : ' . ( $decoded->{'file_error'} // $why )
+                : 'stream ended';
+        }
+        next;
+    }
+
+    next if not defined $decoded->{'request_id'};
+    my $pending = delete $session->{'pending'}->{ $decoded->{'request_id'} };
+    next if not defined $pending;
+
+    <[mpv.grab.frame_done]>->(
+        $sid, $pending, ( $decoded->{'error'} // '' ) eq qw| success |,
+        $decoded->{'error'}
+    ) if $pending->{'kind'} eq qw| frame |;
+}
+
+return;
+
+#,,,.,..,,..,,,.,,,,.,,,,,,,.,...,,..,,,,,,.,,..,,...,...,,,.,,,,,,.,,.,.,,.,,
+#ZA37YGF4XSB6VLR3D6PFBSSW7EDBG4FBWTK5SOZPNSQN2I7DTVLKLCQPNSZE3LQTNCQE5VAUJLIRG
+#\\\|OVX5M54ZPU5XYZNTS2HNKKK7CL5BTJNP54GTIZUDYS6SNCFKLOT \ / AMOS7 \ YOURUM ::
+#\[7]3FBIVNKCFN34NUFRJ3FRLSA722MYU2L3EI6PIWFN256BQQ5IOUAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

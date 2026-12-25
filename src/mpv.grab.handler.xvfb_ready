@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = mpv.grab.handler.xvfb_ready
+# descr = own Xvfb wrote its display number : start the grab mpv on it
+
+my $event   = shift->w;
+my $sid     = $event->data;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+
+if ( not defined $session or not defined $session->{'xvfb_fh'} ) {
+    $event->cancel;
+    return;
+}
+
+my $bytes = sysread( $session->{'xvfb_fh'}, $session->{'xvfb_buffer'},
+    64, length $session->{'xvfb_buffer'} );
+
+if ( not $bytes ) {
+    <[mpv.grab.finish]>->( $sid, 'xvfb ended before a display' );
+    return;
+}
+return if $session->{'xvfb_buffer'} !~ m|^(\d+)\n|;
+
+$session->{'display'} = ":$1";
+$event->cancel;
+delete $session->{'xvfb_io'};
+close( delete $session->{'xvfb_fh'} );
+
+my $timer = delete $session->{'start_timer'};
+$timer->cancel if defined $timer;
+
+<[base.logs]>->( 1, '[%s] own xvfb on %s', $sid, $session->{'display'} );
+<[mpv.grab.finish]>->( $sid, 'player start failed' )
+    if not <[mpv.grab.spawn]>->($sid);
+
+#,,,,,.,,,,,,,,..,,..,,.,,,,.,.,,,..,,,..,,..,..,,...,...,...,...,,..,,,.,.,,,
+#IWNMSKRCEXAYRIZNEIYHUSL3ZGODPZ7E2AJWS6XWCGYDDUXVK3ENHZI2KOWS7MY2OEBZ5MKQ753PI
+#\\\|BI5SWP4CFPOHLNYV5KBOQQMTNWR4V7KY5D2TNV6CODVLPMUNMPI \ / AMOS7 \ YOURUM ::
+#\[7]72XVELTMIQRJ2HS6DPTCECUB7KCV23AZH7C3HGC3PQ4LGMFCHACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

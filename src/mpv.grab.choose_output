@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = mpv.grab.choose_output
+# descr = video output of a grab mpv : headless first, a display on request
+# param = [ display arg : undef | @ | :N ] -> { vo, xvfb, display }
+
+## measured 2026-12-25 [ mpv 0.42 ] : --vo=null keeps decoding and        ##
+## screenshot-to-file 'video' works on it [ 0.06 .. 0.1 s a frame ] -- no ##
+## display, no gpu. a display is the fallback [ a failed null frame ] or  ##
+## asked : '@' = an own Xvfb for the session, ':N' = an existing display  ##
+
+my $display = shift;
+
+return { 'vo' => qw| null |, 'xvfb' => FALSE, 'display' => undef }
+    if not defined $display or not length $display;
+
+my $vo = <mpv.grab.display_vo> // qw| x11 |;
+$vo = qw| x11 | if $vo !~ m{^[a-z][a-z0-9_-]*$};
+
+return { 'vo' => $vo, 'xvfb' => TRUE, 'display' => undef }
+    if $display eq '@';
+
+return { 'vo' => $vo, 'xvfb' => FALSE, 'display' => $display }
+    if $display =~ m{^:\d+$};
+
+return undef;
+
+#,,.,,,,.,,.,,,,.,.,,,,..,,..,..,,,..,.,,,,.,,..,,...,...,.,.,,.,,,.,,..,,,,,,
+#5CBNPGMRYG65OERNLAOHGBUR4ZKPZMGCKHT64DBXCHJFHAIZO53UJVH6P73XYZGDI4VX7B3IG5S7Y
+#\\\|TLDLJZEZ44ZLWLVG4PRKDQ5FVFNQY5SBZMWCNN7T6EJ54XPMMFI \ / AMOS7 \ YOURUM ::
+#\[7]DAG5PEIDE4G44GZOPYVHE5QTIJVQY6CMBK2RNDVJ6WHQ564Z24AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

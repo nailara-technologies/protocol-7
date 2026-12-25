@@ -1,0 +1,120 @@
+## [:< ##
+
+# name  = mpv.grab.spawn
+# descr = start the mpv of a grab session [ ipc over a socketpair fd ]
+# param = <session id> -> TRUE | FALSE
+
+## the ipc end is inherited by mpv [ --input-ipc-client=fd://N ] : no     ##
+## socket file, no inotify watch beside the player's, no wait for a path. ##
+## the user's player [ <mpv.socket> ] is never touched here               ##
+
+require Socket;
+require POSIX;
+
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return FALSE if not defined $session;
+
+my ( $own_end, $child_end );
+if (not socketpair(
+        $own_end, $child_end, Socket::AF_UNIX(), Socket::SOCK_STREAM(), 0
+    )
+) {
+    <[base.logs]>->( 0, '[%s] grab socketpair failed : %s', $sid, $OS_ERROR );
+    return FALSE;
+}
+my $fd_flags = fcntl( $child_end, Fcntl::F_GETFD(), 0 );
+fcntl( $child_end, Fcntl::F_SETFD(), $fd_flags & ~Fcntl::FD_CLOEXEC() )
+    if defined $fd_flags;
+
+my $argv = <[mpv.grab.params]>->(
+    {   'vo'     => $session->{'vo'},
+        'fd'     => fileno($child_end),
+        'source' => $session->{'source'}
+    }
+);
+
+my $log_path = sprintf qw| %s/mpv.log |, $session->{'dir'};
+my $pid      = CORE::fork();
+
+if ( not defined $pid ) {
+    <[base.logs]>->( 0, '[%s] grab fork failed : %s', $sid, $OS_ERROR );
+    close $own_end;
+    close $child_end;
+    return FALSE;
+} elsif ( $pid == 0 ) {    ## child : exec at once, never return ##
+    close $own_end;
+    $ENV{'DISPLAY'} = $session->{'display'} if defined $session->{'display'};
+    delete $ENV{'DISPLAY'} if not defined $session->{'display'};
+    open STDIN,  '<',  '/dev/null';
+    open STDOUT, '>>', $log_path or open STDOUT, '>', '/dev/null';
+    open STDERR, '>&', \*STDOUT;
+    { exec { $argv->[0] } $argv->@* }
+    POSIX::_exit(127);
+}
+
+close $child_end;
+
+## raw bytes : the zenka 'use open' utf8 layer makes sysread \ syswrite die ##
+binmode( $own_end, qw| :raw | );
+$own_end->autoflush(1);
+$own_end->blocking(0);
+
+$session->{'pid'}    = $pid;
+$session->{'fh'}     = $own_end;
+$session->{'buffer'} = '';
+$session->{'state'}  = qw| loading |;
+
+push <system.kill_list>->@*, $pid;
+<[base.zenki.report_child_pid]>->($pid);
+
+$session->{'io'} = <[event.add_io]>->(
+    {   'fd'      => $own_end,
+        'handler' => qw| mpv.grab.handler.ipc |,
+        'data'    => $sid,
+        'desc'    => "mpv grab $sid"
+    }
+);
+
+## first frame waits for video [ playback-restart ] : a deadline catches a ##
+## source that never plays                                                 ##
+$session->{'start_timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-start-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.handler.start_timeout |,
+        'data'    => $sid
+    }
+);
+
+<[mpv.grab.send]>->( $sid, qw| observe_property |, 1, qw| core-idle | );
+
+<[base.logs]>->(
+    1,
+    '[%s] grab mpv started [ pid %u vo %s%s ]',
+    $sid,
+    $pid,
+    $session->{'vo'},
+    defined $session->{'display'} ? " display $session->{'display'}" : ''
+);
+
+## a zenka exit [ the player pipe closing exits by plain exit ] leaves no ##
+## grab mpv behind : only the process that started them kills them        ##
+<mpv.grab.owner_pid> //= $PID;
+
+END {
+    if ( defined <mpv.grab.owner_pid> and <mpv.grab.owner_pid> == $PID ) {
+        foreach my $s ( values %{ <mpv.grab.sessions> // {} } ) {
+            kill 15, $s->{'pid'}      if $s->{'pid'};
+            kill 15, $s->{'xvfb_pid'} if $s->{'xvfb_pid'};
+        }
+    }
+}
+
+return TRUE;
+
+#,,..,,,.,.,,,.,.,.,.,,,,,..,,..,,,,,,,,,,...,..,,...,...,.,,,..,,,,,,.,.,,,,,
+#ZGI3XKQTRITMJGWF7M6MMW4YD3VYNDMPGENZNWBO6QS5KWNSSXKPCSUOZVY7PMJ3VUKBRGDFPTQB2
+#\\\|HTQG2YBCDKXQMCIMDHUMNEYZPQEY24RN66ZOYMZXATERMZWRC7X \ / AMOS7 \ YOURUM ::
+#\[7]TQMYMKO5GNIYXZTE7WQ65GPQSR7JUDTUZBG3QJKHIJSPVVOCD4BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

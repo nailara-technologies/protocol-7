@@ -1,0 +1,74 @@
+## [:< ##
+
+# name  = mpv.grab.frame_done
+# descr = a grab screenshot replied : count, cap, replies, next round
+# param = <session id> <pending> <ok> <mpv error>
+
+my ( $sid, $pending, $ok, $error ) = @ARG;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session;
+
+my $path = $pending->{'path'};
+my $size = -s $path;
+
+if ( not $ok or not $size ) {
+    my $why = $ok ? 'empty frame file' : 'mpv : ' . ( $error // '?' );
+    unlink $path if $ok and -e $path and not $size;
+    <[base.callback.cmd_reply]>->(
+        $ARG, { 'mode' => qw| false |, 'data' => "no frame [ $why ]" }
+    ) foreach $pending->{'reply_ids'}->@*;
+
+    ## headless failed : once more on an own display [ the fallback ] ##
+    if ( $session->{'vo'} eq qw| null |
+        and not $session->{'fallback_tried'} ) {
+        $session->{'fallback_tried'} = TRUE;
+        <[base.logs]>->(
+            1,    '[%s] headless frame failed [ %s ] : xvfb next',
+            $sid, $why
+        );
+        my $output = <[mpv.grab.choose_output]>->('@');
+        $session->{'vo'}    = $output->{'vo'};
+        $session->{'xvfb'}  = TRUE;
+        $session->{'state'} = qw| restarting |;
+        <[mpv.grab.stop_process]>->($sid);
+        <[mpv.grab.start_output]>->($sid);
+        return;
+    }
+
+    if ( ++$session->{'failures'} >= 3 ) {
+        <[mpv.grab.finish]>->( $sid, "frames keep failing [ $why ]" );
+        return;
+    }
+    <[base.logs]>->( 1, '[%s] grab frame failed [ %s ]', $sid, $why );
+    <[mpv.grab.arm_tick]>->($sid);
+    return;
+}
+
+$session->{'failures'} = 0;
+$session->{'frames'}++;
+$session->{'bytes'} += $size;
+$session->{'last_path'} = $path;
+
+<[base.callback.cmd_reply]>->(
+    $ARG, { 'mode' => qw| true |, 'data' => $path }
+) foreach $pending->{'reply_ids'}->@*;
+
+## disk cap : count \ total size per session ##
+my $cap;
+$cap = sprintf '%u frames', $session->{'max_count'}
+    if $session->{'frames'} >= $session->{'max_count'};
+$cap //= sprintf '%.1f MiB', $session->{'max_bytes'} / 1048576
+    if $session->{'bytes'} >= $session->{'max_bytes'};
+
+if ( defined $cap ) {
+    <[mpv.grab.finish]>->( $sid, "cap reached [ $cap ]" );
+    return;
+}
+
+<[mpv.grab.arm_tick]>->($sid);
+
+#,,,,,,.,,,,,,..,,...,,,,,..,,,..,...,,.,,...,..,,...,...,...,,,,,,..,,,.,,,,,
+#I7ZZ5YHFFCVNAOGWV3DTI4ERQU2U3UMURI2GDYN2KW7GPM7L2ABU7VDOUL6NYZYUJUNFXPD2IVXDI
+#\\\|76R4EOHC45466Z5NECZ2FEULJQRESK5NSOFB6GF2XXVEJG4Q4EH \ / AMOS7 \ YOURUM ::
+#\[7]L5IPPFXNGUDJSX7RSL7WX3SU2JXHZ3LNEOIFUBNSBT35S4T6MIAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-now
+# param = [ session ]
+# descr = one frame now [ no session : the player ]
+
+my $sid = $call->{'args'} // '';
+$sid =~ s|^\s+||;
+$sid =~ s|\s+$||;
+
+return <[mpv.cmd.screenshot]>->($call) if not length $sid;
+
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return { 'mode' => qw| false |, 'data' => 'no such grab session' }
+    if not defined $session;
+return { 'mode' => qw| false |, 'data' => 'grab not playing yet' }
+    if $session->{'state'} ne qw| grabbing |;
+
+return { 'mode' => qw| false |, 'data' => 'grab mpv not reachable' }
+    if not defined <[mpv.grab.request_frame]>->( $sid, $call->{'reply_id'} );
+
+return { 'mode' => qw| deferred | };
+
+#,,..,,.,,.,.,,,,,,..,...,,,.,.,,,...,..,,,..,..,,...,...,,.,,...,...,..,,,.,,
+#LHDTGEN2BSO3B5KCGSI3KA4LZ4TOIXJQNAZ45U2UZ7UPYCAWGKKWQRFDCPGIFFVFYJ4FFJO2KINSK
+#\\\|ABDZTWNW4CCRLIY3DM7PTMXNRZXBIRGJD5CAE224JBLRYVIORSG \ / AMOS7 \ YOURUM ::
+#\[7]BOBVWDYP6EEOD2TIVASH7ZSXM3PDMTN2JL6ZKFICW6D6PP3HTKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

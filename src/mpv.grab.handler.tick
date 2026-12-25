@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = mpv.grab.handler.tick
+# descr = grab rhythm timer : one frame per round
+
+my $sid     = shift->w->data;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session;
+delete $session->{'tick_timer'};
+
+<[mpv.grab.request_frame]>->( $sid, undef );
+
+#,,..,..,,.,.,.,,,,,,,,,.,..,,...,,,,,.,,,...,..,,...,...,.,,,.,,,,,,,...,.,,,
+#Q5KR5VGLPBOJYHQQR2CA6ID4NCBCSYY5RQ4RJ5EI2LZPZXYO4PQGKAQMVKS2ACERLYVCRPB6BNZKK
+#\\\|OBTUIBWMOEEENMHREEV4H55IAMU5VE7KNBP3YI3FMBQCLH3JS5D \ / AMOS7 \ YOURUM ::
+#\[7]JUAJL43S4O3GNHFG3WYDCFGXM43KCNWJH5JZ4Y5OB2JQINDJIMCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

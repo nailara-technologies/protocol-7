@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = mpv.grab.request_frame
+# descr = ask a grab mpv for one frame [ '<dir>/<ntime>.png' ]
+# param = <session id> [ reply id : grab-now ] -> path | undef
+
+## one screenshot in flight per session : a grab-now during a running frame ##
+## joins that frame's reply                                                 ##
+
+my ( $sid, $reply_id ) = @ARG;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return undef if not defined $session;
+
+foreach my $pending ( values %{ $session->{'pending'} } ) {
+    next if $pending->{'kind'} ne qw| frame |;
+    push $pending->{'reply_ids'}->@*, $reply_id if defined $reply_id;
+    return $pending->{'path'};
+}
+
+my $name = <[base.ntime.b32]>->( 5, TRUE );
+my $path = sprintf qw| %s/%s.png |, $session->{'dir'}, $name;
+$path = sprintf qw| %s/%s-%u.png |, $session->{'dir'}, $name,
+    ++$session->{'name_seq'}
+    if -e $path;
+
+my $request_id
+    = <[mpv.grab.send]>
+    ->( $sid, qw| screenshot-to-file |, $path, qw| video | );
+
+return undef if not defined $request_id;    ## the caller answers ##
+
+$session->{'pending'}->{$request_id} = {
+    'kind'      => qw| frame |,
+    'path'      => $path,
+    'reply_ids' => [ defined $reply_id ? $reply_id : () ],
+};
+
+return $path;
+
+#,,..,,,,,.,,,...,.,.,.,.,.,,,,.,,.,,,,,,,,..,..,,...,...,...,,..,.,,,,,,,...,
+#J5I37Q77WH7SKSRUVG26QDXWTIQKBJOBWVWCWZ2LUPG3BLP7XOPVD3ZN6TL3IXW5YY3XD6ZDYEI64
+#\\\|QTKQU2SFM5CB5JE56IPTQ7JGTSS4T6HIY3Y3D2YPE2G2OEB3JPO \ / AMOS7 \ YOURUM ::
+#\[7]KH5AN47DESZDZHD4KTDUBUE5UULIG5YT3CWFUBHMJZT3DZ34CIDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

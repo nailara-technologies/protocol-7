@@ -1,0 +1,80 @@
+## [:< ##
+
+# name  = mpv.grab.start_xvfb
+# descr = own Xvfb for a grab session [ -displayfd ]
+# param = <session id> -> TRUE | FALSE
+
+## Xvfb picks a free display itself and writes its number to the fd once it ##
+## accepts clients -- the grab mpv starts from that read                    ##
+
+require POSIX;
+
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return FALSE if not defined $session;
+
+my $xvfb = <mpv.grab.xvfb_bin> // <[base.required_bin_path]>->('Xvfb');
+if ( not defined $xvfb or not length $xvfb ) {
+    <[base.log]>->( 0, "[$sid] no Xvfb binary for display=\@" );
+    return FALSE;
+}
+
+my $screen = <mpv.grab.xvfb_screen> // qw| 1920x1080x24 |;
+$screen = qw| 1920x1080x24 | if $screen !~ m{^\d+x\d+x\d+$};
+
+my ( $read_end, $write_end );
+if ( not pipe( $read_end, $write_end ) ) {
+    <[base.logs]>->( 0, '[%s] xvfb pipe failed : %s', $sid, $OS_ERROR );
+    return FALSE;
+}
+my $fd_flags = fcntl( $write_end, Fcntl::F_GETFD(), 0 );
+fcntl( $write_end, Fcntl::F_SETFD(), $fd_flags & ~Fcntl::FD_CLOEXEC() )
+    if defined $fd_flags;
+
+my $pid = CORE::fork();
+if ( not defined $pid ) {
+    <[base.logs]>->( 0, '[%s] xvfb fork failed : %s', $sid, $OS_ERROR );
+    return FALSE;
+} elsif ( $pid == 0 ) {
+    close $read_end;
+    open STDIN,  '<', '/dev/null';
+    open STDOUT, '>', '/dev/null';
+    open STDERR, '>', '/dev/null';
+    {
+        exec {$xvfb} $xvfb, '-displayfd', fileno($write_end), '-screen', 0,
+            $screen, qw| -nolisten tcp |;
+    }
+    POSIX::_exit(127);
+}
+
+close $write_end;
+binmode( $read_end, qw| :raw | );    ## no utf8 layer for sysread ##
+$session->{'xvfb_pid'}    = $pid;
+$session->{'xvfb_fh'}     = $read_end;
+$session->{'xvfb_buffer'} = '';
+$session->{'state'}       = qw| display |;
+push <system.kill_list>->@*, $pid;
+<[base.zenki.report_child_pid]>->($pid);
+
+$session->{'xvfb_io'} = <[event.add_io]>->(
+    {   'fd'      => $read_end,
+        'handler' => qw| mpv.grab.handler.xvfb_ready |,
+        'data'    => $sid,
+        'desc'    => "mpv grab xvfb $sid"
+    }
+);
+$session->{'start_timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-start-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.handler.start_timeout |,
+        'data'    => $sid
+    }
+);
+return TRUE;
+
+#,,,.,...,...,.,,,,,.,,..,,..,,,.,,.,,,,.,..,,..,,...,...,...,,,.,...,.,.,..,,
+#PEEEK5ARN4ZHFCRRPQWZ7AOR55UYY6FAIIBXATWCXX4P4URK2E3UQRCSVKAICAZWMYEOWGMKMDDUC
+#\\\|4QR4WZTPP3BIPFQH7W65MUDDO6CG5FY2CXMKIKCWPCUPMQJCFXJ \ / AMOS7 \ YOURUM ::
+#\[7]PI6MH3CSBKHG3QGT224MPCI7M5CMQ4ABHABSQXAZ2AMPO4OLWABY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

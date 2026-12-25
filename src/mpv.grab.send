@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = mpv.grab.send
+# descr = one ipc command to a grab mpv [ own ids, own pending map ]
+# param = <session id> <command> [ args ] -> request id | undef
+
+## the grab's own request ids : the player's id sequence and reply map ##
+## [ mpv.send_command ] stay untouched. a write to a gone mpv must not ##
+## reach the zenka's SIGPIPE handler [ it exits ]                      ##
+
+my ( $sid, @command ) = @ARG;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return undef if not defined $session or not defined $session->{'fh'};
+
+my $request_id = ++$session->{'request_seq'};
+my $line       = <[mpv.json.command]>->( $request_id, @command );
+utf8::encode($line) if utf8::is_utf8($line);
+
+my $written;
+{
+    local $SIG{'PIPE'} = qw| IGNORE |;
+    $written = syswrite( $session->{'fh'}, $line );
+}
+
+if ( not defined $written or $written != length $line ) {
+    <[base.logs]>->(
+        1,    '[%s] grab ipc write failed [ %s ]',
+        $sid, $OS_ERROR // 'short write'
+    );
+    return undef;
+}
+
+return $request_id;
+
+#,,.,,,,.,,.,,.,.,,,.,...,...,...,,..,...,.,.,..,,...,...,...,,.,,.,.,,,.,,..,
+#3SDZ5VEAIYYIUQEO7SCMVD25V2L5ZSWBLFHU7V3KDJN5PEWO2NVHAZVK3O3ABXDI64R55YZ323E2C
+#\\\|DLLR4DHRRKLAWBQMFVPGQTTO5YBTIDNXLO3NJI65SE66NNFYST5 \ / AMOS7 \ YOURUM ::
+#\[7]JF6X7HJJTXXO2AHBBD2M6AGCCRGZ3HE4V4SBB46QW72I2HRBBEDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

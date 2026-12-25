@@ -27,7 +27,8 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       current-hwdec current-vo current-ao drop-buffers fade \
                       buffer-erase buffer-erase-level cur-pid \
                       clear-profile reposition snapshot-save snapshot-restore \
-                      src-ver src-age quality screenshot
+                      src-ver src-age quality screenshot \
+                      grab-start grab-stop grab-list grab-now
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka   ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant        ##
@@ -112,6 +113,25 @@ base.interval.cfg.type.media-ytdl-stop.cap = 3
 base.interval.cfg.type.media-ytdl-reap.start = 0.13
 base.interval.cfg.type.media-ytdl-reap.factor = 1.7
 base.interval.cfg.type.media-ytdl-reap.cap = 1
+
+## grab sessions [ mpv.grab-start ] : an own headless mpv per source,       ##
+## frames at a non-linear rhythm -- dense at first, then about every minute ##
+base.interval.cfg.type.mpv-grab.start      = 13
+base.interval.cfg.type.mpv-grab.factor     = 1.3
+base.interval.cfg.type.mpv-grab.cap        = 55
+base.interval.cfg.type.mpv-grab.cap_jitter = 13
+## a source must play before this [ yt-dlp resolve + first video ] ##
+base.interval.cfg.type.mpv-grab-start-wait.start      = 89
+base.interval.cfg.type.mpv-grab-start-wait.factor     = 1.2
+base.interval.cfg.type.mpv-grab-start-wait.cap        = 89
+base.interval.cfg.type.mpv-grab-start-wait.cap_jitter = 8
+
+mpv.grab.max_count    = 377   # frames per session [ count=N lowers it ]
+mpv.grab.max_mib      = 233   # total MiB per session
+mpv.grab.max_sessions = 5
+mpv.grab.cache_mib    = 21    # forward demuxer cache, no back buffer
+mpv.grab.display_vo   = x11   # vo for display=@ \ display=:N
+# mpv.grab.xvfb_screen = 1920x1080x24
 
 mpv.xmode.xnest.vo  = x11
 mpv.xmode.nxagent.vo = sdl
@@ -239,8 +259,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,,.,.,,,,,,,,,,,.,,,.,.,,..,.,,,..,,,,.,,,.,..,,...,..,,...,,.,,,,,,.,.,..,,
-#OWDM75MW75DQZDPFWGJJSZ7LJ3XWXAUOPS5KSW6EIMSLGZMTUOYTYLCPSVH5N5K3W3ULOYTVRBCCO
-#\\\|GSUOXDFECR3YSOX4RXLU5BIS6EXQXOO5SHYNMANUTDHOJEPRQVO \ / AMOS7 \ YOURUM ::
-#\[7]TOOF2HW45HL536BGSZN3JZ2KQZQLOGAYVWVUWXKIGLS5R4EWWUBI 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,.,,,.,.,..,,,..,..,,.,,,,..,,,.,..,,...,..,,..,,,.,,...,.,.,,..,
+#IVKI4CCTLQKHBOKN6A5BY5UTSJD5XHP675M5I3WHLCSNIQNK2O4WSTJE7WIVEE6AL66I4NKDTQ3BA
+#\\\|D2L6MSL5UTMA22W6C4DU3YYCIO3LI5G2QZ3VJL4NIR5NSF2Q4EZ \ / AMOS7 \ YOURUM ::
+#\[7]457ZNSWBATIAHE7RRBYVTZ2EOTOQ6CPY2DOOX76GZK2RAK3OQMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

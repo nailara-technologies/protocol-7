@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = mpv.grab.params
+# descr = argv of a grab mpv [ own instance, ipc on an inherited fd ]
+# param = { vo, fd, source } -> [ argv ]
+
+## a live stream stays near its edge : a small forward cache, no back       ##
+## buffer, never pause to refill [ --cache-pause=no ] -- old cache drops on ##
+## its own. urls resolve through mpv's own yt-dlp hook [ --ytdl ]           ##
+
+my $p = shift;
+
+my $max_mib = <mpv.grab.cache_mib> // 21;
+$max_mib = 21 if $max_mib !~ m{^\d+$} or $max_mib < 1;
+
+my $format = <mpv.grab.ytdl_format>
+    // 'bestvideo[height<=?1080]/best[height<=?1080]/best';
+
+my @argv = (
+    <mpv.bin_path> // qw| mpv |,
+    qw| --no-config --no-audio --hwdec=no --idle=no --keep-open=no |,
+    qw| --no-input-terminal --msg-level=all=error --ytdl=yes |,
+    qw| --cache=yes --demuxer-max-back-bytes=0 --cache-pause=no |,
+    qw| --demuxer-readahead-secs=8 |,
+    sprintf( '--demuxer-max-bytes=%uMiB', $max_mib ),
+    '--ytdl-format=' . $format,
+    '--vo=' . $p->{'vo'},
+    sprintf( '--input-ipc-client=fd://%u', $p->{'fd'} ),
+);
+
+push @argv, sprintf '--http-proxy=%s', <media.cfg.proxy>
+    if length( <media.cfg.proxy> // '' );
+
+push @argv, qw| -- |, $p->{'source'};
+
+return \@argv;
+
+#,,,.,,,.,.,,,,..,,..,,.,,.,,,,..,,,.,.,.,,,,,..,,...,...,..,,...,.,.,...,.,.,
+#4BFBPGGIVFHHVMDFAM2NSJMGVCIN47GQ5YIV3SCIIV47MKHHAG7XZCBK54M65CR2IABG4C5ASAUHI
+#\\\|V5X5D3QSHDTMGMQ2WGYLHKO2AZBQA2PMXEQBNCKJO3G2B4DMV2X \ / AMOS7 \ YOURUM ::
+#\[7]IZUE6A7SRS2WE5CZOMBLARZIRBI3TCSCA5Y3R6KXLKIYGCDE2KCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

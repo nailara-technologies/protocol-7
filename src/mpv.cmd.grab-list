@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-list
+# descr = list grab sessions with frames and size
+
+my $sessions = <mpv.grab.sessions> // {};
+return { 'mode' => qw| true |, 'data' => 'no grab sessions' }
+    if not keys %{$sessions};
+
+my @rows;
+foreach my $sid ( sort keys %{$sessions} ) {
+    my $s = $sessions->{$sid};
+    push @rows, sprintf "%s\t%s\t%u/%u\t%.1fM\t%s\t%s",
+        $sid, $s->{'state'}, $s->{'frames'}, $s->{'max_count'},
+        $s->{'bytes'} / 1048576,
+        $s->{'vo'} . ( defined $s->{'display'} ? "\@$s->{'display'}" : '' ),
+        $s->{'source'};
+}
+
+return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) };
+
+#,,.,,,,,,..,,,.,,...,,..,,,.,,,.,.,,,,,.,,..,..,,...,...,.,,,,,,,,,.,.,.,,,,,
+#L3WJD3MKQMS3LCBZWCQDPAKQVUTVO2OPJQJCWCFCUZPMJHQ4DIQBI6VGOCETVMKWRAYMQUSC2QJW4
+#\\\|YZGPOJUMOKWTZSH7FGRF7ZTFNDJJDMBCPH2TZJY2T3Q2YHJW57F \ / AMOS7 \ YOURUM ::
+#\[7]ABDZBZC4NPCCCAHBNT4V4RMIG52S2TTJW3N2DD7OVMJVKCPQUODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
