@@ -84,6 +84,9 @@ load_module($ARG) for qw|
     viewer.cmd.idle-tick
     viewer.cmd.startup
     |;
+## session.show stops the pan spring [ newer than these stubs ] ##
+$code{'viewer.live.spring-start'}    //= sub {1};
+$code{'viewer.snapshot.cleanup-arm'} //= sub {1};
 
 my ( $pass, $fail ) = ( 0, 0 );
 
@@ -362,8 +365,8 @@ ok( join(
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,,,.,,,,,.,,,,.,,...,,..,,,.,,,,,,.,,..,,...,...,.,.,.,.,,.,,..,,.,.,
-#3SXJAXWOSBNOABQBBQQRMESJVA6X32FLQQFMNIQTCQJ7UEGBWQZGS5F7LO7I64FFHA5LNSII4SLZA
-#\\\|3D5IAAUSQEABLAKZGHFSVYGTVH4662OS36XOPFTWUFIWCTWEAM3 \ / AMOS7 \ YOURUM ::
-#\[7]BPRN2X6LWJ4VFXWD7NGU7BAOXSS436OJ7RD3H5X7N4PCHA2ZEYCQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,,,,,,,,,.,.,.,.,,,.,..,,..,,..,,..,,...,...,.,,,.,,,,,.,.,,,,.,,
+#FKW65GSGRBGMLFCD6LCGKDTXEARZVNOKWXOTKFKQATHF2WRXBWYCR6TWLMSR3GXNAC6ULE7BGZXGW
+#\\\|NDBTROYNEM6SLFV7I4B6CH7MOSZVY6TO6GQLTQQYBF6SW2UZLKZ \ / AMOS7 \ YOURUM ::
+#\[7]FQLCI3RPK45HFGC6YOMOA7OGEW62JHQ47JZ3S3LXHUBBACB7DCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

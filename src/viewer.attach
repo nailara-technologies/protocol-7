@@ -3,7 +3,8 @@
 # name  = viewer.attach
 # descr = attach a named client route to a new generic viewer session
 # param = name, client route, plugins, optional live source,
-#         optional options [ closed : no window until the first item ]
+#         optional options [ closed : no window until the first item,
+#         display : an extra display, viewer.display.option ]
 
 my ( $name, $route, $plugins, $live_source, $options ) = @_;
 $name  //= '';
@@ -63,6 +64,10 @@ return { 'mode' => qw| false |, 'data' => 'session id already exists' }
     'created'       => $created,
     'last-activity' => $created,
 };
+## the display before the window : window.open picks the child by it ##
+<viewer.sessions>->{$id}->{'display'} = $options->{'display'}
+    if ref $options eq qw| HASH |
+    and ( $options->{'display'} // '' ) =~ m|^:\d{1,5}\z|;
 ## a closed start [ follow sessions ] opens on its first item ##
 my $window
     = ref $options eq qw| HASH | && $options->{'closed'}
@@ -115,8 +120,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,.,,...,..,,,,.,,,.,,..,,,.,,,.,.,,,.,,,,..,..,,...,...,.,.,..,,,,,,,,.,.,.,
-#AQY5FKJLBPIJ3OPYT6JJHVQCMQ7VF3UGM4XPXPY733OG2NLF7WUZTYOCEYNE24JFGNMPJOFBSDHCW
-#\\\|3NQHQ6INPMRYVE2NZJANN2AB577KSCIL4FWOZRHXNZ7EWXRO7T4 \ / AMOS7 \ YOURUM ::
-#\[7]IIEZGUR7EM5H7NOONJGQIRMK4PCNEVQXOLRHLAKGXFSLLYQ656CY 7  DATA SIGNATURE ::
+#,,,,,.,.,.,,,,,,,...,.,,,.,,,...,,,.,.,,,..,,..,,...,...,..,,,,,,.,,,,,,,..,,
+#IYQNB4KJP2JQCAS3MWY4LBRWB4KLCMUVZNPFBROSKTQGDSGH2X2J55ZJSYLSYTFLZT6XRP4YM6O4G
+#\\\|K6FNBHFHWKCQUPSE2B5TDBU3ZOXCDCPGFNCH2XD6S4J4WKN62TE \ / AMOS7 \ YOURUM ::
+#\[7]F765LULZQTMAXPBBUHHMLDW4YKWL4FDDUO7CD7PBKYTCK2QYVMDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

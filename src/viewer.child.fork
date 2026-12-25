@@ -2,10 +2,12 @@
 
 # name  = viewer.child.fork
 # descr = fork the gtk viewer child with a protocol-7 socketpair
+# param = optional extra display [ viewer.display.start ]
 
+my $display = shift;
 <[base.perlmod.load]>->(qw| Socket |);
 ( my $cube_session_id ) = keys <user.cube.session>->%*;
-<viewer.pipe> = { 'child' => {}, 'parent' => {} };
+<viewer.pipe> = { 'child' => {}, 'parent' => {} } if not defined $display;
 <[base.enable_list]>->('sessions');
 
 socketpair(
@@ -31,6 +33,30 @@ if ( not defined $pid ) {
 }
 
 if ( !$pid ) {
+    ## sibling viewer children : their pipes stay theirs, this child ##
+    ## neither reads nor closes their sockets                        ##
+    ## [ close drops only this copy ]                                ##
+    my @siblings = grep {defined} <viewer.child.session-id>,
+        map { $ARG->{'session-id'} } values %{ <viewer.displays> // {} };
+    foreach my $sibling (@siblings) {
+        my $session = delete $data{'session'}{$sibling} // next;
+        eval { $ARG->cancel } for values %{ $session->{'watcher'} // {} };
+        my $user = $data{'user'}{ $session->{'user'} // '' };
+        delete $user->{'session'}{$sibling} if ref $user eq qw| HASH |;
+        if ( defined $session->{'handle'} ) {
+            delete $data{'handle'}{ $session->{'handle'} };
+            close( $session->{'handle'} );
+        }
+    }
+    delete <viewer.displays>;
+    delete <viewer.child.session-id>;
+    if ( defined $display ) {
+        ## this child draws only on its own display, never the real one ##
+        $ENV{'DISPLAY'} = $display;
+        <x11.display>          = $display;
+        <viewer.child.display> = $display;
+        delete $ENV{'XAUTHORITY'};
+    }
     <viewer.child.active>  = TRUE;
     <viewer.child.pid>     = $$;
     <buffer.zenka.log_cmd> = qw| p7-log.append |;
@@ -51,7 +77,8 @@ if ( !$pid ) {
     delete <access.cmd.regex.usr.child>;
 
     <system.zenka.subname> = qw| viewer |;
-    $PROGRAM_NAME = sprintf '%s[viewer]', <system.zenka.name>;
+    $PROGRAM_NAME = sprintf '%s[viewer%s]', <system.zenka.name>,
+        defined $display ? " $display" : '';
     $data{'session'}{$cube_session_id}{'shutdown'} = TRUE
         if defined $cube_session_id;
     $data{'handle'}{$parent_pipe}{'mode'} = qw| out |;
@@ -66,6 +93,25 @@ if ( !$pid ) {
     <[base.log.send-buffer.after-fork]>;
     <[viewer.child.run]>;
     <[base.exit]>;
+} elsif ( defined $display ) {
+    ## an extra display : its own registry entry, the main child untouched ##
+    close($parent_pipe);
+    my $displays = <viewer.displays> //= {};
+    my $entry    = $displays->{$display}
+        = { 'pid' => $pid, 'pipe' => $child_pipe, 'ready' => FALSE };
+    ( my $label = $display ) =~ s|^:|display|;
+    <[base.zenki.report_child_pid]>->( $pid, "viewer-$label" );
+
+    $data{'handle'}{$child_pipe}{'mode'} = qw| out |;
+    my $id = <[base.session.init]>
+        ->( $child_pipe, qw| protocol-7 client vchild | );
+    $data{'session'}{$id}{'input'}{'handler'} = qw| base.handler.command |;
+    $data{'session'}{$id}{'authenticated'}    = qw| yes |;
+    $entry->{'session-id'}                    = $id;
+    <[base.logs]>->(
+        2,        'viewer display %s : child %d started',
+        $display, $pid
+    );
 } else {
     close($parent_pipe);
     delete <viewer.pipe.parent>;
@@ -87,8 +133,8 @@ return $pid;
 
 0;
 
-#,,,.,,..,,.,,.,.,,.,,.,.,,,.,,,.,..,,,..,...,..,,...,..,,.,.,,.,,.,,,..,,,..,
-#5YCFCFP6BZBYRGW745PV7DFNJ4MGBNGST6YEPZZEXZ3D7LHGYX2WAT557ZXZEOVV4KR5BDXP4E2K6
-#\\\|LCIYAOKTAWSGXE4CLNZVX45TXVWZEY2H6BV6OTFJRIPBAMN7RQO \ / AMOS7 \ YOURUM ::
-#\[7]ATWGQ6YSBA2KIWL33JGHN7UE2CUCQBCYEYAKX3OIMO7LJUEM7QCA 7  DATA SIGNATURE ::
+#,,..,..,,,.,,.,,,,,.,,,.,.,.,.,.,...,...,.,.,..,,...,...,,,,,,.,,,..,.,,,.,,,
+#HWGUX4FX4KUDJTGLJVXVEWSHNOUJKGOTBQGWPYURDMDJ47MSLTOOCAZ6LTOD6FUBDMH77EIHUNKDC
+#\\\|UHTHDBTSBGYZZEJOVQCWWANWBQUXBRZQXE6E6UPONMSG6GHBEDM \ / AMOS7 \ YOURUM ::
+#\[7]6P2N2G6DB3AFNJGEQEH5ZLIKQ2AR3L6UMEBXWF2OGZFRMZ3E7MCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

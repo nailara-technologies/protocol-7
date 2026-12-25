@@ -3,12 +3,18 @@
 # name  = viewer.child.display-probe
 # descr = open and close an x11 connection without loading gtk
 
-## the name from the X-11 zenka, when it was asked ##
-## [ not every host uses :0 ]                      ##
-$ENV{'DISPLAY'} //= <x11.display> // ':0';
+## an extra display [ viewer.display.start ] is probed as given and never ##
+## changes the zenka's DISPLAY                                            ##
+my $display = shift;
+if ( not defined $display ) {
+    ## the name from the X-11 zenka, when it was asked ##
+    ## [ not every host uses :0 ]                      ##
+    $ENV{'DISPLAY'} //= <x11.display> // ':0';
+    $display = $ENV{'DISPLAY'};
+}
 return FALSE if not <[base.perlmod.autoload]>->('X11::Protocol');
 
-my $connection = eval { X11::Protocol->new( $ENV{'DISPLAY'} ) };
+my $connection = eval { X11::Protocol->new($display) };
 my $error      = $EVAL_ERROR;
 if ( defined $connection ) {
     eval { $connection->{'connection'}->fh->close };
@@ -17,15 +23,15 @@ if ( defined $connection ) {
 
 $error =~ s|[\r\n]+| |g;
 <[base.logs]>->(
-    2,               'viewer display probe failed : %s : %s',
-    $ENV{'DISPLAY'}, length $error ? $error : 'connection unavailable'
+    2,        'viewer display probe failed : %s : %s',
+    $display, length $error ? $error : 'connection unavailable'
 );
 return FALSE;
 
 0;
 
-#,,,,,,.,,,.,,,.,,.,.,.,.,,,.,,..,,.,,.,.,.,.,..,,...,...,...,,,,,..,,,,,,..,,
-#B73CGK2HNVEFV3KU3AMRYIET3LUOFGYDFWWCWMFGKIZ4DUEWDYOLXGBYJXABLH53IIAD4OJ3JA3HA
-#\\\|MBE3UWBDMDIMI7TOPBXJXNN3ZDAAT6G5JOPYT7KGNRLCNIWIFJR \ / AMOS7 \ YOURUM ::
-#\[7]FUFJTTS7THXETCV65ENLVESBNJZTOGTZPYNS7ZAUZFJNSWBBZQBA 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,.,.,...,..,,,.,,,.,,,..,,..,,..,..,,...,.,.,.,,,,,.,,.,,...,.,.,
+#LYC2MFFPG2CZSMDPF3C3EETY7XLYOOXWGAULJHA3ZYMYL2WAF3YTE4K55O3OG5AH4TRYYAYHXIXB6
+#\\\|TX23JWVZMMTRARFBUYJ6ZTGIQDHWC3SHHF5R66RZXTROIOEKGFO \ / AMOS7 \ YOURUM ::
+#\[7]PH2VZUEM52C7YMYE465GUGVKMIN6GH7LO2JG2RKXFBZHBSOCGQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

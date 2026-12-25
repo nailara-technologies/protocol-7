@@ -20,6 +20,9 @@ if ( not <viewer.child.active> ) {
     delete $session->{'await-placement'};
     delete $session->{'window'};
     <[viewer.parent.send]>->( qw| window.close |, { 'args' => $id } );
+    ## the last window of an extra display ends its child ##
+    <[viewer.display.stop]>->( $session->{'display'} )
+        if defined $session->{'display'};
     ## a follow waiting closed for its first image holds the zenka too ##
     <[base.zenki.resume_ondemand_timeout]>->(qw| viewer |)
         if not grep { $ARG->{'window-wanted'} or defined $ARG->{'follow'} }
@@ -55,8 +58,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,..,..,,,.,,..,,,.,,...,.,,,...,,.,,,..,,,.,..,,...,..,,.,.,...,,.,,,.,,,,.,
-#A64FHDVFPC6JHY2BTFRFMBN2BBEFMXBMRTCKPFJ7H4TLONVJSHGWCV6RF7Y35MI7WZQ5PBLYPPPRG
-#\\\|CIINRFRBTZ5XD33BHPVXRWLVGEE7W3464VCBJKFZEBAEZWF2ZN3 \ / AMOS7 \ YOURUM ::
-#\[7]I4VADAOXE34SABS56DP3OMMTONVKEW3ZGT35GNAT6HB7HVXD5ICQ 7  DATA SIGNATURE ::
+#,,.,,.,,,...,.,,,,,,,...,,.,,,,,,,,,,...,..,,..,,...,...,,.,,.,,,,,.,,,.,,,,,
+#R4TVJMMIGQJ4F4HCNTEI6OWRTPTXHUMC3SKVMWZ5A6IR2Z73W76FIB4IOBJCVELQMKFC7PTTF4ZLC
+#\\\|IRYP3CG5XTGQ3ORWR3XZQ5KUXAOUCEUQ2UYWEGLNQRKULCZDSPE \ / AMOS7 \ YOURUM ::
+#\[7]XNADG4RSIHU2UMEIUY47OV6FMLHPW7GSBE5CZYUPNVMSCE2XEQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

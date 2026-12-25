@@ -7,7 +7,7 @@ return TRUE if <viewer.child.active> or defined <viewer.child.pid>;
 ## an avatar waiting for its window starts the child as well ##
 my $avatar = <viewer.avatar.current>;
 return TRUE
-    if not grep { $ARG->{'window-wanted'} }
+    if not grep { $ARG->{'window-wanted'} and not defined $ARG->{'display'} }
     values %{ <viewer.sessions> // {} }
     and not( ref $avatar eq qw| HASH | and $avatar->{'state'} eq 'started' );
 
@@ -29,8 +29,8 @@ return TRUE;
 
 0;
 
-#,,.,,...,.,,,,,,,.,.,.,.,.,.,,..,,,,,,.,,...,..,,...,...,,.,,..,,,,.,,,.,...,
-#EJAQQVOAMLWX4NBIBKIUVW6TAYSXPF26MGTUQ5QA4WF74VCM5Q5BRRS7GWLNGAQTCC5SIGECEW3YY
-#\\\|UFCCX5NYDOR5U4JLZ3PYTZD76BQAEYP4YJ5LJUQFB65S22YPYTV \ / AMOS7 \ YOURUM ::
-#\[7]QFHZMROEO4SIHMPFGMAON433P7JG65O5O22SJ2IV2Z4TWT6CCKBA 7  DATA SIGNATURE ::
+#,,..,,.,,...,,..,.,.,,,.,,,.,...,..,,,.,,.,.,..,,...,..,,,.,,..,,.,.,.,,,.,,,
+#JZF2LMJ6BDS7SRUSDR7C4AAR2QOC4TJY4TSWC4BHGHXIOLWJ6OU3BIB3A6K3QGQYV6HCMGAOUBFF4
+#\\\|PA3W6MGA75XYPYYJHZQM3TVYFBDRA7PZ4YHTSMP4VHNWZ7FSZU4 \ / AMOS7 \ YOURUM ::
+#\[7]2RFZE7DCQR3FPIOY3Y6D64F2V3B5Y5OONKGJPKVJGV766BIVSIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

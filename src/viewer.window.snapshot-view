@@ -21,8 +21,9 @@ if ( not <viewer.child.active> ) {
         }
         if not defined $session
         or not $session->{'window-wanted'};
+    ## an extra display session : parent.send checks its own child ##
     return { 'mode' => qw| false |, 'data' => 'viewer child not connected' }
-        if not <viewer.child.ready>;
+        if not defined $session->{'display'} and not <viewer.child.ready>;
     my $sent = <[viewer.parent.send]>->(
         qw| snapshot-view |,
         { 'param' => { 'id' => $id, 'mode' => $mode, 'dir' => $dir } },
@@ -194,8 +195,8 @@ return { 'mode' => qw| true |, 'data' => "written : $snapshot_path" };
 
 0;
 
-#,,,.,,..,,,.,..,,,,,,,.,,...,.,.,.,.,.,,,..,,..,,...,...,.,,,.,,,,..,,,.,.,,,
-#ED2XMZUMFJ47GPD32EKESVITBO3NL77VHCOFHM6FGO2HYVZEZDEMOLAUEQYOGVP3EASJ23DDLPSNI
-#\\\|634TVX4ADURGMZ3UH4C7LYJR3J2SI5K2E2NQ3BXC6K2UAPYTU7A \ / AMOS7 \ YOURUM ::
-#\[7]MC6W3XKWGY4ITLBQXP5IJ7IJBL3F2NCCRMIUC3H7OOWNREH5HQCA 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,,..,,,.,.,,,...,..,,..,,,,,,,..,..,,...,...,..,,..,,,.,,..,,,.,,
+#LLYVCEKIJEBJT7CV76Y3L7EAO4BBS6KVX2K7G3S6OEGFZDYPZL3NMDULK7YZRBKAA6JFFSYFLS4H6
+#\\\|JPGGWCYV5JJPIFBU4IWOQ3L4MWISQZA6TIVZAFPZS2EPDIK6A4W \ / AMOS7 \ YOURUM ::
+#\[7]YYPPQQNLZIP75EYLUHB737LJ3X6IEMC3EACYHLUZ26WDGF2DPWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

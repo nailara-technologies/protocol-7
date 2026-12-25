@@ -2,12 +2,18 @@
 
 # name  = viewer.cmd.open
 # descr = open absolute images in a reusable or new window
-# param = yaml paths, new flag, optional temporary path
+# param = yaml paths, new flag, optional temporary path, display
+#         [ yaml display or -display :N, then plain absolute paths as args ]
 
 my $parsed = <[viewer.cmd.params]>->($call);
 return $parsed if $parsed->{'mode'} ne qw| true |;
 my $request = $parsed->{'data'}->{'params'};
+my $option  = <[viewer.display.option]>->( $parsed->{'data'} );
+return $option if $option->{'mode'} ne qw| true |;
+my $display = $option->{'data'}->{'display'};
 my $paths   = $request->{'paths'};
+$paths = [ split m|\s+|, $option->{'data'}->{'args'} ]
+    if not defined $paths and length $option->{'data'}->{'args'};
 return { 'mode' => qw| false |, 'data' => 'usage : open <absolute path ..>' }
     if ref $paths ne qw| ARRAY |
     or not @{$paths};
@@ -47,25 +53,57 @@ if ( @{$paths} == 1 and -d $paths->[0] ) {
     closedir $probe;
 }
 
+## an extra display : only one the caller may reach [ may ask X-11 ] ##
+if ( defined $display ) {
+    my $access
+        = <[viewer.display.access]>
+        ->( $display, $call, qw| viewer.cmd.open | );
+    return $access if $access->{'mode'} ne qw| true |;
+}
+
+## the reused window is per display : a virtual open never takes the ##
+## desktop window, nor the other way round                           ##
+my $open_by_display = <viewer.open.displays> //= {};
 my $new = $request->{'new'} ? TRUE : FALSE;
-my $id  = <viewer.open.session>;
-if ( not $new and defined $id and exists <viewer.sessions>->{$id} ) {
+my $id
+    = defined $display ? $open_by_display->{$display} : <viewer.open.session>;
+if (    not $new
+    and defined $id
+    and exists <viewer.sessions>->{$id}
+    and ( <viewer.sessions>->{$id}->{'display'} // '' ) eq ( $display // '' )
+) {
     ## a reused session starts clean : no light list, scan or fill of the ##
     ## earlier open may render or refill over the new items               ##
     <[viewer.session.light-reset]>->($id);
     <[viewer.session.cleanup-temp]>->($id);
 } else {
     my $name     = $new ? 'open-' . scalar <[base.ntime]> : qw| open |;
-    my $attached = <[viewer.attach]>->( $name, qw| viewer.open.action | );
+    my $attached = <[viewer.attach]>->(
+        $name, qw| viewer.open.action |,
+        undef, undef, defined $display ? { 'display' => $display } : undef
+    );
     return $attached if $attached->{'mode'} ne qw| true |;
     $id = $attached->{'data'};
     <viewer.sessions>->{$id}->{'open-session'} = TRUE;
-    <viewer.open.session> = $id if not $new;
+    if ( not $new ) {
+        if ( defined $display ) {
+            $open_by_display->{$display} = $id;
+        } else {
+            <viewer.open.session> = $id;
+        }
+    }
 }
 my $session = <viewer.sessions>->{$id};
 $session->{'open-session'}  = TRUE;
 $session->{'window-wanted'} = TRUE;
 $session->{'keep-open'} //= FALSE;
+## a reused session whose display child ended starts it again ##
+return {
+    'mode' => qw| false |,
+    'data' => "display $display not reachable"
+    }
+    if defined $display
+    and not <[viewer.display.start]>->($display);
 
 ## only a file p7-view made from stdin may be removed on close : in the ##
 ## temp directory, its name pattern, a plain file, not a link           ##
@@ -157,8 +195,8 @@ return { 'mode' => qw| true |, 'data' => "viewer : $id" };
 
 0;
 
-#,,..,..,,.,.,.,,,.,.,,,.,.,,,,..,,,,,,..,..,,..,,...,...,,..,.,,,..,,,.,,.,,,
-#2HPX6WLSQ6VC2BOWSFEJY5JMUS2UB2XCCLSQRQGLOZHB2UX77IJQA4KCC6D7E7B3HAFGS4MGOD57Y
-#\\\|Y2XWPEEBFIVTSHP4DXMZ7MSLIAZYH66YTSNJXZGOMXY5L2QFWH6 \ / AMOS7 \ YOURUM ::
-#\[7]3DYTLYZIN5H6XK2RUFGJ72SLB57PFFY6L7Y3PT77UEPWSWS2ZCDQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,,,.,,,,,.,.,,,.,,.,,,.,,,,,,,,,,..,,...,...,.,,,,,.,,..,,..,,..,
+#C7OTJ4Z5C7BUKRNI3TFSC5IUOLJNDQI3Y44CE4CESKWTB2X4GJNIIH7JJN4TSATQYTUGNH4BTSY7M
+#\\\|CBLIENRUZTQY772NXBZ42MFESIQO776VOFGE4DJ5W5URY7FGVSD \ / AMOS7 \ YOURUM ::
+#\[7]PILUEPS3U5X746A6N4H67KYVDJM5ID46H52BYDO2G77AQHPWR6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

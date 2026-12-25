@@ -1,0 +1,25 @@
+## [:< ##
+
+# name   = viewer.display.start
+# descr  = start the viewer child of an extra display, once
+# param  = normalized display
+# return = true when its child runs or was forked
+
+my $display = shift // '';
+return FALSE if <viewer.child.active> or $display !~ m|^:\d{1,5}\z|;
+my $displays = <viewer.displays> //= {};
+my $entry    = $displays->{$display};
+return TRUE if ref $entry eq qw| HASH | and defined $entry->{'pid'};
+
+## no retry timer : a display that is gone stays gone ##
+return FALSE if not <[viewer.child.display-probe]>->($display);
+my $pid = <[viewer.child.fork]>->($display);
+return defined $pid && $pid > 0 ? TRUE : FALSE;
+
+0;
+
+#,,,.,,,,,...,,.,,,,.,...,.,,,.,,,.,.,.,,,,,.,..,,...,...,.,.,...,,..,..,,..,,
+#F6SRMYZUUQUVXDKW6HSW32PGP6WI6NIUNQ2R7SYTGH3OLMKNQ5QMEKF222LY34SEKZ6CSDS377XPU
+#\\\|NN3EQD4HCH7Y766IDAYC25ZUQF6MUJMMEOU3XARNTZBRGZUQ5GR \ / AMOS7 \ YOURUM ::
+#\[7]BHESZHZWOGNQYFEPIPLID6EI244AM7K3HZPCOX4UXCQ5WX2WNWDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

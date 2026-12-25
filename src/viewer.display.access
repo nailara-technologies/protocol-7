@@ -1,0 +1,67 @@
+## [:< ##
+
+# name   = viewer.display.access
+# descr  = may the viewer draw on this display : an x socket owned by the
+#          zenka user, or an xvfb the X-11 zenka lists as running
+# param  = normalized display, the command call, its command module
+# return = true, false, or deferred [ the X-11 answer re-runs the command ]
+
+my ( $display, $call, $module ) = @ARG;
+$display //= '';
+my ($number) = $display =~ m|^:(\d{1,5})\z|;
+return { 'mode' => qw| false |, 'data' => "invalid display $display" }
+    if not defined $number;
+
+## a real unix socket, never a link : tcp displays never get here ##
+my $socket = "/tmp/.X11-unix/X$number";
+my @stat   = CORE::lstat $socket;
+return {
+    'mode' => qw| false |,
+    'data' => "no local x socket for display $display"
+    }
+    if not @stat or not -S _;
+return { 'mode' => qw| true |, 'data' => $display }
+    if $stat[4] == $REAL_USER_ID
+    or $stat[4] == $EFFECTIVE_USER_ID;
+
+## the X-11 zenka already confirmed it for this call ##
+return { 'mode' => qw| true |, 'data' => $display }
+    if ref $call eq qw| HASH |
+    and ( $call->{'display-checked'} // '' ) eq $display;
+
+return {
+    'mode' => qw| false |,
+    'data' => "display $display is not owned by the viewer user"
+    }
+    if ref $call ne qw| HASH |
+    or not defined $call->{'reply_id'}
+    or ( $module // '' ) !~ m|^viewer\.cmd\.[\w-]+\z|;
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| X-11.xvfb-list |,
+        'call_args' => { 'args' => '' },
+        'reply'     => {
+            'handler' => qw| viewer.handler.xvfb_list |,
+            'params'  => {
+                'call'    => $call,
+                'display' => $display,
+                'module'  => $module,
+            },
+        },
+    }
+);
+return {
+    'mode' => qw| false |,
+    'data' => "display $display is not owned by the viewer user "
+        . 'and the X-11 zenka is not reachable'
+    }
+    if not $sent;
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,,.,,..,,,,,..,,,,,,,.,,,.,,.,,,,..,..,,.,.,..,,...,...,.,.,...,,,.,.,,,,,,,
+#6CQRAVWEOFKUQYJ34DC5DUENAUAOQWIZSIUPGU4LG2MCBBA5CCTWGFYQHQPZAUS3HY2XDMDSNGRYG
+#\\\|4RGHK76BKAS6XZ5VPXHGQ7XK5LQ7KJI3JCQUL5S26UFQBNUTPA6 \ / AMOS7 \ YOURUM ::
+#\[7]SXILFOWDPDZD7IYEQLKVCJK7QHT5EAT353R6UIZXXW7L43SN3OAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -54,6 +54,8 @@ load_module($ARG) for qw|
     viewer.session.expire
     viewer.window.ensure
     |;
+## session.show stops the pan spring [ newer than these stubs ] ##
+$code{'viewer.live.spring-start'} //= sub {1};
 
 my ( $pass, $fail ) = ( 0, 0 );
 
@@ -250,9 +252,9 @@ ok( $expired->{'mode'} eq 'true'
         && exists $data{'viewer.sessions'}{$second},
     'expire removes only sessions idle for the helper delay'
 );
-ok( @interval_calls == 1
-        && $interval_calls[0]{'type'} eq 'viewer-session-idle'
-        && ref $interval_calls[0]{'state'} eq 'HASH',
+## one delay per session [ per-kind idle policies ] ##
+ok( @interval_calls >= 1 && !grep( { $_->{'type'} ne 'viewer-session-idle'
+                or ref $_->{'state'} ne 'HASH' } @interval_calls ),
     'expire obtains its delay from base.interval.next'
 );
 my $expired_second
@@ -356,8 +358,8 @@ ok( join( ',', @plugin_renders ) eq 'good,good'
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,,,...,,.,,,..,.,,,.,.,..,,,.,,..,,,..,,.,,..,,...,...,.,.,.,,,,,,,,.,,,..,
-#Y7L6RGUE6UAOGVN7B6DNFWXGCIU7OX2SBRDRMMX4A7Q6XYG73CRPMCZDCE25LBZKSAIHOLCFFGH6O
-#\\\|ZJEKU4Y6SCJJVF4NBESTV2I4CO2FLFOOSMOSUXYFBMQ3PF5CJFO \ / AMOS7 \ YOURUM ::
-#\[7]C3GB3WTJUDUQ4SZK53BM6FDBRIWGGFPRFTSP36K24IBADOKNQIBI 7  DATA SIGNATURE ::
+#,,,.,...,,.,,..,,...,,,.,.,.,,,.,..,,...,,..,..,,...,...,.,.,.,,,..,,,..,...,
+#2MFH2JB5U6CSR4AUDGH7ZTSXR7A2LYX3XPIVRLBK4YFOC4EGHZSSZ4TD6CVG2TWD47UPNKASHQEAQ
+#\\\|IH6F6P245D6MAPMVAROGY3X33BBNEBWZYWVLN7OJREX5KAWDZUS \ / AMOS7 \ YOURUM ::
+#\[7]TJZIRQMNGTARN4C2GJXUMZE6ALYBTGMB57LUYJTRE2XPNENSL2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

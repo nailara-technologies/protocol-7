@@ -58,6 +58,7 @@ load_module($ARG) for qw|
     viewer.detach
     viewer.cmd.params
     viewer.cmd.follow
+    viewer.display.option
     viewer.handler.follow_reply
     viewer.follow.add
     viewer.follow.stop
@@ -357,8 +358,8 @@ ok( !exists $data{'viewer.sessions'}{$id2},
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,,,,,,..,,,.,,.,,.,,,,.,,..,,,,.,,,.,..,,...,..,,.,,,,,,,,.,,...,,..,
-#HQR7REJFZ6UDIKFBRXY6DSRPLIIVKVLGSYU3Q6L2CNWFR6JCQLKXBPBHU6MPVDKZ62EX4VDQHRDJY
-#\\\|H7EXYO3JEMSRUJZBQCU6WJ2EUU2ZAMDT2PZ44EI3O3DWHMM47RB \ / AMOS7 \ YOURUM ::
-#\[7]NYU2L43JNLMKAFRS7BCE6LUY6H5ZJD6IUDHFRGTAXXYLOZKJNSAI 7  DATA SIGNATURE ::
+#,,..,,.,,...,,,.,,,,,,,,,,,.,,.,,,,,,,,,,.,.,..,,...,...,...,...,,,,,,.,,,.,,
+#JD26S5XVJY5WM4OZCPRISGCQ53ZG74MKYDWY53MEWXXQQ2JMEWIA3CC2PEXYYFL2ZDLALWUPHNHLI
+#\\\|AXTGUOQYFGRPVMG7NIOQSRT2TYS4KYQY2EN4AIENXORJQRZRZS6 \ / AMOS7 \ YOURUM ::
+#\[7]CRQIRBERDGL33TGH7CAZSHSDD6JZYM6ZW3HJPTN3UZR3XD4FDSCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

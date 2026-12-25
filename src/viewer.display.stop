@@ -1,0 +1,35 @@
+## [:< ##
+
+# name   = viewer.display.stop
+# descr  = end the child of an extra display when none of its sessions
+#          wants a window [ out of the registry at once, then TERM ]
+# param  = normalized display
+
+my $display = shift // '';
+my $entry   = ( <viewer.displays> // {} )->{$display};
+return FALSE if ref $entry ne qw| HASH |;
+return FALSE
+    if grep {
+    $ARG->{'window-wanted'} and ( $ARG->{'display'} // '' ) eq $display
+    } values %{ <viewer.sessions> // {} };
+
+## out of the registry first : a reopen before the reap forks a fresh ##
+## child, the reap of this pid finds nothing left to clean            ##
+delete <viewer.displays>->{$display};
+my $open_by_display = <viewer.open.displays> // {};
+delete $open_by_display->{$display};
+my $pid = $entry->{'pid'};
+<[base.logs]>->(
+    2,        'viewer display %s : last window closed, child %d ends',
+    $display, $pid // 0
+);
+kill 'TERM', $pid if defined $pid and $pid =~ m|^\d+\z| and $pid > 1;
+return TRUE;
+
+0;
+
+#,,,,,..,,,.,,..,,..,,,,,,,.,,,,,,.,,,.,.,,,,,..,,...,..,,,.,,.,.,,.,,,..,.,,,
+#SUUJKPTAWIKFZS3IMCQPMFJGUAUT57ECQXEUM7TP3JBTY55YAPAAL2BDGZBI3CD3KGLOPDG7K3TVI
+#\\\|U4UW4FTCWVMOYAW6OVVYPD7Q7RZG6MU3KSSN2ZMABPWWOS3ZSWV \ / AMOS7 \ YOURUM ::
+#\[7]KCF4P62B6CEXBNYORF67YVM746RJ2SNDLHUFKJDANVZYJWJFJGCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

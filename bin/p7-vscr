@@ -43,6 +43,9 @@ my $option_list = <<'EOL';
 
     steps : click X Y : key ctrl+plus : type text : wait MS : grab [ name ]
             separated by ' , ' on the command line, one per line in a file
+    @     : right after -display in the program args, the virtual display
+            [ run -wait viewer bin/p7-view -display @ <image> : the viewer
+            zenka draws its window there ]
 
     -size WxH ...................  screen size [ 1280x800 ]
     -wait <title pattern> .......  wait for a window whose title matches
@@ -206,6 +209,12 @@ sub child_env {
 
 sub start_program {
     my ( $display, @program ) = @_;
+    ## '@' right after -display names this virtual screen [ p7-view ] ##
+    foreach my $index ( 1 .. $#program ) {
+        $program[$index] = $display
+            if $program[$index] eq '@'
+            and $program[ $index - 1 ] =~ m{^--?display\z};
+    }
     my $pid = fork() // die "p7-vscr : fork : $OS_ERROR\n";
     if ( not $pid ) {
         setsid();
@@ -492,8 +501,8 @@ print STDERR "p7-vscr : unknown command '$command'\n";
 print_option_hint('p7-vscr');
 exit 1;
 
-#,,,.,,,,,,,.,,..,,..,,.,,,,.,...,.,.,,,,,,,,,..,,...,...,,.,,,..,,.,,,,,,..,,
-#WEAXQELHFXBVJXVKL4Z6PBLBJHVJSZBP3AUOEJFUPFWRF3WCTBR6XGS2DCPSS7JC5OZD7PNH5GGDK
-#\\\|OZCEOHYJB72VBTRLPOK5WJJWKHULUPA2Q7T24JOEXFZANRZFTMH \ / AMOS7 \ YOURUM ::
-#\[7]RD3RKLKHZGSBMWZXAO4S2BQBD2KVJC7GG5CWX4UMX52P623AH2CY 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,,..,.,.,..,,,..,.,.,..,,,,.,,,.,..,,...,...,,.,,.,,,,,.,,,,,,.,,
+#IS4MB2VLDGUDI6VBIFKIN2VKCZUX3NT4IQ2E2KPTRJKHXHYBL3WGVDCQTKQOJXCLBKFAQU4HH52BC
+#\\\|3MT4SFYOACDK3W7NFOPUWHENGDGKLV2IZF7PUPN6LJYXDBWOTWP \ / AMOS7 \ YOURUM ::
+#\[7]A7MTUJV3JGEZLFUK27SIHZT4PHE6R5CGM2W7MZVM4TLZ7WOLQEBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

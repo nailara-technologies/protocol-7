@@ -3,6 +3,20 @@
 # name  = viewer.parent.cmd.child-ready
 # descr = accept child readiness and replay all wanted windows
 
+## an extra display child : its sessions only, the main child untouched ##
+my $from = $call->{'session_id'} // '';
+foreach my $display ( sort keys %{ <viewer.displays> // {} } ) {
+    my $entry = <viewer.displays>->{$display};
+    next if ( $entry->{'session-id'} // '' ) ne $from;
+    $entry->{'ready'} = TRUE;
+    my $shown = <[viewer.parent.replay]>->($display);
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf 'replayed %d viewer sessions on %s',
+        $shown, $display
+    };
+}
+
 <viewer.child.ready> = TRUE;
 my $count = <[viewer.parent.replay]>;
 return {
@@ -13,8 +27,8 @@ return {
 
 0;
 
-#,,,,,,..,,.,,..,,...,,,.,.,.,,,.,,,.,...,,.,,..,,...,...,,,,,,..,,,.,,,,,..,,
-#D5AYBWVIRKOVGL6IZ7HLVV5QUNQOTGHGYNIXASEB4QMMHLVZGPAQBWIBTHTY7YQBIFWPL3SU45NFS
-#\\\|UR5TAF7SKV57CSPCZPMDBANY2L3HCB5EAM7IDOTDSBC4ZGN22OC \ / AMOS7 \ YOURUM ::
-#\[7]DVEUMHZ6GWWHQNTXPFQWILDFYIEE7ZFSS7IMENFICJJME5MYUKBQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,.,,.,.,,,,,,.,,,..,,,.,,..,,,.,..,,...,.,.,.,,,.,.,,,.,.,,,.,.,
+#RN5E5MRKRVKFXDCEZ7UHGSW75EEMENL2A4IAGEZOSOQNFBPWLUGFJNCWCHFLV4TFDIPRKP72AGC2I
+#\\\|EZZKEUVP35L4LD2UTVIO6ZBKTIXNWF2PEZJZCRTWUYED6TFU3IN \ / AMOS7 \ YOURUM ::
+#\[7]YRN64KXCSAUP2LWJDZ3TTUB7QCDEN4GAPNV6YBNXEHF7JESH5MCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

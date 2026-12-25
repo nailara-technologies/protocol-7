@@ -5,24 +5,37 @@
 #          [ default invoke-web ] : a closed session, the
 #          window opens on the first image, every new image
 #          joins the group selected
-# param  = optional producer zenka name
+# param  = optional producer zenka name, optional -display :N
 # return = 'viewer : <id>' [ the stream opens asynchronously ]
 
 my $parsed = <[viewer.cmd.params]>->($call);
 return $parsed if $parsed->{'mode'} ne qw| true |;
-my $request      = $parsed->{'data'}->{'params'};
-my ($arg_source) = split( m|\s+|, $parsed->{'data'}->{'args'} // '', 2 );
+my $request = $parsed->{'data'}->{'params'};
+my $option  = <[viewer.display.option]>->( $parsed->{'data'} );
+return $option if $option->{'mode'} ne qw| true |;
+my $display      = $option->{'data'}->{'display'};
+my ($arg_source) = split( m|\s+|, $option->{'data'}->{'args'} // '', 2 );
 my $source       = $request->{'source'}
     // ( length( $arg_source // '' ) ? $arg_source : undef )
     // qw| invoke-web |;
 return { 'mode' => qw| false |, 'data' => 'invalid source zenka name' }
     if $source !~ m|^[\w-]{1,64}\z|;
 
-## one follow session per producer : a second follow subscribes it again ##
-## [ a producer restart may have ended the stream unseen ]               ##
+if ( defined $display ) {
+    my $access = <[viewer.display.access]>->(
+        $display, $call, qw| viewer.cmd.follow |
+    );
+    return $access if $access->{'mode'} ne qw| true |;
+}
+
+## one follow session per producer and display : a second follow subscribes ##
+## it again [ a producer restart may have ended the stream unseen ]         ##
 my ( $id, $session );
 foreach my $known ( sort keys %{ <viewer.sessions> // {} } ) {
     next if ( <viewer.sessions>->{$known}->{'follow'} // '' ) ne $source;
+    next
+        if ( <viewer.sessions>->{$known}->{'display'} // '' ) ne
+        ( $display // '' );
     $id      = $known;
     $session = <viewer.sessions>->{$known};
     my $old = delete $session->{'follow-cmd-id'};
@@ -32,8 +45,12 @@ foreach my $known ( sort keys %{ <viewer.sessions> // {} } ) {
 if ( not defined $id ) {
     ## the open route : keys and actions behave as in p7-view windows ##
     my $attached = <[viewer.attach]>->(
-        "follow-$source", qw| viewer.open.action |,
-        undef,            undef, { 'closed' => TRUE }
+        "follow-$source",
+        qw| viewer.open.action |,
+        undef, undef,
+        {   'closed' => TRUE,
+            defined $display ? ( 'display' => $display ) : ()
+        }
     );
     return $attached if $attached->{'mode'} ne qw| true |;
     $id                        = $attached->{'data'};
@@ -61,8 +78,8 @@ if ( not $sent ) {
 <[base.logs]>->( 1, 'viewer session %s follows %s renders', $id, $source );
 return { 'mode' => qw| true |, 'data' => "viewer : $id" };
 
-#,,,.,,,.,,,.,,.,,,,.,..,,,,.,,,,,...,..,,.,.,..,,...,...,.,,,.,,,...,.,,,...,
-#RCCGNBWYALBG4FX6T5QER7CVXQAXS72RLHAZXBHFV4RI5COSHXGFDYYWAETUHRCAJIVX6DBPTKONO
-#\\\|PFAKLL5KKTQB3PUJCRO77GE7CGZQ6UH5QTQOLLPTQTLVEBTLUJC \ / AMOS7 \ YOURUM ::
-#\[7]2OJM7JQTR2EVAM72KWDWF5LIHZYY6ODJ2USHG6JWMNJYKMXPLACA 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,,.,,,..,.,,,,,,,,..,...,,,,,,..,..,,...,...,.,.,.,,,.,,,...,..,,
+#FW2E45ZG4EXJSNMT4KIOPKLT3IENJ4BLO4TUBZETQORE5FI4QCKWYL2QA4LBTNLKG572J2N3JPIEQ
+#\\\|D3SMMGFNBUGTB3VLH2COKJGDPVLQVJCGSWXNVPGX45EPZVETCUW \ / AMOS7 \ YOURUM ::
+#\[7]B37ZAGR23AJUBI7YB5D2W333YXQ7JWGKA7LSWBGTLJSU4F3CMCDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

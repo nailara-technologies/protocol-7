@@ -39,6 +39,8 @@ my $option_list = <<'EOL';
     follow-invoke ..........  follow invoke-web renders : the window opens
                               on the first new image, newest selected
 
+    -display :N ............  draw on that local display [ a virtual
+                              screen : p7-vscr ], yours or an X-11 xvfb
     -- .....................  end of options, paths follow
     -options ...............  show this option list
 EOL
@@ -46,10 +48,19 @@ EOL
 my $new     = FALSE;
 my $follow  = FALSE;
 my $options = TRUE;
+my $display;
 my @paths;
-foreach my $arg (@ARGV) {
+my @args = @ARGV;
+while (@args) {
+    my $arg = shift @args;
     if ( $options and $arg eq qw| -- | ) {
         $options = FALSE;
+    } elsif ( $options and $arg =~ m{^--?display(?:=(.*))?\z} ) {
+        $display = defined $1 ? $1 : shift @args;
+        if ( not defined $display or not length $display ) {
+            print STDERR "p7-view : -display needs a value\n";
+            exit 1;
+        }
     } elsif ( $options and grep { $arg eq $ARG } qw| -options -h -help | ) {
         print_option_list( $option_list, 'p7-view' );
         exit 5;
@@ -69,7 +80,29 @@ if ( not @paths and not $follow ) {
     print_option_hint('p7-view');
     exit 1;
 }
-if ( not length( $ENV{'DISPLAY'} // '' ) ) {
+if ( defined $display ) {
+    ## a local :N only, its x socket yours or a running X-11 xvfb : the ##
+    ## zenka checks again, it cannot see who the caller is              ##
+    if ( $display !~ m|^:(\d{1,5})(?:\.0)?\z| ) {
+        print STDERR "p7-view : display must be a local :N [ $display ]\n";
+        exit 1;
+    }
+    my $number = $1;
+    $display = ":$number";
+    my @stat = lstat "/tmp/.X11-unix/X$number";
+    if ( not @stat or not -S _ ) {
+        print STDERR "p7-view : no local x socket for $display\n";
+        exit 1;
+    }
+    if ( $stat[4] != $REAL_USER_ID ) {
+        my $list = qx| timeout 8 p7c X-11.xvfb-list 2>/dev/null |;
+        if ( $list !~ m|^\Q$display\E\t[^\t]*\t\d+\trunning\s*$|m ) {
+            print STDERR "p7-view : $display is neither "
+                . "yours nor a running X-11 xvfb\n";
+            exit 1;
+        }
+    }
+} elsif ( not length( $ENV{'DISPLAY'} // '' ) ) {
     print STDERR "p7-view : no display\n";
     exit 1;
 }
@@ -119,11 +152,13 @@ my @command = ( 'p7c', 'viewer.open+' );
 my $body    = '';
 if ($follow) {
     @command = ( 'p7c', 'viewer.follow', 'invoke-web' );
+    push @command, '-display', $display if defined $display;
 } else {
     $body = Dump(
         {   paths     => \@absolute,
             new       => $new ? 1 : 0,
-            temporary => $temporary
+            temporary => $temporary,
+            defined $display ? ( display => $display ) : ()
         }
     );
 }
@@ -178,8 +213,8 @@ if ( $status or $stdout !~ m|^viewer\s*:| ) {
 print "$stdout\n" if length $stdout;
 exit 0;
 
-#,,.,,,.,,.,,,,,,,...,,,,,...,,..,.,.,,,.,,,.,..,,...,...,...,...,.,,,,..,,,.,
-#DYOB4DZ53NHDKYVJW6WZ4F6JQBN45DKQWP4UKESQ3FGOKQ5LQ7R3NGCSRURNRAPQS6JYPL3PVB7JG
-#\\\|RWPYTFBREKT5T3FOTAL3FP77GMINPJAYVDALJFCFJLKXYVLJO5G \ / AMOS7 \ YOURUM ::
-#\[7]B6RACONNZ65F6GTAX7S5MUHYYCBFJOCX7NDHPRUMJ35OIYA7VADQ 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,.,.,..,,,,,,.,.,...,.,,,,.,,.,,,..,,...,...,,..,.,,,,.,,,.,,.,,,
+#GWZUGISPJHCHODMY45BJIMSEJGPIUIEVP2GJQ7HUVYH6BZGLEN3MMLM3R3Q2FH2ANF3IUSYI7K6UA
+#\\\|TMKNH6QSOYNE647GNFAXEKRE2GDDSHTN7EMEIHJ3S65EVVMEDOQ \ / AMOS7 \ YOURUM ::
+#\[7]XCFGV5GBJTJIOUPGMV3IN5KPL53IODWT6X6ZZ2SEGBYZUIZ2L2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

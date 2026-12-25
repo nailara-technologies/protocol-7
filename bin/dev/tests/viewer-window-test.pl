@@ -40,6 +40,9 @@ load_module($ARG) for qw|
     viewer.window.fade-alpha
     viewer.window.fade-tick
     |;
+## session.show stops the pan spring [ newer than these stubs ] ##
+$code{'viewer.live.spring-start'} //= sub {1};
+$code{'viewer.live.stop'}         //= sub {1};
 
 my ( $pass, $fail ) = ( 0, 0 );
 
@@ -162,6 +165,17 @@ ok( not( grep { length $_->{'text'} > 15 } @{$wrapped} ),
     sub new            { return bless { 'signals' => 0 }, shift }
     sub signal_connect { $_[0]->{'signals'}++; return $_[0]->{'signals'} }
 
+    ## gesture controllers [ touch drag \ swipe \ zoom \ press ] ##
+    package FakeGesture;
+    sub new            { return bless { 'signals' => 0 }, shift }
+    sub set_button     {1}
+    sub set_touch_only {1}
+    sub signal_connect { $_[0]->{'signals'}++; return $_[0]->{'signals'} }
+    @Gtk3::GestureDrag::ISA       = qw| FakeGesture |;
+    @Gtk3::GestureSwipe::ISA      = qw| FakeGesture |;
+    @Gtk3::GestureZoom::ISA       = qw| FakeGesture |;
+    @Gtk3::GestureMultiPress::ISA = qw| FakeGesture |;
+
     package Gtk3::Gdk;
     sub KEY_Left          { return 65361 }
     sub KEY_Right         { return 65363 }
@@ -236,10 +250,10 @@ my $opened            = $code{'viewer.window.open'}->('ABCDEFG');
 my $state             = $data{'viewer.sessions'}{ABCDEFG}{'window'};
 my $shown_immediately = $state->{'gtk-window'}{'mapped'};
 my $again             = $code{'viewer.window.open'}->('ABCDEFG');
-ok( $opened->{'mode'} eq 'true'
+ok(        $opened->{'mode'} eq 'true'
         && $again->{'mode'} eq 'true'
         && $Gtk3::Window::created == 1
-        && $state->{'gtk-window'}{'signals'} == 2
+        && $state->{'gtk-window'}{'signals'} == 9    ## window signals ##
         && $state->{'canvas'}{'signals'} == 1
         && $state->{'gtk-window'}{'geometry'}{'width'} == 450
         && defined $state->{'gtk-window'}{'decorated'}
@@ -261,6 +275,7 @@ ok( $closed->{'mode'} eq 'true'
 
     package FakeEvent;
     sub keyval { return $_[0]->{'keyval'} }
+    sub state  { my $mask = 0; return \$mask }    ## no modifier ##
 }
 $data{'viewer.sessions'}{ABCDEFG}{'window'}{'canvas'} = bless {},
     'FakeCanvas';
@@ -313,7 +328,9 @@ ok( $commands[4]{'call_args'}{'args'} eq 'ABCDEFG invoke'
 }
 my @fade_timers;
 my $fade_now = 100;
-$code{'base.time'}          = sub { return $fade_now };
+$code{'base.time'} = sub { return $fade_now };
+## fade-alpha moved to the steady clock ##
+$code{'base.time.steady'}   = sub { return $fade_now };
 $code{'base.interval.next'} = sub { return 0.021 };
 $code{'event.add_timer'}    = sub {
     my $timer = bless { %{ $_[0] }, 'active' => 1 }, 'FakeFadeTimer';
@@ -367,8 +384,8 @@ ok( $cached_alpha == 1 && @fade_timers == 2,
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,.,,.,,,,,,,...,,,.,,,.,.,.,,,.,,..,,..,..,,...,...,,.,,.,,,...,.,,,,..,
-#CGTIW3MRVGPT33OUH2FT4LDNLVXBHL6QYE2HOGBVJA4XHZMYB6RBVMFJIXAVMM4LCXJTOIOF4FL56
-#\\\|I5GIH2C6MQBCOTOK7ZBUOCCJUS5MGUOSHUHSPDTVH26OMYAYMXH \ / AMOS7 \ YOURUM ::
-#\[7]F3OVSCCQJJQCMTLIPJWROQW75MAZ6FP2AKD3KBM45ZD44GBWJACA 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,,..,,.,,.,.,.,,,,..,,,.,..,,...,..,,...,...,.,,,,.,,,,,,,..,,,,,
+#S35EYVSTNGVXK7WJQ5ZCQV6S55MCAXTTHPBKN3GKXPS6I7LLJSCSP6QEMSVSQ6N2YYB7ERJU3QASG
+#\\\|BUEPFXA4M6JWVXCMEY7WWD3HV7AV6UAOPWG5VI5BALPKAXIWHPR \ / AMOS7 \ YOURUM ::
+#\[7]CKZKS5U66YWFMQUYZ7KH2P4BVXRK4Q5WMOE3ZKROCGN7XOW4XWCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

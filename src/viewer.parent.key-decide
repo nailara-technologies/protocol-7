@@ -145,6 +145,13 @@ if ( $key eq qw| sort | and $count ) {
 }
 
 if ( $key eq qw| place | ) {
+    ## window-place moves windows of the real desktop : an xid of another ##
+    ## display would name a different window there                        ##
+    return {
+        'mode' => qw| false |,
+        'data' => 'placement works on the real desktop only'
+        }
+        if defined $session->{'display'};
     return { 'mode' => qw| false |, 'data' => 'invalid window id' }
         if ( $xid // '' ) !~ m|^\d+$|;
     my $sent = <[protocol-7.route-send]>->(
@@ -238,8 +245,8 @@ return { 'mode' => qw| false |, 'data' => 'unhandled viewer key' };
 
 0;
 
-#,,,.,..,,.,.,..,,.,,,,,.,..,,,,,,,..,,..,..,,..,,...,...,.,.,..,,,.,,.,.,..,,
-#QZCYVFTEZCD357BKZ5VB2CMF7ILY26224TACQ3HFCGCIORK2YZVT4LC5SXDILNIO4YQAV4KPJI7BS
-#\\\|65AKFPGXI4245WT7LI2WJZN6PVK4CFVCCPP7IMF7E5PJ47WZAPP \ / AMOS7 \ YOURUM ::
-#\[7]RK7FH2IY2GV4X5EPK6AZAIJJKSNM6BLCU6DDYQBJTQ7EOXUFEABA 7  DATA SIGNATURE ::
+#,,..,,,.,...,,,.,...,.,.,,..,,..,,..,,,,,..,,..,,...,...,.,.,.,.,,..,.,.,..,,
+#P2SASRSOE7GP2ZQIV5Q5ENSY2I6YQLU62S34J2SNZV2UW3Q5NRCTSCRIFBKSKSMMPAPNTQ5YQSI44
+#\\\|CTABQSWCP3L4S2EIOYRDOMRE4UI3S6JRICMVNMS7ZRVVBU7DKLT \ / AMOS7 \ YOURUM ::
+#\[7]3O7OYGUCSIUHXZBYK2F2T7XDAHT3UKSEGFCRTEIQTK3CFHTYAYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

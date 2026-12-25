@@ -54,6 +54,8 @@ load_module($ARG) for qw|
     viewer.handler.snapshot_reply
     window.place.cmd.coords
     |;
+## session.show stops the pan spring [ newer than these stubs ] ##
+$code{'viewer.live.spring-start'} //= sub {1};
 $code{'format.inline-nested.encode'}
     = $code{'base.format.inline-nested.encode'};
 $code{'format.inline-nested.decode'}
@@ -405,8 +407,8 @@ ok( $startup !~ m|command_line_modules\s*=.*Gtk3.*\#\#init\#\#|
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,..,.,.,.,.,,,.,,.,,,,.,.,.,.,.,.,,,.,,,..,,...,...,...,...,,,,,,..,,..,
-#NDKXNPKCHZZZZXHIIXQZTLEMVIJCMIJQ3OIS3EMEJIE3I5GN6BM7ZGGWBRIT6WFJZKLFHTQJXRBOQ
-#\\\|DKACHRC5I35TWGQW7AU3BK3SDSH46ZZAN2E2M336HGHECLUXGHA \ / AMOS7 \ YOURUM ::
-#\[7]SGBILNGDH5CXE7ZARZHW3VATK4543C3N4D7OFLNOGNVYE7322CBI 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,.,.,.,,,...,,.,,,,.,.,,,...,,,.,..,,...,...,...,,..,,.,,.,,,.,.,
+#AM7BSVWXW3N765IB4FZKHS4O4CSTY6K3JGUBGWSGHU3ULMBCHYHZ6BPIDXPJRLALNKGU36VRONFNI
+#\\\|WL2GGR2GZJGCLATRZREAEWND3BWAGJQJQF6MHZSF5P4BKAFJZ32 \ / AMOS7 \ YOURUM ::
+#\[7]G24QXTMQULV2F2NQTIGRN23KO67UZECJ2CMSKVWS7S3KEKP43OCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

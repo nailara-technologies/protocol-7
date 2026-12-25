@@ -5,11 +5,38 @@
 # param = reaped child process id
 
 my $pid = shift // 0;
+
+## an extra display child : its sessions end with it, no restart, the main ##
+## child and its timers stay as they are                                   ##
+foreach my $display ( sort keys %{ <viewer.displays> // {} } ) {
+    next if ( <viewer.displays>->{$display}->{'pid'} // 0 ) != $pid;
+    delete <viewer.displays>->{$display};
+    my $open_by_display = <viewer.open.displays> // {};
+    delete $open_by_display->{$display};
+    my @ids = sort
+        grep { ( <viewer.sessions>->{$ARG}->{'display'} // '' ) eq $display }
+        keys %{ <viewer.sessions> // {} };
+    foreach my $id (@ids) {
+        <[viewer.session.cleanup-temp]>->($id)
+            if <viewer.sessions>->{$id}->{'open-session'};
+        <[viewer.detach]>->($id);
+    }
+    <[base.logs]>->(
+        1, 'viewer display %s child ended : pid %d : %d session%s closed',
+        $display, $pid, scalar @ids, scalar @ids == 1 ? '' : 's'
+    );
+    <[base.zenki.resume_ondemand_timeout]>->(qw| viewer |)
+        if not grep { $ARG->{'window-wanted'} or defined $ARG->{'follow'} }
+        values %{ <viewer.sessions> // {} };
+    return TRUE;
+}
+
 return FALSE if not defined <viewer.child.pid> or $pid != <viewer.child.pid>;
 
-my $wanted
-    = grep { $ARG->{'window-wanted'} } values %{ <viewer.sessions> // {} };
-delete $ARG->{'window-shown'} for values %{ <viewer.sessions> // {} };
+my @main = grep { not defined $ARG->{'display'} }
+    values %{ <viewer.sessions> // {} };
+my $wanted = grep { $ARG->{'window-wanted'} } @main;
+delete $ARG->{'window-shown'} for @main;
 delete <viewer.child.pid>;
 delete <viewer.child.session-id>;
 delete <viewer.child.ready>;
@@ -29,8 +56,8 @@ return TRUE;
 
 0;
 
-#,,..,.,.,,,,,,,.,...,,,,,.,.,,,,,.,.,..,,,..,..,,...,...,.,.,,,.,,.,,..,,..,,
-#54S3HQZNKZVPFYHA4BVFNCKLWJWACDGDBCA7FXIEE2JFPFCTO6GC2KIXMNVV3NSIQZJBODUDNCC3U
-#\\\|ZWOUJJYMND4BHTNIK2WL2WVTFKLSB6B3RZV5C7JQF6CDFL2GV2J \ / AMOS7 \ YOURUM ::
-#\[7]YXDTXR473KMET6T7Q6WGPPU6VRKLVJU335GTJ6FEE3WAHHSBX6BQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,..,,.,.,,,.,.,.,,.,,.,.,,,.,,,.,..,,...,...,.,.,.,.,,,.,.,,,,.,,
+#HWDJ7TSIC6BGTMEP65SW7CG34WN6NK3633DKPIQMWCEVHDXHDALLA7XYVZJNJKGZRRMIZB6CHN3EQ
+#\\\|CFCJIINQDSAHBF6UAQYPCFHNFH6GWNFU3ZOCK7SNF7U7SPYPEDB \ / AMOS7 \ YOURUM ::
+#\[7]CRQG723N7T5T7KVG6N5LJHAUY6CJCZULD7Y6QKEZWYR7ECQFUMBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

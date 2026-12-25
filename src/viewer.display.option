@@ -1,0 +1,58 @@
+## [:< ##
+
+# name   = viewer.display.option
+# descr  = take a -display option from command args or the yaml request
+# param  = viewer.cmd.params data [ args + params ]
+# return = { display, args } : display undef for the zenka's own display,
+#          the args without the option
+
+my $parsed  = shift               // {};
+my $request = $parsed->{'params'} // {};
+my $display = $request->{'display'};
+my $args    = $parsed->{'args'} // '';
+my @words   = split m|\s+|, $args =~ s|^\s+||r;
+my @rest;
+while (@words) {
+    my $word = shift @words;
+    if ( $word =~ m{^--?display(?:=(.*))?\z} ) {
+        my $value = defined $1 ? $1 : shift @words;
+        return { 'mode' => qw| false |, 'data' => '-display needs a value' }
+            if not defined $value or not length $value;
+        $display = $value;
+        next;
+    }
+    push @rest, $word;
+}
+my $rest = join ' ', @rest;
+return {
+    'mode' => qw| true |,
+    'data' => { 'display' => undef, 'args' => $rest }
+    }
+    if not defined $display or not length $display;
+return { 'mode' => qw| false |, 'data' => 'display must be a plain string' }
+    if ref $display;
+
+## local :N only [ :N.0 is the same screen ] : never a host, tcp or unix/ ##
+return {
+    'mode' => qw| false |,
+    'data' => "display must be a local :N [ $display ]"
+    }
+    if $display !~ m|^:(\d{1,5})(?:\.0)?\z|;
+$display = ":$1";
+
+## the zenka's own display is no option : the main child draws there ##
+my $main = $ENV{'DISPLAY'} // <x11.display> // ':0';
+$main    = ":$1" if $main =~ m|^:(\d+)(?:\.\d+)?\z|;
+$display = undef if $display eq $main;
+return {
+    'mode' => qw| true |,
+    'data' => { 'display' => $display, 'args' => $rest }
+};
+
+0;
+
+#,,..,,..,,..,,,.,.,.,,,,,,.,,,..,,..,,..,.,.,..,,...,...,...,,..,,..,.,.,,,.,
+#SLLOJSAHERNFCMMMY2ICQ2CR24F26UFU3DW77IBPVY5RVAKELQS25RETBW6LENGXIZSALKM3MPSFK
+#\\\|SAOESPCAPAAKNPKRKEGCKGPISTS437OZH2DG6MBCZ6QWFGZXOON \ / AMOS7 \ YOURUM ::
+#\[7]XA5FEPTFM4BWGZCK2EUBXYEUAOU452XP2YLQAZCZR3BU2VDVPEBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

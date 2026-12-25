@@ -5,11 +5,36 @@
 # param = command, call args hashref, optional reply hashref
 
 my ( $command, $call_args, $reply ) = @_;
-return FALSE if <viewer.child.active> or not <viewer.child.ready>;
+return FALSE if <viewer.child.active>;
 return FALSE if ( $command // '' ) !~ m|^[\w-]+(?:\.[\w-]+)*$|;
 ## child commands are viewer.child.cmd.<a>-<b> : a dot after 'child.' would ##
 ## route on to a zenka named <a> [ offline loop 2026-12-03 ]                ##
 ( $command = $command ) =~ tr|.|-|;
+
+## a session on an extra display goes to that display's child only, by its ##
+## session id [ every extra child is named vchild ]                        ##
+my $hint;
+if ( ref $call_args eq qw| HASH | ) {
+    $hint = $call_args->{'param'}->{'id'}
+        if ref $call_args->{'param'} eq qw| HASH |;
+    $hint //= ( split m|\s+|, $call_args->{'args'} // '' )[0];
+}
+my $target = defined $hint ? <viewer.sessions>->{$hint} : undef;
+if ( ref $target eq qw| HASH | and defined $target->{'display'} ) {
+    my $entry = ( <viewer.displays> // {} )->{ $target->{'display'} };
+    return FALSE if ref $entry ne qw| HASH | or not $entry->{'ready'};
+    my $sid = $entry->{'session-id'};
+    return FALSE if not defined $sid or not exists $data{'session'}{$sid};
+    my $routed = <[protocol-7.command.send.local]>->(
+        {   'command'   => "$sid.$command",
+            'call_args' => $call_args // {},
+            'reply'     => $reply     // {},
+        }
+    );
+    return $routed ? TRUE : FALSE;
+}
+
+return FALSE if not <viewer.child.ready>;
 my $id = <viewer.child.session-id>;
 return FALSE if not defined $id or not exists $data{'session'}{$id};
 
@@ -23,8 +48,8 @@ return $sent ? TRUE : FALSE;
 
 0;
 
-#,,..,,.,,,,,,,,,,,,,,,,.,...,,,.,,.,,,..,.,.,..,,...,...,..,,..,,..,,...,,,.,
-#2YBMVJPZ3NRYQ4CX424ZFKGXX5U4YFQVGZZ55PZRNS533GG75L3MDRCOB3MWYWDK4GFOMPJOE565W
-#\\\|ULCKIPZVFW4O23GW75M7G27MPSYRRWMQQXCMPMAPIKB7HPEJA6A \ / AMOS7 \ YOURUM ::
-#\[7]RY7FGDPUIJ3XCKYHNAOP5IQ5BGGL6H3X6MVRXPB7UDYM7EUZC6BA 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,,,,.,,,,,,,.,,,,.,,,,.,,,.,,,.,..,,...,...,...,.,,,...,.,.,.,,,
+#77JTGJSLRSZPSJTPTYP74I36CRJZV3MM5YUD2OPON4IETA3YPIB2J5GRJ6YYTRZ35OYZCWXIADQOU
+#\\\|U4GM33YLGRF5T3NIYPXCNYPOVRT6H3YL4HWXN6L2URBDARYOLFH \ / AMOS7 \ YOURUM ::
+#\[7]S6BEB24DZFY3E4N54W23OMR4SM4QE7SOXJISV65OPYJ32Y4LY6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

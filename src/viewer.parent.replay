@@ -2,10 +2,34 @@
 
 # name  = viewer.parent.replay
 # descr = replay every wanted session after viewer child startup
+# param = optional extra display : only its sessions, no placement
+
+my $display = shift;
+if ( defined $display ) {
+    my @shown = sort grep {
+        my $session = <viewer.sessions>->{$ARG};
+        $session->{'window-wanted'}
+            and ( $session->{'display'} // '' ) eq $display
+    } keys %{ <viewer.sessions> // {} };
+    foreach my $id (@shown) {
+        ## window-place works on the real desktop only ##
+        <viewer.sessions>->{$id}->{'await-placement'} = FALSE;
+        <[viewer.parent.push-session]>->($id);
+    }
+    <[base.logs]>->(
+        2, 'viewer display %s child ready : %d session%s replayed',
+        $display,
+        scalar @shown,
+        scalar @shown == 1 ? '' : 's'
+    );
+    return scalar @shown;
+}
 
 my $reconnect = <viewer.child.lost> ? TRUE : FALSE;
-my @ids       = sort grep { <viewer.sessions>->{$ARG}->{'window-wanted'} }
-    keys %{ <viewer.sessions> // {} };
+my @ids       = sort grep {
+    <viewer.sessions>->{$ARG}->{'window-wanted'}
+        and not defined <viewer.sessions>->{$ARG}->{'display'}
+} keys %{ <viewer.sessions> // {} };
 
 foreach my $id (@ids) {
     my $session = <viewer.sessions>->{$id};
@@ -49,8 +73,8 @@ return scalar @ids;
 
 0;
 
-#,,,,,..,,,,.,,.,,,,,,,..,,,.,,,.,,,.,...,.,.,..,,...,...,.,,,.,,,,..,,..,.,.,
-#X3JKIUDA4D4Y6KL2HIWGFFOYNPSLID5YD7HXA5JRN2DMJVGJJIENWHFQHKPDXVX376Z4LJRRODHUO
-#\\\|DHTDA37XYQM7EOMP6CTQYUIXKYJXL6GDBTMWIXHQKQOIACCOBD5 \ / AMOS7 \ YOURUM ::
-#\[7]I3O2R4B5CRSS7F6OPTE67TGSLX5EXFSEQLO4WWS3BVJCVBS65EAQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,.,.,,.,,,.,,.,,,...,..,,,,.,.,.,..,,...,...,.,,,,..,,..,.,.,,,.,
+#EXI5SS2SWOG4YACF2DKHVDPBTX3RMUL3EJ5YQZW2KCAQTQL5HFKSQAC5RKC2A4Z7CLOTYKBNMKSXU
+#\\\|C5GTOCUBW3UNH63XWEQ6IW2ZHKT4VVNIZ3YIYAUMWGJODBRCJOC \ / AMOS7 \ YOURUM ::
+#\[7]QJWRYZS45AHDMLMA24QLQLY2W6VZCVEALLSZGRJBBQCMJFHSKYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

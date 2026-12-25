@@ -16,6 +16,24 @@ if ( not <viewer.child.active> ) {
         if $new_window;
     $session->{'window'} //= { 'wanted' => TRUE };
     <[base.zenki.pause_ondemand_timeout]>->(qw| viewer |);
+    if ( defined $session->{'display'} ) {
+        ## an extra display : its own child, no window-place               ##
+        ## [ the real desktop only ], child-ready replays a starting child ##
+        my $display = $session->{'display'};
+        if ( not <[viewer.display.start]>->($display) ) {
+            delete $session->{'window-wanted'} if $new_window;
+            return {
+                'mode' => qw| false |,
+                'data' => "display $display not reachable"
+            };
+        }
+        my $entry = ( <viewer.displays> // {} )->{$display} // {};
+        if ( $new_window and $entry->{'ready'} ) {
+            $session->{'await-placement'} = FALSE;
+            <[viewer.parent.push-session]>->($id);
+        }
+        return { 'mode' => qw| true |, 'data' => $id };
+    }
     <[viewer.window.ensure]>;
     if ( $new_window and <viewer.child.ready> ) {
         my $placed = <[viewer.window.place]>->($id);
@@ -290,8 +308,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,.,...,..,,,..,,..,,..,,..,...,,..,,..,.,.,..,,...,...,...,.,,,,.,,..,,,..,
-#MBIMZ2VSJZ4IFJ6X7CL4I3VTTEO67YTG7LHE7WGR6HBNO2A2EWQCX2ZDBWRUNCBWCK53R42OB43UE
-#\\\|AQOM4HLW4KKMXVLQXLIJAEMOLZOZC6ETDAT7L3WJFTTLQPMTLQ5 \ / AMOS7 \ YOURUM ::
-#\[7]B5IG2M4EVHTD3SMQF6R7EACLOEETLHE6LBYUIMI7UPR4ERMFU6CA 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,...,,.,,,,,,,,.,,.,,,,.,,..,,,.,..,,...,...,.,.,,,,,,..,...,...,
+#TXX73AGEDWJRVOEXNRIBSAKVKIFYVEY7EU34WKCW7VWIQYA3WV2QCSJS3SRSL4WGYOW7LU45CPPHW
+#\\\|3HLIUIU2GYXC25K2JVSRPFYGPKZTRKNV37ULR7DBBZS3WJTFVKP \ / AMOS7 \ YOURUM ::
+#\[7]SECOER6TH2WCCQIAJZP6K3W6OH3UYGZ3NDO2VZP2E4ZGC56D2AAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = viewer.handler.xvfb_list
+# descr = X-11.xvfb-list reply : a running listed xvfb re-runs the waiting
+#         viewer command, anything else refuses it
+
+my $reply   = shift              // {};
+my $params  = $reply->{'params'} // {};
+my $call    = $params->{'call'};
+my $display = $params->{'display'} // '';
+my $module  = $params->{'module'}  // '';
+return if ref $call ne qw| HASH | or not defined $call->{'reply_id'};
+
+my ( undef, $text ) = <[base.reply.mode_text]>->($reply);
+my $listed = grep {m|^\Q$display\E\t[^\t]*\t\d+\trunning\s*\z|}
+    split m|\n|, $text // '';
+
+my $result;
+if ( $listed and $module =~ m|^viewer\.cmd\.[\w-]+\z| and $code{$module} ) {
+    $call->{'display-checked'} = $display;
+    $result = eval { $code{$module}->($call) };
+    $result = { 'mode' => qw| false |, 'data' => "viewer : $EVAL_ERROR" }
+        if length $EVAL_ERROR;
+} else {
+    $result = {
+        'mode' => qw| false |,
+        'data' => "display $display is neither the viewer user's "
+            . 'nor a running X-11 xvfb'
+    };
+}
+$result = { 'mode' => qw| false |, 'data' => 'viewer : no reply' }
+    if ref $result ne qw| HASH |;
+return if ( $result->{'mode'} // '' ) eq qw| deferred |;
+<[base.callback.cmd_reply]>->( $call->{'reply_id'}, $result );
+return;
+
+0;
+
+#,,,.,,,,,,..,,,,,.,,,,,,,.,,,.,.,...,...,...,..,,...,...,,..,..,,,,,,..,,..,,
+#QBVS4HGSOPPSFROLJH2Q72QYPOF2DRG6QYW25ILQ5TPEUK2EFFYURQ2QB3YCJC4OHQW2SODYGLXIY
+#\\\|JWJBOCGUMOOG5TXJNET3WJOHN4RR76UKQIAFSHSAIE3X2NBE2FC \ / AMOS7 \ YOURUM ::
+#\[7]35I63NMX7IFKK4HA4DFFZIC4OL74HL4JXF4TPFWH6X3TTZ2XB6DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

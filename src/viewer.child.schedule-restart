@@ -5,7 +5,7 @@
 
 return FALSE if defined <viewer.child.pid> or <viewer.child.active>;
 return FALSE
-    if not grep { $ARG->{'window-wanted'} }
+    if not grep { $ARG->{'window-wanted'} and not defined $ARG->{'display'} }
     values %{ <viewer.sessions> // {} };
 if ( defined <viewer.child.restart.timer> ) {
     my $active = eval { <viewer.child.restart.timer>->is_active };
@@ -36,8 +36,8 @@ return defined <viewer.child.restart.timer>;
 
 0;
 
-#,,,,,...,,.,,,.,,,,,,.,,,..,,,,,,,..,,,.,..,,..,,...,...,...,.,.,,..,,.,,...,
-#TN227MZTTJWWINRDDINUA7PHXOBDTALJE7QJB2PDH6KBGIODITFZ3IA6FFCRP6GOXAFEVM6TTWY2U
-#\\\|LKR6BU55GWYBD2KBE2GERKJKHWSSGBMPNJ5B3QAVZRQUERGMYYX \ / AMOS7 \ YOURUM ::
-#\[7]FF5UL2TOGAYCFCIYPNFOJPAESPNTJLKO455L57563J7IKJRTUIAY 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,.,.,...,,,,,..,,...,,.,,...,.,.,..,,...,...,..,,,,,,,.,,..,,,,,,
+#Q35JVF7MHWQGHLLKFSCZUL3GIELMTAVSUQDBDHHHDHUD6JY42G5BXVX7KIXD4ZVRX353NX5RXCWLS
+#\\\|YOFNVL4WESTXFKINE4ZQLIGBTLN3MBIY7SIXUZ5AQKI322JML7T \ / AMOS7 \ YOURUM ::
+#\[7]CSBBETKCAVIUJAP42GX4WFKWGWPBH2X3EABKSCFF2FSMWS67IGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
