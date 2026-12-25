@@ -29,6 +29,43 @@ if ( $mode eq qw| host | ) {
     <X-11.connect_timeout> = 15 if <X-11.connect_timeout> < 15;
     <[base.log]>->( 1, 'running in host mode [ using existing X11-server ]' );
 
+    ## the primary display socket path must exist : a server still       ##
+    ## listening on a vanished path [ unlinked or hidden by a mount ] is ##
+    ## logged once at level 0 with the mount picture, no silent connect  ##
+    ## retry loop                                                        ##
+    if ( $display_str =~ m{^:(\d+)} and not -S "/tmp/.X11-unix/X$1" ) {
+        my $disp_num  = $1;
+        my $listening = FALSE;
+        if ( open( my $unix_fh, '<', '/proc/net/unix' ) ) {
+            while ( my $line = <$unix_fh> ) {
+                $listening = TRUE
+                    if $line =~ m{ /tmp/\.X11-unix/X\Q$disp_num\E\s*$};
+            }
+            close($unix_fh);
+        }
+        my @mount_lines;
+        if ( open( my $mount_fh, '<', '/proc/self/mountinfo' ) ) {
+            while ( my $line = <$mount_fh> ) {
+                chomp $line;
+                push( @mount_lines, $line )
+                    if $line =~ m{ /tmp(?:/\.X11-unix)? };
+            }
+            close($mount_fh);
+        }
+        <[base.logs]>->(
+            ( $listening ? 0 : 1 ),
+            'display %s : socket path /tmp/.X11-unix/X%s missing%s',
+            $display_str,
+            $disp_num,
+            (   $listening
+                ? ' -- the server still listens, path unlinked or hidden'
+                : ''
+            )
+        );
+        <[base.logs]>->( ( $listening ? 0 : 1 ), ': mount : %s', $ARG )
+            foreach @mount_lines;
+    }
+
     ##  drop before connecting., ##
     <[base.root.drop_privs]>->(<system.AMOS-user>);
 } else {
@@ -165,8 +202,8 @@ if ( $mode ne qw| host | ) {
 
 return 0;    ## success
 
-#,,,,,,,,,,,.,,..,,..,,..,,..,,,.,,,.,,.,,,,,,..,,...,...,.,.,..,,,,,,,,.,.,.,
-#AAZTSVSTVZK6VVQJWOVJW3KHT4OYMROIKK2J4UZ3NHYVCMSZ6OAELQXNRMFR656EK2P74X6HIM66K
-#\\\|CTZDNGBDO6VJF56WF7RFL5VD6JGXZ3TXS3PBY6SILX3AUW4NWO5 \ / AMOS7 \ YOURUM ::
-#\[7]A6T7UQZJ5R3TWQOMEHLK3WHRVESWNLZWEIDENKKTSEC4YMK6PMBY 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,,.,,..,,,..,.,,,,,,,,,.,,..,..,,..,,...,...,.,.,,..,,,,,,,,,,,.,
+#CWHUDWNPX6JOTZDORH64G7EGG52G2SXYHHRNEED2BKIKEEUVGJ3LLYA6WRALZMQSKXKS44TY2RDTG
+#\\\|K6HNMX7YMP65K5W7A4UCJ7P2UEIIREZ4MOL5X74XV4SZYPLRR2C \ / AMOS7 \ YOURUM ::
+#\[7]NWYAXWU6UFQSYAE7ODNAADGLSROSZMZR2Y6H4ATNGNZOKP2TICBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

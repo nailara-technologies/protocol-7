@@ -52,9 +52,15 @@ if ( $X11_start_mode eq qw| xorg | ) {
 ## before X-11.init_code applies a mode override ]                          ##
 my $x11_unix_dir = qw| /tmp/.X11-unix |;
 
-## under WSLg, /tmp/.X11-unix is its own dedicated read-only tmpfs mount ##
-## [ used to expose the host display's socket ] -- chmod alone cannot    ##
-## succeed there regardless of privilege, it must be remounted rw first  ##
+## under WSLg, /tmp/.X11-unix is a read-only bind of /mnt/wslg/.X11-unix    ##
+## [ WSL's generated wslg.service re-binds it after systemd's tmp.mount ] a ##
+## nested Xvfb gets only its abstract socket in a read-only dir and the     ##
+## X11::Protocol connect needs the path, so the bind is remounted rw -- the ##
+## WSLg X0 socket in it is then deletable : no zenka may start an X server  ##
+## without an explicit, checked free display number [ -displayfd alone      ##
+## takes :0 and unlinked WSLg's X0 2026-12-25, brief 82 ]. the dir itself   ##
+## gets 1777 below : WSLg's mode lacks the sticky bit [ journal 02:37:45 ]  ##
+## and the sticky bit also keeps other uids from deleting X0                ##
 if ( open( my $mounts_fh, '<', '/proc/mounts' ) ) {
     while ( my $mount_line = <$mounts_fh> ) {
         my @field = split( ' ', $mount_line );
@@ -86,8 +92,8 @@ if ( defined $x11_unix_stat and ( $x11_unix_stat->mode & 07777 ) != 01777 ) {
 ##  dropping root priviledges to configured user  ##
 return <[base.root.drop_privs]>->($X11_user_name);
 
-#,,,,,,,,,,.,,...,.,.,,..,..,,,.,,,,,,.,.,...,..,,...,..,,...,,.,,.,.,.,.,.,.,
-#K5ZHAF6CXCQTKS2EM2ZW5SOLPDXNS2JLN5A5DC53TN3J3N7ZBJGFECUPNDOQEA7NZEQRA6WRLVQDE
-#\\\|FWZHL6JHIP5BXPMFDJJZLR2D6CLXR63C5LHD6NNPORXH5YBISWT \ / AMOS7 \ YOURUM ::
-#\[7]V26UTMLTZ4OJM2RNZRWPDIAJAFBQUHARL2C6KXBYQYTL7ZHNL4DY 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,,,.,...,,,.,,..,,..,...,..,,,,.,..,,...,...,.,,,.,.,...,,.,,.,.,
+#65GWHJHJQGG3JMXOKSM3YFDBWUUSZCPJYUCLHRWNUXIWT627P442PQNZ4FUUJID74UTZN3JMDFMF4
+#\\\|H5BWUM3KDF2772DC5DHY6HWE2KAQP7WEPEAQHKZ4IZAB66GBB22 \ / AMOS7 \ YOURUM ::
+#\[7]MD24PEDKZWNW3YQHFMBKUU5Z2SEFI2UI3R6PN2X7HR4HPBA6WIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

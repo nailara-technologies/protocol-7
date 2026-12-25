@@ -4,7 +4,7 @@
 # descr = own Xvfb for a grab session [ -displayfd ]
 # param = <session id> -> TRUE | FALSE
 
-## Xvfb picks a free display itself and writes its number to the fd once it ##
+## Xvfb gets a checked free display and writes its number to the fd once it ##
 ## accepts clients -- the grab mpv starts from that read                    ##
 
 require POSIX;
@@ -21,6 +21,38 @@ if ( not defined $xvfb or not length $xvfb ) {
 
 my $screen = <mpv.grab.xvfb_screen> // qw| 1920x1080x24 |;
 $screen = qw| 1920x1080x24 | if $screen !~ m{^\d+x\d+x\d+$};
+
+## an explicit display number : -displayfd alone took :0 even with a live   ##
+## /tmp/.X0-lock [ tested ] and under WSLg replaced and on exit unlinked    ##
+## WSLg's live X0 socket. a lock file is no protection. free = no socket    ##
+## path, no lock, no listener in /proc/net/unix                             ##
+## [ filesystem or abstract -- a live display may have lost its path ], not ##
+## held by another grab session and above X-11.helper.alloc_xvfb_display's  ##
+## 4-digit range                                                            ##
+my %taken;
+foreach my $other ( values( ( <mpv.grab.sessions> // {} )->%* ) ) {
+    $taken{ $other->{'xvfb_display'} } = TRUE
+        if defined $other->{'xvfb_display'};
+}
+if ( open( my $unix_fh, '<', '/proc/net/unix' ) ) {
+    while ( my $line = <$unix_fh> ) {
+        $taken{$1} = TRUE if $line =~ m{\@?/tmp/\.X11-unix/X(\d+)\s*$};
+    }
+    close($unix_fh);
+}
+my $display_num;
+foreach my $attempt ( 1 .. 42 ) {
+    my $number = 20000 + int( rand(20000) );
+    next if $taken{$number};
+    next if -e "/tmp/.X11-unix/X$number" or -e "/tmp/.X$number-lock";
+    $display_num = $number;
+    last;
+}
+if ( not defined $display_num ) {
+    <[base.log]>->( 0, "[$sid] no free display number for the grab xvfb" );
+    return FALSE;
+}
+$session->{'xvfb_display'} = $display_num;
 
 my ( $read_end, $write_end );
 if ( not pipe( $read_end, $write_end ) ) {
@@ -41,8 +73,8 @@ if ( not defined $pid ) {
     open STDOUT, '>', '/dev/null';
     open STDERR, '>', '/dev/null';
     {
-        exec {$xvfb} $xvfb, '-displayfd', fileno($write_end), '-screen', 0,
-            $screen, qw| -nolisten tcp |;
+        exec {$xvfb} $xvfb, ":$display_num", '-displayfd',
+            fileno($write_end), '-screen', 0, $screen, qw| -nolisten tcp |;
     }
     POSIX::_exit(127);
 }
@@ -73,8 +105,8 @@ $session->{'start_timer'} = <[event.add_timer]>->(
 );
 return TRUE;
 
-#,,,.,...,...,.,,,,,.,,..,,..,,,.,,.,,,,.,..,,..,,...,...,...,,,.,...,.,.,..,,
-#PEEEK5ARN4ZHFCRRPQWZ7AOR55UYY6FAIIBXATWCXX4P4URK2E3UQRCSVKAICAZWMYEOWGMKMDDUC
-#\\\|4QR4WZTPP3BIPFQH7W65MUDDO6CG5FY2CXMKIKCWPCUPMQJCFXJ \ / AMOS7 \ YOURUM ::
-#\[7]PI6MH3CSBKHG3QGT224MPCI7M5CMQ4ABHABSQXAZ2AMPO4OLWABY 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,,.,,.,,,.,,,.,.,...,,..,.,.,,,.,..,,...,...,..,,.,,,,,.,.,,,,..,
+#SFHP5L2ZQFJ4DFM4QOFEJ6GMFFJAZ65ESLDXYH3ER7SARGF7HMQQVWMHYNENGEDTDHVR2MA4EIL4K
+#\\\|UORCAMNUYJKXSBEE5EG7OPGB6UUYSCMMHZV7G7A2AEUPK7BVXZR \ / AMOS7 \ YOURUM ::
+#\[7]VWOWWH6HW6LNZQDQACBZF33AO5GVITSZRERAGI63QZ2POG7O5UDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
