@@ -85,7 +85,18 @@ if ( not length( $ENV{'DISPLAY'} // '' ) ) {
     exit 1;
 }
 
+## same display set-up as the zenka windows [ base.gtk.ensure_display ] : ##
+## xwayland, themed cursor at a fixed size -- under wslg the wayland      ##
+## backend brings white decorations, its own scale and a raw cursor       ##
+$ENV{'GDK_BACKEND'} = 'x11';
+delete $ENV{'WAYLAND_DISPLAY'};
+$ENV{'XCURSOR_THEME'} //= 'Adwaita';
+$ENV{'XCURSOR_SIZE'} = '24';
+
 Gtk3::init();
+## no error bell [ backspace in an empty field ] : wslg plays it as a ##
+## windows system sound                                               ##
+Gtk3::Settings::get_default()->set_property( 'gtk-error-bell', 0 );
 
 ## user state : history per base, optional model list ##
 my $state_dir = ( $ENV{'XDG_STATE_HOME'} // "$ENV{'HOME'}/.local/state" )
@@ -151,11 +162,35 @@ sub p7c_call {
 
 ## [ window ] ##
 
+## font size : the shared desktop scale [ AMOS7::Desktop::FontScale ] from ##
+## the height of the monitor under the pointer -- 13px alone is tiny on a  ##
+## 1440 line screen [ P7_PROMPT_FONT_SIZE overrides ]                      ##
+my $font_size = 15;
+if ( eval { require AMOS7::Desktop::FontScale; 1 } ) {
+    my $display = Gtk3::Gdk::Display::get_default();
+    my $height  = 0;
+    if ($display) {
+        my ( undef, $px, $py )
+            = $display->get_default_seat->get_pointer->get_position;
+        my $monitor = $display->get_monitor_at_point( $px, $py );
+        $height = $monitor->get_geometry->{'height'} if $monitor;
+    }
+    my $scale = AMOS7::Desktop::FontScale::scale_value( undef, $height );
+    $font_size = AMOS7::Desktop::FontScale::scaled_size( 13, $scale, 15 );
+}
+$font_size = $ENV{'P7_PROMPT_FONT_SIZE'}
+    if ( $ENV{'P7_PROMPT_FONT_SIZE'} // '' ) =~ m|^\d{1,2}$|;
 my $theme_css = '';
 if ( eval { require AMOS7::Desktop::Theme; 1 } ) {
     my $theme = AMOS7::Desktop::Theme::read();
-    $theme_css = eval { AMOS7::Desktop::Theme::gtk_css($theme) } // '';
+    $theme_css = eval {
+        AMOS7::Desktop::Theme::gtk_css( $theme,
+            { 'font_size' => $font_size } );
+    } // '';
 }
+## every text widget at the same size [ the theme sets window \ box only ] ##
+$theme_css .= "textview, entry, label, button, spinbutton, "
+    . "combobox, checkbutton { font-size: ${font_size}px; }\n";
 ## dark blue base, fluorescent accents for states, no grey surfaces ##
 my $css = $theme_css . <<'EOC';
 @define-color placeholder_text_color #3A3AB8;
@@ -167,6 +202,10 @@ spinbutton, combobox, combobox button, entry { background-color: #000042; color:
 checkbutton, checkbutton label { color: #0088FF; }
 checkbutton check { background-color: #000042; border: 1px solid #00F5FF; }
 checkbutton check:checked { background-color: #00F5FF; }
+.p7-frame { border: 1px solid #51409a; }
+.p7-title { background-color: #191333; color: #b9c8ff; padding: 3px 4px 3px 10px; }
+.p7-close { color: #b9c8ff; min-height: 0; min-width: 0; padding: 0 8px; }
+.p7-close:hover { color: #FF00E6; }
 .section-name { color: #B026FF; }
 .chain { color: #4D4DFF; }
 .render { background-color: #071B4B; color: #00F5FF; border: 1px solid #00F5FF; }
@@ -185,9 +224,39 @@ Gtk3::StyleContext::add_provider_for_screen( Gtk3::Gdk::Screen::get_default(),
 my $window = Gtk3::Window->new('toplevel');
 $window->set_title('p7-prompt');
 $window->set_default_size( 820, 720 );
+$window->set_decorated(0);    ## no system frame : own title row below ##
+$window->set_border_width(0);
+my $frame = Gtk3::Box->new( 'vertical', 0 );
+$frame->get_style_context->add_class('p7-frame');
+$window->add($frame);
+
+## title row : drag moves the window, x closes it ##
+my $title_events = Gtk3::EventBox->new;
+my $title_box    = Gtk3::Box->new( 'horizontal', 6 );
+$title_box->get_style_context->add_class('p7-title');
+my $title_label = Gtk3::Label->new('p7-prompt');
+$title_label->set_xalign(0);
+$title_box->pack_start( $title_label, TRUE, TRUE, 0 );
+my $close_button = Gtk3::Button->new_with_label('x');
+$close_button->get_style_context->add_class('p7-close');
+$close_button->set_relief('none');
+$close_button->signal_connect( 'clicked' => sub { $window->close; } );
+$title_box->pack_end( $close_button, FALSE, FALSE, 0 );
+$title_events->add($title_box);
+$title_events->signal_connect(
+    'button-press-event' => sub {
+        my ( $widget, $event ) = @ARG;
+        return FALSE if $event->button != 1;
+        $window->begin_move_drag( $event->button, $event->x_root,
+            $event->y_root, $event->time );
+        return TRUE;
+    }
+);
+$frame->pack_start( $title_events, FALSE, FALSE, 0 );
+
 my $outer = Gtk3::Box->new( 'vertical', 6 );
 $outer->set_border_width(10);
-$window->add($outer);
+$frame->pack_start( $outer, TRUE, TRUE, 0 );
 
 my $row = sub {
     my $box = Gtk3::Box->new( 'horizontal', 6 );
@@ -850,8 +919,8 @@ Gtk3::main();
 kill qw| TERM |, $follow_pid if defined $follow_pid;
 exit 0;
 
-#,,.,,,.,,,,,,,,.,,,.,,..,...,,,,,,.,,,..,.,.,..,,...,...,,,.,...,.,,,,.,,,,.,
-#4A7KIQV2T7GYHGTIU6LGU2EV7RY4LMJ5ODJJRLJDX6SNZJ3H67WVDCZZNE3R3TJCGCAQPSENZOZUU
-#\\\|VGI4W2L74WJ33ELGOQAH4AFNXL6BUNED6BTNLVQSSCJ6GYHFZXZ \ / AMOS7 \ YOURUM ::
-#\[7]4ZVX2OULKGBEC6DSDHMMUYTEIUY2KXT5IUQS25BCHXXW47ZYEAAY 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,,.,.,.,.,.,...,..,,.,.,,.,,,.,,..,,...,...,.,,,.,,,,..,,.,,.,,,
+#TKF236DCPJLVIYF5COI5PCK3UVY2GVDOHSNXMG5LY5HSDPNMNVOREXZHY5MIMTASONYONDWNGDRME
+#\\\|AG36RMCVJQNOIZBSRINAK6GXHEZITTOFOBI2SZFALZXURB35Q32 \ / AMOS7 \ YOURUM ::
+#\[7]3QGILLSTAUPWVL5NTOZL3AL25RJ5KS2YYGFCJCZIMHN3ADLQ76DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

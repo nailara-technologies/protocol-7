@@ -42,13 +42,17 @@ foreach my $role ( keys %{ $opt->{'color'} // {} } ) {
 my $css_text = AMOS7::Desktop::Theme::gtk_css( $theme, $opt );
 $css_text .= $opt->{'css'} if defined $opt->{'css'};
 
+## no error bell : under wslg it plays a windows system sound ##
+my $settings = Gtk3::Settings::get_for_screen($screen);
+$settings->set_property( 'gtk-error-bell', 0 ) if defined $settings;
+
 my $provider = Gtk3::CssProvider->new();
 $provider->load_from_data($css_text);
 Gtk3::StyleContext::add_provider_for_screen( $screen, $provider, 600 );
 return $provider;
 
-#,,,.,.,.,..,,,..,,,.,..,,,.,,,.,,,.,,,,.,,,,,..,,...,...,,..,,.,,..,,,..,...,
-#E6RDTIYOJMVTEZNM5A4NCMCJBNOMGJABCVK6JU6NHTCLLFFEIYP7HV4BS6YJVGVOQJCQBT64AJV5M
-#\\\|BHVJGW4IN67JLDFAGDZCEOJX7PIX6G727SGOYL5OHWQCTR27LXK \ / AMOS7 \ YOURUM ::
-#\[7]2AVDPMYFIREWDNK5KJ3LTOKPYBCXOSR7D2JXTE3PZ4GZSQ6A6QDY 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,,,,,,..,,,,,,,,,,..,,..,,,.,,..,..,,...,...,.,.,,.,,,,.,,..,,,,,
+#ZJGDY7W3AHCRRDJQMFXOQML63N3ID4ZD7BEJ3L5D5KXJ7QF6AWRRJYG2YFVHWEHSRJ73SHLKBK3FA
+#\\\|Z5BWZM4VQBGILD2XPLJDHHUMLY2FOL2OJRFEU7MSHLJ43ZDDKMD \ / AMOS7 \ YOURUM ::
+#\[7]AHCYR4WAVR3P5VHKTXYUFRUUUYUNIIKD7YGALIJAIEQCQEKF7SBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -16,9 +16,34 @@ if ($pressed) {
         $state->{'panel-char-width'} // 8,
         $event->x, $event->y
     );
+    ## the panel outside its thumbnails moves the window : a mouse alone ##
+    ## brings an undecorated viewer off a window it covers               ##
+    my $width  = $widget->get_allocated_width;
+    my $margin = 13;
+    my $panel_width
+        = $session->{'panel-hidden'}
+        ? 0
+        : $width
+        - <[viewer.window.image-area]>->(
+        $session, $width, $widget->get_allocated_height
+        )->{'width'}
+        - 3 * $margin;
+    my $panel_left
+        = ( $session->{'panel-side'} // qw| right | ) eq qw| left |;
+    my $in_panel = $panel_width > 0
+        && (
+          $panel_left
+        ? $event->x <= $panel_width + $margin
+        : $event->x >= $width - $panel_width - $margin
+        );
     if ( defined $hit ) {
         $session->{'panel-thumb-press'} = $hit;
         delete $session->{'live-drag-pointer'};
+    } elsif ($in_panel) {
+        delete $session->{'panel-thumb-press'};
+        delete $session->{'live-drag-pointer'};
+        $widget->get_toplevel->begin_move_drag( $event->button,
+            $event->x_root, $event->y_root, $event->time );
     } else {
         delete $session->{'panel-thumb-press'};
         <[viewer.live.drag]>->( $id, 0, 0, qw| begin | );
@@ -54,8 +79,8 @@ return TRUE;
 
 0;
 
-#,,..,.,,,.,.,,..,,,,,,,.,,.,,,..,...,,,,,,..,..,,...,...,,.,,...,,,,,.,,,.,.,
-#LVV7TQQ5C6VQMGLQF65WPKPQWMP3KBM3MYHJ6GD5W7YKNUHLGJSGFCE3NKFHVXLYVT2AC3NF4CIMO
-#\\\|H2X2R35IQ5K52SMHQWI73BHR6HEPFF3QYEBWHKBI4P6U67ATE53 \ / AMOS7 \ YOURUM ::
-#\[7]45GVXORVMPUBU7CXFT7NNVBHQ2LFNWGUYWEQL5N3EWD6IEPJJQDA 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,.,.,,,.,...,...,,.,,...,...,,..,..,,...,..,,...,,.,,.,,,...,,,,,
+#6TR3FCU5HSOEBXOUA3IJGEJG47C7AX7FUBBOBFNP5AM5EA2MJQFX2KW2FQEJDMD7RXDMXL4JJRYBY
+#\\\|AO75FBOI3OX46M6O54T4BXAXQ7ODZIQXVH7DYU6LPXYNCTXMJXV \ / AMOS7 \ YOURUM ::
+#\[7]63IC3Z2VXVCGF3GBJJGVMOH2YUJEVG7IHQBIGNPQZIGYSJVDSODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
