@@ -106,6 +106,7 @@ $code{'invoke-web.is_alive'}      = sub {$alive};
 $code{'invoke-web.output.read'}   = sub {TRUE};
 $code{'invoke-web.output.stop'}   = sub {TRUE};
 $code{'invoke-web.queue.release'} = sub {TRUE};
+$code{'invoke-web.queue.db'}      = sub {undef};
 $code{'invoke-web.retried'}       = sub {TRUE};
 $code{'invoke-web.api_async'}     = sub {TRUE};
 $code{'invoke-web.gpu_lease.interactive'}   = sub {FALSE};
@@ -269,8 +270,8 @@ is( scalar @{ $data{'invoke-web'}{'unplanned_restarts'} },
 
 done_testing();
 
-#,,,,,,,,,..,,,,.,,,.,,..,,..,,..,,,,,,..,,,,,..,,...,..,,..,,,,.,...,,..,,..,
-#CIFN762IFII6IX2NN4JQOEWMJYNN75YH7SGLNQA76ZIAKGMOIBBR43K5ZJPN5MC3ZSD3CYJDEF7PA
-#\\\|B46IRHIXS7QSMKDNFTQPSNEXCI5WPHCHGHIP4P5LKOBQVLIZHRM \ / AMOS7 \ YOURUM ::
-#\[7]E6QSNY7IHSRVFFT5YWFGLVYEZGS6IDWUCW7GO7PEOG5O75EU5GCI 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,,,.,...,.,,,,.,,,,,,.,,,,..,,,.,..,,...,...,...,,.,,,,,,,..,..,,
+#URUCK56VQH7GF7M5O5ITGCJUYGRL3GDFEMCGEPJHBZVDSFV7GX6KKTUPICPYORB63YNFV6MSI6HWS
+#\\\|UXFHFJVJLVMK7GAREDZEHCBGLQ3I7J5VKYWO2TOSKXYE7JMQC3U \ / AMOS7 \ YOURUM ::
+#\[7]KNYGSJ6FMFRVRLIG7CCKASHBMLFOYDMOYCKI3JVVVMNATVXIO2CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -386,6 +386,7 @@ ok( $crop_reply->{'mode'} eq 'true'
 
     package InvokeTest::Event;
     sub keyval { return $_[0]->{'keyval'} }
+    sub state  { return \( my $state = 0 ) }
 }
 $code{'viewer.window.key-press'}->( 'KEY', undef,
     bless( { 'keyval' => ord('b') }, 'InvokeTest::Event' ) );
@@ -435,8 +436,8 @@ ok( $async_upload->{'request'} eq 'async-upload'
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,.,.,.,,,,,..,,,.,,,..,...,,..,,.,,..,,..,,...,...,..,,.,,,,..,,,,,,,,,
-#SF2SZV4LYRSW4N5YTOB5W2KOBOHSI6HZL5ZQCOG3WAJNCUDVQPCZXKN63AQ5AHLHNMOUO22WYAXOE
-#\\\|D6DY4X6SJ3SXV3PKOJIUU6UZ35AFW6JEMW5SWCNUMKTUSVWUDQ2 \ / AMOS7 \ YOURUM ::
-#\[7]FC7WDC3GSBHSPKYZFFE3HLE7MNRCSN4MSFCTHWYREDFM574WOOAQ 7  DATA SIGNATURE ::
+#,,,.,...,.,,,.,.,,,,,,..,,..,.,.,...,,..,.,.,..,,...,...,.,,,..,,.,,,,..,,..,
+#33IBUX5P7NY77DW43JGIO7YIAAZGR5LZ3X4LMLWE6YBSTYB23WSRUPQRFUDG7AYXAVIFNSHIVGEH6
+#\\\|FBWTCA36TEHUUSNGWXLQPYW7DPHL7HSJZ3AQ5BVGSILOVL5ABZ3 \ / AMOS7 \ YOURUM ::
+#\[7]YBOINALCJAIZAMYZAKTXHE4WJILWGY35AM6FWRE2535GSVQOPYAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

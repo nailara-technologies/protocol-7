@@ -19,7 +19,7 @@ use Test::More;
 use constant { TRUE => 5, FALSE => 0 };
 
 my $root = abs_path("$Bin/../../..") or die 'cannot locate protocol-7 root';
-my ( %code, %data, @logs, @submitted );
+my ( %code, %data, @logs, @submitted, @replies );
 our $call;
 
 sub load_module {
@@ -42,8 +42,13 @@ my $zdir  = "$tmp/zenka";
 my $json  = JSON::XS->new->canonical(1)->utf8(0);
 my $ntime = 0;
 
-$code{'base.logs'}  = sub { push @logs, sprintf $ARG[1], @ARG[ 2 .. $#ARG ] };
-$code{'base.ntime'} = sub { return sprintf 'NT%05d', ++$ntime };
+$code{'base.logs'} = sub { push @logs, sprintf $ARG[1], @ARG[ 2 .. $#ARG ] };
+$code{'base.ntime'}   = sub { return sprintf 'NT%05d',   ++$ntime };
+$code{'chk-sum.amos'} = sub { return sprintf 'TEST%05d', $ntime };
+$code{'base.callback.cmd_reply'} = sub {
+    push @replies, $_[1];
+    return TRUE;
+};
 $code{'format.json.encode'} = sub { $json->encode(shift) };
 $code{'format.json.decode'} = sub {
     my $parsed = eval { $json->decode(shift) };
@@ -79,8 +84,13 @@ $live->do( 'INSERT INTO models VALUES (?)', undef, $ARG )
     for qw| qwen-image-2-1-key vae-key sdxl-key |;
 $code{'invoke-web.queue.db'}     = sub {$live};
 $code{'invoke-web.batch.submit'} = sub {
-    push @submitted, shift;
-    return { 'ok' => 1, 'data' => { 'item_ids' => [900] } };
+    my ( $session, $handler, $params ) = @ARG;
+    push @submitted, $session;
+    $code{$handler}->(
+        { 'ok' => 1, 'item_ids' => [900], 'batch_id' => 'batch-900' },
+        $params
+    );
+    return 'destination-900';
 };
 
 load_module($ARG) for qw|
@@ -92,6 +102,7 @@ load_module($ARG) for qw|
     invoke-web.plan_template.from_session
     invoke-web.plan_template.seed
     invoke-web.batch.session
+    invoke-web.handler.generate_submitted
     invoke-web.cmd.generate
     |;
 
@@ -151,9 +162,13 @@ sub add_row {
 }
 
 sub generate {
-    local $call
-        = { 'args' => 'base=qwen-image-2-1 key=qwen-key prompt=' . shift };
-    return $code{'invoke-web.cmd.generate'}->();
+    @replies = ();
+    local $call = {
+        'args'     => 'base=qwen-image-2-1 key=qwen-key prompt=' . shift,
+        'reply_id' => 'test-reply'
+    };
+    my $reply = $code{'invoke-web.cmd.generate'}->();
+    return $reply->{'mode'} eq 'deferred' ? $replies[0] : $reply;
 }
 
 ## base helper ##
@@ -275,8 +290,8 @@ package StubEvent;
 sub w    { return $_[0] }
 sub data { return $_[0] }
 
-#,,,.,.,.,..,,,,.,...,.,,,,..,,,,,.,.,,..,,,.,..,,...,...,...,,..,.,,,,,,,..,,
-#Q4MD7BMHLYJ5K3PQF2JZMNOMSWSIXJZYWAQYTMJ4NBNY6KQEROS3D3A5KJGKQFRDB3C5KYI4NQMJU
-#\\\|UCELFA4VTQBUUHIAZOKOHQH4HJJKNOEZRP4ZB4FGP2MACGJKNLF \ / AMOS7 \ YOURUM ::
-#\[7]TCNORMB4ENOINBNSKJMJ4DRYQZYWFFONMGKNAQQW4NR7EDZUCQBA 7  DATA SIGNATURE ::
+#,,..,,..,.,.,.,,,,,,,,,,,.,.,..,,...,.,.,,..,..,,...,...,,..,,,.,.,.,,,,,...,
+#DUOWIBG2XYUNXABTXQSX2QV6U2K2PWKGGO4LWLCEYTFNJRKUEKWBU5WEU7ISSNQ7I5B6ESNEVEHJK
+#\\\|YY6CJ2IXWO362FVVQSJCDD62QXQYHE3UHS5MZTA77CPQGLQYPK7 \ / AMOS7 \ YOURUM ::
+#\[7]7BRHZ3I5LO2JACQSJGL2B3Q7FQZGXEK5HSHQHFJ63B52WHKYEQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

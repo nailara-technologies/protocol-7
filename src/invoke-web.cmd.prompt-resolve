@@ -1,8 +1,8 @@
 ## [:< ##
 
 # name  = invoke-web.cmd.prompt-resolve
-# descr = the final prompt of a template and the
-#         chain it came from
+# descr = the final prompt of a template, the
+#         chain it came from and its sections
 # param = <name>[@<revision>] [ <var>=<value> .. ]
 #         [ values may hold spaces, up to the
 #         next <var>= ]
@@ -37,10 +37,22 @@ if ( defined $r->{'error'} ) {
 my $out = "$r->{'text'}\n\ntemplate : $r->{'name'}\@$r->{'revision'}\norder "
     . "   : @{ $r->{'order'} }\n";
 $out .= "chain    : $ARG\n" for $r->{'chain'}->@*;
+## the effective sections before variables                             ##
+## [ the gtk prompt editor edits them : bin/p7-prompt ], one line each ##
+foreach my $s ( $r->{'order'}->@* ) {
+    my $section = $r->{'sections'}->{$s} // '';
+    $section =~ s{\s*\r?\n\s*}{ }g;
+    $out .= "section.$s = $section\n";
+}
+## the var.<name> defaults of the chain : the editor fills with them ##
+foreach my $v ( sort keys %{ $r->{'vars'} // {} } ) {
+    my $default = $r->{'vars'}->{$v} =~ s{\s*\r?\n\s*}{ }gr;
+    $out .= "var.$v = $default\n";
+}
 return { mode => qw| size |, data => $out };
 
-#,,,,,..,,.,,,,,,,,,,,.,,,,,.,.,.,.,.,,,,,..,,..,,...,...,..,,,..,.,,,.,,,,..,
-#JTZB5W3NLGDE6KUZNDCRHFU4W5PNDZ33UT6S2IERTNVJC4W5ETEGOJPXFTBJEUCQTTK2EWKRAIHZK
-#\\\|X2E4TUBN4UNNOFEII7NQEGYOHN7XBFZD4BFC2Q7D3XLNZUO7T2I \ / AMOS7 \ YOURUM ::
-#\[7]3KVUNYFL5Z46NFPIVTN4V5C5GJSYOPOG2KDAVJ7HLQXJRREB2QDY 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,...,,.,,,,,,..,,...,..,,..,,.,.,..,,...,...,..,,,..,,..,,,.,,..,
+#ZN5VRYWN6XB6MZGTRJIQ672GO73WDX7ZXUYPYTUQ3TJXAP757ZMBMSBF3ZOSWZWYWM3Y7CUYQ6NC6
+#\\\|737T5EGOZEOLBJBREIMLOG7X7JJOMZSSEG4F4SKPSDHT2BXXBNY \ / AMOS7 \ YOURUM ::
+#\[7]PJLX5YMYE55C6KJWZDJ5ODJB5G3WELLNH73S2T4A5JLHC3B7EGDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

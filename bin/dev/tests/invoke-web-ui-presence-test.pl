@@ -50,12 +50,14 @@ $code{'base.time'} = sub { return 1000 };
 my $dir = tempdir( CLEANUP => 1 );
 my $tcp = "$dir/tcp";
 open my $fh, '>', $tcp or die "cannot write $tcp : $OS_ERROR";
-print {$fh} <<'END_TCP';
+print {$fh} <<"END_TCP";
   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt
    0: 00000000:1263 0A000001:ABCD 01 00000000:00000000 00:00000000 00000000
    1: 00000000:1263 0100007F:ABCD 01 00000000:00000000 00:00000000 00000000
    2: 00000000:1263 0B000001:ABCD 0A 00000000:00000000 00:00000000 00000000
    3: 00000000:1264 0A000001:ABCD 01 00000000:00000000 00:00000000 00000000
+   4: 0100007F:ABCD 0100007F:1263 01 00000000:00000000 00:00000000 00000000 $UID
+   5: 0100007F:ABCD 0100007F:1263 01 00000000:00000000 00:00000000 00000000 0
 END_TCP
 close $fh;
 my $tcp6 = "$dir/tcp6";
@@ -71,7 +73,7 @@ close $fh;
 $data{'invoke-web.url'}        = 'http://127.0.0.1:4707';
 $data{'invoke-web.ui.present'} = 0;
 is( $code{'invoke-web.ui_presence'}->( $tcp, $tcp6 ),
-    2, 'established non-loopback peers count as attached ui connections' );
+    3, 'non-loopback and other-uid peers count, same-uid clients do not' );
 is( scalar @logs,  1, 'the first attachment logs once' );
 is( $logs[0]->[0], 1, 'attachment logs at level 1' );
 like( $logs[0]->[1], qr{attached}, 'attachment is named in the log' );
@@ -121,8 +123,8 @@ is( $stopped, 1, 'an idle drained queue stops after the ui detaches' );
 
 done_testing();
 
-#,,,.,..,,,,,,,,.,,,,,,..,,,.,..,,...,,,.,...,..,,...,...,.,.,,,,,,,,,...,,,.,
-#PVQETVGUYACILJD7VRXLSLORTYHNBKICD4QG5GNOUAKQ6PIUK5Q76252KCJLAHP7GPVI63ZKOQMF2
-#\\\|EL3SNBPIGX4V3RN5SHN4GBVLXMEL3CY6NYYP5ZJVFSQVVLQWJLJ \ / AMOS7 \ YOURUM ::
-#\[7]LC6M3W6FRZZFNL364WMMDXW6LYIAIZBOZUFJGCSHYOA5FJVFSCDA 7  DATA SIGNATURE ::
+#,,..,,..,.,.,.,,,.,,,...,.,.,.,,,,,.,..,,...,..,,...,...,..,,,,.,.,,,...,,,,,
+#6GUCO5H7IIWDEGT6OB4EOJK26DWBJL3WWPZ7RK7KOI2WAPVND2C2Y2YMBYQQNWKNLMMQPURJIC4RW
+#\\\|VMHE4LBYG7KAU6ZTVEPPOQ6ZEGPZR26UXDQPOZY55B7TM3F3R5S \ / AMOS7 \ YOURUM ::
+#\[7]CXSGS3YBBWLCG7GL2VMYN7VOKXWQ2B43O2FQGTSQTXTESGJ3A4AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

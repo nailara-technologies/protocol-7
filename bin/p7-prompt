@@ -1,0 +1,857 @@
+#!/usr/bin/env perl
+use v5.32;
+use strict;
+use warnings;
+use utf8;
+
+## gtk prompt editor for invoke-web : edit the sections, render, the viewer ##
+## shows the result [ p7-view follow-invoke ], edit again.  a standalone    ##
+## user process : gtk never enters a zenka, every call goes through p7c     ##
+## children watched by the glib loop                                        ##
+
+BEGIN {
+    use File::Spec;
+    use Cwd     qw| abs_path |;
+    use FindBin qw| $RealBin |;
+    my $root_path = abs_path(
+        File::Spec->rel2abs(
+            File::Spec->catdir( $RealBin, File::Spec->updir )
+        )
+    );
+    my $lib_pm = defined $root_path ? "$root_path/data/lib-path/pm" : undef;
+    unshift @INC, $lib_pm if defined $lib_pm and -d $lib_pm;
+    $ENV{'GDK_BACKEND'} //= qw| x11 |;
+}
+use English;
+use Encode               qw| decode encode |;
+use IPC::Open3           qw| open3 |;
+use AMOS7::TERM::Options qw| print_option_list print_option_hint |;
+use AMOS7::NTIME;
+use Glib;
+use Gtk3;
+use AMOS7::Prompt::Editor qw|
+    parse_resolve assemble flat same_as_resolved generate_line
+    parse_generate_reply parse_queue item_state new_seed next_interval
+    derive_body valid_base valid_name history_path history_read
+    history_add history_set default_sections
+    edit_body flat_body
+    |;
+use constant { TRUE => 5, FALSE => 0 };
+
+my $option_list = <<'EOL';
+ .: p7-prompt command line options :.
+
+    start ..................  open the prompt editor window
+    -template <name> .......  load a stored prompt template at start
+    -base <base> ...........  model base [ default qwen-image-2-1 ]
+
+    keys : ctrl+enter render, alt+left \ alt+right step through history
+
+    -options ...............  show this option list
+EOL
+
+my %opt   = ( 'base' => qw| qwen-image-2-1 |, 'template' => undef );
+my $start = FALSE;
+my @args  = @ARGV;
+while (@args) {
+    my $arg = shift @args;
+    if ( grep { $arg eq $ARG } qw| -options -h -help | ) {
+        print_option_list( $option_list, 'p7-prompt' );
+        exit 5;
+    } elsif ( $arg eq qw| start | ) {
+        $start = TRUE;
+    } elsif ( $arg =~ m{\A-(template|base)\z} and @args ) {
+        $opt{$1} = shift @args;
+        $start = TRUE;
+    } else {
+        print STDERR "p7-prompt : unknown argument '$arg'\n";
+        exit 1;
+    }
+}
+if ( not $start ) {
+    print_option_hint('p7-prompt');
+    exit 1;
+}
+if ( not valid_base( $opt{'base'} ) ) {
+    print STDERR "p7-prompt : invalid model base\n";
+    exit 1;
+}
+if ( defined $opt{'template'} and not valid_name( $opt{'template'} ) ) {
+    print STDERR "p7-prompt : invalid template name\n";
+    exit 1;
+}
+if ( not length( $ENV{'DISPLAY'} // '' ) ) {
+    print STDERR "p7-prompt : no display\n";
+    exit 1;
+}
+
+Gtk3::init();
+
+## user state : history per base, optional model list ##
+my $state_dir = ( $ENV{'XDG_STATE_HOME'} // "$ENV{'HOME'}/.local/state" )
+    . '/protocol-7/p7-prompt';
+
+## models file [ native lines ] : model.<label>.base \ key \ hash \ name ##
+## without one the plan template's own model renders                     ##
+sub read_models {
+    my %m;
+    open( my $fh, '<:encoding(UTF-8)', "$state_dir/models" ) or return {};
+    while ( my $line = <$fh> ) {
+        next
+            if $line
+            !~ m{\Amodel\.([\w.-]+)\.(base|key|hash|name)\s*=\s*(\S+)\s*\z};
+        $m{$1}->{$2} = $3;
+    }
+    close $fh;
+    return \%m;
+}
+my $models = read_models();
+
+## [ async p7c ] ##
+
+my %children;
+
+sub p7c_call {
+    my ( $argv, $body, $done ) = @ARG;
+    my ( $in, $out );
+    my $pid = eval {
+        open3( $in, $out, undef, 'p7c',
+            map { encode( 'UTF-8', $ARG ) } @$argv );
+    };
+    if ( not $pid ) {
+        $done->( qw| false |,
+            'p7c not found [ protocol-7 not installed ? ]' );
+        return undef;
+    }
+    $children{$pid} = TRUE;
+    binmode $out;
+    print {$in} encode( 'UTF-8', $body ) if defined $body;
+    close $in;
+    my $buffer = '';
+    Glib::IO->add_watch(
+        fileno($out),
+        [qw| in hup err |],
+        sub {
+            my $read = sysread( $out, my $bytes, 65536 );
+            if ($read) {
+                $buffer .= $bytes;
+                return TRUE;
+            }
+            close $out;
+            waitpid $pid, 0;
+            delete $children{$pid};
+            my $rc   = $CHILD_ERROR >> 8;
+            my $text = eval { decode( 'UTF-8', $buffer ) } // $buffer;
+            $done->( $rc ? qw| false | : qw| true |, $text );
+            return FALSE;
+        }
+    );
+    return $pid;
+}
+
+## [ window ] ##
+
+my $theme_css = '';
+if ( eval { require AMOS7::Desktop::Theme; 1 } ) {
+    my $theme = AMOS7::Desktop::Theme::read();
+    $theme_css = eval { AMOS7::Desktop::Theme::gtk_css($theme) } // '';
+}
+## dark blue base, fluorescent accents for states, no grey surfaces ##
+my $css = $theme_css . <<'EOC';
+@define-color placeholder_text_color #3A3AB8;
+entry placeholder, entry .placeholder { color: #3A3AB8; }
+window, box, grid, scrolledwindow, viewport { background-color: #000013; color: #0088FF; }
+textview, textview text { background-color: #000A2E; color: #4DA6FF; caret-color: #00F5FF; }
+textview text selection { background-color: #1A0946; color: #00F5FF; }
+spinbutton, combobox, combobox button, entry { background-color: #000042; color: #0088FF; border-color: #003A8C; }
+checkbutton, checkbutton label { color: #0088FF; }
+checkbutton check { background-color: #000042; border: 1px solid #00F5FF; }
+checkbutton check:checked { background-color: #00F5FF; }
+.section-name { color: #B026FF; }
+.chain { color: #4D4DFF; }
+.render { background-color: #071B4B; color: #00F5FF; border: 1px solid #00F5FF; }
+.render:hover, .render:focus { background-color: #0E2C7A; color: #39FF14; }
+.state-queued { color: #4D4DFF; }
+.state-rendering { color: #00F5FF; }
+.state-done { color: #39FF14; }
+.state-unknown { color: #FFF000; }
+.state-failed { color: #FF00E6; }
+EOC
+my $provider = Gtk3::CssProvider->new;
+$provider->load_from_data($css);
+Gtk3::StyleContext::add_provider_for_screen( Gtk3::Gdk::Screen::get_default(),
+    $provider, 600 );
+
+my $window = Gtk3::Window->new('toplevel');
+$window->set_title('p7-prompt');
+$window->set_default_size( 820, 720 );
+my $outer = Gtk3::Box->new( 'vertical', 6 );
+$outer->set_border_width(10);
+$window->add($outer);
+
+my $row = sub {
+    my $box = Gtk3::Box->new( 'horizontal', 6 );
+    $outer->pack_start( $box, FALSE, FALSE, 0 );
+    return $box;
+};
+my $label = sub {
+    my ( $box, $text ) = @ARG;
+    my $l = Gtk3::Label->new($text);
+    $box->pack_start( $l, FALSE, FALSE, 0 );
+    return $l;
+};
+
+## template row : load \ save as \ derive ##
+my $r1 = $row->();
+$label->( $r1, 'template' );
+my $template_combo = Gtk3::ComboBoxText->new_with_entry;
+$r1->pack_start( $template_combo, TRUE, TRUE, 0 );
+my $load_button = Gtk3::Button->new_with_label('load');
+$r1->pack_start( $load_button, FALSE, FALSE, 0 );
+$label->( $r1, 'save as' );
+my $save_entry = Gtk3::Entry->new;
+$save_entry->set_placeholder_text('dotted.name');
+$r1->pack_start( $save_entry, TRUE, TRUE, 0 );
+my $derive_check = Gtk3::CheckButton->new_with_label('derive');
+$derive_check->set_active(TRUE);
+$derive_check->set_tooltip_text(
+    'save as parent = <loaded template> + the changed sections');
+$r1->pack_start( $derive_check, FALSE, FALSE, 0 );
+my $save_button = Gtk3::Button->new_with_label('save');
+$r1->pack_start( $save_button, FALSE, FALSE, 0 );
+
+my $chain_label = Gtk3::Label->new('');
+$chain_label->set_xalign(0);
+$chain_label->set_line_wrap(TRUE);
+$chain_label->set_selectable(TRUE);
+$chain_label->get_style_context->add_class('chain');
+$outer->pack_start( $chain_label, FALSE, FALSE, 0 );
+
+my $r1b = $row->();
+$label->( $r1b, 'variables' );
+my $vars_entry = Gtk3::Entry->new;
+$vars_entry->set_placeholder_text('name=value name=value');
+$r1b->pack_start( $vars_entry, TRUE, TRUE, 0 );
+$label->( $r1b, 'add section' );
+my $section_entry = Gtk3::Entry->new;
+$section_entry->set_width_chars(13);
+$r1b->pack_start( $section_entry, FALSE, FALSE, 0 );
+
+## sections ##
+my $scroll = Gtk3::ScrolledWindow->new;
+$scroll->set_policy( 'never', 'automatic' );
+my $section_box = Gtk3::Box->new( 'vertical', 4 );
+$scroll->add($section_box);
+$outer->pack_start( $scroll, TRUE, TRUE, 0 );
+my @order;
+my %view;
+
+sub section_text {
+    my $s   = shift;
+    my $buf = $view{$s}->get_buffer;
+    return $buf->get_text( $buf->get_start_iter, $buf->get_end_iter, TRUE );
+}
+
+sub current_sections {
+    return { map { $ARG => section_text($ARG) } @order };
+}
+
+sub set_sections {
+    my ( $order, $sections ) = @ARG;
+    $section_box->remove($ARG) for $section_box->get_children;
+    @order = ();
+    %view  = ();
+    add_section( $ARG, $sections->{$ARG} // '' ) for @$order;
+}
+
+sub add_section {
+    my ( $s, $text ) = @ARG;
+    return if exists $view{$s} or $s !~ m|\A[a-z][a-z0-9_-]{0,40}\z|;
+    my $name = Gtk3::Label->new($s);
+    $name->set_xalign(0);
+    $name->get_style_context->add_class('section-name');
+    my $tv = Gtk3::TextView->new;
+    $tv->set_wrap_mode('word-char');
+    $tv->set_size_request( -1, 54 );
+    $tv->get_buffer->set_text( $text // '' );
+    $section_box->pack_start( $name, FALSE, FALSE, 0 );
+    $section_box->pack_start( $tv,   FALSE, FALSE, 0 );
+    push @order, $s;
+    $view{$s} = $tv;
+    $section_box->show_all;
+}
+
+## render row ##
+my $r2 = $row->();
+$label->( $r2, 'base' );
+my $base_entry = Gtk3::Entry->new;
+$base_entry->set_text( $opt{'base'} );
+$base_entry->set_width_chars(16);
+$r2->pack_start( $base_entry, FALSE, FALSE, 0 );
+$label->( $r2, 'model' );
+my $model_combo = Gtk3::ComboBoxText->new;
+$r2->pack_start( $model_combo, TRUE, TRUE, 0 );
+
+sub fill_models {
+    my $base = $base_entry->get_text;
+    $model_combo->remove_all;
+    $model_combo->append( '', 'plan template model' );
+    foreach my $m ( sort keys %$models ) {
+        next if ( $models->{$m}->{'base'} // '' ) ne $base;
+        $model_combo->append( $m, $m );
+    }
+    $model_combo->set_active(0);
+}
+fill_models();
+
+my $r3 = $row->();
+$label->( $r3, 'seed' );
+my $seed_spin = Gtk3::SpinButton->new_with_range( 0, 4294967295, 1 );
+$seed_spin->set_width_chars(10);
+$seed_spin->set_value( new_seed() );
+$r3->pack_start( $seed_spin, FALSE, FALSE, 0 );
+my $new_seed_check = Gtk3::CheckButton->new_with_label('new each render');
+$new_seed_check->set_active(TRUE);
+$r3->pack_start( $new_seed_check, FALSE, FALSE, 0 );
+$label->( $r3, 'steps' );
+my $steps_spin = Gtk3::SpinButton->new_with_range( 1, 200, 1 );
+$steps_spin->set_value(30);
+$r3->pack_start( $steps_spin, FALSE, FALSE, 0 );
+$label->( $r3, 'size' );
+my $width_spin  = Gtk3::SpinButton->new_with_range( 256, 2048, 64 );
+my $height_spin = Gtk3::SpinButton->new_with_range( 256, 2048, 64 );
+$width_spin->set_value(1024);
+$height_spin->set_value(1024);
+$r3->pack_start( $width_spin,  FALSE, FALSE, 0 );
+$r3->pack_start( $height_spin, FALSE, FALSE, 0 );
+
+my $r4             = $row->();
+my $back_button    = Gtk3::Button->new_with_label('<');
+my $forward_button = Gtk3::Button->new_with_label('>');
+$back_button->set_tooltip_text('history back [ alt+left ]');
+$forward_button->set_tooltip_text('history forward [ alt+right ]');
+$r4->pack_start( $back_button,    FALSE, FALSE, 0 );
+$r4->pack_start( $forward_button, FALSE, FALSE, 0 );
+my $history_label = Gtk3::Label->new('');
+$r4->pack_start( $history_label, FALSE, FALSE, 0 );
+my $status_label = Gtk3::Label->new('ready');
+$status_label->set_xalign(0);
+$status_label->set_ellipsize('end');
+$r4->pack_start( $status_label, TRUE, TRUE, 0 );
+my $render_button = Gtk3::Button->new_with_label('render [ ctrl+enter ]');
+$render_button->get_style_context->add_class('render');
+$r4->pack_end( $render_button, FALSE, FALSE, 0 );
+
+sub status {
+    my ( $state, $text ) = @ARG;
+    my $ctx = $status_label->get_style_context;
+    $ctx->remove_class("state-$ARG")
+        for qw| queued rendering done unknown failed |;
+    $ctx->add_class("state-$state")
+        if $state =~ m{\A(?:queued|rendering|done|unknown|failed)\z};
+    $status_label->set_text( flat($text) );
+    $status_label->set_tooltip_text($text);
+}
+
+## [ templates ] ##
+
+my $resolved;           ## the last prompt-resolve answer, parsed ##
+my %known_templates;    ## names from prompt-list : overwrite check ##
+
+sub parse_vars {
+    my %v;
+    my $text = $vars_entry->get_text;
+    while ( $text
+        =~ m{([a-z][a-z0-9_-]*)=(\S+(?:\s+(?![a-z][a-z0-9_-]*=)\S+)*)}g ) {
+        $v{$1} = $2;
+    }
+    return \%v;
+}
+## var.<name> defaults of the loaded template under the typed values ##
+sub effective_vars {
+    return {
+        %{ defined $resolved ? $resolved->{'vars'} // {} : {} },
+        %{ parse_vars() }
+    };
+}
+
+sub confirm {
+    my $text = shift;
+    my $ask
+        = Gtk3::MessageDialog->new( $window, 'modal', 'question', 'yes-no',
+        $text );
+    my $answer = $ask->run;
+    $ask->destroy;
+    return $answer eq 'yes' ? TRUE : FALSE;
+}
+
+sub load_template {
+    my $name = flat( $template_combo->get_child->get_text );
+    return status( qw| failed |, 'invalid template name' )
+        if not valid_name( $name =~ s{@.*\z}{}r );
+    my $vars = parse_vars();
+    status( qw| queued |, "resolving $name" );
+    p7c_call(
+        [   qw| invoke-web.prompt-resolve |,
+            $name,
+            map {"$ARG=$vars->{$ARG}"} sort keys %$vars
+        ],
+        undef,
+        sub {
+            my ( $mode, $text ) = @ARG;
+            my $r = parse_resolve( $mode, $text );
+            if ( defined $r->{'error'} ) {
+                ## a template with variables : offer the names to fill ##
+                if ( $r->{'error'}
+                    =~ m{unfilled variables : ([\w\s-]+?)(?: : chain|\z)} ) {
+                    my @names = split m{\s+}, $1;
+                    my $have  = parse_vars();
+                    $vars_entry->set_text(
+                        join ' ',
+                        ( map {"$ARG=$have->{$ARG}"} sort keys %$have ),
+                        map {"$ARG="}
+                            grep { not exists $have->{$ARG} } @names
+                    );
+                }
+                return status( qw| failed |, $r->{'error'} );
+            }
+            $resolved = $r;
+            set_sections( $r->{'order'}, $r->{'sections'} );
+            $chain_label->set_text( "$r->{'name'}\@$r->{'revision'} : "
+                    . join( ' -> ', $r->{'chain'}->@* ) );
+            status( qw| done |, "loaded $r->{'name'}\@$r->{'revision'}" );
+        }
+    );
+}
+
+sub list_templates {
+    p7c_call(
+        [qw| invoke-web.prompt-list |],
+        undef,
+        sub {
+            my ( $mode, $text ) = @ARG;
+            return
+                if $mode ne qw| true |
+                or $text =~ m{\A\s*no prompt templates};
+            $template_combo->remove_all;
+            %known_templates = ();
+            foreach my $line ( split m{\n}, $text ) {
+                my ($name) = $line =~ m{\A\s*([a-z0-9][a-z0-9_.-]*)};
+                next if not defined $name or not valid_name($name);
+                $template_combo->append_text($name);
+                $known_templates{$name} = TRUE;
+            }
+        }
+    );
+}
+
+sub send_save {
+    my ( $name, $body ) = @ARG;
+    status( qw| queued |, "saving $name" );
+    p7c_call(
+        [qw| invoke-web.prompt-save+ |],
+        "$name\n$body",
+        sub {
+            my ( $mode, $text ) = @ARG;
+            return status( qw| failed |, "save : $text" )
+                if $mode ne qw| true |;
+            status( qw| done |, $text );
+            $template_combo->get_child->set_text($name);
+            list_templates();
+            load_template();
+        }
+    );
+}
+
+sub save_template {
+    my $name = flat( $save_entry->get_text );
+    return status( qw| failed |, 'save as : a dotted template name' )
+        if not valid_name($name);
+    my $sections = current_sections();
+    ## the loaded template itself : edit its own file, structure kept ##
+    if ( defined $resolved and $name eq $resolved->{'name'} ) {
+        return
+            if not confirm( "save over $name ? changed sections "
+                . "are replaced in its own file, "
+                . 'the earlier text is kept as a revision' );
+        my $snapshot = $resolved;
+        return p7c_call(
+            [ qw| invoke-web.prompt-show |, $name ],
+            undef,
+            sub {
+                my ( $mode, $text ) = @ARG;
+                return status( qw| failed |, "show $name : " . flat($text) )
+                    if $mode ne qw| true |;
+                send_save( $name,
+                    edit_body( $text, $snapshot, \@order, $sections ) );
+            }
+        );
+    }
+    return
+        if $known_templates{$name}
+        and not confirm( "$name exists : replace it ? the "
+            . "earlier text is kept as a revision" );
+    if ( $derive_check->get_active ) {
+        return status( qw| failed |, 'derive needs a loaded template' )
+            if not defined $resolved;
+        return send_save( $name,
+            derive_body( $resolved->{'name'}, $resolved, \@order, $sections )
+        );
+    }
+    return send_save( $name,
+        flat_body( \@order, $sections, effective_vars() ) );
+}
+
+## [ history ] ##
+
+my $history_at;    ## index into the history list while stepping ##
+my $draft;         ## the unsaved editor state before the first step back ##
+sub history_file { return history_path( $state_dir, $base_entry->get_text ) }
+
+sub show_history_position {
+    my $entries = history_read( history_file() );
+    $history_label->set_text(
+        defined $history_at
+        ? sprintf( '%d \\ %d', $history_at + 1, scalar @$entries )
+        : sprintf( '- \\ %d', scalar @$entries )
+    );
+}
+
+sub editor_state {
+    return {
+        'order'    => [@order],
+        'sections' => current_sections(),
+        'seed'     => int $seed_spin->get_value,
+        'steps'    => int $steps_spin->get_value,
+        'width'    => int $width_spin->get_value,
+        'height'   => int $height_spin->get_value,
+        'model'    => $model_combo->get_active_id // '',
+        'vars'     => $vars_entry->get_text,
+        'new_seed' => $new_seed_check->get_active,
+        'resolved' => $resolved,
+        'chain'    => $chain_label->get_text,
+    };
+}
+
+sub apply_state {
+    my $e = shift;
+    set_sections( $e->{'order'}, $e->{'sections'} );
+    foreach my $pair (
+        [ $seed_spin,   'seed' ],
+        [ $steps_spin,  'steps' ],
+        [ $width_spin,  'width' ],
+        [ $height_spin, 'height' ]
+    ) {
+        $pair->[0]->set_value( $e->{ $pair->[1] } )
+            if ( $e->{ $pair->[1] } // '' ) =~ m{\A\d+\z};
+    }
+    $vars_entry->set_text( $e->{'vars'}        // '' );
+    $model_combo->set_active_id( $e->{'model'} // '' )
+        or $model_combo->set_active(0);
+}
+
+sub step_history {
+    my $direction = shift;
+    my $entries   = history_read( history_file() );
+    return if not @$entries;
+    $draft = editor_state() if not defined $history_at;
+    my $at = defined $history_at ? $history_at + $direction : $#$entries;
+    ## forward past the newest : back to the draft ##
+    if ( $at > $#$entries ) {
+        return if not defined $history_at;
+        undef $history_at;
+        apply_state($draft);
+        $new_seed_check->set_active( $draft->{'new_seed'} );
+        $resolved = $draft->{'resolved'};
+        $chain_label->set_text( $draft->{'chain'} );
+        show_history_position();
+        return status( qw| done |, 'back to the draft' );
+    }
+    $at         = 0 if $at < 0;
+    $history_at = $at;
+    my $e = $entries->[$at];
+    apply_state($e);
+    $new_seed_check->set_active(FALSE);
+    ## a recorded template : its sections were the template's own ##
+    undef $resolved;
+    if ( ( $e->{'template'} // '' ) =~ m{\A([^@]+)\@(\S+)\z} ) {
+        $resolved = {
+            'name'     => $1,
+            'revision' => $2,
+            'order'    => [ $e->{'order'}->@* ],
+            'sections' => { $e->{'sections'}->%* },
+            'vars'     => {},
+            'chain'    => [],
+        };
+    }
+    $chain_label->set_text( $e->{'template'} // '' );
+    show_history_position();
+    status(
+        qw| done |,
+        'history '
+            . ( $e->{'item'} ? "item $e->{'item'}" : 'entry' )
+            . " seed $e->{'seed'}"
+    );
+}
+
+## [ render ] ##
+
+my $follow_pid;    ## p7c invoke-web.follow-renders : done lines ##
+my %watch;         ## item -> { track, interval } while not done ##
+my %mine;          ## items queued from this window : late done lines ##
+my %done_early;    ## done lines before the generate reply arrived ##
+my $retry;         ## after 'submit unknown' : { key line entry } ##
+my $token = "p7-prompt-$PID";
+
+sub item_done {
+    my ( $item, $path ) = @ARG;
+    delete $watch{$item};
+    status( qw| done |, "done item $item : $path" );
+}
+
+sub follow_start {
+    return if defined $follow_pid and kill 0, $follow_pid;
+    my ( $in, $out );
+    $follow_pid = eval {
+        open3( $in, $out, undef, 'p7c', qw| invoke-web.follow-renders |,
+            $token );
+    } // return;
+    close $in;
+    binmode $out;
+    my $buffer = '';
+    my $pid    = $follow_pid;
+    Glib::IO->add_watch(
+        fileno($out),
+        [qw| in hup err |],
+        sub {
+            my $read = sysread( $out, my $bytes, 65536 );
+            if ( not $read ) {
+                close $out;
+                waitpid $pid, 0;
+                undef $follow_pid if ( $follow_pid // 0 ) == $pid;
+                return FALSE;
+            }
+            $buffer .= $bytes;
+            while ( $buffer =~ s{\A([^\n]*)\n}{} ) {
+                my ( $item, $path ) = split m{\t}, $1, 2;
+                next if not defined $path or $item !~ m{\A\d+\z};
+                ## a late done wins over an 'ended' guess ##
+                if ( $mine{$item} ) { item_done( $item, $path ) }
+                else                { $done_early{$item} = $path }
+            }
+            return TRUE;
+        }
+    );
+}
+
+sub poll_item {
+    my $item  = shift;
+    my $w     = $watch{$item} // return;
+    my $delay = next_interval(
+        $w->{'interval'},
+        {   'start'      => 1.3,
+            'factor'     => 1.2,
+            'cap'        => 8.9,
+            'cap_jitter' => 1.3
+        }
+    );
+    Glib::Timeout->add(
+        int( $delay * 1000 ),
+        sub {
+            return FALSE if not exists $watch{$item};
+            p7c_call(
+                [qw| invoke-web.queue |],
+                undef,
+                sub {
+                    my ( $mode, $text ) = @ARG;
+                    return if not exists $watch{$item};
+                    my $state = item_state( $item, parse_queue($text),
+                        $w->{'track'} );
+                    if ( $state eq qw| ended | ) {
+                        delete $watch{$item};
+                        return status(
+                            qw| failed |,
+                            "item $item : the queue "
+                                . "went empty without an image "
+                                . '[ failed or canceled ]'
+                        );
+                    }
+                    status( $state eq qw| rendering | ? $state : qw| queued |,
+                        "item $item : $state" )
+                        if $state ne qw| unknown |;
+                    poll_item($item);
+                }
+            );
+            return FALSE;
+        }
+    );
+}
+
+sub render {
+    my $base = $base_entry->get_text;
+    return status( qw| failed |, 'invalid model base' )
+        if not valid_base($base);
+    my $sections = current_sections();
+    my ( $prompt, $missing )
+        = assemble( \@order, $sections, effective_vars() );
+    return status( qw| failed |, "unfilled variables : @$missing" )
+        if @$missing;
+    my %p = (
+        'base'   => $base,
+        'prompt' => $prompt,
+        'steps'  => int $steps_spin->get_value,
+        'width'  => int $width_spin->get_value,
+        'height' => int $height_spin->get_value,
+    );
+    my $model = $model_combo->get_active_id // '';
+    if ( length $model and my $m = $models->{$model} ) {
+        @p{qw| key hash name |} = @$m{qw| key hash name |};
+    }
+    ## the record names a template only when the sections are its own ##
+    $p{'template'} = "$resolved->{'name'}\@$resolved->{'revision'}"
+        if same_as_resolved( $resolved, \@order, $sections );
+    ## everything but the seed : a 'submit unknown' retry needs the same ##
+    my ($key) = generate_line( \%p );
+    $key //= '';
+    $key .= "\x1f"
+        . ( $new_seed_check->get_active ? 'new' : int $seed_spin->get_value );
+
+    my ( $line, $entry );
+    if ( defined $retry and $retry->{'key'} eq $key ) {
+        ## the very same request again [ seed included ] : invoke-web's ##
+        ## fingerprint adopts the earlier enqueue, never a double queue ##
+        ( $line, $entry ) = @$retry{qw| line entry |};
+    } else {
+        undef $retry;
+        $seed_spin->set_value( new_seed() ) if $new_seed_check->get_active;
+        $p{'seed'} = int $seed_spin->get_value;
+        my $error;
+        ( $line, $error ) = generate_line( \%p );
+        return status( qw| failed |, $error ) if not defined $line;
+        $entry = {
+            'at'       => AMOS7::NTIME::ntime_now(),
+            'template' => $p{'template'},
+            'seed'     => $p{'seed'},
+            'steps'    => $p{'steps'},
+            'width'    => $p{'width'},
+            'height'   => $p{'height'},
+            'model'    => $model,
+            'vars'     => $vars_entry->get_text,
+            'order'    => [@order],
+            'sections' => $sections,
+        };
+        history_add( history_file(), $entry );
+    }
+    undef $history_at;
+    show_history_position();
+
+    $render_button->set_sensitive(FALSE);
+    status( qw| queued |, 'viewer follow' );
+    ## the viewer group first : a repeated follow keeps its images ##
+    p7c_call(
+        [ qw| viewer.follow |, qw| invoke-web | ],
+        undef,
+        sub {
+            my ( $mode, $text ) = @ARG;
+            my $note
+                = $text =~ m{\A\s*viewer\s*:}
+                ? ''
+                : ' [ viewer : ' . flat($text) . ' ]';
+            follow_start();
+            status( qw| queued |, "enqueueing$note" );
+            p7c_call(
+                [ qw| invoke-web.generate |, $line ],
+                undef,
+                sub {
+                    my ( $mode, $text ) = @ARG;
+                    $render_button->set_sensitive(TRUE);
+                    my $r = parse_generate_reply( $mode, $text );
+                    if ( $r->{'state'} eq qw| unknown | ) {
+                        $retry = {
+                            'key'   => $key,
+                            'line'  => $line,
+                            'entry' => $entry
+                        };
+                        return status(
+                            qw| unknown |,
+                            "$r->{'text'} : render again "
+                                . "sends the same request$note"
+                        );
+                    }
+                    undef $retry;
+                    return status( qw| failed |, "$r->{'text'}$note" )
+                        if $r->{'state'} ne qw| queued |;
+                    my $item = $r->{'item'};
+                    history_set( history_file(), $entry->{'at'}, 'item',
+                        $item );
+                    $mine{$item}  = TRUE;
+                    $watch{$item} = { 'track' => {}, 'interval' => {} };
+                    return item_done( $item, delete $done_early{$item} )
+                        if exists $done_early{$item};
+                    status( qw| queued |, "queued item $item$note" );
+                    poll_item($item);
+                }
+            );
+        }
+    );
+}
+
+## [ wiring ] ##
+
+$load_button->signal_connect( 'clicked' => \&load_template );
+$template_combo->signal_connect(
+    'changed' => sub { load_template() if $template_combo->get_active >= 0 }
+);
+$save_button->signal_connect( 'clicked' => \&save_template );
+$render_button->signal_connect( 'clicked' => \&render );
+$back_button->signal_connect( 'clicked' => sub { step_history(-1) } );
+$forward_button->signal_connect( 'clicked' => sub { step_history(1) } );
+$base_entry->signal_connect( 'changed' =>
+        sub { fill_models(); undef $history_at; show_history_position() } );
+$section_entry->signal_connect(
+    'activate' => sub {
+        add_section( flat( $section_entry->get_text ), '' );
+        $section_entry->set_text('');
+    }
+);
+$window->signal_connect(
+    'key-press-event' => sub {
+        my ( undef, $event ) = @ARG;
+        my $key   = Gtk3::Gdk::keyval_name( $event->keyval ) // '';
+        my $state = $event->state;
+        if ( $state * 'control-mask' and $key =~ m{\A(?:Return|KP_Enter)\z} )
+        {
+            render() if $render_button->get_sensitive;
+            return TRUE;
+        }
+        if ( $state * 'mod1-mask' and $key =~ m{\A(Left|Right)\z} ) {
+            step_history( $1 eq 'Left' ? -1 : 1 );
+            return TRUE;
+        }
+        return FALSE;
+    }
+);
+$window->signal_connect(
+    'destroy' => sub {
+        kill qw| TERM |, $follow_pid if defined $follow_pid;
+        Gtk3::main_quit();
+    }
+);
+
+set_sections( [ default_sections() ], {} );
+show_history_position();
+$window->show_all;
+list_templates();
+if ( defined $opt{'template'} ) {
+    $template_combo->get_child->set_text( $opt{'template'} );
+    load_template();
+}
+Gtk3::main();
+kill qw| TERM |, $follow_pid if defined $follow_pid;
+exit 0;
+
+#,,.,,,.,,,,,,,,.,,,.,,..,...,,,,,,.,,,..,.,.,..,,...,...,,,.,...,.,,,,.,,,,.,
+#4A7KIQV2T7GYHGTIU6LGU2EV7RY4LMJ5ODJJRLJDX6SNZJ3H67WVDCZZNE3R3TJCGCAQPSENZOZUU
+#\\\|VGI4W2L74WJ33ELGOQAH4AFNXL6BUNED6BTNLVQSSCJ6GYHFZXZ \ / AMOS7 \ YOURUM ::
+#\[7]4ZVX2OULKGBEC6DSDHMMUYTEIUY2KXT5IUQS25BCHXXW47ZYEAAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

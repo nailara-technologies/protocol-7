@@ -345,8 +345,10 @@ $sent = poll_job( 734, qw| notify |, qw| completed | );
 ok( @{$sent} == 0, 'another requester does not trigger the tts hook' );
 
 $sent = poll_job( 735, qw| tts |, qw| failed | );
-ok( @{$sent} == 0 and !keys %{ $data{'invoke'}{'jobs'} },
-    'a failed tts job sends no rendered notice'
+ok( @{$sent} == 1
+        && $sent->[0]{'call_args'}{'args'} =~ m{\A735 -failed }
+        && !keys %{ $data{'invoke'}{'jobs'} },
+    'a failed tts job sends one -failed notice and is removed'
 );
 
 $sent = poll_job( 736, qw| tts |, qw| in_progress | );
@@ -358,8 +360,10 @@ ok( @requests == 1 and $requests[0]{'quiet'},
 );
 
 $sent = poll_job( 737, qw| tts |, qw| canceled | );
-ok( @{$sent} == 0 and !keys %{ $data{'invoke'}{'jobs'} },
-    'a canceled tts job is removed without a notice'
+ok( @{$sent} == 1
+        && $sent->[0]{'call_args'}{'args'} =~ m{\A737 -failed canceled}
+        && !keys %{ $data{'invoke'}{'jobs'} },
+    'a canceled tts job sends one -failed notice and is removed'
 );
 
 $sent = poll_job( 738, qw| tts |, qw| completed |, TRUE );
@@ -384,8 +388,8 @@ ok( !$non_json_error
 say "passed $pass, failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,,..,,.,,...,,,,,.,,,...,.,.,,..,,..,..,,...,...,,..,,..,..,,,..,,.,,
-#TWT5SKEQL7HMSNB3MZXYXBI2EV3QED3INM5NXO3RKQRQVSEDXINIDWL527HJXXVGGKEZF5KWFBRM4
-#\\\|RRNMPX7NQTZUOBB7Q3XVVOKA74K2Q4ZN2ETWB7IOGH233Y7ZP3S \ / AMOS7 \ YOURUM ::
-#\[7]SYRAR4VBBD5LFGK7JPZSMTOUXXLS7EIBJB5IMGK75MTJJY7RHGAY 7  DATA SIGNATURE ::
+#,,..,,,,,...,.,.,,.,,...,..,,..,,..,,.,,,.,,,..,,...,...,,.,,,,.,,.,,,,.,,..,
+#OCXDBDV7XPKR4Q64ONID4264TGFGMH36BEQHA733WOLAFJCSGFQC6RZ7M6L2SW543U4DENMIRO4SQ
+#\\\|DMMEFKFOXGQ4RJ3WUQPO5FAMKGN7WNQRCDYRNNIQBXOD6XR6SXG \ / AMOS7 \ YOURUM ::
+#\[7]SDIO6WONUVVGCYEYKV33UEKIHJ2RZBZ2QCFBST35I2AGQSFRIMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

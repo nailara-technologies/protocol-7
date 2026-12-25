@@ -101,7 +101,16 @@ $code{'base.logs'} = sub {
     push @LOG, sprintf( $fmt, map { $ARG // '' } @a );
     return TRUE;
 };
-$code{'base.log'}           = sub { push @LOG, $ARG[1] // ''; TRUE };
+$code{'base.log'}                = sub { push @LOG, $ARG[1] // ''; TRUE };
+$code{'prompt-template.resolve'} = sub {
+    my ( $name, $vars ) = @ARG;
+    return {
+        'name'     => $name,
+        'revision' => 1,
+        'text'     => "$vars->{'fur'} $vars->{'eyes'} "
+            . "wearing $vars->{'accent'}, kitten"
+    };
+};
 $code{'base.ntime'}         = sub {$NOW};
 $code{'base.interval.next'} = sub { push @INTERVAL, $ARG[0]{'type'}; 1.3 };
 $code{'event.add_timer'}
@@ -294,11 +303,10 @@ sub drive {
     $data{'tts'}{'avatar'}{'timer'} = undef;
     $code{'tts.avatar.pump'}->();
     my ($g) = sent_of('invoke.generate');
-    ok( defined $g
-            && $g->{'call_args'}{'args'}
-            =~ m{\Aprompt=[^=]+ seed=\d+ width=1024 height=1024\z},
-        'generate args : prompt seed width height'
-    );
+    my $generate_args_ok = defined $g
+        && $g->{'call_args'}{'args'}
+        =~ m{\Aseed=\d+ width=\d+ height=\d+ template=\S+\@\S+ prompt=[^=]+\z};
+    ok( $generate_args_ok, 'generate args : seed size template and prompt' );
     my $acc = $data{'tts'}{'avatar'}{'rec'}{'alpha'}{'trait'}{'accent'};
     ok( defined $acc
             && $acc =~ m{ }
@@ -956,8 +964,8 @@ my $alpha_answer = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,.,.,...,,,,,,.,,...,,.,,...,.,.,,.,,...,..,,...,...,..,,,.,,,,,,,..,..,,
-#BQFVX4GSNNLDL3J4542244ESCGAGZ5VTZHAKU426YOXECL4U3QXKWQ3YXX2QTYFH5VPXBDVEX4N6A
-#\\\|AZGMRSPDFCNNR6E4CIDD6HP2BZAMRO7IIREAMJAKUM77D45WQTS \ / AMOS7 \ YOURUM ::
-#\[7]ZQCA2QRYYLLZRP6BMD2KMY6ST2YEYTGUCK6GE7TKFJD5OFHVI2AI 7  DATA SIGNATURE ::
+#,,.,,,.,,..,,.,,,...,,,,,,..,.,,,...,...,.,,,..,,...,...,..,,...,...,..,,.,.,
+#BXLEPLWTXGU3EOORB4WAOFQQNJXNDW5Z6ZRXII66CQEX2MQJV5UP5AIPDSS4VTGOL3ZPSK6NHVXEC
+#\\\|RJSXNNMDGXRI3YWGGMI46T2YDFTLTKH55TS2R5PG4Q5UWKRXKPW \ / AMOS7 \ YOURUM ::
+#\[7]7NE4W4LLXDGVTGJXNNNZBZD4YZGIVONOFPY4XFXLTGEVJEW4DABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

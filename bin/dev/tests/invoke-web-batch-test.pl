@@ -208,12 +208,15 @@ my $matching = $code{'invoke-web.batch.profiles'}
 is( scalar @$matching, 0, 'matching profile values do not warn' );
 
 my @api;
-$code{'invoke-web.api'} = sub {
+$code{'base.time'}            = sub { return 1000 };
+$code{'base.ntime'}           = sub { return 1000 };
+$code{'invoke-web.api_async'} = sub {
     push @api, [@_];
-    return { 'ok' => TRUE, 'data' => { 'item_ids' => [901] } };
+    return TRUE;
 };
-my $submitted = $code{'invoke-web.batch.submit'}->($planned);
-ok( $submitted->{'ok'}
+my $submitted
+    = $code{'invoke-web.batch.submit'}->( $planned, 'test.submit_reply' );
+ok( $submitted
         && $api[0]->[0] eq 'POST'
         && $api[0]->[1] eq '/api/v1/queue/default/enqueue_batch'
         && $api[0]->[2]->{'batch'}->{'graph'} == $planned->{'graph'},
@@ -232,7 +235,7 @@ $code{'base.logs'}    = sub { return TRUE };
 $data{'invoke-web.batch.lora_profiles'}
     = { 'turbo' => { 'steps' => 8, 'cfg_scale' => 1 } };
 my $dry = $code{'invoke-web.batch'}
-    ->('items=7 template="repair [AREA]" AREA=1,2 :dry-run:');
+    ->( 'items=7 template="repair [AREA]" AREA=1,2 :dry-run:', 'dry-reply' );
 is( $dry->{'mode'}, 'size', 'dry run returns a native command reply' );
 like(
     $dry->{'data'},
@@ -246,15 +249,15 @@ like(
 );
 is( scalar @api, 1, 'dry run performs no enqueue request' );
 
-$code{'invoke-web.batch.submit'} = sub {
-    push @selected, shift;
-    return {
-        'ok'   => TRUE,
-        'data' => { 'item_ids' => [ 700 + scalar @selected ] }
-    };
+$code{'invoke-web.batch.submit_next'} = sub {
+    my $chain = shift;
+    push @selected, $ARG->{'session'} for @{ $chain->{'queue'} };
+    return { 'mode' => 'size', 'data' => "1 item queued\n" };
 };
-my $real = $code{'invoke-web.batch'}
-    ->('items=7 template="repair [AREA]" AREA=3 steps=8 cfg_scale=1');
+my $real = $code{'invoke-web.batch'}->(
+    'items=7 template="repair [AREA]" AREA=3 steps=8 cfg_scale=1',
+    'real-reply'
+);
 is( scalar @selected, 1, 'real run submits each planned session' );
 is( $selected[0]->{'graph'}->{'nodes'}->{'meta'}->{'positive_prompt'},
     'repair 3', 'real run submits the expanded prompt' );
@@ -304,8 +307,8 @@ is_deeply(
 
 done_testing();
 
-#,,..,.,.,.,.,...,.,,,,..,.,,,.,,,..,,...,,,,,..,,...,...,,,.,.,,,..,,...,...,
-#SHVKNJF2HIVCWHHJXMH3BKW4DXULBJ2BNILOAB4YNRBPQSLFRJ7X54UU4GYFX43B4LWKLHEBN56SC
-#\\\|Y5XAEIUM334YYLW76K3PVVFIIY64RA7CZ6M4CT26GPGW4QEACZN \ / AMOS7 \ YOURUM ::
-#\[7]FFJA6BDY5PMXQ3WWVEZGN7NRLTXCJK72SG5WQOVFIHR5PIJONSDI 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,,..,.,,,,.,,...,,..,,,,,.,.,.,,,..,,...,...,.,.,.,.,..,,,..,,,,,
+#3HH5CMIVWNTZOQMC62GWJWQH33KF62VDJQXJ6GL472RVSNF6BV55UGHUI6Y5FEABMVLIM6SBNJX4U
+#\\\|7XKKKMHBS3FHJZO4T5SB2DL3JPPTCH7MLONSD7YFI7OXTRCAEY4 \ / AMOS7 \ YOURUM ::
+#\[7]6FFWWVOQ2LZEMCFCBNDQO5EXNY2JSXWZBR3CWC4F7VX4UX4HZYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

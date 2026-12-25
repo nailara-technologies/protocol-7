@@ -368,13 +368,13 @@ my $reply = with(
             'data' => $spec_call->{'call_args'}{'data'} );
     }
 );
-ok( $reply->{'mode'} eq 'true', 'tts.speech-spec answers' );
+ok( $reply->{'mode'} eq 'size', 'tts.speech-spec answers in multiline mode' );
 @routed = ();
 with(
     'host-a',
     sub {
         $code{'channels.speech.spec_reply'}->(
-            { 'mode' => 'true', 'data' => $reply->{'data'} },
+            { 'cmd' => 'SIZE', 'data' => $reply->{'data'} },
             $spec_call->{'reply'}{'params'}
         );
     }
@@ -734,8 +734,8 @@ ok( $bad->{'mode'} eq 'false', 'subscribers cannot forge offered records' );
 say "$checks checks, $failed failed";
 exit( $failed ? 1 : 0 );
 
-#,,,.,,,,,,,,,.,,,.,.,...,.,,,.,.,...,.,.,.,,,..,,...,...,.,,,,,.,.,,,..,,,..,
-#NA7VEJSRGTZL42VO53SKJ4ZPKNQYUOJ3MPSCEM65GMEYC4QQQCCBZHADFOOJ47XUTHRPWHBX5TODY
-#\\\|KYUTBXFM7UMJRUMMKFO7XFZ6W2LRHJXHDSQLPYT3T6ONDQODVBI \ / AMOS7 \ YOURUM ::
-#\[7]HTJD77DI6OOY5UCENGFD5YCQPLESBUG6VIVXT5FVMXYM7TF6QGAA 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,,.,,,.,,,.,,..,,,,,,...,,,,,,.,,..,,...,...,.,,,.,,,..,,,,,,,,,,
+#4U5KEDNE7F7XZKWEGCXROVXU6AEN2G3JWI6UQOHDXWJXBCJL2YV4USUKMP2AFMJ457WG3HIBO4GTO
+#\\\|BX3FJUN6D34FXYRQQYQ5FC66MIXWYMSY6ST34C72ATRWY5MTWWL \ / AMOS7 \ YOURUM ::
+#\[7]TWHWEXBLZDSD2J5TEMUFWFSIT4LFJWNYV63JLVLVYTAG4N5ZXCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

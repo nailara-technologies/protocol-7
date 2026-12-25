@@ -499,7 +499,7 @@ ok( join( ' ', @owner ) eq 'acquire cube',
     'speech-publish retains owner authorization from the cube transport' );
 $c = { 'args' => 'channels voice=cpu-female specification text' };
 $r = invoke( 'speech-spec', 'cube', $c );
-ok( $r->{'mode'} eq 'true'
+ok( $r->{'mode'} eq 'size'
         && $spec->{'text'} eq 'specification text'
         && $spec->{'voice'} eq 'cpu-female',
     'speech-spec does not treat its payload as the caller identity'
@@ -557,8 +557,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,.,,,.,,..,...,.,,,,,,,,..,,,.,,,.,,,,,..,,...,...,,,.,,,.,,.,,.,.,,.,,
-#WR7UOCM2WOM3AXY6SOBDNCOCUXUMGUWXUFFZU4GI5TXIMXHIJF2NETEYLRZKOVNTR62UJZCVD4A4C
-#\\\|NBO4WSDHD6B7EKCBTPCHHOOV4BEN5KDNADRKGZ475VLRDPQGVGJ \ / AMOS7 \ YOURUM ::
-#\[7]LBW3SPZ24IRRZWX3MVNJV6C2HMEOZVZVJXHIRAH34YXEJMRMMECA 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,...,..,,.,.,,,,,,,,,.,.,.,.,,,,,..,,...,...,...,.,.,..,,.,.,.,.,
+#EQWCYAJD7HXM3BKDEA4O7KZBOJ334LSGPIRGQMPE3ZRK23YLD6MXEDGVBLJJDC67KVHWDYRBQF3IC
+#\\\|MS4XFXLC7RBUGY46GID4WI3F2ADCUOO6KZL2DWYEUA7W6L26MEV \ / AMOS7 \ YOURUM ::
+#\[7]O6YKPEGVX67PG2YMGNV4NOKQ5ENF4XTKBBQP5V72VRPOPJMYXAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -17,7 +17,7 @@ return FALSE
     != ( $params->{'revision'} // -1 );
 delete <channels.speech.preparing>->{$id};
 
-my $ok = ( $reply->{'cmd'} // '' ) eq qw| TRUE |
+my $ok = ( $reply->{'cmd'} // '' ) =~ m{\A(?:TRUE|SIZE)\z}
     || ( $reply->{'mode'} // '' ) eq qw| true |;
 my $body = $reply->{'data'} // $reply->{'call_args'}{'data'}
     // $reply->{'call_args'}{'args'} // '';
@@ -49,8 +49,8 @@ $env{'speech.spec'}   = $spec;
 $env{'speech.voice'}  = $voice if ( $voice // '' ) =~ m|\A[\w.-]{1,64}\z|;
 return <[channels.speech.publish]>->( \%env );
 
-#,,.,,,,,,...,.,.,.,.,,..,,..,,,,,.,,,,,.,,.,,..,,...,...,.,.,...,.,,,,.,,.,.,
-#OXXKKXICYIDEV7W2KCJBW272WZ4ORUL66W33MCXT5OI54ZDTEEZ4HCBYLC52QY2KJUCBXFWTPAI6Q
-#\\\|3UOGVIRCR3I5CSFVDSUXC5EX6DGC3UX5WVHZY64ETY2XZ5QDRBF \ / AMOS7 \ YOURUM ::
-#\[7]AOTYK7YEWP52IKPQPU7FVBZ4FPLYP2ZMPOGTK37RQWH5CCV6A6AA 7  DATA SIGNATURE ::
+#,,..,..,,..,,,.,,,.,,.,,,..,,,,.,,..,..,,,,.,..,,...,.,.,.,.,,..,...,.,.,.,,,
+#P7T5ULTMHVCPCO6OO56JO2XTWPIUBY36BYTW6LJ5HCGG7JQ2F4WQNYUFMDMCDMUNLXJZDUJOQEJSA
+#\\\|6NUPZPRTUCDLDRD2TCFN67GQRHU6IK62B45VXUQDJIFF2CGACO2 \ / AMOS7 \ YOURUM ::
+#\[7]SKJFLECSF5SE2PPYH2BFCRW7N4FZB7QI6X6EU6OKG3XT5NE334DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

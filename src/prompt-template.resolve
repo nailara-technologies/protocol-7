@@ -5,7 +5,8 @@
 # param  = name [ or name@revision ], { var => value } [, { section =>
 #          text } overrides, applied last ]
 # return = { name, text, revision, chain => [ name@file-rev .. ],
-#          sections => { .. }, order => [ .. ] } | { error, chain }
+#          sections => { .. }, order => [ .. ], vars => { .. } }
+#          | { error, chain }
 # note   = merge order, later wins : parent, then each include in listed
 #          order [ whole or one section ], then the template's own
 #          sections -- the including template wins. order : the nearest
@@ -160,10 +161,12 @@ return {
     'chain'    => \@chain,
     'sections' => \%section,
     'order'    => \@order,
+    ## merged var.<name> defaults ##
+    'vars' => { $merged->{'var'}->%* },
 };
 
-#,,..,.,,,,..,.,.,,.,,,..,.,,,,,.,.,,,,,.,...,..,,...,...,,,.,.,,,.,,,...,...,
-#BYDXHRNKFH5ODMSUL5XDBZAHZZUE3XPTAWM6R65RCOYJVTOTWUZDTGPRSUJR63CNVINFGCCX3K5V4
-#\\\|A3RZRYYVVTYEZBWZO7LB4QWIQIK7RH5YWEEKM2M6DRIEKJGWOEO \ / AMOS7 \ YOURUM ::
-#\[7]W376P67HGS6TMXRDIZZ2LQWG3BJIPZFG36PLEEQ2JGOCAONHSSBQ 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,,,,,.,,,,,,..,,.,,,..,,,.,,.,,,..,,...,...,...,...,..,,,..,,,.,
+#GO6BOYUOTUS4W6QL773OFL5UHOA33BRBIBOBW3SS72WFMXOPKKVE2ML7UCJOMV3BISZTSBKJM4SUS
+#\\\|ATMVKDV2ZGVWCHJPT3UA6NHNTWO2TGOIUJDISQMORKTM3THCTIH \ / AMOS7 \ YOURUM ::
+#\[7]XVTFODBVAFBWCWS3RWS4HZHIYKPIO4NVYNWNDQRYXDLXGL4TJYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
