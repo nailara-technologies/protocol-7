@@ -21,6 +21,7 @@ my $output       = $arg->{'output'};
 
 my $re = <regex.base>;
 my $refusal_type;
+my $is_cube = ( <system.zenka.type> // '' ) eq qw| cube |;
 
 ##[ PARENT BRANCH \ EXTERNAL CORE ]###########################################
 
@@ -363,6 +364,15 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
         $target_cmdid_str = sprintf '(%d)', $target_cmd_id
             if $target_cmd_id > 0;
 
+        ## cube only : the caller field in front of the command ##
+        ## [ cube.route.caller_line, opt-in per target zenka ]  ##
+        my $caller_line
+            = $is_cube
+            && defined <cube.caller_field.zenki>
+            && defined $code{'cube.route.caller_line'}
+            ? <[cube.route.caller_line]>->( $id, $target_sid, $target_cmd_id )
+            : '';
+
 ##[ PROCESS \ SINGLE LINE CMD ]###############################################
 
         if ( $command_mode == 1 ) {    ## single line command mode ##
@@ -372,7 +382,7 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
                 if defined $call_args->{'args'};
 
             $data{'session'}->{$target_sid}->{'buffer'}->{'output'}
-                .= sprintf "%s\n", $cmd_output;
+                .= sprintf "%s%s\n", $caller_line, $cmd_output;
 
             # [LLL] set up timeout handler
 
@@ -380,8 +390,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
         } elsif ( $command_mode == 2 ) {    ## multi line command mode ##
 
-            $data{'session'}{$target_sid}{'buffer'}{'output'}
-                .= <[base.format.multiline_command]>->(
+            $data{'session'}{$target_sid}{'buffer'}{'output'} .= $caller_line
+                . <[base.format.multiline_command]>->(
                 $target_cmd_id, $cmd, $call_args
                 );
         }
@@ -450,8 +460,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
 return undef;    ##  fell through : caller handles unknown-command  ##
 
-#,,,,,,,.,,..,.,,,,,,,..,,,.,,,,.,,,.,,..,,,.,..,,...,..,,...,.,.,,.,,.,.,.,.,
-#NNQONIS6IXMDA3N3DVH2VTX2XGUFXGEGX7AEU2Z6WALBVNOPOQ73FRF4DQNGHVWCJVXAIU3W4BX4U
-#\\\|PNBKB7X3XW2AT4MDUTDE4DIGVE3TFOZ3KLY5OUNZA7NGHDVRE2L \ / AMOS7 \ YOURUM ::
-#\[7]QVRWH45KLZ6JVSTYBICY4CWAJM5WHZCA2U63AUEIX4JQ6FGMH4BA 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,...,,,,,,..,,.,,,,,,..,,.,.,,,,,..,,...,...,,,,,,,.,.,.,,.,,..,,
+#HCLNDAARBTRINFFBQNDUAXKTEGNKFN25R7WPYWTSQ7WGJPOPXNJXPRVOR53QMGWIT2HABSHW3AGMY
+#\\\|IFE45BR32SJHCHQRELWRIEBVU7BXGPNSGTXKRN2DNZJCLWCRKEH \ / AMOS7 \ YOURUM ::
+#\[7]EFJ6VNAK45NAFPDR2QEBUOTGCTTZGBM2PE3OD53KXZBS73MPESBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

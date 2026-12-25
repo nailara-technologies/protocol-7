@@ -99,6 +99,16 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
 
         ### sending to arrived zenka ###
 
+        ## the caller field, as route_to_target writes it [ cube only ] ##
+        my $caller_line
+            = defined <cube.caller_field.zenki>
+            && defined $code{'cube.route.caller_line'}
+            ? <[cube.route.caller_line]>->(
+            $element->{'source_id'},
+            $target_sid, $target_cmd_id
+            )
+            : '';
+
         if ( not defined $element->{'multiline'} ) {   ##  single cmd line  ##
 
             ##  preparing the stored command for arrived zenka  ##
@@ -110,12 +120,12 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
                 if defined $element->{'cmd_args'};
 
             $data{'session'}{$target_sid}{'buffer'}{'output'}
-                .= sprintf "%s\n", $output_str;
+                .= sprintf "%s%s\n", $caller_line, $output_str;
 
         } else {    ## multiline command mode ##
 
             $data{'session'}{$target_sid}{'buffer'}{'output'}
-                .= <[base.format.multiline_command]>->(
+                .= $caller_line . <[base.format.multiline_command]>->(
                 $target_cmd_id,    ## numerical ##
                 $element->{'cmd_str'}, delete $element->{'multiline'}
                 );
@@ -142,8 +152,8 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
     }
 }
 
-#,,.,,,..,.,,,..,,,,,,,,.,..,,,..,,.,,,,.,,,,,..,,...,...,,,,,,.,,.,.,.,,,...,
-#CN6TZVS6IOQQZACD3NGQXUCKOVFFSU6QFQN5CBEXTBU3ACXAYZMYPHRYOWZHTMBHOBBBKSOWDBYI2
-#\\\|II4GMBXY75L54G56J7FUROVJPG5W32ATUN2DLXTILYKCQILBWW5 \ / AMOS7 \ YOURUM ::
-#\[7]I4PZ4NMMROQCDJNULWO2RTMIHSIKQIDZRNE7A3XY246IC35X5CDA 7  DATA SIGNATURE ::
+#,,..,..,,..,,,.,,.,.,,,.,,,,,,,,,,.,,,.,,,,,,..,,...,...,,,,,.,.,...,,.,,...,
+#FVPMLRJYWJMQ5JQ6COSLLIUYZJXQOWLVHNU67YVYNU5YTCRPJ5CODGICYAIIMV6CNI3KTTAV7TTNY
+#\\\|5J6WID5ONM2KL7JJYZXCWDGVNKQARLNNATCV7TPDUVCKPMGJQG4 \ / AMOS7 \ YOURUM ::
+#\[7]F2ABJBWXHXQYZPADJ3KITDGMNXRCFQXPVEHXJLMTRFITDZPZ7OBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

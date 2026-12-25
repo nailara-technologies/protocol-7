@@ -1,0 +1,52 @@
+## [:< ##
+
+# name   = cube.route.caller_line
+# descr  = the caller field cube writes in front of a routed command : the
+#          calling cube session, its kind and name, bound to the target
+#          command id. only for target zenki named in
+#          <cube.caller_field.zenki> [ '*' : all ], every other target
+#          gets the command as before
+# param  = source session id, target session id, target command id
+# return = 'CALLER <cmd_id> <sid> <kind> <name>' + linefeed, or ''
+
+my ( $source_sid, $target_sid, $target_cmd_id ) = @ARG;
+
+my $list = <cube.caller_field.zenki>;
+return '' if not defined $list or not length $list;
+
+## the name list parsed once per config value [ a reload changes it ] ##
+my $parsed = <cube.caller_field.parsed>;
+if ( ref $parsed ne qw| HASH | or ( $parsed->{'list'} // '' ) ne $list ) {
+    $parsed = <cube.caller_field.parsed> = {
+        'list'  => $list,
+        'names' => { map { $ARG => TRUE } grep {length} split m|\s+|, $list }
+    };
+}
+
+my $source = $data{'session'}{ $source_sid // '' };
+my $target = $data{'session'}{ $target_sid // '' };
+return '' if ref $source ne qw| HASH | or ref $target ne qw| HASH |;
+
+my $names = $parsed->{'names'};
+return ''
+    if not $names->{'*'}
+    and not $names->{ $target->{'user'} // '' };
+
+my $name = $source->{'user'} // '';
+return '' if $name !~ m|\A\S{1,96}\z|;
+my $auth = ref $source->{'auth'} eq qw| HASH | ? $source->{'auth'} : {};
+my $kind
+    = ( $auth->{'method'} // '' ) eq qw| zenka |
+    ? qw| zenka |
+    : qw| user |;
+
+return sprintf "CALLER %d %d %s %s\n", $target_cmd_id // 0, $source_sid,
+    $kind, $name;
+
+0;
+
+#,,..,.,,,,.,,,,.,..,,,,.,,.,,,..,,.,,..,,,,.,..,,...,...,.,.,,..,..,,,..,,.,,
+#42RJR4XO6TJLW4B2XRDF5JZZWHEONB4CM4RWTE76GNVMDI4W63GLIJJBAPZBBJG4SX4MFZHEZ7CZM
+#\\\|TQF7MLWTYJUFTW5PLLX3WJR7FYFAFJRDSTAAK5TRCB4BQTATCUY \ / AMOS7 \ YOURUM ::
+#\[7]Q3BCTTGFLMPCSN5HBEZ4NX4GDDLKXG2MKMNFX45ZA3XKZGCCY6DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

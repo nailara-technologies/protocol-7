@@ -451,21 +451,25 @@ compile_module($ARG) for qw|
 %data = ();
 $data{'base'}{'display'}{'cfg'}{'cache_seconds'} = 13;
 
-## the cube caller prefix comes off once, a second one stays plain args ##
+## the caller comes from the cube caller field, never from the args ##
+sub caller_of { return { 'sid' => $_[0], 'kind' => 'user', 'name' => 'u' } }
 my $pcall = {
-    'args'     => 'unix-p7 kind:user sid:42 unix-x kind:user sid:7 0 0',
-    'reply_id' => 1
+    'args'        => 'unix-x kind:user sid:7 0 0',
+    'cube_caller' => caller_of(42),
+    'reply_id'    => 1
 };
 ok( $code{'base.display.caller'}->($pcall) eq '42'
-        && $pcall->{'args'} eq 'unix-x kind:user sid:7 0 0',
-    'the caller prefix is taken once'
+        && $pcall->{'args'} eq 'unix-x kind:user sid:7 0 0'
+        && $pcall->{'display-caller'} eq '42',
+    'the caller is the cube field, the args stay as sent'
 );
-ok( $code{'base.display.caller'}->($pcall) eq '42'
-        && $pcall->{'args'} eq 'unix-x kind:user sid:7 0 0',
-    'a re-run never strips a second caller-sent prefix'
+my $fake = { 'args' => 'unix-p7 kind:user sid:7 0 0', 'reply_id' => 2 };
+ok( !defined $code{'base.display.caller'}->($fake)
+        && $fake->{'args'} eq 'unix-p7 kind:user sid:7 0 0',
+    'a caller-sent prefix in the args is plain args, never a caller'
 );
 ok( !defined $code{'base.display.caller'}->( { 'args' => '0 0 10 10' } ),
-    'a call without prefix has no caller and keeps its args'
+    'a call without the field has no caller and keeps its args'
 );
 
 ## a network call asks cube and defers ##
@@ -485,7 +489,8 @@ $code{'test.cmd.grab'} = sub {
     return { 'mode' => qw| true |, 'data' => 'grabbed' };
 };
 @sends = @replies = ();
-my $net   = { 'args' => 'unix-p7 kind:user sid:2 1 2', 'reply_id' => 77 };
+my $net
+    = { 'args' => '1 2', 'cube_caller' => caller_of(2), 'reply_id' => 77 };
 my $first = $code{'test.cmd.grab'}->($net);
 ok( $first->{'mode'} eq qw| deferred |
         && @sends == 1
@@ -507,16 +512,16 @@ ok( $ran == 1
 );
 @sends = ();
 $code{'test.cmd.grab'}->(
-    {   'args'     => 'unix-p7 kind:user sid:2',
-        'reply_id' => 78
+    {   'cube_caller' => caller_of(2),
+        'reply_id'    => 78
     }
 );
 ok( @sends == 0 && $ran == 2,
     'a granted answer is cached for the same caller and grant' );
 $ntime += 21;
 $code{'test.cmd.grab'}->(
-    {   'args'     => 'unix-p7 kind:user sid:2',
-        'reply_id' => 79
+    {   'cube_caller' => caller_of(2),
+        'reply_id'    => 79
     }
 );
 ok( @sends == 1, 'the cached answer ends after its short life' );
@@ -529,8 +534,8 @@ $code{'base.display.handler.check'}->(
 $code{'base.cmd.display-invalidate'}->( { 'args' => 'revoke 2' } );
 @sends = ();
 $code{'test.cmd.grab'}->(
-    {   'args'     => 'unix-p7 kind:user sid:2',
-        'reply_id' => 80
+    {   'cube_caller' => caller_of(2),
+        'reply_id'    => 80
     }
 );
 ok( @sends == 1, 'cube display-invalidate drops the cache at once' );
@@ -549,9 +554,12 @@ ok( $ran == $before
     'a refusal answers the caller, the command never runs'
 );
 @sends = ();
-$code{'test.cmd.grab'}->( { 'args' => '1 2', 'reply_id' => 81 } );
-ok( $sends[0]{'call_args'}{'args'} eq 'self display.grab.113',
-    'without a cube caller the zenka asks for its own session'
+my $nocaller
+    = $code{'test.cmd.grab'}->( { 'args' => '1 2', 'reply_id' => 81 } );
+ok( !@sends
+        && $nocaller->{'mode'} eq qw| false |
+        && scalar( $nocaller->{'data'} =~ m{no caller field} ),
+    'a network call without the caller field is refused, never self'
 );
 @sends = ();
 ok( $code{'test.cmd.grab'}->( { 'args' => '1 2' } )->{'data'} eq 'grabbed'
@@ -570,8 +578,9 @@ $data{'X-11'}{'mode'}    = qw| xorg |;
 $data{'X-11'}{'display'} = { 'xorg' => ':0.0' };
 @sends                   = ();
 my $xcall = {
-    'args'     => 'unix-p7 kind:user sid:5 0 0 9 9 /tmp/x.png',
-    'reply_id' => 90
+    'args'        => '0 0 9 9 /tmp/x.png',
+    'cube_caller' => caller_of(5),
+    'reply_id'    => 90
 };
 my $x = $code{'X-11.display.grant'}->( $xcall, qw| test.cmd.grab grab | );
 ok( $x->{'mode'} eq qw| deferred |
@@ -598,7 +607,10 @@ delete $data{'screenshot'}{'cfg'}{'use_powershell_passthrough'};
     local $ENV{'DISPLAY'} = ':0';
     @sends = ();
     ok( $code{'screenshot.display.grant'}->(
-            { 'args' => 'tile kind:zenka sid:8 1 1 2 2', 'reply_id' => 93 },
+            {   'args'        => '1 1 2 2',
+                'cube_caller' => caller_of(8),
+                'reply_id'    => 93
+            },
             qw| test.cmd.grab |
             )->{'mode'} eq qw| deferred |
             && $sends[0]{'call_args'}{'args'} eq '8 display.grab.0',
@@ -629,8 +641,9 @@ SKIP: {
     @sends = ();
     my $v = $code{'viewer.display.access'}->(
         ':65013',
-        {   'args'     => 'unix-p7 kind:user sid:4 -display :65013 /a.png',
-            'reply_id' => 2
+        {   'args'        => '-display :65013 /a.png',
+            'cube_caller' => caller_of(4),
+            'reply_id'    => 2
         },
         qw| test.cmd.grab |
     );
@@ -665,8 +678,8 @@ ok( !@pushes, 'a session nobody cached ends without a push' );
 %{ $data{'base'}{'display'} } = ( 'cfg' => { 'cache_seconds' => 13 } );
 @sends = ();
 $code{'test.cmd.grab'}->(
-    {   'args'     => 'u kind:user sid:3',
-        'reply_id' => 101
+    {   'cube_caller' => caller_of(3),
+        'reply_id'    => 101
     }
 );
 $code{'base.display.handler.check'}->(
@@ -677,8 +690,8 @@ $code{'base.display.handler.check'}->(
 );
 @sends = ();
 $code{'test.cmd.grab'}->(
-    {   'args'     => 'u kind:user sid:3',
-        'reply_id' => 102
+    {   'cube_caller' => caller_of(3),
+        'reply_id'    => 102
     }
 );
 ok( @sends == 1, 'an unregistered pass is asked again, never cached' );
@@ -758,8 +771,8 @@ say '';
 say ":: $checks checks, $failed failed";
 exit( $failed ? 1 : 0 );
 
-#,,,,,.,,,,,.,.,.,,.,,,,.,,,.,,,.,,..,,.,,,,.,..,,...,...,.,,,..,,.,,,...,,,.,
-#3LBPOZ6KPYNLH7AIBZPJ5SL7JY6KIHKKM36EE2FCL42AEMO3OVRP4UAEYSYQNLNWKURHIBDC4SKBO
-#\\\|CK7PBQC27YW2BQJNYBPGJO2MGCNMYL7W7PWLEEQI665JLFXHMLJ \ / AMOS7 \ YOURUM ::
-#\[7]LTZ5FERYXGQXKINZZP27ZCPRM7USIPYTURKHRT7PDDGFBE65TUCQ 7  DATA SIGNATURE ::
+#,,..,,,.,..,,..,,.,,,..,,.,,,,,.,,,,,,.,,,,,,..,,...,...,...,...,.,.,,..,..,,
+#JBDKNYKKSK4CZVWSALPQABEN5LPMWDHFKRXOGCHWJDJ7VEVSYVT3WMTLYH3UIGSH6DIDL6Y4GVR4G
+#\\\|GEVI2D2YDS3PHBGGUSOURLFDIRNAOASZCDQJX3JJ6JQPT4I4UVE \ / AMOS7 \ YOURUM ::
+#\[7]GNRQFSYT33DUW2OH54VUUJ2ZS72X5UMDPF4HTW47GKZI5JKCL6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

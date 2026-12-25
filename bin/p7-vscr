@@ -266,19 +266,6 @@ sub display_session_start {
     return $display_session = $sock;
 }
 
-sub grant_viewer {
-    my ($display) = @_;
-    return if not defined $display_session;
-    my $number = $display =~ s|^:||r;
-    my $reply  = eval {
-        cube_call( $display_session,
-            "display-grant viewer display.draw.$number\n" );
-    } // { 'mode' => qw| false |, 'text' => $EVAL_ERROR };
-    print STDERR "p7-vscr : viewer grant : $reply->{'text'}\n"
-        if $reply->{'mode'} ne qw| true |;
-    return $reply->{'mode'} eq qw| true |;
-}
-
 sub stop_owned_display {
     return if not defined $display_session or not defined $cleanup{'display'};
     my $number = $cleanup{'display'} =~ s|^:||r;
@@ -384,8 +371,9 @@ sub start_screen {
             my $display = $1;
             $cleanup{'display'} = $display;
             $cleanup{'path'}    = qw| zenka |;
+            ## X-11 registered it with this session as owner : the viewer ##
+            ## checks this session [ the cube caller field ], no grant    ##
             if ( poll_until( sub { socket_ready($display) }, 13 ) ) {
-                grant_viewer($display);
                 return ( $display, qw| zenka | );
             }
             print STDERR "p7-vscr : zenka xvfb $display never came up\n";
@@ -417,9 +405,7 @@ sub start_screen {
             cube_call( $display_session,
                 "display-register $display local\n" );
         } // { 'mode' => qw| false |, 'text' => $EVAL_ERROR };
-        if ( $reply->{'mode'} eq qw| true | ) {
-            grant_viewer($display);
-        } else {
+        if ( $reply->{'mode'} ne qw| true | ) {
             print STDERR
                 "p7-vscr : display registration failed : $reply->{'text'}\n";
         }
@@ -806,8 +792,8 @@ print STDERR "p7-vscr : unknown command '$command'\n";
 print_option_hint('p7-vscr');
 exit 1;
 
-#,,.,,.,.,.,.,,.,,..,,,,,,..,,..,,.,,,...,,.,,..,,...,..,,...,,,,,,..,,,.,.,.,
-#DW6ADFX7YVGCOXGSD4FL4JDDKU7XURTGGMVN4CRLQY7BBSBSOB27N4XRPGKIEB57QLD44PAH5K62C
-#\\\|ZFLE6Z6LYOJSOP2ASLJGDNQSZ5V5LTT7RTXDBOQA4GZRHNSLHLD \ / AMOS7 \ YOURUM ::
-#\[7]74A3SAKJQEMK64BUWMEPKJCNK7ETSRA6EFET6XMRN3YXSINFMSCA 7  DATA SIGNATURE ::
+#,,.,,.,,,...,.,,,..,,,,.,,,,,..,,,,.,..,,,,.,..,,...,...,,.,,,,,,.,,,,,,,..,,
+#L7B25U5EFC6ZQUVQTQTMNVM4WKFBC3YTXFI5RWRAVXO6NGTJBGH4KMP4ZIIN7PCWXH2RM26H3X524
+#\\\|EQGKNBTGZCFSU2UJJM2DLEWYP4HYUP6DR7KP3SICJXJIPCI7AOE \ / AMOS7 \ YOURUM ::
+#\[7]Y6D45V4ILV6BDCIGOT3CET5YUTKCDL7KGEPR2Z7ORNW3V2VX4SAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

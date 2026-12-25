@@ -54,16 +54,16 @@ setup.aliases.source_zenka_kind =    tts.prepare \
 ## as source_zenka_kind, then the sending cube session id as sid:<id> ##
 ## [ speech target choice ] : '<cmd> SOURCE_ZENKA SOURCE_KIND sid:..' ##
 setup.aliases.source_zenka_kind_sid = tts.speak tts.play \
-                                      tts.target-register \
-                                      viewer.open viewer.follow \
-                                      X-11.capture-region X-11.capture-window \
-                                      X-11.set_mouse_pos \
-                                      X-11.xvfb-start X-11.xvfb-stop \
-                                      screenshot.capture-to-disk \
-                                      screenshot.return-region-color
+                                      tts.target-register
 
-#,,.,,,,,,,.,,.,.,,,,,,.,,,,,,.,.,,,,,,,,,.,.,..,,...,...,...,,,,,.,,,...,,,,,
-#LSNNZZMR4LOEY4SAHXED425SWO4VIC7EP2COU4SGIGKKFMWMOVAC4Z2MPPNOERFP6N4YULL7OSZ2A
-#\\\|ACFCL4OCB4XJ2KODSCWJ7HFNXQKMMGENNKEQV2JEJASR7CFFNJH \ / AMOS7 \ YOURUM ::
-#\[7]KGAPB3XP6ZGSE7DKMV753IOXT5X26ATCGQYEAUKMH3GO5DAF4CAY 7  DATA SIGNATURE ::
+## the caller field : cube writes 'CALLER <cmd_id> <sid> <kind> <name>' in  ##
+## front of every command it routes to these zenki, any form                ##
+## [ single line, multiline +, <sid>.cmd, on-demand replay ]. never in the  ##
+## args, a caller cannot set it [ cube.route.caller_line ]. '*' = all zenki ##
+cube.caller_field.zenki = viewer X-11 screenshot
+
+#,,..,...,.,,,,,.,,.,,.,,,.,.,,,.,,.,,,.,,,,.,..,,...,...,...,,,.,,,.,,,.,,.,,
+#AVTMRMXZSYGK3JJIVZV5GVTPBRMVFGBFVT3IR6ISX5DKMFPSOWJC7SWU7RQOOMXVK23PSTFGFN4SO
+#\\\|HPWIJPUXOTRWAGV2PDHO5TOAFO5B3V5II53LWH7JYWDWMVX5Y6D \ / AMOS7 \ YOURUM ::
+#\[7]GWU6KVM5SWXR466DG4RQITYNAGDOHE7UK7K4SOUWWGQRBXMLMKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

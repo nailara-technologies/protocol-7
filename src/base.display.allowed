@@ -6,8 +6,8 @@
 #          them at once ]. only the zenki that draw \ grab call it, the
 #          routing path never does
 # param  = { call, module [ the command to run again ], sid [ caller,
-#          undef = the zenka's own session ], kind [ draw grab input own ],
-#          display [ :N ] }
+#          undef = none ], kind [ draw grab input own ],
+#          display [ :N ] }. a network call with no sid is refused
 # return = true, false, or deferred [ the cube answer runs the command
 #          again or sends the refusal ]
 
@@ -47,6 +47,14 @@ return { 'mode' => qw| true |, 'data' => ":$number" }
     if ref $call ne qw| HASH |
     or not defined $call->{'reply_id'};
 
+## a network call names its caller [ the cube caller field ] : without it ##
+## nobody can be checked, so it is refused, never taken as 'self'         ##
+return {
+    'mode' => qw| false |,
+    'data' => "display :$number : no caller field from cube"
+    }
+    if $who eq qw| self |;
+
 return {
     'mode' => qw| false |,
     'data' => "display check : invalid command module"
@@ -76,8 +84,8 @@ return { 'mode' => qw| deferred | };
 
 0;
 
-#,,.,,.,,,,,,,...,,..,.,,,.,,,,,,,..,,,,.,..,,..,,...,...,,,.,,.,,.,,,...,,.,,
-#4FE2XVB4A34KERBTAMOJUOENGCZMV4XTEQOLJ4MKIWAFDN3DFFMEW37NUW32EXVC4MAQLX5VOJD3K
-#\\\|7QVDJBYAWH7DTKVGFYPHI36EZGVZEOVPSHBOTDOPFTOCTF5WHGQ \ / AMOS7 \ YOURUM ::
-#\[7]JWMMBSXRZVDFOU5LD2DA763KGK2THKS42S7J2MQQBU2LJEL7JWBI 7  DATA SIGNATURE ::
+#,,..,...,,.,,.,.,.,,,,,.,,..,,..,,.,,.,.,.,.,..,,...,...,...,,,.,,.,,,..,.,,,
+#3SXICNV6IWHRIK5UHXNN6VYSQRVRMMQW5MWUDXYKN2Q3XNODKSN5U4L3VVYHCRR7HPWES2R6TTHT6
+#\\\|BUO5F46M5Z3KRL5CAJIWUMJWI3XYGV7YQLQKJ4TJVTJ46FKF5EQ \ / AMOS7 \ YOURUM ::
+#\[7]VHT4N5GWDXZZRLZYW3755HIYPZRJNFLTJTS3OJFVWSSX5TIICUAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

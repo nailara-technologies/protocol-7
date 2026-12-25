@@ -170,8 +170,9 @@ SKIP: {
         'an in-process open on a real x socket needs no cube check' );
     @sent = ();
     my $net = {
-        'args'     => "unix-p7 kind:user sid:4 -display :$free /a.png",
-        'reply_id' => 30
+        'args'        => "-display :$free /a.png",
+        'cube_caller' => { 'sid' => 4, 'kind' => 'user', 'name' => 'u' },
+        'reply_id'    => 30
     };
     $code{'viewer.cmd.fake'} = sub { return { 'mode' => 'true' } };
     my $asked = $access->( ":$free", $net, 'viewer.cmd.fake' );
@@ -517,8 +518,8 @@ sub new       { return bless {}, shift }
 sub is_active {0}
 sub cancel    {1}
 
-#,,.,,..,,,.,,.,.,,,,,,,,,.,,,.,.,.,,,,,.,,,,,..,,...,...,.,,,..,,.,,,...,..,,
-#IVRWAGYXAACM2DXG33IESPFRBRWOAN4CBP4KCRRI5U2R53OLF3IG4GLUUKCFEON7TUXTEUS3LZ32E
-#\\\|XUZ6OGR6J6KXEU5TV6JJUPYTBXDCU2GWQJFQQ67SINOBG6K7KBO \ / AMOS7 \ YOURUM ::
-#\[7]XHSBS2CD4AMQS3VS5ZKB3T3BO3BVERVQTNQI5Y6GZN4JL7AE6OCI 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,...,,.,,,..,,,.,..,,,..,.,,,,,.,..,,...,...,...,,.,,,,,,,,.,.,.,
+#AUOS7WN6Q4XSPTIVV5XL7BH5DSBK3XD3MINSTAVITHCCFLV6M23R6QFWMQUNDLH5QDN5RD5X4KKR6
+#\\\|ZYXBYVI7RC67HSP7RNMILYDN2GBIY35NARP7YPJOYJFDGWECHSF \ / AMOS7 \ YOURUM ::
+#\[7]DG2MCP7XRBXYGMBRUP6M5ZFRQOVPSQL2GHF32LAR75GWYDCOQOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

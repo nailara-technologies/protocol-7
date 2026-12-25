@@ -171,6 +171,29 @@ if ( $session->{'ignore_ml_packet'} ) {
     $buffer_length = bytes::length( $input->$* );
 }
 
+##[ CALLER FIELD ]############################################################
+
+## cube writes 'CALLER <cmd_id> <sid> <kind> <name>' in front of a routed   ##
+## command [ cube.route.caller_line ] : the calling cube session, never     ##
+## part of the args. taken only on this zenka's own link to cube            ##
+## [ its parent route ], never inside cube : anywhere else the line stays a ##
+## protocol error. bound to the command id that follows it                  ##
+if (    index( $input->$*, qw| CALLER | ) == 0
+    and ( <system.zenka.type> // '' ) ne qw| cube |
+    and ref <protocol-7.network.parent_route> eq qw| ARRAY |
+    and $user eq ( <protocol-7.network.parent_route>->[0] // '' )
+    and $input->$* =~ s{\ACALLER[ \t]+(\d{1,15})[ \t]+(\d{1,17})[ \t]+
+                        (zenka|user)[ \t]+(\S{1,96})[ \t]*\n}{}x
+) {
+    $session->{'caller_next'} = {
+        'cmd_id' => 0 + ${^CAPTURE}[0],
+        'sid'    => ${^CAPTURE}[1],
+        'kind'   => ${^CAPTURE}[2],
+        'name'   => ${^CAPTURE}[3],
+    };
+    $buffer_length = bytes::length( $input->$* );
+}
+
 ##[ STOP WATCHER TO MODIFY INPUT BUFFER ##]###################################
 
 ##  stop the watcher to modify buffer without re-triggering  ##
@@ -596,6 +619,14 @@ if ( $cmd =~ s|^\(($re->{cmd_id})\) *||o ) { $cmd_id = ${^CAPTURE}[0] }
 
 $call_args->{'command_id'} = $cmd_id;
 $call_args->{'session_id'} = $id;
+
+## the caller field cube sent for exactly this command id ##
+if ( defined $session->{'caller_next'} ) {
+    my $caller = delete $session->{'caller_next'};
+    $call_args->{'cube_caller'} = $caller
+        if ref $caller eq qw| HASH |
+        and $caller->{'cmd_id'} == $cmd_id;
+}
 
 ##[ ONDEMAND \ LAST ACTIVITY ]################################################
 
@@ -1471,8 +1502,8 @@ UNKNOWN_CMD_GLOBAL_HANDLED:
 
 return 0;        ## comand complete ##
 
-#,,.,,,..,,..,,..,,.,,,,.,...,,,.,...,.,,,,..,..,,...,...,,,.,,..,...,..,,.,,,
-#AD3YIDI3YJCFIJNIXBVVUC2HDYBADUJ75RMNA7BNNC3ZHC3ESH6MATCCF34GYFBX6M4DJONSKNQUI
-#\\\|R4OSLIOS2LEFONSNJNWC54ZDPMJMAK7GZOPRGUDH5LO4ZKLJINS \ / AMOS7 \ YOURUM ::
-#\[7]LC4TTLT7PDRYEGJ65JMUP5GNCUUCKSOWSBFWBVK774P47M4QPEDQ 7  DATA SIGNATURE ::
+#,,..,.,,,...,,,,,..,,..,,.,,,.,.,..,,,..,...,..,,...,...,...,,,,,,,.,,,,,,,.,
+#KCN3KW6J6RXD6N35PP7Z56U7QST2XXC33ZUZEZPBVQCF4S6AHPFIQ6PBYFT3UI3TDFEILOB5AJDNE
+#\\\|2STGZZH34V22D6XH4LWBYAJID3PPECPZMQGXVZYNQPCAYOLY3HZ \ / AMOS7 \ YOURUM ::
+#\[7]XJFVSU2KVODA4G4MGX2TTA3WL5X4AWIL3ZLJJ5NV6WLDFIAZYWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
