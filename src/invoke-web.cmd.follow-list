@@ -1,0 +1,24 @@
+## [:< ##
+
+# name   = invoke-web.cmd.follow-list
+# descr  = list follower session, display and start time
+
+my $followers = <invoke-web.followers> // {};
+return { 'mode' => qw| size |, 'data' => "no render followers\n" }
+    if not keys %{$followers};
+
+my $out = "session  display  since\n";
+foreach my $token ( sort keys %{$followers} ) {
+    my $follower = $followers->{$token};
+    my $display  = $follower->{'display'} // '';
+    $out .= sprintf "%s  %s  %s\n",
+        $token, length($display) ? $display : qw| - |,
+        $follower->{'since'} // qw| ? |;
+}
+return { 'mode' => qw| size |, 'data' => $out };
+
+#,,..,,,.,,,,,.,.,..,,,,.,.,.,.,.,.,,,,,.,..,,..,,...,..,,,..,,..,,..,.,,,..,,
+#H36BUHBMTNQQVRAXJXDTP3GPUJN4KFH7J7KKSUJGKH7G5XPAKE5G4FE4FKCSFOKPUKH7E6XD5RUK4
+#\\\|SUVFWAYDNPJYG6RGXFQZUDXQGKPYJGKSYJY7SOF6KTUMVUTLRHD \ / AMOS7 \ YOURUM ::
+#\[7]XGYYV3URGZQ6CFAXJVLVREVA222C5KXHJWF63QHXQ2LDNIJRRODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

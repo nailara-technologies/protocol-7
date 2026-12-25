@@ -56,6 +56,8 @@ load_module( 'chk-sum.amos', 'base.chk-sum.amos' );
 load_module($ARG) for qw|
     invoke-web.cmd.follow-renders
     invoke-web.cmd.unfollow-renders
+    invoke-web.follow.check
+    invoke-web.handler.follow_check
     invoke-web.follow.push
     viewer.attach
     viewer.detach
@@ -99,6 +101,7 @@ $code{'base.stream.close'} = sub {
     return 1;
 };
 $code{'base.callback.cmd_reply'} = sub { push @replies, [@_]; TRUE };
+$code{'protocol-7.route-send'}   = sub { return TRUE };
 
 my $follow = sub {
     my ( $token, $sid, $cmd ) = @_;
@@ -472,8 +475,8 @@ ok( !exists $data{'viewer.sessions'}{$id2},
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,..,,..,,,.,,,,,..,,,..,.,,,,..,,,.,,.,,..,,...,...,..,,..,,.,,,.,,,..,,
-#D5LODGAEIH7W6NVCFPQXHWUYX5HFY62NXTRO73WZZ2KRIY5S32DVLKQFCMYGIX4CMPPRJV6ZAAJ4K
-#\\\|BM2SUCQEQ325LBHAAAUPESK5B2C4FUP5HU5GNV2KDZAB6HO65UR \ / AMOS7 \ YOURUM ::
-#\[7]K26KFISK2VAW73WAABCM7UPQMSQDRNECM5Z55ZGVRZEPGX4TDCCQ 7  DATA SIGNATURE ::
+#,,,,,.,,,...,,,,,,.,,,..,...,,,.,,.,,..,,..,,..,,...,.,,,.,,,,.,,...,.,.,...,
+#4ENHIEDNDZOQQAVSRME2NRVNY56LVLBJB4YPJOGZ6ADIXV7IXKF3SA3XF6ZU4EVLP7VUKWB2TSFYI
+#\\\|PPGRWEDEQLQMB34JVHC6FSI25MLYBC4YN66ACHSHNTA6PAZ2KZH \ / AMOS7 \ YOURUM ::
+#\[7]UAL7BDWLBNI2MWZMEXT37WTZP5ZYELRVE3V5NRBQSXONHYJDDMDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

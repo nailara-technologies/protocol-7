@@ -1,0 +1,45 @@
+## [:< ##
+
+# name   = invoke-web.follow.check
+# descr  = ask cube which follower sessions still exist after a render push
+# param  = follower registry hashref
+
+my $followers = shift // return FALSE;
+return TRUE if <invoke-web.follow_check_pending>;
+
+my @checked;
+my %seen;
+foreach my $token ( sort keys %{$followers} ) {
+    my $handle = $followers->{$token}->{'handle'} // next;
+    my $sid    = $handle->{'sid'}                 // next;
+    next if $sid !~ m|^\d{1,13}$| or $seen{$sid}++;
+    push @checked,
+        {
+        'token'  => $token,
+        'sid'    => $sid,
+        'cmd_id' => $handle->{'cmd_id'},
+        };
+}
+return TRUE if not @checked;
+
+<invoke-web.follow_check_pending> = TRUE;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| list |,
+        'call_args' => {
+            'args' => 'sessions ^(?:'
+                . join( '|', map { $ARG->{'sid'} } @checked ) . ')$'
+        },
+        'reply' => {
+            'handler' => qw| invoke-web.handler.follow_check |,
+            'params'  => { 'checked' => \@checked },
+        },
+    }
+);
+<invoke-web.follow_check_pending> = undef if not $sent;
+return $sent;
+
+#,,..,.,,,,,.,,,,,...,,,,,,.,,,,,,..,,.,,,..,,..,,...,...,,,.,.,,,,..,.,.,.,,,
+#FF7CC4GCLLEHHJGCALUOSY6X563TGZWZE563UHXIFQBVM2EZAYBUEMXTY4RLWORQNR275SKN3NVIY
+#\\\|TEW5YBOSL7US4VZ7GHIEO7R54XJ6FNCN4OOK6AQ3MGAEIPSCU7X \ / AMOS7 \ YOURUM ::
+#\[7]YGGGLYJV4YH4PW7P4WFG3NEU4PZBQX4GSSZY5MZ4BYN2GFXVY2BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

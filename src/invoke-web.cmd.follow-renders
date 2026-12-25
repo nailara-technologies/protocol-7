@@ -3,17 +3,19 @@
 # name   = invoke-web.cmd.follow-renders
 # descr  = open a STRM that carries every finished render image
 #          [ one line per image : <item> <tab> <absolute path> ]
-# param  = follower token [ word, a viewer session id e.g. ]
+# param  = follower token [ viewer session id ], optional display
 # return = deferred [ the stream stays open until unfollow \ the peer goes ]
 
-my $token = $call->{'args'} // '';
-$token =~ s|^\s+||;
-$token =~ s|\s+$||;
+my $args = $call->{'args'} // '';
+$args =~ s|^\s+||;
+$args =~ s|\s+$||;
+my ( $token, $display ) = split( m|\s+|, $args, 2 );
 return {
     'mode' => qw| false |,
-    'data' => 'usage : follow-renders <token>'
+    'data' => 'usage : follow-renders <token> [display]'
     }
-    if $token !~ m|^[\w.-]{1,64}\z|;
+    if $token !~ m|^[\w.-]{1,64}\z|
+    or defined $display && $display !~ m|^:\d+(?:\.\d+)?\z|;
 
 my $handle = <[base.stream.open]>->(
     {   'sid'    => $call->{'session_id'},
@@ -33,9 +35,10 @@ my $previous  = delete $followers->{$token};
 <[base.stream.close]>->( $previous->{'handle'} ) if defined $previous;
 
 $followers->{$token} = {
-    'handle' => $handle,
-    'since'  => scalar <[base.ntime]>,
-    'sent'   => 0,
+    'handle'  => $handle,
+    'display' => $display // '',
+    'since'   => scalar <[base.ntime]>,
+    'sent'    => 0,
 };
 <[base.logs]>->(
     1,      'render follower %s added [ %d following ]',
@@ -43,8 +46,8 @@ $followers->{$token} = {
 );
 return { 'mode' => qw| deferred | };
 
-#,,,,,,..,,.,,.,.,...,,..,...,,.,,..,,...,,.,,..,,...,...,,..,...,,..,,.,,,..,
-#XJVY7B45P3PRXZFVYIXOQU6Q27WN2VQR77AH6OEIG3JV6OV3VP67BSF3WAK422H5C5SW6QFRAZ3FI
-#\\\|ASNHDEB2SYFM4FNYIBRP3QD4GFORXQXFO3WPL4ASFMXHH52LXK4 \ / AMOS7 \ YOURUM ::
-#\[7]HU445MUEFD33XMETKQISWLF5ZVD4CX6GPKWYFLKJTNDW6T7K6IBA 7  DATA SIGNATURE ::
+#,,.,,...,,..,.,,,.,,,..,,,,.,.,,,...,,..,.,,,..,,...,...,...,,,,,,..,...,.,,,
+#6R5FNWQZGE4V2JONEDMZXO35FYOAHC42SAKCQVYQEPJOKXTPMT3HB2JJU5S3YKBEKOH34SY6W7JRA
+#\\\|K4ZX7UDGGGGSUTWFFK3GOZPBBGG5DS2VO4YJPQCONTTDPLVA4WW \ / AMOS7 \ YOURUM ::
+#\[7]6ACPTTBDHJDTJOPVHN54Y77HOLM5WPWPS3XJIFIBWL2CGU2TQKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

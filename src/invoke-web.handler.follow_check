@@ -1,0 +1,46 @@
+## [:< ##
+
+# name   = invoke-web.handler.follow_check
+# descr  = drop followers absent from the cube session list after a push
+
+my $reply = shift // {};
+<invoke-web.follow_check_pending> = undef;
+my $checked = $reply->{'params'}->{'checked'} // [];
+my $cmd     = $reply->{'cmd'}                 // '';
+my $text    = $reply->{'data'} // $reply->{'call_args'}->{'args'} // '';
+
+my $route_gone = $cmd eq qw| FALSE | && $text =~ m|^client not present|i;
+return FALSE if not $route_gone and $cmd ne qw| TRUE | and $cmd ne qw| SIZE |;
+return FALSE if not $route_gone and $text !~ m{usid};
+
+my %alive;
+if ( not $route_gone ) {
+    foreach my $line ( split m|\n|, $text ) {
+        $alive{$1} = TRUE if $line =~ m|^\s*(\d{1,13})\s+\S+|;
+    }
+}
+
+my $followers = <invoke-web.followers> // {};
+foreach my $check ( @{$checked} ) {
+    next if $alive{ $check->{'sid'} };
+    my $token    = $check->{'token'};
+    my $follower = $followers->{$token}  // next;
+    my $handle   = $follower->{'handle'} // next;
+    next if ( $handle->{'sid'} // -1 ) != $check->{'sid'};
+    next
+        if defined $check->{'cmd_id'}
+        and ( $handle->{'cmd_id'} // -1 ) != $check->{'cmd_id'};
+    delete $followers->{$token};
+    <[base.stream.close]>->($handle);
+    <[base.logs]>->(
+        1,      'render follower %s session gone : dropped [ %d remaining ]',
+        $token, scalar keys %{$followers}
+    );
+}
+return TRUE;
+
+#,,,,,,..,.,,,.,.,.,,,,,,,...,.,,,.,.,.,,,..,,..,,...,..,,.,.,..,,,..,,,,,,,.,
+#R4B53LZ4Z2EPYMQQO2U6X6PGPUPWNXCSZZIHNNHXWHTITI5FMRFLGR3MPAKQELVQBDQJT5NNNOL3A
+#\\\|YXOWMYBWAHFWQGCYFXINQNTYVSKDXOVGW5NQZ2MT5A3WJXJRMXR \ / AMOS7 \ YOURUM ::
+#\[7]EUJ7Y63L4HZQYLLYREOS3DNCDYESVLWAO3Z7WOGFVQTETCQNSEAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

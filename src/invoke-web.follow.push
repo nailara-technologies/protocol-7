@@ -27,7 +27,8 @@ foreach my $image ( @{$images} ) {
 return 0 if not length $payload;
 
 my $count = () = $payload =~ m|\n|g;
-my $sent  = 0;
+<[invoke-web.follow.check]>->($followers);
+my $sent = 0;
 foreach my $token ( sort keys %{$followers} ) {
     my $follower = $followers->{$token};
     if ( <[base.stream.push]>->( $follower->{'handle'}, \$payload ) ) {
@@ -40,12 +41,15 @@ foreach my $token ( sort keys %{$followers} ) {
         next;
     }
     delete $followers->{$token};
-    <[base.logs]>->( 1, 'render follower %s gone : dropped', $token );
+    <[base.logs]>->(
+        1,      'render follower %s gone : dropped [ %d remaining ]',
+        $token, scalar keys %{$followers}
+    );
 }
 return $sent;
 
-#,,.,,,,.,,..,..,,,,,,,..,...,...,,,,,,.,,...,..,,...,...,.,,,.,,,.,.,,,.,.,,,
-#QEB6NVVOF5KROKNLH3HPYFZGHFU7BT4LIEWUZV6MWHA46EM6SPAJ6MMVHNZZ6YUR353FKH2JI22W6
-#\\\|66O2RMCOIDJ22IIWJSJAZKWJ3PTV7I3YAMKYWK66O2FIA64KJ3M \ / AMOS7 \ YOURUM ::
-#\[7]FJUI7SPVF24GYPHL7BKBW24RTTY7AK7RN4EB2TYMQG5EQJCM3MDQ 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,...,.,.,.,.,,.,,,..,,..,...,,,,,..,,...,...,...,,.,,,,,,...,,,.,
+#J4JRACGEFQ44NPHGKRR4NHR26C2CMDZD5AI3OMTYBZTMZJAHZDKVPFIQE4O5E7BWCMU6IQLLAYGZE
+#\\\|C7QEL3SCFIHDTLRBWUQEGRI4VMSOPKDZYJPCOBIJPFNAWS5CEH4 \ / AMOS7 \ YOURUM ::
+#\[7]GGKSL3RK6SBJKJTZFDWKYGJG72MRH2IHEQR5XEMUNHTFBAJCJQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
