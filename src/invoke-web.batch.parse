@@ -13,7 +13,8 @@ my $usage
     . '<image,..>> template="<prompt with [VAR]>" VAR=<range> .. [ '
     . 'mode=grid|zip ] [ refs=<n,..|image_name|all> ] [ flip=h|v|hv ] [ '
     . 'rotate=<degrees|[VAR]> ] [ ref_scale=<factor|[VAR]> | ref_max=<px|'
-    . '[VAR]> ] [ steps=<n> ] [ cfg_scale=<n> ] [ :dry-run: ] [ :resume: ]';
+    . '[VAR]> ] [ steps=<n> ] [ cfg_scale=<n> ] [ prompt_template=<name>@'
+    . '<revision> ] [ :dry-run: ] [ :resume: ]';
 
 my @tokens = eval { shellwords($args) };
 return { 'error' => "could not parse arguments [ $EVAL_ERROR ]$usage" }
@@ -38,6 +39,13 @@ while (@tokens) {
         $params{'dry'} = TRUE;
     } elsif ( $token eq qw| :resume: | ) {
         $params{'resume'} = TRUE;
+    } elsif ( $token =~ m{^prompt_template=(.*)$}s ) {
+        my $prompt_template = $1;
+        return { 'error' => "invalid prompt_template\n$usage" }
+            if exists $params{'prompt_template'}
+            or $prompt_template
+            !~ m|\A[a-z0-9][a-z0-9_.-]{0,119}\@[A-Za-z0-9]{1,80}\z|;
+        $params{'prompt_template'} = $prompt_template;
     } elsif ( $token =~ m{^template=(.*)$}s ) {
         return { 'error' => "template must not be empty\n$usage" }
             if not length $1
@@ -148,8 +156,8 @@ foreach my $key ( keys $params{'transform'}->%* ) {
 return { 'error' => "template variables are not used\n$usage" } if not $used;
 return { 'ok'    => TRUE, 'params' => \%params };
 
-#,,..,,,.,,,,,,,,,...,,,.,.,,,,..,.,.,...,...,..,,...,...,,.,,.,.,,..,...,.,,,
-#A7BTJNOP7DKN7OAVZO5T3TL6QF6HB34IJ4GAOEVOEYNUTY4M4462VSPTEPYLHJDLM4Q2N7ATOVFNS
-#\\\|VDALODRKIWOD232RUDECPX7M3MHDOOFTDTMITUITL4YN2EA6CE2 \ / AMOS7 \ YOURUM ::
-#\[7]LGMDMMEDORT3DIK5TOB5OBZ7SGXJ2HRJ2ARB7MAVPN5NJXZV2QCQ 7  DATA SIGNATURE ::
+#,,,.,,,.,...,,,,,,,.,..,,,,.,.,,,...,.,,,,..,..,,...,...,,,.,..,,...,.,,,...,
+#5CXZ2EVHDOVUH5XC4AQKO2S3UO53SI3E7R2PXDCEL4SOQJ4DHA22KJ47MA5NIVJ3DGOBBC7BMUI7M
+#\\\|ZUMGD4BXFE5EJ565EARC5ZQJHP5DGO4B6DRY63BZILXSAPHAIT3 \ / AMOS7 \ YOURUM ::
+#\[7]OXGZ33CCMOZ3EUBOKUTTPU2PG2RIMYCKWEG5CEZGZ34JHW6ZREAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

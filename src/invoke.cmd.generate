@@ -80,26 +80,26 @@ unless ($model_info) {
     }
 }
 
-## bases the graph builder has no chain for [ qwen-image-2-1 .. ] go to the ##
-## invoke-web batch planner, the reply follows once it queued               ##
+## prompt templates record through invoke-web for every model base. other ##
+## bases the graph builder has no chain for use the same planner          ##
 my $base = $model_info->{'base'} // '';
-if ( $base !~ m{\A(?:sdxl|sd-1|sd-2)\z} ) {
+return { mode => qw| false |, data => 'invalid template' }
+    if defined $params{'template'}
+    and $params{'template'}
+    !~ m|\A[a-z0-9][a-z0-9_.-]{0,119}\@[A-Za-z0-9]{1,80}\z|;
+if ( $base !~ m{\A(?:sdxl|sd-1|sd-2)\z}
+    or defined $params{'template'} ) {
     my $line = join ' ', "base=$base",
         map  {"$ARG->[0]=$ARG->[1]"}
         grep { defined $ARG->[1] and $ARG->[1] =~ m{\A\S+\z} } (
-        [ 'key',    $model_info->{'key'} ],
-        [ 'hash',   $model_info->{'hash'} ],
-        [ 'name',   $model_info->{'name'} ],
-        [ 'width',  $params{'width'}  // 768 ],
-        [ 'height', $params{'height'} // 768 ],
-        [ 'steps',  $params{'steps'} ],
-        [ 'seed',   $params{'seed'} ],
-        [   'template',
-            ( $params{'template'} // '' )
-                =~ m|\A[a-z0-9][a-z0-9_.-]{0,119}\@[A-Za-z0-9]{1,80}\z|
-            ? $params{'template'}
-            : undef
-        ],
+        [ 'key',      $model_info->{'key'} ],
+        [ 'hash',     $model_info->{'hash'} ],
+        [ 'name',     $model_info->{'name'} ],
+        [ 'width',    $params{'width'}  // 768 ],
+        [ 'height',   $params{'height'} // 768 ],
+        [ 'steps',    $params{'steps'} ],
+        [ 'seed',     $params{'seed'} ],
+        [ 'template', $params{'template'} ],
         );
     $prompt =~ s{\s+}{ }g;
     my $sent = <[protocol-7.route-send]>->(
@@ -196,8 +196,8 @@ return {
         $item_id )
 };
 
-#,,,.,.,.,...,,,.,,.,,,.,,...,,,,,,,,,,,,,,,.,..,,...,...,.,.,..,,.,.,...,..,,
-#MZ4HMO4RBVLREKZBBODM5GTLVISZP77UT2BGD35I5MFB3XGIE2WVY637YY5WBFCM5RV6I7LVAVNMM
-#\\\|PWZLPVB7NLO4YPFCT6XEWYEPHPEQHFENCRLYSVC3PIG4A2IC3AF \ / AMOS7 \ YOURUM ::
-#\[7]R4EP6FZZCQXJBL3JHWW64LV47QIKOLX2WTYFF2PVKOS6D2MFXWDQ 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,...,.,.,,..,...,..,,,..,...,,.,,..,,...,...,...,,..,...,,,,,,,,,
+#RO2IKDQW6JOLKX7LAZ5666ZYKJNP2WNADMRWUPUYHWV2NCPOJKFOQ7HOHQDVKXOD4NKPRSFBN62VU
+#\\\|DC5LWMTE5U7MD77VGLAFYWLBXXJT5JZS2PI4SWGF4HL54RTFPZU \ / AMOS7 \ YOURUM ::
+#\[7]PUG6Z24RDHOKQWSUQOFMCJL5B3VOIOX42KURVAMRZOUSA3F5VUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

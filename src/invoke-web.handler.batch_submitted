@@ -28,14 +28,22 @@ if ( not $result->{'ok'} ) {
 
 my @ids = ( $result->{'item_ids'} // [] )->@*;
 push $chain->{'submitted'}->@*, @ids;
+if ( defined $plan->{'prompt_template'} ) {
+    <[invoke-web.prompt_record.add]>->(
+        {   'item'     => $ARG,
+            'template' => $plan->{'prompt_template'},
+            'base'     => $plan->{'base'},
+        }
+    ) for @ids;
+}
 push $chain->{'output'}->@*, sprintf "[%d/%d] queued %s : %s%s\n",
     $plan->{'index'} // 0, $total, $plan->{'name'} // '-',
     @ids                 ? join( ',', @ids ) : 'item id not returned',
     $result->{'adopted'} ? ' [ adopted late answer ]' : '';
 return <[invoke-web.batch.submit_next]>->($chain);
 
-#,,,.,.,,,..,,.,,,.,.,,,,,..,,...,..,,.,,,,..,..,,...,...,.,,,,.,,..,,,,.,,,.,
-#JYFROA2DDGS6BONRH26RRXOLDQOEXT6FR6VAGARYBK5DWZMSTOVHPX3M4EOKYTMQ2N3HQPSN32SYI
-#\\\|GTCBBOJRCNNQH7BBPPCH5JRRBTZZ4N3G3DVFXW2NZSZ36UZKXX7 \ / AMOS7 \ YOURUM ::
-#\[7]5WGLEKL346TVZZHOD34ELVABM3OL2YZLKJYYOKPWGLLMYKPOOSAQ 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,.,,,,,,,.,.,..,,,..,,,.,,,,,...,..,,...,...,..,,,..,,..,,..,.,.,
+#KNKEZW6OJ3MUAAIZXVCYIMM2BI76ILLE6GJXMCWHXPBF72ORJ4CMY42GOVJ7P56KTJLD2VN5D3O6U
+#\\\|A4TMC3L4UE7AFLPQYG7H4GA7YLFGI367UXJCGS6DVDAWV54BASO \ / AMOS7 \ YOURUM ::
+#\[7]GXNSJ7QCM3T3W2AKJ3BIRR7BOVJ45OXEGNJJ42EMUAFFKI77TIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

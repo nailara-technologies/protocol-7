@@ -389,6 +389,35 @@ is( $records[0],
     'record line shape'
 );
 
+## --- every generate plan records through the same submit reply --- ##
+load_module('invoke-web.handler.generate_submitted');
+$code{'base.callback.cmd_reply'} = sub { return TRUE };
+my $plan_item = 700;
+foreach my $base (qw| sd-1 sd-2 sdxl flux qwen-image-2-1 |) {
+    my $fingerprint = "plan-$base";
+    $data{'invoke-web.generate_pending'}
+        = { $fingerprint => { 'state' => 'sending', 'reply_ids' => [] } };
+    ok( $code{'invoke-web.handler.generate_submitted'}->(
+            { 'ok' => TRUE, 'item_ids' => [ ++$plan_item ] },
+            {   'fingerprint' => $fingerprint,
+                'base'        => $base,
+                'seed'        => 42,
+                'template'    => 'avatar.kitten@R3',
+            }
+        ),
+        "$base plan records its template revision"
+    );
+}
+open $rfh, '<', "$state/prompt-records" or die;
+@records = <$rfh>;
+close $rfh;
+is( scalar @records, 7, 'all five plan types appended a record' );
+like(
+    $records[-1],
+    qr{template = avatar\.kitten\@R3 base = qwen-image-2-1},
+    'the qwen record keeps template and base'
+);
+
 ## --- the five commands --- ##
 load_module("invoke-web.cmd.prompt-$ARG")
     for qw| list show resolve save delete |;
@@ -451,8 +480,8 @@ is( cmd( 'delete', 'kitten.ice' )->{'mode'},
 
 done_testing();
 
-#,,,.,,,,,,..,,,,,...,,..,,.,,.,,,.,,,..,,..,,..,,...,...,,..,.,.,.,.,,.,,,..,
-#QLVFEXWGUXJMHMHV7HDNUMTXJPHOSVUHTDLYVVQOFMDXOV2LBIWZ67EZBEZQDYAOOGWRQNWCU75BG
-#\\\|IJKMVRU5FIW5ZA2WCMOG6FKS4Z3DAB7URLMSJEWASEPYWUFGBGS \ / AMOS7 \ YOURUM ::
-#\[7]WENYRIRASX3ZQRTSLJCO6ZFQZ7JTUALT4TOJKNROG7ATSCTRBUCQ 7  DATA SIGNATURE ::
+#,,.,,...,.,,,,,,,.,.,,..,,,.,...,.,,,.,.,.,.,..,,...,...,..,,,,.,..,,..,,.,,,
+#VJZ4GDHRDPJQJFDSJI3WK6RQVW7TQCBPC35IF7LR5SERPNBUEENN2UUJXSGR6VISENSXBQHWCZP52
+#\\\|JKH2IRAUIBFG3APV3XDCA2YGLSMZ5G67UMKSZVIWZPWUZKOCFKL \ / AMOS7 \ YOURUM ::
+#\[7]BUYHMITP3FIOW77XNDM2KLGEFRIIYQF63P6S52VHQPUVIMUBZGAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

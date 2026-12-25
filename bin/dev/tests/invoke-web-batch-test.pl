@@ -43,6 +43,7 @@ load_module($ARG) for qw|
     invoke-web.batch.select
     invoke-web.batch.submit
     invoke-web.batch
+    invoke-web.handler.batch_submitted
     |;
 
 my $step = $code{'invoke-web.batch.range'}
@@ -92,6 +93,18 @@ ok( exists $code{'invoke-web.batch.expand'}
 ok( exists $code{'invoke-web.batch.parse'}
         ->('items=7 template="unused" A=1,2')->{'error'},
     'unused variables are rejected'
+);
+my $recorded
+    = $code{'invoke-web.batch.parse'}->(
+    'items=7 template="repair [AREA]" AREA=1 prompt_template=avatar.kitten@R4'
+    );
+is( $recorded->{'params'}->{'prompt_template'},
+    'avatar.kitten@R4',
+    'batch keeps the prompt template revision beside its prompt text' );
+ok( exists $code{'invoke-web.batch.parse'}
+        ->('items=7 template="repair [AREA]" AREA=1 prompt_template=bad')
+        ->{'error'},
+    'batch rejects a prompt template without a revision'
 );
 
 sub source_session {
@@ -224,8 +237,10 @@ ok( $submitted
 );
 
 my @selected;
-$code{'invoke-web.queue.db'}     = sub { return bless {}, 'Fake::Db' };
-$code{'invoke-web.batch.select'} = sub {
+my @batch_plans;
+$code{'invoke-web.plan_template.base'} = sub { return 'qwen-image-2-1' };
+$code{'invoke-web.queue.db'}           = sub { return bless {}, 'Fake::Db' };
+$code{'invoke-web.batch.select'}       = sub {
     return { 'rows' =>
             [ { 'item_id' => 7, 'decoded_session' => source_session() } ] };
 };
@@ -251,17 +266,47 @@ is( scalar @api, 1, 'dry run performs no enqueue request' );
 
 $code{'invoke-web.batch.submit_next'} = sub {
     my $chain = shift;
-    push @selected, $ARG->{'session'} for @{ $chain->{'queue'} };
+    push @selected,    $ARG->{'session'} for @{ $chain->{'queue'} };
+    push @batch_plans, $chain->{'queue'}->@*;
     return { 'mode' => 'size', 'data' => "1 item queued\n" };
 };
 my $real = $code{'invoke-web.batch'}->(
-    'items=7 template="repair [AREA]" AREA=3 steps=8 cfg_scale=1',
+    'items=7 template="repair [AREA]" AREA=3 steps=8 '
+        . 'cfg_scale=1 prompt_template=avatar.kitten@R4',
     'real-reply'
 );
 is( scalar @selected, 1, 'real run submits each planned session' );
 is( $selected[0]->{'graph'}->{'nodes'}->{'meta'}->{'positive_prompt'},
     'repair 3', 'real run submits the expanded prompt' );
 like( $real->{'data'}, qr{1 item queued}, 'real run reports queued items' );
+is( $batch_plans[0]->{'prompt_template'},
+    'avatar.kitten@R4',
+    'the planned queue item carries its prompt template revision' );
+
+my @prompt_records;
+$code{'invoke-web.prompt_record.add'}
+    = sub { push @prompt_records, shift; return TRUE };
+$code{'invoke-web.batch.submit_next'} = sub { return TRUE };
+$code{'invoke-web.handler.batch_submitted'}->(
+    { 'ok' => TRUE, 'item_ids' => [91] },
+    {   'chain' => {
+            'current'   => $batch_plans[0],
+            'submitted' => [],
+            'output'    => [],
+            'total'     => 1,
+        }
+    }
+);
+is_deeply(
+    \@prompt_records,
+    [
+        {   'item'     => 91,
+            'template' => 'avatar.kitten@R4',
+            'base'     => 'qwen-image-2-1',
+        }
+    ],
+    'a submitted batch item records its template revision'
+);
 
 {
 
@@ -307,8 +352,8 @@ is_deeply(
 
 done_testing();
 
-#,,..,,,.,.,,,,..,.,,,,.,,...,,..,,,,,.,.,.,,,..,,...,...,.,.,.,.,..,,,..,,,,,
-#3HH5CMIVWNTZOQMC62GWJWQH33KF62VDJQXJ6GL472RVSNF6BV55UGHUI6Y5FEABMVLIM6SBNJX4U
-#\\\|7XKKKMHBS3FHJZO4T5SB2DL3JPPTCH7MLONSD7YFI7OXTRCAEY4 \ / AMOS7 \ YOURUM ::
-#\[7]6FFWWVOQ2LZEMCFCBNDQO5EXNY2JSXWZBR3CWC4F7VX4UX4HZYBY 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,,..,,.,,..,,,..,...,,..,.,,,.,,,..,,...,..,,.,.,,,.,...,,,.,.,.,
+#KZSHZP75PCCVTLPZK5XJLE244OPGBA6DQXQAVCXXOQGVRJ2K43QFIQLDXU557WXKT4KJL744ATFZ2
+#\\\|Y5GNINOZZLFSLECZO73RRKZYAWDY35IQFCMLQIMVHMUQ4Y7XJCC \ / AMOS7 \ YOURUM ::
+#\[7]O6ZYCASCSBW5BVC6M4T2HQSXOE2DF5NYTC4AKXATR4VH5OZ32EDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

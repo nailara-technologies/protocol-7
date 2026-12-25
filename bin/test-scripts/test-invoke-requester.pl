@@ -195,17 +195,52 @@ $get_response = sub { return Test::Response->new( TRUE, qw| version | ) };
 
 {
     local $ENV{'HOME'} = qw| /home/zenka-user |;
-    $data{'invoke'}{'cfg'}{'outputs_dir'} = qw| /configured/images |;
+    $data{'invoke'}{'cfg'}{'outputs_dir'} = qw| ~/configured/images |;
     $code{'invoke.init_code'}->();
-    ok( $data{'invoke'}{'outputs_dir'} eq qw| /configured/images |,
-        'install cfg selects the outputs directory' );
+    ok( $data{'invoke'}{'outputs_dir'} eq
+            qw| /home/zenka-user/configured/images |,
+        'an explicit outputs directory expands the zenka home'
+    );
 
     delete $data{'invoke'}{'cfg'}{'outputs_dir'};
     $code{'invoke.init_code'}->();
     ok( $data{'invoke'}{'outputs_dir'} eq
-            qw| /home/zenka-user/.invokeai/outputs/images |,
-        'zenka home supplies the outputs directory fallback'
+            qw| /home/zenka-user/.invokeai-v7/outputs/images |,
+        'the v7 install root supplies the outputs directory fallback'
     );
+
+    my $invoke_root = catfile( $tmp, qw| invoke-root | );
+    mkdir $invoke_root or die "cannot make invoke root : $OS_ERROR";
+    $data{'external'}{'models'}{'invokeai'}{'root'} = $invoke_root;
+    $data{'invoke'}{'cfg'}{'outputs_dir'}
+        = qw| ~/.invokeai-v7/outputs/images |;
+    open my $yaml_fh, '>', catfile( $invoke_root, qw| invokeai.yaml | )
+        or die "cannot write invokeai.yaml : $OS_ERROR";
+    print {$yaml_fh} "outputs_dir: 'gallery/images'\n";
+    close $yaml_fh;
+    $code{'invoke.init_code'}->();
+    ok( $data{'invoke'}{'outputs_dir'} eq "$invoke_root/gallery/images",
+        'a relative invokeai.yaml outputs_dir resolves below the install root'
+    );
+
+    open $yaml_fh, '>', catfile( $invoke_root, qw| invokeai.yaml | )
+        or die "cannot write invokeai.yaml : $OS_ERROR";
+    print {$yaml_fh} "outputs_dir: ~/yaml-images\n";
+    close $yaml_fh;
+    $code{'invoke.init_code'}->();
+    ok( $data{'invoke'}{'outputs_dir'} eq qw| /home/zenka-user/yaml-images |,
+        'invokeai.yaml outputs_dir expands the zenka home'
+    );
+
+    open $yaml_fh, '>', catfile( $invoke_root, qw| invokeai.yaml | )
+        or die "cannot write invokeai.yaml : $OS_ERROR";
+    print {$yaml_fh} "host: 127.0.0.1\n";
+    close $yaml_fh;
+    $code{'invoke.init_code'}->();
+    ok( $data{'invoke'}{'outputs_dir'} eq "$invoke_root/outputs/images",
+        'an install without outputs_dir uses its default images directory'
+    );
+    delete $data{'external'}{'models'}{'invokeai'}{'root'};
 }
 
 open my $cfg_fh, '<',
@@ -215,18 +250,18 @@ my @cfg_lines = <$cfg_fh>;
 close $cfg_fh;
 ok( grep( {
             m{^invoke\.cfg\.outputs_dir\s*=\s*
-                /home/taeki/\.invokeai/outputs/images\s*$}x
+                ~/\.invokeai-v7/outputs/images\s*$}x
     } @cfg_lines ),
-    'the current install keeps its existing outputs path'
+    'the public config carries only a home-relative v7 outputs path'
 );
 
 sub generate_job {
-    my ( $item, $args, $user, $param ) = @ARG;
+    my ( $item, $args, $user, $param, $base ) = @ARG;
     $data{'invoke'}{'jobs'}        = {};
     $data{'invoke'}{'model_cache'} = {
         qw| test-model | => {
             'key'  => qw| model-key |,
-            'base' => qw| sdxl |,
+            'base' => $base // qw| sdxl |,
             'hash' => qw| model-hash |,
         }
     };
@@ -287,6 +322,31 @@ ok( ( $job->{'requester'} // '' ) eq qw| notify |
 ok( !exists $job->{'requester'} and $job->{'prompt'} eq 'network kitten',
     'a call without an announced zenka '
         . 'behaves as before, route_source ignored'
+);
+
+my $plan_item = 740;
+foreach my $plan_base (qw| sd-1 sd-2 sdxl flux qwen-image-2-1 |) {
+    @sent = ();
+    ( $reply, $job )
+        = generate_job( ++$plan_item,
+        'seed=42 template=avatar.kitten@R5 prompt=network kitten',
+        qw| owner |, undef, $plan_base );
+    my $routed
+        = $reply->{'mode'} eq qw| deferred |
+        and @sent == 1
+        and $sent[0]->{'command'} eq qw| invoke-web.generate |
+        and $sent[0]->{'call_args'}{'args'}
+        =~ m{\Abase=\Q$plan_base\E .*\Qtemplate=avatar.kitten\@R5\E };
+    ok( $routed, 'templated model base uses the invoke-web plan' );
+}
+@sent = ();
+( $reply, $job )
+    = generate_job( 750, 'template=not-a-revision prompt=network kitten',
+    qw| owner | );
+ok( $reply->{'mode'} eq qw| false |
+        and $reply->{'data'} eq 'invalid template'
+        and scalar(@sent) == 0,
+    'a malformed template revision is rejected before either plan'
 );
 
 open my $alias_fh, '<',
@@ -388,8 +448,8 @@ ok( !$non_json_error
 say "passed $pass, failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,,,...,.,.,,.,,...,..,,..,,..,,.,,,.,,,..,,...,...,,.,,,,.,,.,,,,.,,..,
-#OCXDBDV7XPKR4Q64ONID4264TGFGMH36BEQHA733WOLAFJCSGFQC6RZ7M6L2SW543U4DENMIRO4SQ
-#\\\|DMMEFKFOXGQ4RJ3WUQPO5FAMKGN7WNQRCDYRNNIQBXOD6XR6SXG \ / AMOS7 \ YOURUM ::
-#\[7]SDIO6WONUVVGCYEYKV33UEKIHJ2RZBZ2QCFBST35I2AGQSFRIMBI 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,.,,,.,,...,,,,,...,..,,.,.,,..,..,,...,...,...,...,..,,...,,,.,
+#TZ5ZLCFLH6HUQNUNYTHUEQOBRZKG5ATPL5SEIVNGNZFZXR3UOJ7Q5J6PS2FOX463BFHAB5A33FJQG
+#\\\|DW4XDTLTMS6MO5EBEKRMGO3NHB6FLGUE2GF67TGHIIW4AMXBQOT \ / AMOS7 \ YOURUM ::
+#\[7]GQWPKXCXJZVIIW32ZBBQFQA53OIJRGFTJDP6OT5DHHVP6RIM3ECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

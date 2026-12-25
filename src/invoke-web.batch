@@ -180,9 +180,11 @@ foreach my $plan (@plans) {
     }
     push @queue,
         {
-        'session' => $session,
-        'name'    => $name,
-        'index'   => $index,
+        'session'         => $session,
+        'name'            => $name,
+        'index'           => $index,
+        'prompt_template' => $params->{'prompt_template'},
+        'base' => <[invoke-web.plan_template.base]>->( $session->{'graph'} ),
         };
 }
 
@@ -211,8 +213,8 @@ return <[invoke-web.batch.submit_next]>->(
     }
 );
 
-#,,,.,,.,,,.,,,..,,,.,,,,,.,,,..,,,,.,,.,,.,,,..,,...,...,.,,,..,,,,,,.,,,..,,
-#VQGFATNLL2BRWQ6Y7QYFYLSID6WVNMXPNQSNELBNLS3ANTJLLFSXMQKKRCULJOOVRKMQ6NDOMAX3G
-#\\\|HEDUMB3YOEDKUJHQXZBYVJQF3QVP2XQVN3ICTVNL7YKKA2F6K3Q \ / AMOS7 \ YOURUM ::
-#\[7]7ZMGW5YE7DFZI4IUO5D5HZDTHLMEFFXS4TGIF727BFBIVWXZLACY 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,,..,,..,...,.,.,,..,,,.,,..,,,.,..,,...,...,.,,,.,.,,..,,.,,,.,,
+#A7L2IKOTO2JRBZE3PXB35GJQ6IMDMGC66B3BTV2RLUACG63EDEGRQEMDQJAGXSHFCHEROEC3EJQBI
+#\\\|FC2EYHGNPEXGOKDSYGS74OSXLTNEFYUD2XYCCJFTSCZZ2YNVOYI \ / AMOS7 \ YOURUM ::
+#\[7]I4AIWXEUCGKDE4TR7KLRRUZZXPQGPLYQ4I3ZN2RFNVFO6N6L34CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

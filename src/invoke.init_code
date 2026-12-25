@@ -9,8 +9,47 @@ map { <[base.perlmod.autoload]>->($ARG) } qw| LWP::UserAgent JSON |;
 ## initialize state
 <invoke.status> = 'idle';
 <invoke.url>    = <external.models.invokeai.url> // 'http://127.0.0.1:9090';
-<invoke.outputs_dir> = <invoke.cfg.outputs_dir>
-    // "$ENV{'HOME'}/.invokeai/outputs/images";
+
+## resolve the install config while still root [ its home may be private ] ##
+my $run_user = <system.zenka-user.current> // <system.amos-zenka-user> // '';
+my $run_home = length $run_user ? ( CORE::getpwnam $run_user )[7] : undef;
+$run_home //= $ENV{'HOME'} // '';
+my $expand_home = sub {
+    my $path = shift // '';
+    $path =~ s{\A~(?=/|\z)}{$run_home};
+    return $path;
+};
+my $configured = $expand_home->(<invoke.cfg.outputs_dir>);
+my $default    = "$run_home/.invokeai-v7/outputs/images";
+<invoke.outputs_dir> = $configured;
+if ( not length $configured or $configured eq $default ) {
+    my $invoke_root = $expand_home->( <external.models.invokeai.root>
+            // "$run_home/.invokeai-v7" );
+    <invoke.outputs_dir> = "$invoke_root/outputs/images";
+    if ( open( my $yaml_fh, '<', "$invoke_root/invokeai.yaml" ) ) {
+        while ( my $line = readline($yaml_fh) ) {
+            next if $line !~ m{\Aoutputs_dir\s*:\s*(.*?)\s*\z};
+            my $yaml_dir = $1;
+            if ( $yaml_dir =~ m{\A\x27(.*)\x27\s*(?:#.*)?\z} ) {
+                $yaml_dir = $1;
+                $yaml_dir =~ s{\x27\x27}{\x27}g;
+            } elsif ( $yaml_dir =~ m{\A\x22(.*)\x22\s*(?:#.*)?\z} ) {
+                $yaml_dir = $1;
+            } else {
+                $yaml_dir =~ s{\s+#.*\z}{};
+            }
+            my $yaml_null = $yaml_dir =~ m{\A(?:null|~)\z}i;
+            $yaml_dir = $expand_home->($yaml_dir);
+            if ( length $yaml_dir and not $yaml_null ) {
+                $yaml_dir = "$invoke_root/$yaml_dir"
+                    if $yaml_dir !~ m{\A/};
+                <invoke.outputs_dir> = $yaml_dir;
+            }
+            last;
+        }
+        close $yaml_fh;
+    }
+}
 <invoke.default_model> = <external.models.invokeai.default_model>
     // 'stable-diffusion-xl-base-1.0';
 ## tracked jobs : a reload keeps them in memory, a restart reads the native ##
@@ -58,8 +97,8 @@ $poll_timer->cancel if defined $poll_timer and $poll_timer->is_active;
 
 0;
 
-#,,,.,,,,,...,,.,,...,,,.,,,,,,.,,.,,,...,..,,..,,...,...,..,,,,,,...,,,.,,.,,
-#ERQJOVUDCMRCEIBJSHXR44GPDMS6T5YVUOQNMGWUADG4CHV5JSCN2GJDR3WNJXHZFQNWFL5HY2ESS
-#\\\|2DJ3NTS4ANIMU5KKV7EKEHTRR357U4IZQH27GFITROK2WLMDB2T \ / AMOS7 \ YOURUM ::
-#\[7]3URTMKW6N734LQH2E7A6WL6BNRTLB3P6TUJDVRSQEM5J4AMKVMCY 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,,,,,.,,,.,.,.,.,.,.,,,,,.,,,,.,,..,,...,...,,,,,.,.,,..,..,,..,,
+#MWZLNLQNPJAFUHWMC7FNKKLE6YHNCK3JV6YTWOPFE23IK6PB3UHXIAG5OPJQU3OHHDHTYTEUHCTXA
+#\\\|ZXSESLPOOKLLILCZJ6YRCCIZCMZL55MCN4BW6IBWZAG2Q4SZ36Y \ / AMOS7 \ YOURUM ::
+#\[7]A576OMP3KY2Z6GRDDBIMCKR57I3YPCERNGCOVNBW2GG3OQZ7YCCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
