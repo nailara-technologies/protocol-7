@@ -35,7 +35,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 viewer.detach
 viewer.attach
@@ -80,13 +79,11 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 viewer.cmd.open
 viewer.cmd.list
 trust.statement
 plugin.auth.pwd
 net.read_binary
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -136,16 +133,19 @@ base.cmd.working
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 viewer.live.start
 viewer.live.retry
 viewer.live.ended
 viewer.live.drain
 viewer.live.delay
+viewer.follow.add
+viewer.cmd.follow
 viewer.cmd.detach
+viewer.cmd.avatar
 viewer.cmd.attach
 viewer.child.fork
+viewer.avatar.dir
 plugin.auth.zenka
 net.read_bytewise
 jobqueue.move_job
@@ -178,11 +178,15 @@ viewer.parent.send
 viewer.open.detail
 viewer.live.update
 viewer.live.rotate
+viewer.follow.stop
 viewer.cmd.current
 viewer.child.start
 viewer.child.retry
+viewer.avatar.push
+viewer.avatar.draw
 ui.render.fallback
 ui.fields.fallback
+base.strm.pre_init
 base.reload_values
 base.reload_config
 base.parser.config
@@ -198,6 +202,7 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
@@ -212,10 +217,13 @@ viewer.record.write
 viewer.record.start
 viewer.record.frame
 viewer.live.overlay
+viewer.display.stop
+viewer.display.fork
 viewer.cmd.snapshot
 viewer.child.reaped
+viewer.avatar.place
+viewer.avatar.parse
 plugin.auth.twofish
-io.ip.tcp.init_code
 base.vax-int.decode
 base.utf8.clean_str
 base.str.eval_error
@@ -233,6 +241,7 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 window.gtk.is_mapped
 viewer.window.render
@@ -243,14 +252,16 @@ viewer.parent.action
 viewer.live.stop-all
 viewer.live.raw-push
 viewer.live.geometry
+viewer.display.start
+viewer.avatar.window
 io.ip.tcp.input.open
 format.yaml.pre_init
 format.yaml.load_str
 format.yaml.dump_str
 base.route.init_code
 base.root.drop_privs
+base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -281,6 +292,8 @@ viewer.parent.cmd.key
 viewer.live.pan-apply
 viewer.live.note-tick
 viewer.live.jpeg-push
+viewer.display.option
+viewer.display.access
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
@@ -302,7 +315,6 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 base.X-11.get_display
 viewer.window.snapshot
@@ -314,8 +326,11 @@ viewer.live.resize-arm
 viewer.live.pan-resist
 viewer.live.pan-limits
 viewer.live.handler.io
+viewer.avatar.fade-out
+viewer.avatar.fade-arm
 format.yaml.write_file
 crypt.C25519.sign_data
+base.strm.local.cancel
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -326,7 +341,6 @@ base.path.resolved_abs
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 viewer.window.watch-arm
 viewer.window.scale-fit
@@ -338,6 +352,8 @@ viewer.live.resize-tick
 viewer.live.output-size
 viewer.cmd.session.sort
 viewer.cmd.session.show
+viewer.avatar.hold-tick
+viewer.avatar.fade-tick
 protocol.sftp.init_code
 jobqueue.queue_template
 io.unix.socket.end_code
@@ -380,6 +396,8 @@ viewer.session.fill-tick
 viewer.session.arm-timer
 viewer.parent.key-decide
 viewer.live.spring-start
+viewer.handler.xvfb_list
+viewer.avatar.path-check
 ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
@@ -387,9 +405,9 @@ io.unix.socket.init_code
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
+base.strm.local.register
 base.session.set_subname
 base.session.check.close
 base.protocol-7.pre_init
@@ -419,6 +437,7 @@ jobqueue.priorities_table
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
+base.strm.local.terminate
 base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
@@ -452,11 +471,6 @@ viewer.handler.place_reply
 viewer.handler.jump-accept
 viewer.cmd.session.overlay
 viewer.child.display-probe
-viewer.display.access
-viewer.display.option
-viewer.display.start
-viewer.display.stop
-viewer.handler.xvfb_list
 viewer.child.cmd.live-snap
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
@@ -485,6 +499,7 @@ viewer.session.light-insert
 viewer.session.detail-cache
 viewer.session.cleanup-temp
 viewer.parent.session-state
+viewer.handler.follow_reply
 viewer.child.session-decode
 net.read_linewise_estimated
 io.unix.socket.output.close
@@ -515,12 +530,12 @@ viewer.live.current-geometry
 viewer.cmd.session.set-items
 viewer.child.cmd.window-show
 viewer.child.cmd.live-record
+viewer.child.cmd.avatar-show
+viewer.child.cmd.avatar-hide
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -611,20 +626,6 @@ base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
 ascii.frame.parse.border_segment
 viewer.child.cmd.live-record-stop
-viewer.avatar.dir
-viewer.avatar.path-check
-viewer.avatar.parse
-viewer.avatar.push
-viewer.cmd.avatar
-viewer.child.cmd.avatar-show
-viewer.child.cmd.avatar-hide
-viewer.avatar.window
-viewer.avatar.place
-viewer.avatar.draw
-viewer.avatar.fade-arm
-viewer.avatar.fade-tick
-viewer.avatar.fade-out
-viewer.avatar.hold-tick
 protocol.amos-chksum.ext-cmd.exit
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
@@ -679,7 +680,6 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -704,7 +704,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -713,11 +712,9 @@ plugin.auth.auth-keypair.validate-incoming-tofu
 protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
-base.callbacks.run
-base.cmd.load-times
 
-#,,,.,,,,,.,,,.,.,,.,,.,,,.,.,.,,,...,...,,..,..,,...,..,,.,.,,,,,,.,,.,.,..,,
-#6L6FCUPKWHXHW433XGSQUOKVIU5X7MHJUGSSPWGUK6VBLVUJTMZXQJQGIFZFOHJL6SZESOSEHPR22
-#\\\|J7Y2Z7L5JJVRQXAZ4HU42FRDWP2JFF2O5PPPCXI3U6VQAU4HQZQ \ / AMOS7 \ YOURUM ::
-#\[7]Q3J5KT4VYRIXTLNQWOC3D3QFTDJ2JPOVRAGOS27VUVTCHZPRJCBI 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,.,,..,,,..,,,.,,..,,,,,...,,,.,..,,...,...,,,.,.,.,,..,.,,,,,.,
+#BVTZ7BDU7YJCWGSKAY62HZ5C25AT5V6RL64MD7PJ34SDMZ7PW55SPEW34PXSBKSEPKXUOFJEEJ35Y
+#\\\|Y5ZHLCYUCTE3AFYC6ZVCKHULWXI35UU7Z6V2XHGGRQVGLLVRE5C \ / AMOS7 \ YOURUM ::
+#\[7]QZM4EOL7AOAJHFDK73Y2EGMEYNVKAGGOYGKZMAHNOBMX6BALJIDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

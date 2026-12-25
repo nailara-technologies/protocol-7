@@ -1,0 +1,51 @@
+## [:< ##
+
+# name   = viewer.display.fork
+# descr  = fork the armed child of an extra display [ viewer.display.start ]
+# note   = runs from its own timer, never inside the io callback that wanted
+#          the window : a child forked there stays nested in that callback,
+#          its window maps but never draws [ brief 76 ]
+# param  = timer event or hashref with the display
+# return = true when the child was forked
+
+my $arg     = shift;
+my $params  = ref $arg eq qw| HASH | ? $arg : eval { $arg->w->data };
+my $display = ( ref $params eq qw| HASH | ? $params->{'display'} : undef )
+    // '';
+my $entry = ( <viewer.displays> // {} )->{$display};
+
+## stopped before the timer ran, or forked already ##
+return FALSE if ref $entry ne qw| HASH | or not $entry->{'pending'};
+return FALSE if defined $entry->{'pid'};
+delete <viewer.displays>->{$display};
+
+my $pid = <[viewer.child.fork]>->($display);
+return TRUE if defined $pid and $pid > 0;
+
+## no child : its sessions end as after a lost display child ##
+my $open_by_display = <viewer.open.displays> // {};
+delete $open_by_display->{$display};
+my @ids = sort
+    grep { ( <viewer.sessions>->{$ARG}->{'display'} // '' ) eq $display }
+    keys %{ <viewer.sessions> // {} };
+foreach my $id (@ids) {
+    <[viewer.session.cleanup-temp]>->($id)
+        if <viewer.sessions>->{$id}->{'open-session'};
+    <[viewer.detach]>->($id);
+}
+<[base.logs]>->(
+    0, 'viewer display %s : child fork failed : %d session%s closed',
+    $display, scalar @ids, scalar @ids == 1 ? '' : 's'
+);
+<[base.zenki.resume_ondemand_timeout]>->(qw| viewer |)
+    if not grep { $ARG->{'window-wanted'} or defined $ARG->{'follow'} }
+    values %{ <viewer.sessions> // {} };
+return FALSE;
+
+0;
+
+#,,.,,,,.,.,,,,..,.,,,.,,,.,,,,.,,...,,,.,,..,..,,...,...,...,..,,,.,,.,.,.,,,
+#6DVHPKUYWDFCFCSO2KCUCJPWPTRW4RSURARJTAO5DVAPZTOWX635CPMHENLDUAORTVP4C5CCBVUMG
+#\\\|DPXQC4PQ2NKXHEPY4SDIPTKM5QWCEB2SU4VEFMRXONZ5OMNIWE2 \ / AMOS7 \ YOURUM ::
+#\[7]CCU3F6FJPQNBJ4YVVJKOLS4WBEMAMXP4MMH77IX577GX7B4YBYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

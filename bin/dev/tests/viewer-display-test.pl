@@ -56,6 +56,7 @@ load_module($ARG) for qw|
     viewer.display.access
     viewer.display.start
     viewer.display.stop
+    viewer.display.fork
     viewer.handler.xvfb_list
     viewer.parent.send
     viewer.parent.replay
@@ -426,8 +427,50 @@ ok( !$real_start->(':55') && $probed == 1 && !$forked && !@restarts,
     'a failed probe ends the start without a retry timer'
 );
 $code{'viewer.child.display-probe'} = sub { $probed++; return TRUE };
-ok( $real_start->(':55') && $forked == 1, 'a probed display forks' );
+my @armed;
+$code{'event.add_timer'} = sub { push @armed, $_[0]; return FakeTimer->new };
+ok( $real_start->(':55') && !$forked && @armed == 1,
+    'a probed display arms its fork, never forks inside the caller' );
+ok( $data{'viewer.displays'}{':55'}{'pending'}
+        && !$data{'viewer.displays'}{':55'}{'ready'}
+        && $armed[0]{'handler'} eq 'viewer.display.fork'
+        && $armed[0]{'data'}{'display'} eq ':55'
+        && !$armed[0]{'repeat'},
+    'the pending entry waits for a one-shot fork timer'
+);
+ok( $real_start->(':55') && @armed == 1 && !$forked,
+    'a second image before the fork arms nothing again'
+);
+my $fork_now = $code{'viewer.display.fork'};
+ok( $fork_now->( { 'display' => ':55' } ) && $forked == 1,
+    'the timer forks the display child' );
+ok( !$fork_now->( { 'display' => ':55' } ) && $forked == 1,
+    'a timer without a pending entry forks nothing'
+);
+delete $data{'viewer.displays'};
+$real_start->(':57');
+$code{'viewer.display.stop'}->(':57');
+ok( !$fork_now->( { 'display' => ':57' } ) && $forked == 1,
+    'a display stopped before its timer is never forked'
+);
+my @fail_detached;
+my $hold_detach = $code{'viewer.detach'};
+$code{'viewer.detach'}     = sub { push @fail_detached, $_[0]; TRUE };
+$code{'viewer.child.fork'} = sub { $forked++;                  undef };
+$data{'viewer.sessions'}{'VSCRFAIL'}
+    = { 'id' => 'VSCRFAIL', 'window-wanted' => TRUE, 'display' => ':58' };
+$real_start->(':58');
+ok( !$fork_now->( { 'display' => ':58' } )
+        && "@fail_detached" eq 'VSCRFAIL'
+        && !exists $data{'viewer.displays'}{':58'},
+    'a failed deferred fork closes the sessions of that display'
+);
+$code{'viewer.detach'}          = $hold_detach;
+$code{'viewer.child.fork'}      = sub { $forked++; 4242 };
+$code{'event.add_timer'}        = sub { return FakeTimer->new };
+$forked                         = 1;
 $data{'viewer.displays'}{':55'} = { 'pid' => 4242 };
+
 ok( $real_start->(':55') && $forked == 1,
     'a running child is not forked again'
 );
@@ -471,8 +514,8 @@ sub new       { return bless {}, shift }
 sub is_active {0}
 sub cancel    {1}
 
-#,,,,,,,.,,..,,,.,...,,.,,,,,,...,...,.,,,..,,..,,...,...,..,,,.,,.,.,...,..,,
-#Q2RBCNVQAPLHQRNUHUE7LQVFNM7DST5S6MVZP6TMX5PEVCM4QQT7HY2SU4BHZY7M2YZKA2W2HX2PU
-#\\\|UIZL4WL4IN7ATTGQ6WD2DQBXTHVAQEWHXUNTOHAPBTUZWPINYK3 \ / AMOS7 \ YOURUM ::
-#\[7]GQ4EXE4MMROFGKPEHHGOR5LYB6KWRP2GG2MZXHXSLVN3LBESHCCY 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,,..,.,.,.,,,,,,,,,.,.,,,,..,,,.,..,,...,...,..,,,..,,.,,,,.,...,
+#5F3VTWYRK7NMG7GD2IZ6QHQ6NXQHCRQQ774D2GKD3XPZQ6SEW2RCM4MAEQONMWCIETDE3KE42BTO2
+#\\\|6XLXP2EA7CWDMS2DTPSTDRROUL5NFK274TCWA5TPN2SWY32SIKH \ / AMOS7 \ YOURUM ::
+#\[7]QVN75HZ2SAGZFXND2GDW6NHAJKZQ5HINIW3LCARNQ3DB26STUIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

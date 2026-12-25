@@ -41,7 +41,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 viewer.detach
 viewer.attach
@@ -93,7 +92,6 @@ base.file.copy
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 viewer.cmd.list
 trust.statement
 tags.rule.parse
@@ -102,7 +100,6 @@ plugin.auth.pwd
 opencv.cmd.view
 opencv.cmd.ring
 net.read_binary
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -162,14 +159,15 @@ base.cmd.working
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 viewer.live.start
 viewer.live.retry
 viewer.live.ended
 viewer.live.drain
 viewer.live.delay
+viewer.follow.add
 viewer.child.fork
+viewer.avatar.dir
 tags.storage.save
 tags.storage.load
 plugin.auth.zenka
@@ -211,15 +209,19 @@ viewer.parent.send
 viewer.open.detail
 viewer.live.update
 viewer.live.rotate
+viewer.follow.stop
 viewer.cmd.current
 viewer.child.start
 viewer.child.retry
+viewer.avatar.push
+viewer.avatar.draw
 ui.render.fallback
 ui.fields.fallback
 tags.rule.evaluate
 tags.remove-parent
 opencv.ring.layout
 opencv.face.record
+base.strm.pre_init
 base.reload_values
 base.reload_config
 base.parser.config
@@ -238,6 +240,7 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 window.profile.save
@@ -251,13 +254,16 @@ viewer.record.write
 viewer.record.start
 viewer.record.frame
 viewer.live.overlay
+viewer.display.stop
+viewer.display.fork
 viewer.cmd.snapshot
 viewer.child.reaped
+viewer.avatar.place
+viewer.avatar.parse
 plugin.auth.twofish
 opencv.viewer.items
 opencv.model.verify
 opencv.batch.finish
-io.ip.tcp.init_code
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -277,6 +283,7 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 window.gtk.is_mapped
 viewer.window.render
@@ -287,6 +294,8 @@ viewer.parent.action
 viewer.live.stop-all
 viewer.live.raw-push
 viewer.live.geometry
+viewer.display.start
+viewer.avatar.window
 opencv.viewer.action
 opencv.track.overlap
 opencv.ring.hand-add
@@ -299,8 +308,8 @@ format.yaml.load_str
 format.yaml.dump_str
 base.route.init_code
 base.root.drop_privs
+base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -333,6 +342,8 @@ viewer.parent.cmd.key
 viewer.live.pan-apply
 viewer.live.note-tick
 viewer.live.jpeg-push
+viewer.display.option
+viewer.display.access
 opencv.ring.hand-load
 opencv.cmd.view-close
 opencv.cmd.batch-stop
@@ -362,7 +373,6 @@ base.file.clean-paths
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 viewer.window.snapshot
 viewer.window.gtk-main
@@ -373,10 +383,13 @@ viewer.live.resize-arm
 viewer.live.pan-resist
 viewer.live.pan-limits
 viewer.live.handler.io
+viewer.avatar.fade-out
+viewer.avatar.fade-arm
 opencv.cmd.nsfw-detect
 opencv.cmd.cats-detect
 format.yaml.write_file
 crypt.C25519.sign_data
+base.strm.local.cancel
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -389,7 +402,6 @@ base.get_max_verbosity
 base.file.get-non-dirs
 base.file.broken_links
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 viewer.window.watch-arm
 viewer.window.scale-fit
@@ -399,6 +411,8 @@ viewer.snapshot.cleanup
 viewer.live.spring-tick
 viewer.live.resize-tick
 viewer.live.output-size
+viewer.avatar.hold-tick
+viewer.avatar.fade-tick
 protocol.sftp.init_code
 opencv.video-tracks.run
 opencv.memory-available
@@ -450,6 +464,8 @@ viewer.session.fill-tick
 viewer.session.arm-timer
 viewer.parent.key-decide
 viewer.live.spring-start
+viewer.handler.xvfb_list
+viewer.avatar.path-check
 ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
@@ -467,9 +483,9 @@ io.unix.socket.init_code
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
+base.strm.local.register
 base.session.set_subname
 base.session.check.close
 base.protocol-7.pre_init
@@ -505,6 +521,7 @@ jobqueue.priorities_table
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
+base.strm.local.terminate
 base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
@@ -530,6 +547,7 @@ window.gtk.get_screen_size
 viewer.window.pixbuf-cache
 viewer.session.window-push
 viewer.session.light-start
+viewer.session.light-reset
 viewer.parent.push-session
 viewer.live.pointer-scroll
 viewer.live.pointer-motion
@@ -537,11 +555,6 @@ viewer.live.pointer-button
 viewer.handler.place_reply
 viewer.handler.jump-accept
 viewer.child.display-probe
-viewer.display.access
-viewer.display.option
-viewer.display.start
-viewer.display.stop
-viewer.handler.xvfb_list
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
@@ -571,6 +584,7 @@ viewer.session.light-insert
 viewer.session.detail-cache
 viewer.session.cleanup-temp
 viewer.parent.session-state
+viewer.handler.follow_reply
 viewer.child.session-decode
 net.read_linewise_estimated
 io.unix.socket.output.close
@@ -606,9 +620,7 @@ protocol.amos_term.init_code
 opencv.video-tracks.finalize
 opencv.base.fork_batch_child
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -766,7 +778,6 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -792,7 +803,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -802,8 +812,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,.,,,.,,,,,.,..,,..,,..,,.,,,.,.,.,.,.,.,..,,...,...,,..,.,.,,,,,,,,,..,,
-#IHEMCE65PF5HWEPJO4GOAUZFJITKMVYJ4FCRWRWLO7WGHISQXHP5VNJEMUNVDDWJRCRWRKPX274Q6
-#\\\|H7VZZVF7OKDN3KXW2BY4LMZPRVOFFHS3QHXH5AYN2IE5FZUIZLN \ / AMOS7 \ YOURUM ::
-#\[7]5CLNUJARUZZRTIFRN7TZTYHFPMKMBI7KSWVWAD4EKNC7IXZR6SBQ 7  DATA SIGNATURE ::
+#,,,,,..,,,..,...,,..,..,,,..,,,.,,,,,...,...,..,,...,...,,..,.,.,,..,..,,,,.,
+#7CXEHRO7HFG6OSAY3AS5O3GJA44R4BKLFWVCM7SROZMZLU5FTP4IFQ5WLNTQXEGJ5D5J6ESR4IHN4
+#\\\|SWP6SI453QIOP7JELZOBL46M2QGFWBRJIG5CF3QMLTYBUOJEQ3T \ / AMOS7 \ YOURUM ::
+#\[7]5XHLV2LYJJYEI267ATJK5GOEPQRID4MEEOASIUTS7DPXCIJQ2MCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

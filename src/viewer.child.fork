@@ -8,7 +8,10 @@ my $display = shift;
 <[base.perlmod.load]>->(qw| Socket |);
 ( my $cube_session_id ) = keys <user.cube.session>->%*;
 <viewer.pipe> = { 'child' => {}, 'parent' => {} } if not defined $display;
-<[base.enable_list]>->('sessions');
+## once : a second fork [ extra display ] found it enabled and logged 'no ##
+## matching list' at level 0                                              ##
+<[base.enable_list]>->('sessions')
+    if exists( ( $data{'lists_hidden'} // {} )->{'sessions'} );
 
 socketpair(
     my $child_pipe, my $parent_pipe, AF_UNIX(),
@@ -133,8 +136,8 @@ return $pid;
 
 0;
 
-#,,..,..,,,.,,.,,,,,.,,,.,.,.,.,.,...,...,.,.,..,,...,...,,,,,,.,,,..,.,,,.,,,
-#HWGUX4FX4KUDJTGLJVXVEWSHNOUJKGOTBQGWPYURDMDJ47MSLTOOCAZ6LTOD6FUBDMH77EIHUNKDC
-#\\\|UHTHDBTSBGYZZEJOVQCWWANWBQUXBRZQXE6E6UPONMSG6GHBEDM \ / AMOS7 \ YOURUM ::
-#\[7]6P2N2G6DB3AFNJGEQEH5ZLIKQ2AR3L6UMEBXWF2OGZFRMZ3E7MCQ 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,.,.,...,,,.,.,.,.,,,..,,,.,,,..,..,,...,.,.,,,,,,,,,,,,,.,.,,,.,
+#JONE64PCNFIBJKN3BSKX2RHH2E5BHSZHMKAWXUIY4F5SEGNCOHYEWJUSC5T4ZIJ7XDYGMBZXUKQC4
+#\\\|KZC6VF57LZNATFDCPJKXK6NZWQAVPO2CHNTCMXMBMSGZQKRW2TJ \ / AMOS7 \ YOURUM ::
+#\[7]MPG6ZHIPD2WHAPXHIH22UAQE56B4ANYOMIKTFTH3VXOLVZZQLKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
