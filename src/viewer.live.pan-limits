@@ -9,24 +9,31 @@ my $area = ref $geometry eq qw| HASH | ? $geometry->{'area'} : undef;
 return { 'min-x' => 0, 'max-x' => 0, 'min-y' => 0, 'max-y' => 0 }
     if ref $area ne qw| HASH |;
 
-my $width   = $geometry->{'width'}  // 0;
-my $height  = $geometry->{'height'} // 0;
-my $limit_x = ( $width - ( $area->{'width'}   // 0 ) ) / 2;
-my $limit_y = ( $height - ( $area->{'height'} // 0 ) ) / 2;
-$limit_x = 0 if $limit_x < 0;
-$limit_y = 0 if $limit_y < 0;
-
-return {
-    'min-x' => -$limit_x,
-    'max-x' => $limit_x,
-    'min-y' => -$limit_y,
-    'max-y' => $limit_y,
-};
+## the picture is drawn from base + pan [ viewer.live.draw ] : a zoomed  ##
+## picture grows right \ down from the fit corner, not around its centre ##
+my %limit;
+for my $axis ( [qw| x width |], [qw| y height |] ) {
+    my ( $pos, $size ) = @{$axis};
+    my $start   = $area->{$pos}            // 0;
+    my $span    = $area->{$size}           // 0;
+    my $base    = $geometry->{"base-$pos"} // $start;
+    my $picture = $geometry->{$size}       // 0;
+    if ( $picture <= $span ) {
+        ## smaller than the area : rests centred ##
+        $limit{"min-$pos"} = $limit{"max-$pos"}
+            = $start + ( $span - $picture ) / 2 - $base;
+    } else {
+        ## larger : both picture edges may reach the area edges ##
+        $limit{"min-$pos"} = $start + $span - $picture - $base;
+        $limit{"max-$pos"} = $start - $base;
+    }
+}
+return \%limit;
 
 0;
 
-#,,,,,,,.,,,.,,,,,..,,,.,,..,,..,,..,,,.,,.,.,..,,...,...,,..,.,.,,,.,..,,,.,,
-#IHOSV4KHNQCBZMFGHVDBJ245ZIJA3QIVHLS2IPOUQSIPS4ESYVPGIRLIFC5AH5PKDJEYWXIMBRRHM
-#\\\|IXUB3LAZQP6L6UYGIOD7PT6V6JLZ2YCK3CHEF5WGDCZTQWLHNIQ \ / AMOS7 \ YOURUM ::
-#\[7]G7JYGQHLYHHS2AZAPESD5GGT3GPIDPIJSF7OUNXEG3VVJBRJB4AY 7  DATA SIGNATURE ::
+#,,..,,..,,,,,,,.,.,.,.,.,,.,,.,,,.,.,.,,,.,.,..,,...,...,,,,,,.,,,..,,,.,...,
+#FAVMH4OEQLCT4DWZBPBQ36OU6YRHHXI6X33LS2IJDQY54QIOFIATQKLXI3GG6RYMVZFQT7LK3JIAU
+#\\\|HHDVPCXLS6OCSZMO5L74Q6TBPTEDOHCTHM4FNGBMOPGGXMJPMLJ \ / AMOS7 \ YOURUM ::
+#\[7]KTJJBWN5A6AMW4YUAARNLFTZHLNX2Q4RPIC2VC5RAPXPMD5LPAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

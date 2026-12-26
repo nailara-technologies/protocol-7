@@ -5,16 +5,45 @@
 # param = session id, widget, scroll event
 
 my ( $id, $widget, $event ) = @ARG;
-return FALSE if not defined <viewer.sessions>->{$id};
-my $direction = $event->direction;
-my $factor    = "$direction" =~ m|up|i || "$direction" eq '0' ? 1.25 : 0.8;
-<[viewer.live.zoom]>->( $id, $factor, $event->x, $event->y );
+my $session = <viewer.sessions>->{$id} // return FALSE;
+
+## discrete wheels say up \ down, smooth ones                              ##
+## [ wslg, touchpads, most mice ] say 'smooth' and carry the sign in delta ##
+## y : negative = in                                                       ##
+my $direction = "${\ $event->direction }";
+my $step      = 0;
+if ( $direction =~ m|smooth|i or $direction eq '4' ) {
+    my ( $ok, $dx, $dy ) = eval { $event->get_scroll_deltas };
+    ( $ok, $dx, $dy ) = ( 1, 0, eval { $event->delta_y } // 0 ) if not $ok;
+    $step = $dy < 0 ? 1 : $dy > 0 ? -1 : 0;
+} elsif ( $direction =~ m|up|i or $direction eq '0' ) {
+    $step = 1;
+} elsif ( $direction =~ m|down|i or $direction eq '1' ) {
+    $step = -1;
+}
+return TRUE if not $step;    ## sideways or zero deltas zoom nothing ##
+
+## a worn wheel throws single reversed ticks inside a run : a reversal ##
+## counts only when it repeats or the wheel rested a moment            ##
+my $now  = <[base.time.steady]>;
+my $last = $session->{'live-scroll-last'} // {};
+if (    $last->{'step'}
+    and $last->{'step'} != $step
+    and $now - $last->{'time'} < 0.21
+    and not $last->{'held'} ) {
+    ## first reversed tick : held back, a second one in a row passes ##
+    $session->{'live-scroll-last'}
+        = { %{$last}, 'time' => $now, 'held' => 1 };
+    return TRUE;
+}
+$session->{'live-scroll-last'} = { 'step' => $step, 'time' => $now };
+<[viewer.live.zoom]>->( $id, $step > 0 ? 1.25 : 0.8, $event->x, $event->y );
 return TRUE;
 
 0;
 
-#,,,,,..,,.,,,.,.,,..,,,.,,,.,,,.,.,,,,,,,,.,,..,,...,...,,..,,,,,,,.,,,,,,..,
-#37OSD2IKM5K2ECBZGNUDAC5AW3PYA76ENHPK3AXNFGQMCDFILJWP33TMY6V7TLKGMHJ6QC4IZ6QHO
-#\\\|5PQ5DO2VFMCKN7BP7FT652HS5RGBDRF46DPGHYU6LUPT5MOTS4J \ / AMOS7 \ YOURUM ::
-#\[7]TREBC6PQTC7MGNGFZBQF7JE2CMHWCIYVD3C2V2K2RJLMXTEWKMDQ 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,...,.,.,..,,.,,,...,.,.,,,.,.,.,..,,...,...,.,,,.,.,,,,,...,.,.,
+#VR6RB7WX52DHSLYGAFHRLVWMPRCXK2TVE3EYN2LTXFDZR4XHKAB74UND4A7DK2XQHTM76S2AQWI7K
+#\\\|V6CWNWM2V7CTPXL36NE6SD44KV4X7GA4FOOIJ3U26JSPRDZM2DX \ / AMOS7 \ YOURUM ::
+#\[7]V6JARBBRSOCAOLCEREVNZQTA3F3FZ27WX5QZ5I2CJW33N6L4AICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
