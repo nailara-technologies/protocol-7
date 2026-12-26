@@ -127,14 +127,33 @@ my $http_request = HTTP::Request->new(
     <[format.json.encode]>->($request)
 );
 
-my $ua       = LWP::UserAgent->new( timeout => 300 );
-my $response = $ua->request($http_request);
+my $job_id = <[base.gen_id]>->(<lm-vision.jobs>);
+my $uses   = <lm-vision.inference_use> //= {};
+$uses->{$job_id} = TRUE;
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| coding.inference-use |,
+        'call_args' => { 'args' => "lm-vision start $job_id" },
+    }
+);
+my $finish = sub {
+    if ( delete $uses->{$job_id} ) {
+        <[protocol-7.route-send]>->(
+            {   'command'   => qw| coding.inference-use |,
+                'call_args' => { 'args' => "lm-vision done $job_id" },
+            }
+        );
+    }
+    <[lm-vision.scaled_cleanup]>->($image_path);
+};
 
-if ( !$response->is_success ) {
-    <[base.logs]>->(
-        0, "[http_analyze] HTTP error: %s",
-        $response->status_line
-    );
+my $ua            = LWP::UserAgent->new( timeout => 300 );
+my $response      = eval { $ua->request($http_request) };
+my $request_error = $EVAL_ERROR;
+
+if ( !$response || !$response->is_success ) {
+    $finish->();
+    my $status = $response ? $response->status_line : $request_error;
+    <[base.logs]>->( 0, "[http_analyze] HTTP error: %s", $status );
 
     ## re-register for coding startup notification on http error ##
     ## [ wakes coding after idle shutdown and resumes polling ]  ##
@@ -149,7 +168,7 @@ if ( !$response->is_success ) {
 
     return {
         'mode' => qw| false |,
-        'data' => "HTTP error: " . $response->status_line
+        'data' => "HTTP error: " . ( $status // 'request failed' )
     };
 }
 
@@ -160,6 +179,7 @@ if ( !$result || !exists $result->{'choices'} ) {
     <[base.logs]>->(
         0, "[http_analyze] JSON parse error or unexpected response"
     );
+    $finish->();
     return {
         'mode' => qw| false |,
         'data' => 'json parse error or unexpected response format'
@@ -179,7 +199,6 @@ my $finish_reason  = $result->{'choices'}[0]{'finish_reason'}      // 'stop';
 ## a pause kept 'ready' cached after the gpu lease moved elsewhere         ##
 
 ## Store result with LOVES_IT metadata ##
-my $job_id = <[base.gen_id]>->(<lm-vision.jobs>);
 <lm-vision.jobs>->{$job_id} = {
     'job_id'          => $job_id,
     'reply_id'        => $reply_id,
@@ -198,6 +217,7 @@ my $job_id = <[base.gen_id]>->(<lm-vision.jobs>);
 };
 
 ## Send reply if requested ##
+$finish->();
 if ( length($reply_id) ) {
     my $reply_data = sprintf( "[loves_it:%d/13 weight:%.2f]\n%s",
         $loves_score, $priority_weight, $generated_text );
@@ -219,8 +239,8 @@ return {
     }
 };
 
-#,,,.,..,,,..,.,,,...,,.,,..,,,..,,,.,...,...,.,.,...,...,..,,,,,,,,,,.,.,..,,
-#VAQ7IB26MQHL6G45T72UEUPMIIQ4B2DQB4XMG6FNOB5P26WMMXRQ37LXNI5MHDNXT6CPEXQS6CFME
-#\\\|WHSHF75WU7LXACVUWH3BF4RVVCOHREVHH5ZGF3XEPG3BD5LQRCQ \ / AMOS7 \ YOURUM ::
-#\[7]ADWA2KBIW5LGCR5AYFGWIXGLQQZQVDS3SLBF7WFY73PLBMHNS4BY 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,,,,,,,,,,.,,...,,,,,...,..,,..,,.,.,...,...,,,.,..,,,,,,,.,,.,,,
+#2ED73H2VIUSDYKUF4WSHC36KMBPLHH6DKIV3BZTRLRD5U6DO3O3XRDBRTMGBZJUOLZAWR5WUIKQZC
+#\\\|CXKOQQQL6UYHLYQJ24OM2RQQ4CHC7XFGLUJK7X5ZFWEQVETT3XI \ / AMOS7 \ YOURUM ::
+#\[7]DO4M2BQM7MK5GEP3Q2PBXA55BD7UOZPDKKGMGALI3KCSY4OF6QBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

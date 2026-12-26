@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = coding.cmd.inference-use
+# param = <who> [ start <id> | done <id> ]
+# descr = record foreign use of coding's inference server
+
+my ( $who, $action, $request_id, @extra ) = split m{\s+},
+    $call->{'args'} // '';
+$action //= qw| use |;
+my $usage = 'inference-use <who> [ start <id> | done <id> ]';
+return { 'mode' => qw| false |, 'data' => $usage }
+    if @extra
+    or ( $who // '' ) !~ m|\A[\w.-]{1,64}\z|
+    or $action !~ m{\A(?:use|start|done)\z}
+    or ( $action eq qw| use | and defined $request_id )
+    or ( $action ne qw| use |
+    and ( $request_id // '' ) !~ m|\A[\w.-]{1,96}\z| );
+
+my $foreign = <coding.gpu_lease.foreign> //= {};
+my $user    = $foreign->{$who}           //= {};
+my $now     = <[base.ntime]>;
+$user->{'last_use'} = $now;
+
+if ( $action eq qw| start | ) {
+    my $inflight = $user->{'inflight'}                       //= {};
+    my $state    = <coding.gpu_lease.foreign_deadline_state> //= {};
+    my $seconds  = <[base.interval.next]>->(
+        {   'type'  => qw| coding-gpu-lease-foreign-use |,
+            'state' => $state,
+            'reset' => TRUE,
+        }
+    );
+    $inflight->{$request_id} = {
+        'since'   => $now,
+        'seconds' => $seconds,
+    };
+} elsif ( $action eq qw| done | ) {
+    my $inflight = $user->{'inflight'} //= {};
+    delete $inflight->{$request_id};
+}
+
+return { 'mode' => qw| true |, 'data' => "$who $action noted" };
+
+#,,,.,,..,.,,,,,,,,,.,...,,,.,...,.,,,,,.,,..,..,,...,...,.,.,,,.,.,.,.,,,..,,
+#7EHA75SVNKCYLF2U74FQACITVWGCYUN73ZQDDDN263AISNZN43HFHCXA5D6CMZLLEHK5IEXSNTHCU
+#\\\|LPAN2OCEQNF4NZOXN5CSCHOO76ZTNX77LSHPHHL2R5SY77FZ3BJ \ / AMOS7 \ YOURUM ::
+#\[7]FWINXVOX4OFEIJJVW2WYXE7DNOMACQL6WRK7X2HKOT27QHPIVCBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

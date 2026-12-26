@@ -37,7 +37,10 @@ my $answer = sub {
 ## no vision model in the coding registry : nothing will ever load ##
 if ( <lm-vision.no_vision_model> and @{$pending} ) {
     <[lm-vision.wait_state]>->('gave up : no vision model');
-    $answer->( $ARG, 'unknown : no vision model' ) foreach @{$pending};
+    foreach my $req ( @{$pending} ) {
+        $answer->( $req, 'unknown : no vision model' );
+        <[lm-vision.scaled_cleanup]>->( $req->{'image_path'} // '' );
+    }
     @{$pending} = ();
     return 0;
 }
@@ -57,6 +60,7 @@ foreach my $req ( @{$pending} ) {
         ? "unknown : gpu busy [ lease held by $holder ]"
         : 'unknown : gpu busy'
     );
+    <[lm-vision.scaled_cleanup]>->( $req->{'image_path'} // '' );
 }
 @{$pending} = @keep;
 <[lm-vision.wait_state]>->('gave up : timed out') if $expired;
@@ -144,8 +148,8 @@ if ( $sent == 1 ) {
 }
 return scalar @keep;
 
-#,,.,,,,,,,,.,.,.,,,,,,..,..,,,,.,..,,...,,.,,..,,...,...,,.,,..,,.,.,,.,,.,.,
-#EDDDVTJJFK62D3DYI52PSKJN6EAYKI5B7SHBLWRKPYIX4LJ2FS3NM73GAQEWZDQLNNVE6OWSU3KFW
-#\\\|KVCEBW7RJGAU4TVWR37X6PGOPWKDEK4RXNUKQB4765BSHZGMGR7 \ / AMOS7 \ YOURUM ::
-#\[7]SCFN66Q5CVFS2WSBHDGMGO6NTSVEEOHC4B3UYLD6JDNPW4JZSCDI 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,.,.,,..,,.,,.,,,,..,,,,,,.,,,,,,..,,...,...,..,,,,.,,..,...,,,.,
+#2G7Y7VRL22EX5FTCHFRUD5SJRN4DRC253YFX7JWLUJQMLXYTVCBVSLOXOEW5JXG5XOJE26QPIOZO2
+#\\\|ZDUVLONWAVNKIB3SH3LAJE6XRAHMB7CK6Q4NHUE6NX3ZJ2MNNBJ \ / AMOS7 \ YOURUM ::
+#\[7]P5IISN7A7E47ICDMH6ZWDLK53OPAK3WBQBKE2WCMOBBJI662IIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

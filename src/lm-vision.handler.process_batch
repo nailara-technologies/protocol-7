@@ -29,6 +29,7 @@ if ( $backend eq qw| unavailable | ) {
                 'data' => 'vision backend unavailable: ' . $backend_reason
             }
         );
+        <[lm-vision.scaled_cleanup]>->( $req->{'image_path'} // '' );
     }
     @$batch = ();
     return;
@@ -44,6 +45,7 @@ if ( $backend eq qw| http | ) {
                 'data' => 'batch processing requires cli backend'
             }
         );
+        <[lm-vision.scaled_cleanup]>->( $req->{'image_path'} // '' );
     }
     @$batch = ();
     return;
@@ -96,6 +98,9 @@ $err = Symbol::gensym();
 # Open /dev/null for stdin
 open( my $null_in, '<', '/dev/null' ) or do {
     <[base.logs]>->( 0, "ERROR : Failed to open /dev/null for stdin" );
+    <[lm-vision.scaled_cleanup]>->( $ARG->{'image_path'} // '' )
+        foreach @$batch;
+    @$batch = ();
     return;
 };
 
@@ -114,6 +119,7 @@ if ( !$pid || $EVAL_ERROR ) {
             $req->{'reply_id'},
             { 'mode' => 'false', 'data' => 'vision CLI spawn failed' }
         );
+        <[lm-vision.scaled_cleanup]>->( $req->{'image_path'} // '' );
     }
 
     # Clear the batch queue
@@ -180,8 +186,8 @@ $batch_job->{'err_io'} = <[event.add_io]>->(
 # Clear batch queue for next batch
 @$batch = ();
 
-#,,..,,,,,,.,,..,,...,.,,,.,,,,,.,.,,,,..,,.,,..,,...,.,.,...,..,,,..,,.,,.,.,
-#54PNJKNMZQA35KSKKIS7DMQSHWMAYO7Z4RZKTMGVZHX4NB3YDUKYRUFXWAYHWF242CTVZXLYWXIDO
-#\\\|LQXLS3J6663MZQ2JZVYYTTPM2SQ5452R2BGTWACN2NO22TETJZW \ / AMOS7 \ YOURUM ::
-#\[7]66W3EY7Y47BNMZ552EQMRCPXGAJDAKZFUBF7VLC7VPYPBIPYK4BA 7  DATA SIGNATURE ::
+#,,,,,...,,,,,,..,,..,..,,.,.,..,,,.,,...,,,.,..,,...,...,...,,..,,,.,...,...,
+#ATDR4AM2IT3QUYKCRSPREX3UPBDPLYF4TARNGEXDAWW4CEALKMZ6ELDHJDOYBEM3D5XFDGTXB5Z2A
+#\\\|26FJWKPF36NJ7P6BALAC7YMSQYBWSZQAIQV2ITM7BOA56NDHWTK \ / AMOS7 \ YOURUM ::
+#\[7]SWEOBTVGKA3Y57V5SPCXO2MRA7O2LSXZGN6MACGY2CELMXQWZMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

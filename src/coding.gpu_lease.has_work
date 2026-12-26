@@ -3,10 +3,35 @@
 # name  = coding.gpu_lease.has_work
 # descr = does coding hold gpu work that needs the lease
 # note  = TRUE when a queued \ running task routes to the gpu backend,
-#         or a lease yield paused one [ 'gpu_lease_requeued' ]. an idle
-#         coding leaves the gpu to the other lease holders : the lease
-#         is asked for when gpu work arrives [ coding.task.enqueue ]
+#         or a lease yield paused one [ 'gpu_lease_requeued' ]. foreign
+#         inference use holds it through its grace and request deadline.
+#         an idle coding leaves the gpu to the other lease holders : the
+#         lease is asked for when gpu work arrives [ coding.task.enqueue ]
 # return = TRUE \ FALSE
+
+## foreign use expires : a waiter gets the gpu after the last grace ends ##
+my $foreign = <coding.gpu_lease.foreign>                 // {};
+my $minutes = <coding.cfg.gpu_lease.foreign_use_minutes> // 5;
+$minutes = 5 if $minutes !~ m{^\d+(?:\.\d+)?$};
+foreach my $who ( keys %{$foreign} ) {
+    my $user     = $foreign->{$who}    // {};
+    my $inflight = $user->{'inflight'} // {};
+    foreach my $request_id ( keys %{$inflight} ) {
+        my $request = $inflight->{$request_id} // {};
+        my $seconds = $request->{'seconds'};
+        if ( defined $request->{'since'} and defined $seconds ) {
+            my $age = <[base.ntime.delta_seconds]>->( $request->{'since'} )
+                // 0;
+            return TRUE if $age < $seconds;
+        }
+        delete $inflight->{$request_id};
+    }
+    if ( defined $user->{'last_use'} ) {
+        my $age = <[base.ntime.delta_seconds]>->( $user->{'last_use'} ) // 0;
+        return TRUE if $age < $minutes * 60;
+    }
+    delete $foreign->{$who} if not keys %{$inflight};
+}
 
 ## a model switch parked for this lease is gpu work ##
 return TRUE if ref <coding.gpu_lease.switch_wait> eq qw| HASH |;
@@ -26,8 +51,8 @@ foreach my $task_id ( keys %{ <coding.task.queue> // {} } ) {
 
 return FALSE;
 
-#,,,,,,..,,..,..,,.,,,,..,,,,,.,,,...,,,,,,,.,..,,...,..,,.,.,...,,,.,,,,,,.,,
-#YG5E223T3FMNQ6WU73KDR45HKOFGZULOJBJ6LYR4QMB6WMEG3RRBX35ZLLCUVYFEIPD22AIPUPZ3E
-#\\\|JWF56UJE4H5JDBQPAAB4VIZTC2SEKZ4D4HDUVTPOJ6SXZRNEPBO \ / AMOS7 \ YOURUM ::
-#\[7]VV6NR5OHP3IBCFYGARGYXUXLQLR6BVSRNFKQYW77Q3LKE2NFGIAA 7  DATA SIGNATURE ::
+#,,,.,...,.,,,,,.,,.,,,,.,.,,,...,..,,.,,,,..,..,,...,..,,.,.,..,,,,,,..,,,..,
+#BZZT7NHGWUCGTGLGD6OLF4DDFKFHOLIABMGK6UDA5JX3HR5R5PSU57UDX6IFVADKR4EA53K6PCFKM
+#\\\|R4LJ2HN52WNF5PC244FEQKH273JEZM73BYO5OLTS352UBAFHFQP \ / AMOS7 \ YOURUM ::
+#\[7]2N3RFDK7G6QUIYTLHVRSRR74O72Q57N2OLNA3ABYTLGHPKRAS2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

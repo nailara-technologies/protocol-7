@@ -16,8 +16,11 @@ my %rule   = (
     'pose'    => qr{([a-z][a-z-]{0,23})},
     'score'   => qr{(\d{1,2})(?:\s*/\s*13)?}
 );
-foreach my $line ( split m|\n|, lc $text ) {
-    $line =~ s{[*_`]+}{}g;
+$text = lc $text;
+$text =~ s{[*_`]+}{}g;
+## known keys start a new field on one line as well as on separate lines ##
+$text =~ s{\s+(?=(?:visible|faces|eyes|blur|pose|score)(?:\s*[:=]|\s+))}{\n}g;
+foreach my $line ( split m|\n|, $text ) {
     $line =~ s{^\s*(?:[-+]|\d+[.)])?\s*}{};
     next
         if $line
@@ -34,8 +37,8 @@ $answer{$ARG} //= '-' foreach qw| faces eyes blur pose |;
 return \%answer;
 0;
 
-#,,.,,.,,,,..,,..,..,,...,.,.,,,.,.,.,.,.,,.,,..,,...,...,...,..,,...,,,.,,..,
-#MBNJ353LLP57B5EL7AM4ESWO56HOTNY5MYYIX6MXFUMRL76YFJDO75PDHU42NPOK3IPB4V5P3RQSS
-#\\\|LI4WW7WS2VRDH27YEJGI6ART3VVRNFDKUSC6W44TDSM4JQMKTK5 \ / AMOS7 \ YOURUM ::
-#\[7]BJ7LKWF6SURBE4W3YZDG6MYMKBXWATWE3SGMP6PUI3VP6CQ5TGCQ 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,...,,,.,,..,,,,,.,,,..,,,,,,,,.,..,,...,..,,,,.,,.,,..,,.,.,..,,
+#4S2O5VKYI7NHYECEEUAC3WCEANJF3WSRD6AGO4THM6ZPSRRKLNTRIIFXEX2OUP4GE77BZWCG5YMSQ
+#\\\|ATPL6S5GOI7J5453MCMVMM2TX7ZARBSI6UDARCG7BTRBF7BWEN6 \ / AMOS7 \ YOURUM ::
+#\[7]U6NK2UZ3SFJH753YPSW2FRMPJBTG3PFBWD5WFYZA4YDXG67U3ACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

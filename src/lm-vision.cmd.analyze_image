@@ -83,6 +83,7 @@ if ( $img_width > $max_width || $img_height > $max_height ) {
 
     # Write to temp file - flush and close properly
     unless ( $scaled_img->write( file => $temp_path, type => 'png' ) ) {
+        <[lm-vision.scaled_cleanup]>->($temp_path);
         return {
             'mode' => 'false',
             'data' => "failed to write scaled image: " . Imager->errstr
@@ -93,6 +94,7 @@ if ( $img_width > $max_width || $img_height > $max_height ) {
 
     # Verify temp file was created and has content
     unless ( -f $temp_path ) {
+        <[lm-vision.scaled_cleanup]>->($temp_path);
         return {
             'mode' => qw| false |,
             'data' => "scaled image temp file not created: $temp_path"
@@ -101,6 +103,7 @@ if ( $img_width > $max_width || $img_height > $max_height ) {
 
     my $temp_size = -s $temp_path;
     unless ( $temp_size > 0 ) {
+        <[lm-vision.scaled_cleanup]>->($temp_path);
         return {
             'mode' => qw| false |,
             'data' => "scaled image temp file is empty (0 bytes)"
@@ -176,6 +179,7 @@ $prompt = $PROMPTS->{'content-filter'} if $prompt eq qw| :content-filter: |;
 unless ( $model_path && $mmproj_path ) {
     <[base.logs]>
         ->( 0, "[analyze_image] Error: Vision model not configured" );
+    <[lm-vision.scaled_cleanup]>->($working_image_path);
     return {
         'mode' => qw| false |,
         'data' =>
@@ -230,6 +234,7 @@ if ( $backend eq qw| loading | || $backend eq qw| unavailable | ) {
         0, '[analyze_image] backend unavailable: %s',
         $backend_reason
     );
+    <[lm-vision.scaled_cleanup]>->($working_image_path);
     return {
         'mode' => qw| false |,
         'data' => 'vision backend unavailable: ' . $backend_reason
@@ -280,6 +285,7 @@ $err = Symbol::gensym();
 # Open /dev/null for stdin
 open( my $null_in, '<', '/dev/null' ) or do {
     <[base.logs]>->( 0, "ERROR : Failed to open /dev/null for stdin" );
+    <[lm-vision.scaled_cleanup]>->($working_image_path);
     return { 'mode' => 'false', 'data' => 'failed to open /dev/null' };
 };
 
@@ -291,6 +297,7 @@ if ( !$pid || $EVAL_ERROR ) {
         "ERROR: Failed to spawn vision CLI: %s",
         $EVAL_ERROR // 'unknown error'
     );
+    <[lm-vision.scaled_cleanup]>->($working_image_path);
     return { 'mode' => 'false', 'data' => 'vision CLI spawn failed' };
 }
 
@@ -318,6 +325,7 @@ my $job = {
     'job_id'              => $job_id,
     'reply_id'            => $call->{'reply_id'},
     'image_path'          => $image_path,
+    'scaled_path'         => $working_image_path,
     'prompt'              => $prompt,
     'status'              => qw| running |,
     'pid'                 => $pid,
@@ -366,8 +374,8 @@ $job->{'err_io'} = <[event.add_io]>->(
 );
 return { 'mode' => 'deferred' };
 
-#,,,,,,..,,,.,.,,,.,.,.,.,,,.,.,.,.,,,,,,,.,,,..,,...,...,.,.,,,.,...,.,.,..,,
-#CUEOCCAK6J7PUIISD5KYZJJKO57DT6CUX2POOST6GQ55MR7DM7AJS7IL27NQUTOBKGWXTKWNMCALK
-#\\\|Z7BKUDHX6F23SH63FCALJJMV2F7QPEEZL3JV32L5EVRGAKQGQAK \ / AMOS7 \ YOURUM ::
-#\[7]XUQ6LDFEVUPOBHZU2HT5TMZ7424ZTAGLSIIU3MBFTP7UN5TET2CI 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,,..,.,.,,,,,,.,,,,,,,..,,.,,,..,..,,...,...,,..,.,,,...,.,.,.,.,
+#KV2L4WWLLHYEPA3MB7GIQUNTS4SJBMM6N47KKFXOWW4RPZTMKK7V3ZDB2TU6OJUGUL5EHPNFCBU7W
+#\\\|Z7U4OTKFFVRLA4QQ7QFQE3NP42ENYIIFBREKUIVKXWWLDLESKDE \ / AMOS7 \ YOURUM ::
+#\[7]ADVRGA23K7HRARWQDQL6I4F2HTOV4P6DKH7UETAKETP24WRS5ADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

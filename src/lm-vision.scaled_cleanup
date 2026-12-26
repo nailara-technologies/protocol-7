@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = lm-vision.scaled_cleanup
+# descr = remove one generated scaled image copy
+# param = temp path -> TRUE \ FALSE
+
+my $path = shift                  // '';
+my $dir  = <lm-vision.scaled_dir> // qw| /var/protocol-7/lm-vision |;
+return FALSE if $path !~ m|\A\Q$dir\E/lm-vision-[A-Z0-9]{15}\.png\z|;
+return TRUE  if not -e $path and not -l $path;
+return TRUE  if unlink $path;
+<[base.logs]>->( 0, '[scaled_cleanup] cannot remove %s : %s', $path, $! );
+return FALSE;
+
+#,,.,,.,,,.,.,..,,,,,,.,.,...,.,.,,.,,,.,,...,..,,...,..,,..,,,.,,..,,,,.,,..,
+#KNL5LT2DTNJ2QHP2MBQKHYFAA4CGM5ZD7IVPO7RD77LZEPD3K34BLYDRB6IW3JLLHCAQY535N62MK
+#\\\|4NSS4RJH3LDQILGNO5RBBZSEJ5FVD67VMFPC6CXJYGXK2B6DWQU \ / AMOS7 \ YOURUM ::
+#\[7]P3B5ASMQFVQRHGAN52CJXLCCZDJKKLH42RZ2OCKKT3SSU7NAE4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -129,8 +129,19 @@ if ( $model_path && $mmproj_path ) {
 <lm-vision.max_image_width>  = 1024;    # Scale down if wider
 <lm-vision.max_image_height> = 1024;    # Scale down if taller
 
-# Temp files are managed by base.file.temp
-# with automatic cleanup via end_code callbacks
+## scaled copies are removed by their jobs : clear leftovers older than a ##
+## day                                                                    ##
+<lm-vision.scaled_dir> //= qw| /var/protocol-7/lm-vision |;
+if ( opendir my $scaled_dh, <lm-vision.scaled_dir> ) {
+    foreach my $name ( readdir $scaled_dh ) {
+        next if $name !~ m|\Alm-vision-[A-Z0-9]{15}\.png\z|;
+        my $path = catfile( <lm-vision.scaled_dir>, $name );
+        my @stat = CORE::stat($path);
+        next if not @stat or $stat[9] >= time - 86400;
+        <[lm-vision.scaled_cleanup]>->($path);
+    }
+    closedir $scaled_dh;
+}
 
 ## register for coding zenka startup notification              ##
 ## [ first poll triggered when coding comes online ]           ##
@@ -176,8 +187,8 @@ push @{ <system.callbacks.initialized> //= [] }, sub {
 
 0;    # Return success for module initialization
 
-#,,.,,.,.,.,,,.,,,.,,,,,,,,.,,,,,,,,,,...,,..,..,,...,...,.,,,,.,,,,,,,,.,...,
-#7HXHXPIGMCEN4YTVEXPBJVFUSVVT5UDTXGCI3FBLM7SUS4XSVN6UESWGSTHUMVVW7J5CD47PHKJPK
-#\\\|QR77YJXOJOSUSYP3ELAD3WUD34XJKA6FBBID3ICERJ6IZ3WBLXF \ / AMOS7 \ YOURUM ::
-#\[7]LYBITLKBKORTH4H6HGTJO2JBMJNU256MLMSD522QLNZUEQEQHSBI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,.,,,,..,..,,,.,,.,,,,,,,..,,...,..,,...,...,..,,,,.,...,,.,,,,,,
+#ZPSE7EN4PCWXUCFXH2OQHTXOZ2MR3HPCSDGSJAYYXOQ3RFOJDBDXOCH2VTV6HOKR76F4R36LLDKFS
+#\\\|IB67GQCDBPCQB7SIRKY3A3JLDK4P5PM7CZ5JPQPJOGH2YCWOULE \ / AMOS7 \ YOURUM ::
+#\[7]5JGMQPP7MNBS6WJXUNGPVWOJBEJO7WO3EOSKM7P2O436GTOZBOAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

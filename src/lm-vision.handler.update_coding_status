@@ -72,6 +72,7 @@ if ( $gpu_status eq qw| ready | and $has_mmproj and @{$pending} ) {
                 $req->{'reply_id'},
                 { 'mode' => qw| size |, 'data' => 'unknown : gpu busy' }
             ) if length( $req->{'reply_id'} // '' );
+            <[lm-vision.scaled_cleanup]>->( $req->{'image_path'} // '' );
             next;
         }
         ## a reply returned at once [ http error, unavailable ] goes to the ##
@@ -105,8 +106,8 @@ if ( $gpu_status eq qw| ready | and $has_mmproj and @{$pending} ) {
 
 return;
 
-#,,,,,,,,,,..,.,.,.,,,...,..,,,.,,,,.,..,,,.,,..,,...,...,...,..,,,..,,.,,...,
-#QNZREEQUUY4BQ4GPVJP3WHPQHC7UXT4FJXSAYSQJJ534OPWBKPTCHCUSL3BMUBJUJESJUT75PXIUK
-#\\\|ZH5MK77LCHCCWJEI6JKXIKLBBUC6BB3S3M62NOG4QRDCZWHQ4IX \ / AMOS7 \ YOURUM ::
-#\[7]BOLH7VSQURIYFAJLO2QCL7Y5HNSDLYUS34BT7Y2TZ6JNHNA2BOAY 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,...,.,.,,,,,.,.,,,,,..,,..,,,.,,..,,...,...,.,,,,.,,.,,,,,.,...,
+#XALWHPDANM4FDC5MQSDS5ELNZWECM6JQFP6TXY3VXF6DLROZDI54LKPIT6QUJEDKZ2G3JWMYNNXQI
+#\\\|UUHF4J76NGNDCWDXZ6IJKGPOVUOESIKM6TUYTUQZCQRHHRVNIIQ \ / AMOS7 \ YOURUM ::
+#\[7]XW7ZMA6O2Z7KX225JQD5GJLARGCFUOWJIWIRQVDBVZD5DZDLYYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

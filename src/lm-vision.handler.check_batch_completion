@@ -311,6 +311,10 @@ if ( length $payload ) {
     }
 }
 
+## scaled copies are no longer needed on success or failure ##
+<[lm-vision.scaled_cleanup]>->( $ARG->{'image_path'} // '' )
+    foreach @{ $batch_job->{'requests'} // [] };
+
 ## Schedule cleanup after 70 seconds
 <[event.add_timer]>->(
     {   'after'   => 70,
@@ -319,8 +323,8 @@ if ( length $payload ) {
     }
 );
 
-#,,,,,,,,,.,.,.,,,,,.,.,,,,..,,,.,.,.,,,,,,,.,..,,...,...,...,,..,,,,,.,.,,..,
-#5KRRXHVJ2DSBGR6XIOUOW6I3E23E3GQQYYUFMRIFWNVUV2SRANI26HR5SCLOO56AWJ52BNR6DFCKU
-#\\\|GKC45VYLCLR3OXXX5AJ6VS5NYDQPTUGN4MGSSAO63ES6OS2D6WC \ / AMOS7 \ YOURUM ::
-#\[7]AAWCPBVKB4VBTUWEXW637KTYTGUP57NHJ34KYMDMPRUTJLAVQQDQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,..,,.,.,,.,,..,,,..,,,.,,..,,,,,..,,...,...,...,.,,,..,,..,,,,.,
+#6A7J2XLRV7I5EVFS3PM4NWBDWXSJRXWOYT4SMQB55OVPIJO2XKSCWKGOKXOGM6K4MIH3QXFWECG3I
+#\\\|IL5N4IS22XBC2CGJ5LHG67JMYLNYREHWAPJQ3NNQXLTSUI23LYW \ / AMOS7 \ YOURUM ::
+#\[7]5WM2PTAWXGL5MSHOXWY7FV7EJHT5HRSAVIUT56T5OW7ZUVOW7KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

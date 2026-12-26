@@ -520,6 +520,19 @@ ok( $code{'mpv.grab.select.usual_area'}->( $ns->{'select'}, {} ) > 150000,
 );
 
 ## vision prefilter ##
+my $inline_answer
+    = $code{'mpv.grab.vision.parse'}
+    ->(   'visible : yes faces : 2 eyes : mixed '
+        . 'blur : strong pose : lying score : 2' );
+ok( $inline_answer
+        && $inline_answer->{'visible'} eq 'yes'
+        && $inline_answer->{'faces'} == 2
+        && $inline_answer->{'eyes'} eq 'mixed'
+        && $inline_answer->{'blur'} eq 'strong'
+        && $inline_answer->{'pose'} eq 'lying'
+        && $inline_answer->{'score'} == 2,
+    'vision : colon fields run together on one line'
+);
 my $asked = sub {
     return
         scalar grep { $ARG->{'command'} eq 'lm-vision.analyze_image' } @sent;
@@ -900,8 +913,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,,.,,...,.,.,..,,,.,,,,.,,,.,...,,,.,..,,...,...,.,.,,,.,...,.,.,,,,,
-#4CDNVU3Q5JMWE5PRUZX5AZSGGQY3UI66O7YBUFCJ5XJ4GLIQAAVH6WHFUUQUQLSASLHPCBX6JFZOS
-#\\\|ASBTDOFAGKNUATE34LGS5Z2VWRZNEVVVZYMFXDPCZPB72IT3IZW \ / AMOS7 \ YOURUM ::
-#\[7]5E37TN5X4VU5ZLQC367Z5XGAHJC3ROVYRZ4IZ4Y3RY2A3H3POKCQ 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,,.,,,..,...,,.,,..,,,..,.,,,.,,,..,,...,...,...,,.,,.,.,.,.,.,.,
+#KN7VQKCCDKXAEJBLBVX424UUNNEGKGZDYW5WU3HUPAYQFJDZ7VH6ZB5OQTVA3CSL3CDTXPQG2QH3K
+#\\\|YWHAM7MGBFRB4LJQWCSQ7EY5XLCI3ELOOKP7S73AJTPU3YHQYKM \ / AMOS7 \ YOURUM ::
+#\[7]ZMNWWQJTXVXEIONQZL7FMXTGYI4JDKTPMIAK7L7UGWIXHCIQXUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

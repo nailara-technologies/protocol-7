@@ -76,6 +76,11 @@ base.interval.cfg.type.coding-gpu-lease-grace.factor     = 1.6
 base.interval.cfg.type.coding-gpu-lease-grace.cap        = 233
 base.interval.cfg.type.coding-gpu-lease-grace.cap_jitter = 0.2
 coding.cfg.gpu_lease.grace_calm_minutes                  = 13
+## foreign http use holds the lease for this grace and through a request ##
+## deadline [ a lost done reply cannot hold the gpu forever ]            ##
+coding.cfg.gpu_lease.foreign_use_minutes                  = 5
+base.interval.cfg.type.coding-gpu-lease-foreign-use.minutes = 13
+base.interval.cfg.type.coding-gpu-lease-foreign-use.jitter  = 0.03
 base.interval.cfg.type.coding-sign-watch.start       = 2
 base.interval.cfg.type.coding-sign-watch.factor      = 1.2
 base.interval.cfg.type.coding-sign-watch.cap         = 34
@@ -120,7 +125,7 @@ base.interval.cfg.type.coding-gpu-lease-retry.cap_jitter  = 34
 #
 access.cmd.usr.cube = commands heart working reload verify-instance list show-buffer load-times \
                       src-age buffer-erase buffer-erase-level budget status \
-                      inference-status vision-model submit get-result \
+                      inference-status inference-use vision-model submit get-result \
                       analyze_and_extract \
                       vision-parser.analyze_and_extract vision-parser.status \
                       infer query test-inference clear-registry clear-cache \
@@ -691,8 +696,8 @@ plugins.load = plugin.storage.inference plugin.storage.util.inference
 
 [zenka.loop]
 
-#,,..,...,...,...,,..,,,,,...,,.,,..,,.,.,.,.,.,.,...,...,,..,,,,,.,.,,..,,,,,
-#FEYB7GENQPHVSHTSW5MOOWNO7SZDK7OOHHVKX6S5T2MONHUMYQV4CUQOV25RYIMWR6EOQSY2QTNSK
-#\\\|LNE7XZ6SP2IIOW23A52HZV7SCIIMVDNSGEQJ54U7LV4MKJG2SST \ / AMOS7 \ YOURUM ::
-#\[7]XKKIGLVCBCHPE6AJTKCIYHELEWF7CVXLDWXAJROXB6JDTSTKXCAA 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,.,,,.,,,..,,.,,,,,.,,.,,...,...,.,.,...,..,,...,.,.,.,,,.,,,,,,,
+#KBJK4CM3CCS6NSE4XUYG2K3MGVJNCYVWFYMCYRXPUMY2NBJ7AWSOOFD2IQK2H6NHP3BDYUBTGKERE
+#\\\|A7RXBKL34V2JYULPU3RPM32D3SZWQZPSZG3CTBCWYX3KBDYMNUJ \ / AMOS7 \ YOURUM ::
+#\[7]2ZXBW32U6DQSSYODGAZIR22TK7TOHNO3PTOYKUQ3VX6EQ3EXMUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
