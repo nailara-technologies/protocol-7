@@ -29,6 +29,47 @@ my @cmd = (
     "--demuxer-rawaudio-format=$fmt", "--demuxer-rawaudio-rate=$rate",
     "--demuxer-rawaudio-channels=$channels"
 );
+## wslg audio [ rdp ] : a closing stream replays its head                 ##
+## [ a clipped 'I' after the phrase ] and digital silence leaves the link ##
+## asleep, the first syllable comes out muffled. faint noise before and   ##
+## after the phrase keeps the link carrying a signal, mpv writes silence  ##
+## while it opens the output [ tested by ear 2026-12-26 : zeros or an     ##
+## adelay filter did not, noise of +-40 did ]                             ##
+my $lead  = <tts.cfg.player.lead_ms> // 700;
+my $noise = <tts.cfg.player.noise>   // 40;
+$noise = 40 if $noise !~ m|\A\d{1,4}\z|;
+push @cmd, qw| --audio-stream-silence=yes --audio-wait-open=0.5 |;
+if (    $lead =~ m|\A\d{1,4}\z|
+    and $lead > 0
+    and $fmt eq qw| s16le | ) {
+    my $pad = CORE::pack( 's<*',
+        map { int( rand( 2 * $noise + 1 ) ) - $noise }
+            1 .. int( $rate * $lead / 1000 ) * $channels );
+    my $copy = "$file.lead";
+    my ( $in, $out );
+    if (open( $in, '<:raw', $file )
+        and sysopen(
+            $out,                                                    $copy,
+            Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_TRUNC(), 0600
+        )
+    ) {
+        binmode $out;
+        my $ok = print {$out} $pad;
+        local $INPUT_RECORD_SEPARATOR = \65536;
+        while ( $ok and defined( my $chunk = readline $in ) ) {
+            $ok = print {$out} $chunk;
+        }
+        $ok = print {$out} $pad if $ok;
+        close $in;
+        $ok = close $out && $ok;
+        if ($ok) {
+            $entry->{'lead_file'} = $copy;
+            $file = $copy;
+        } else {
+            unlink $copy;
+        }
+    }
+}
 my $device = <[tts.player.audio_device]>;
 push @cmd, "--audio-device=$device" if defined $device;
 push @cmd, '--', $file;
@@ -74,8 +115,8 @@ $e->{'used'} = $now if defined $e;
 <[tts.target.player_note]>->( $entry, qw| started | );
 return TRUE;
 
-#,,.,,.,.,.,.,,.,,..,,...,.,,,...,,..,.,.,,,.,.,.,...,...,,,.,,,.,,,,,,,.,..,,
-#AEOTTZRSNENL52HD7M2U4EWXUZ7HGXW4ZPNKDQ2OEKYJTBRL5UKN7EAU2PAFLULYOH3MIUBDCMR2G
-#\\\|CBZHNZ22I5KRTY33EKIR7BWTRATQ4MV56C6O4IZ7UPZIHSPGJ6V \ / AMOS7 \ YOURUM ::
-#\[7]PN3UXY2KX57HJHLJQY7JXDNDRBL3PH7ADG6H5G4SG6RFW47BOACI 7  DATA SIGNATURE ::
+#,,..,...,.,.,,.,,.,,,,,.,...,,,.,.,.,.,.,,..,.,.,...,...,..,,.,.,,.,,,..,,.,,
+#XWJAP3NZSXRAFYICU72OXSXFKQS4BXD3MA24U23S2S63GU37JADVDDSF3WIC73OWRTWI5GAPZ7YDA
+#\\\|KEJMMZVS4VD5GNMB6PQMUA4B2QLCGP4DKKMHE4ZJACITNGBXPVJ \ / AMOS7 \ YOURUM ::
+#\[7]CYOQ7LF3I2WVOZ5SHGUUWKYE5QW6YOJHH4C2S34QLFY5JE3OS6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

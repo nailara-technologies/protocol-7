@@ -11,6 +11,8 @@ return
     and $entry->{'handle'} != $handle;
 <tts.play.active> = undef;
 delete $entry->{'handle'};
+## the padded playback copy [ tts.player.start ] goes with its player ##
+unlink delete $entry->{'lead_file'} if defined $entry->{'lead_file'};
 my $ref     = $entry->{'ref'};
 my $stopped = delete $entry->{'stopped'};
 
@@ -62,8 +64,8 @@ if ( defined $stopped ) {
 <[tts.play.pump]>;
 return;
 
-#,,.,,,.,,,,,,.,,,,..,...,.,.,,.,,.,,,,..,,.,,.,.,...,...,,.,,,,,,.,,,.,.,.,,,
-#TTIIMWYAW32XUEX62MY64NOTDALB7MLGKYEIWOK6E7DIYR2XW6BCSBWH4D2G5N7K75YUR55SHP23Q
-#\\\|33QPWYNHXSKAFXOM7HJQT4TCEW4EALH32DJOB5GOJSZLPGOGX44 \ / AMOS7 \ YOURUM ::
-#\[7]XLOD7EWXAGXPAHCJ44ZNUGQQGWIPBX4CTAHTCIG5AQNZNYAIRYCQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,,,.,.,,,..,,,.,,,,.,.,.,,,,,...,.,.,...,...,..,,.,.,.,,,,.,,.,,,
+#5PNAGHABNIJGYIGIHUMGODNURGSVWXG5BLQW7SV3K2F2H5227HJQ3FJFEEXE2Z5EO5P34FWUEICXO
+#\\\|MDYUMKNQERGYY2FXWMK2QTJQWE6ZHF7GVZ4RNQA4JESVF3UVAYM \ / AMOS7 \ YOURUM ::
+#\[7]DAQTKHGKG5LEJ4XJVPQWO5EQTIKVHYMABDQULBS5P33ESXPLV6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
