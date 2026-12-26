@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = opencv.grab-select.handler.worker_io
+# descr = read grab-select result blocks from the worker child
+
+my $state  = <[opencv.grab-select.state]>;
+my $worker = $state->{'worker'};
+return FALSE if not defined $worker;
+return <[opencv.grab-select.inherited]>->( shift->w )
+    if $worker->{'owner'} != $PID;
+
+my $read = sysread( $worker->{'fh'}, $worker->{'buffer'}, 65536,
+    length $worker->{'buffer'} );
+if ( not defined $read ) {
+    return TRUE if $OS_ERROR{'EINTR'} or $OS_ERROR{'EAGAIN'};
+    <[opencv.grab-select.worker.gone]>->("pipe read failed : \l$OS_ERROR");
+    return FALSE;
+}
+if ( not $read ) {
+    <[opencv.grab-select.worker.gone]>->('worker exited');
+    return FALSE;
+}
+
+while ( $worker->{'buffer'} =~ m|\A(\d+) (\S+) (\d+)\n| ) {
+    my ( $id, $mode, $bytes, $head ) = ( $1, $2, $3, $LAST_MATCH_END[0] );
+    last if length( $worker->{'buffer'} ) < $head + $bytes;
+    my $text = substr( $worker->{'buffer'}, $head, $bytes );
+    substr( $worker->{'buffer'}, 0, $head + $bytes ) = '';
+    utf8::decode($text);
+    my $flight = $state->{'in_flight'};
+    ## a late answer of a frame that timed out is dropped ##
+    next if not defined $flight or $flight->{'id'} != $id;
+    delete $state->{'in_flight'};
+    <[opencv.grab-select.answer]>->(
+        $flight, { 'mode' => $mode, 'data' => $text }
+    );
+}
+if (    $worker->{'buffer'} =~ m|\n|
+    and $worker->{'buffer'} !~ m|\A\d+ \S+ \d+\n| ) {
+    <[opencv.grab-select.worker.gone]>->('worker protocol error');
+    return FALSE;
+}
+<[opencv.grab-select.pump]>;
+return TRUE;
+
+0;
+
+#,,.,,...,,.,,.,,,,..,...,.,,,,,,,.,.,.,.,..,,..,,...,...,.,.,.,.,.,,,,,,,..,,
+#3ZOOTN3HVSMV32QBMDH4LD7PWDFIXYW4JOBUYRDOJP6K6J4S4VR4PHH4NIMAKTUWCF6YQVLLT5CZA
+#\\\|6CDSKJDCY56MT7VDH2SU24TJECFWP5HCQZXLNPIPK25W6MA7UGM \ / AMOS7 \ YOURUM ::
+#\[7]YVGAL3D4BKND27OIYHT5UGHAGHW3ACJYCYCXM7TX2VEJ275VEKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

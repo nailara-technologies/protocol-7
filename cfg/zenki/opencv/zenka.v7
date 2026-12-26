@@ -8,7 +8,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer load-times buffer-erase \
                       features-detect features-match \
                       faces-detect faces-extract faces-compare \
-                      cats-detect grab-select nsfw-detect objects-detect \
+                      cats-detect grab-select grab-select-batch nsfw-detect objects-detect \
                       batch-detect batch-extract batch-stop video-tracks pages \
                       set-up ring view filter-apply transform-warp view-snapshot \
                       view-close view-keep-open current snapshot child.reload child.commands
@@ -51,6 +51,15 @@ opencv.cfg.grab_select.dark_minimum = 21
 opencv.cfg.grab_select.lift_score   = 0.15
 ## rects below this share of the frame are dropped [ paws, lift noise ] ##
 opencv.cfg.grab_select.min_area     = 0.006
+## grab-select runs in a worker child : live frames over queue_max get an   ##
+## immediate busy, batch lists over batch_max are refused, a frame past its ##
+## deadline stops the worker [ the next frame forks a new one ]             ##
+opencv.cfg.grab_select.queue_max    = 34
+opencv.cfg.grab_select.batch_max    = 987
+base.interval.cfg.type.opencv-grab-select-frame.start      = 47
+base.interval.cfg.type.opencv-grab-select-frame.factor     = 1
+base.interval.cfg.type.opencv-grab-select-frame.cap        = 47
+base.interval.cfg.type.opencv-grab-select-frame.cap_jitter = 4
 opencv.cfg.page_min_area = 0.12
 opencv.cfg.page_axis_tolerance = 12
 opencv.cfg.page_corner_tolerance = 18
@@ -123,8 +132,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,,.,,,.,.,,,,,,,...,,,,,,,.,..,,...,.,.,.,.,.,.,...,...,.,.,,..,,..,...,.,.,
-#UYI7JOAFQC2LHXC2UO5Y7AMETBS7GLNH2BBE5KEFWEU3HQNVTT5TNNMA4LUQERZWQKVLGXREQXNS4
-#\\\|JZT5SRIIDVNS5IW2UZARSOQUVV47ZBHGYGSI6QIJNEGVLAOOGCL \ / AMOS7 \ YOURUM ::
-#\[7]MZRAPLP7BOKAXUFDHPZO2UUHQPWB2J4TGZGNWQAQOJ35JL7YD4BQ 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,.,.,.,.,,,..,,,,,,.,.,.,.,..,,.,.,...,...,...,...,.,,,..,,.,,,
+#6P5IBL7ZSEJ5YE7BTMTVWLF6AM5UIW7KABTDEGKP2QKO7D7G23GU3ZZ56O3GBZBVYCACQEBQBZMYE
+#\\\|WTYNWVB73B65W6KLKYAZMUSW47OVVB456XOSJSD2PYZ6VHNBV6S \ / AMOS7 \ YOURUM ::
+#\[7]DX4XULYUKN2KFYYWMT5C4FGDBTIKPZYOQPAWBVGYWON2CAZCI4AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

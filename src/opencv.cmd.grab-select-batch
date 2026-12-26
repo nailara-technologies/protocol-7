@@ -1,0 +1,87 @@
+## [:< ##
+
+# name  = opencv.cmd.grab-select-batch
+# param = <listfile>
+# descr = grab-select of a frame list, one reply
+
+## listfile : one frame path + grab-select options per line                ##
+## [ # and empty lines skipped ]. reply [ mode size ] : one block per      ##
+## frame, blocks parted by an empty line : 'frame <path>' then the         ##
+## grab-select lines, or 'error <text>'. batch frames queue behind live    ##
+## frames : a live mpv select grab never waits for an offline re-detection ##
+
+my $params = shift // {};
+( my $list_path = $params->{'args'} // '' ) =~ s|^\s+||;
+$list_path =~ s|\s+\z||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.grab-select-batch <listfile>'
+    }
+    if not length $list_path
+    or $list_path =~ m|\s|;
+return { 'mode' => qw| false |, 'data' => 'list file not found' }
+    if $list_path !~ m{^/} or not -f $list_path;
+return {
+    'mode' => qw| false |,
+    'data' => 'grab-select-batch needs a deferred reply'
+    }
+    if not defined $params->{'reply_id'};
+
+open( my $list_fh, '<:encoding(UTF-8)', $list_path )
+    or return {
+    'mode' => qw| false |,
+    'data' => "cannot read list file [ \l$OS_ERROR ]"
+    };
+my @lines = grep { length and not m|^#| }
+    map { s|^\s+||r =~ s|\s+\z||r } <$list_fh>;
+close($list_fh);
+return { 'mode' => qw| false |, 'data' => 'list file has no frames' }
+    if not @lines;
+
+my $cfg       = <opencv.cfg.grab_select>;
+my $batch_max = ref $cfg eq qw| HASH | ? $cfg->{'batch_max'} // 987 : 987;
+return {
+    'mode' => qw| false |,
+    'data' => sprintf(
+        'list file too long : %d frames : limit %d',
+        scalar @lines, $batch_max
+    )
+    }
+    if @lines > $batch_max;
+
+my $state = <[opencv.grab-select.state]>;
+my $batch = {
+    'reply_id' => $params->{'reply_id'},
+    'results'  => [],
+    'pending'  => 0,
+};
+foreach my $index ( 0 .. $#lines ) {
+    my ($frame) = split m|\s+|, $lines[$index];
+    $batch->{'frames'}->[$index] = $frame;
+    my $parsed = <[opencv.grab-select.parse]>->( $lines[$index] );
+    if ( defined $parsed->{'error'} ) {
+        $batch->{'results'}->[$index] = $parsed->{'error'};
+        next;
+    }
+    $batch->{'pending'}++;
+    push $state->{'batch'}->@*,
+        {
+        'kind'  => qw| batch |,
+        'args'  => $lines[$index],
+        'batch' => $batch,
+        'index' => $index,
+        };
+}
+if ( not $batch->{'pending'} ) {
+    return <[opencv.grab-select.batch_reply]>->($batch);
+}
+<[opencv.grab-select.pump]>;
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,.,,...,,..,..,,,,,,,,,,...,..,,,,,,,..,..,,..,,...,...,,.,,,,.,,.,,,.,,..,,
+#WSF72SQAMBLMOPN3ONIT7C7IRQJFUP4XUGKKNEWGM2G7OCO6QLJ5CLH6SQFMHWOOZ56GWR5P3G75Y
+#\\\|RRWGXSEEGRQXQ76EOUUMSQCY5DBK3K52O6BKZ2GKPPWQ2GY7AGW \ / AMOS7 \ YOURUM ::
+#\[7]A2AER3YL2PVL4WF2JOQ2FITNRUI62M27JWKUBAPSPJFSU2RKEYCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = opencv.grab-select.batch_reply
+# param = <batch>
+# descr = the grab-select-batch reply : one block per frame
+
+my $batch = shift;
+my @blocks;
+foreach my $index ( 0 .. $batch->{'frames'}->$#* ) {
+    my $result = $batch->{'results'}->[$index]
+        // { 'mode' => qw| false |, 'data' => 'no result' };
+    my $text = sprintf "frame %s\n", $batch->{'frames'}->[$index];
+    if ( $result->{'mode'} eq qw| size | ) {
+        $text .= $result->{'data'};
+    } else {
+        ( my $error = $result->{'data'} // '?' ) =~ s|\s+| |g;
+        $error =~ s|\s+\z||;
+        $text .= "error $error\n";
+    }
+    push @blocks, $text;
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @blocks ) };
+
+0;
+
+#,,,.,,.,,.,.,...,...,,,.,.,,,.,,,,,.,,..,,..,..,,...,...,..,,...,,.,,.,.,,..,
+#ITKGCZQK4IZ2PNEZ5Z25IMUCXZSVJLF3WDZ2EHKENOKCD23ZCLEELXD5V7WWAYFF32GNIWJAR2VXG
+#\\\|OYOMQBA2RKT7YQIPULODY3NLSZMEILGPIM2P4IGQ7JNVQAUIQOU \ / AMOS7 \ YOURUM ::
+#\[7]IULHDSH2W7LG5NI2PVFLEP2HJHZ4URGPGD257IFO447WLGRO3WBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = opencv.grab-select.state
+# descr = the grab-select queue state of the parent [ created once ]
+
+## queue : live frames first, batch : offline re-detection frames after   ##
+## them, in_flight : the one frame in the worker, worker : its pid, pipe, ##
+## io watcher, read buffer                                                ##
+my $opencv = $data{qw| opencv |} //= {};
+$opencv->{'grab_select_queue'}   //= {
+    'queue'   => [],
+    'batch'   => [],
+    'next_id' => 1,
+};
+return $opencv->{'grab_select_queue'};
+
+0;
+
+#,,..,,,,,,.,,,,.,..,,,,,,,,,,,..,...,,..,,.,,..,,...,...,...,...,...,...,...,
+#FZ2ZIQT5DNLM6YOINWFQO5V63Z72EFA3UDZOV3FMKLUNISXITSFZ53E7235SENHPGLIN2SXPTMSMM
+#\\\|KXMSSGOTOYY66GA7OKXQLY3WBAXN6PLXTZMRHCJ5N4M6AMHQWCI \ / AMOS7 \ YOURUM ::
+#\[7]JMS55IWXLG4WKYDWXGWZ7NXBBV6RNOK6IIAA5RAKWHWWNFL6P2CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

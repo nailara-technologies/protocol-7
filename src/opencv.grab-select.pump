@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = opencv.grab-select.pump
+# descr = hand the next queued grab-select frame to the worker child
+
+## one frame in the worker at a time : live frames first, batch frames ##
+## after them. a missing worker is forked here                         ##
+## [ the next request restarts a dead one ]. a failed fork answers the ##
+## waiting frames                                                      ##
+my $state = <[opencv.grab-select.state]>;
+while ( not defined $state->{'in_flight'} ) {
+    my $item = shift( $state->{'queue'}->@* )
+        // shift( $state->{'batch'}->@* );
+    if ( not defined $item ) {
+        <[base.zenki.resume_ondemand_timeout]>->(qw| opencv-grab-select |)
+            if delete $state->{'idle_paused'};
+        return TRUE;
+    }
+    if (    not defined $state->{'worker'}
+        and not <[opencv.grab-select.worker.fork]> ) {
+        <[opencv.grab-select.answer]>->(
+            $item,
+            {   'mode' => qw| false |,
+                'data' => 'grab-select worker fork failed'
+            }
+        );
+        next;
+    }
+    if ( not $state->{'idle_paused'} ) {
+        ## queued frames are work : no on-demand idle shutdown under them ##
+        <[base.zenki.pause_ondemand_timeout]>->(qw| opencv-grab-select |);
+        $state->{'idle_paused'} = TRUE;
+    }
+    $item->{'id'}         = $state->{'next_id'}++;
+    $state->{'in_flight'} = $item;
+    my $delay = <[base.interval.next]>->(
+        {   'type' => qw| opencv-grab-select-frame |,
+            'state' => $state->{'interval'} //= {}
+        }
+    );
+    $item->{'timer'} = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| opencv.grab-select.handler.timeout |,
+            'data'    => { 'id' => $item->{'id'} },
+            'desc'    => 'opencv grab-select frame deadline',
+        }
+    ) if defined $delay;
+
+    my $line = sprintf "%d %s\n", $item->{'id'}, $item->{'args'};
+    utf8::encode($line);
+    my $worker = $state->{'worker'};
+    my $offset = 0;
+    while ( $offset < length $line ) {
+        my $written
+            = syswrite( $worker->{'fh'}, $line, length($line) - $offset,
+            $offset );
+        if ( not defined $written ) {
+            next if $OS_ERROR{'EINTR'};
+            last;
+        }
+        $offset += $written;
+    }
+    ## a broken pipe : the worker is gone, its frame answers with an error ##
+    <[opencv.grab-select.worker.gone]>->('pipe write failed')
+        if $offset < length $line;
+}
+return TRUE;
+
+0;
+
+#,,,,,.,.,...,,,.,,,,,...,.,.,,..,.,,,,,,,..,,..,,...,..,,,..,,,,,...,,..,,..,
+#NV7IONHWQ6WJV4DVJHU5QTACZHVDN3IO4MS427TSEX4SNMRYHYGJN32NSHU4KNSM43E34E4A3XYY4
+#\\\|XRJDUQ43QDFGFM2N4Q74LFSJ7KLLQBCBUS6NIBINJSDD4Y6DHUD \ / AMOS7 \ YOURUM ::
+#\[7]3DAFZJRDHRZPFCZSNKNJBOY73MGRG22WPBLOJLS3BTT3CSCFDQCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

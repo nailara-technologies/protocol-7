@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = opencv.grab-select.worker.gone
+# param = <reason>
+# descr = drop the grab-select worker, answer its frame with an error
+
+## the next queued frame forks a fresh worker [ pump ] : a dead or hung ##
+## worker never leaves a caller waiting                                 ##
+my $why    = shift // 'worker gone';
+my $state  = <[opencv.grab-select.state]>;
+my $worker = delete $state->{'worker'};
+if ( defined $worker ) {
+    <[event.del_io]>->( $worker->{'watcher'} );
+    close( $worker->{'fh'} );
+    kill( 'KILL', $worker->{'pid'} ) if kill( 0, $worker->{'pid'} );
+    <[base.logs]>->(
+        0,                'opencv grab-select worker gone : pid %d : %s',
+        $worker->{'pid'}, $why
+    );
+}
+my $flight = delete $state->{'in_flight'};
+<[opencv.grab-select.answer]>->(
+    $flight, { 'mode' => qw| false |, 'data' => "grab-select worker : $why" }
+) if defined $flight;
+<[opencv.grab-select.pump]>;
+return TRUE;
+
+0;
+
+#,,.,,,,.,,,.,,..,,..,...,,..,,,,,...,.,.,.,,,..,,...,...,,..,...,.,.,,.,,.,.,
+#3IWGTME757MNWNDTESA75HTDYZSLNRAQAP7SUP2UBPCNLOPXQPHC7UMZV5XZZC7BCTRSDHPB6RGGK
+#\\\|WHAHNJ6C5USJ2GCJYI4UB7C6FG3HJ5COFBKIMVWMNW5YBVC7B5T \ / AMOS7 \ YOURUM ::
+#\[7]SRMFIX22MVCFVBXIX3PP4WT44YDLVIG5I4XCK4NXSLIMRKIMDUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = opencv.grab-select.worker.fork
+# descr = fork the long-lived grab-select worker child
+
+## a plain child on a socketpair, no network session : it holds the loaded ##
+## yolox model between frames and answers one frame at a time              ##
+<[base.perlmod.load]>->($ARG) foreach qw| Socket POSIX |;
+my $state = <[opencv.grab-select.state]>;
+
+socketpair(
+    my $parent_end,
+    my $child_end,
+    AF_UNIX(), SOCK_STREAM(), PF_UNSPEC()
+    )
+    or do {
+    <[base.logs]>->(
+        0, 'opencv grab-select worker socketpair failed : %s', $OS_ERROR
+    );
+    return FALSE;
+    };
+binmode($ARG) foreach $parent_end, $child_end;
+
+<[event.add_signal]>->(
+    { 'signal' => 'CHLD', 'handler' => qw| opencv.handler.sig_chld.batch | }
+);
+
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    close($parent_end);
+    close($child_end);
+    <[base.logs]>->(
+        0, 'opencv grab-select worker fork failed : %s', $OS_ERROR
+    );
+    return FALSE;
+}
+if ( not $pid ) {
+    close($parent_end);
+    ## nothing may unwind into the inherited zenka loop : a second opencv ##
+    ## on the parent's cube session                                       ##
+    my $clean = eval { <[opencv.grab-select.worker.loop]>->($child_end); 1 };
+    POSIX::_exit( $clean ? 0 : 1 );
+}
+
+close($child_end);
+$state->{'worker_pids'}->{$pid} = TRUE;
+$state->{'worker'} = {
+    'pid'    => $pid,
+    'owner'  => $PID,
+    'fh'     => $parent_end,
+    'buffer' => '',
+};
+$state->{'worker'}->{'watcher'} = <[event.add_io]>->(
+    {   'fd'      => $parent_end,
+        'handler' => qw| opencv.grab-select.handler.worker_io |,
+        'desc'    => 'opencv grab-select worker',
+    }
+);
+<[base.zenki.report_child_pid]>->( $pid, qw| opencv-grab-select | );
+<[base.logs]>->( 1, 'opencv grab-select worker started : pid %d', $pid );
+return TRUE;
+
+0;
+
+#,,,,,...,,,.,,..,,..,...,...,,,.,,.,,.,.,,,,,..,,...,.,.,,.,,.,,,..,,.,,,.,.,
+#NCZSYUBLKXVYIFNXNVEROBHCGG7OE4DBPVIHITXZETTDJSSJYQ7PQKXVLFRSMDW2ZTAHVWVHXM7A2
+#\\\|NHQETMTHF2BJGH4EXIWDA6PTLKJKYL3IC36XWRW2CKX3OJ4PF7A \ / AMOS7 \ YOURUM ::
+#\[7]2MXWKNVWH623CHNH36RSQOFO45Y5E6GUCXY4CJVJ5M4RG5UY46AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

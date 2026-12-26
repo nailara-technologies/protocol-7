@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = opencv.grab-select.handler.timeout
+# descr = a grab-select frame took too long : stop the worker, answer error
+
+my $event = shift;
+my $id    = $event->w->data->{'id'};
+my $state = <[opencv.grab-select.state]>;
+return <[opencv.grab-select.inherited]>->( $event->w )
+    if defined $state->{'worker'}
+    and $state->{'worker'}->{'owner'} != $PID;
+my $flight = $state->{'in_flight'};
+return FALSE if not defined $flight or $flight->{'id'} != $id;
+delete $flight->{'timer'};
+<[opencv.grab-select.worker.gone]>->('frame deadline passed');
+return FALSE;
+
+0;
+
+#,,,.,,..,,.,,.,.,...,..,,...,,..,,,,,,.,,,,.,..,,...,...,..,,,..,,.,,,.,,,..,
+#TFK37WRLTGRR3CY73RXKSAQM2F7UNUCMXLPO4KA5IURWNE57GIR2WRSGMOCAPWXC2NZBWLWEYQORY
+#\\\|7HPCJ4QWNV7ZRSLGWM5NTLDTL5XKUPW4O5QW62DHN7JNIK3G73D \ / AMOS7 \ YOURUM ::
+#\[7]HRRF2HCXBRA2SOL7TNSMPELVL26OPXAPRHBG42CJNWPRNGCOX4CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

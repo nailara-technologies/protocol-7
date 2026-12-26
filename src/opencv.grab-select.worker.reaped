@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = opencv.grab-select.worker.reaped
+# param = <pid> <child status>
+# descr = a reaped pid of a grab-select worker : TRUE when it was one
+
+my ( $pid, $status ) = @ARG;
+my $state = <[opencv.grab-select.state]>;
+return FALSE if not delete $state->{'worker_pids'}->{$pid};
+my $exit_code = $status & 127 ? 128 + ( $status & 127 ) : $status >> 8;
+<[base.logs]>->(
+    $exit_code == 0 ? 1 : 0,
+    'opencv grab-select worker reaped : pid %d : exit %d',
+    $pid, $exit_code
+);
+<[opencv.grab-select.worker.gone]>->("exit $exit_code")
+    if defined $state->{'worker'} and $state->{'worker'}->{'pid'} == $pid;
+return TRUE;
+
+0;
+
+#,,.,,...,.,,,,.,,.,.,,,,,,,.,,,,,,,,,,..,,,.,..,,...,...,.,.,...,..,,,.,,...,
+#66OSCCECDRBVGWGN6JA3X4JNRDQUL3WCKKOPAA3YBWX263ZDVV6QC4VI46BVZCKBJBTOLF5M2ZKMO
+#\\\|GAB5LCOJPVKEBFWGKRMD7IHXIYDUO4NYBR24OMY6VECOEN6DPHJ \ / AMOS7 \ YOURUM ::
+#\[7]NJBX275LGAVNZQ2URMCRSG6CZZNNHFMRGX5PZDU24KIRPSDJUICA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

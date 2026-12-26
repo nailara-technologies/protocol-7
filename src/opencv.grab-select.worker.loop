@@ -1,0 +1,73 @@
+## [:< ##
+
+# name  = opencv.grab-select.worker.loop
+# param = <pipe to the parent>
+# descr = grab-select worker child : read frame lines, answer result blocks
+
+## request '<id> <args>\n', answer '<id> <mode> <bytes>\n<data>'. no zenka ##
+## loop here : log lines stay buffered, the cube session is the parent's.  ##
+## the parent's pipe closed -> exit without the atexit handlers            ##
+my $pipe = shift;
+$SIG{$ARG} = qw| DEFAULT | foreach qw| TERM INT HUP CHLD ALRM |;
+$SIG{'PIPE'} = qw| IGNORE |;
+IO::AIO::reinit() if defined &IO::AIO::reinit;
+## onnxruntime \ cv2 threads of the parent do not exist here : exit without
+## the atexit handlers, they would join them forever
+<system.exit.skip_atexit> = TRUE;
+$PROGRAM_NAME = sprintf '%s[grab-select]', <system.zenka.name> // 'opencv';
+## models the parent loaded hold thread pools that do not exist here : a ##
+## fresh cache, the inherited one kept referenced                        ##
+eval {
+    Inline::Python::py_eval(
+        "INHERITED_MODELS = MODEL_CACHE\nMODEL_CACHE = {}\n", 1 );
+    1;
+} if <opencv.python.ready>;
+
+my $buffer = '';
+READ: while (TRUE) {
+    my $read = sysread( $pipe, $buffer, 65536, length $buffer );
+    if ( not defined $read ) {
+        next READ if $OS_ERROR{'EINTR'};
+        last READ;
+    }
+    last READ if not $read;
+    while ( $buffer =~ s|^([^\n]*)\n|| ) {
+        my $line = $1;
+        utf8::decode($line);
+        my ( $id, $args ) = split m|\s+|, $line, 2;
+        next if not defined $id or $id !~ m|^\d+$|;
+        my $reply;
+        eval {
+            my $parsed = <[opencv.grab-select.parse]>->( $args // '' );
+            $reply = $parsed->{'error'} // <[opencv.grab-select.run]>->(
+                $parsed->{'frame'}, $parsed->{'settings'}
+            );
+            1;
+        } or $reply = { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+        my $mode = $reply->{'mode'} // qw| false |;
+        $mode =~ s|\s+||g;
+        my $text = $reply->{'data'} // '';
+        utf8::encode($text);
+        my $out = sprintf( "%d %s %d\n", $id, $mode, length $text ) . $text;
+        my $offset = 0;
+        while ( $offset < length $out ) {
+            my $written
+                = syswrite( $pipe, $out, length($out) - $offset, $offset );
+            if ( not defined $written ) {
+                next if $OS_ERROR{'EINTR'};
+                last READ;
+            }
+            $offset += $written;
+        }
+    }
+}
+close($pipe);
+POSIX::_exit(0);
+
+0;
+
+#,,,,,.,,,...,...,,.,,.,,,,,,,,,.,.,.,..,,.,,,..,,...,...,,..,,..,,,.,.,.,,,,,
+#A5PK2BLB33FQWCUDTRMLRCDZ25QZAXVOKMZYW7ODGC7YZRGTTU3MOIB52PT7KKN2ONC7BQVLIUCDA
+#\\\|ZEMFDSCOJK44ALSEKA4LJYQOCQ6N2HON7BKWKWVP26XQLV5TT3J \ / AMOS7 \ YOURUM ::
+#\[7]SNZZT5JQUZK6OJAHMNT2DWGUPWOXX3AQX4NTH6KNNQEAJZ3RLMBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

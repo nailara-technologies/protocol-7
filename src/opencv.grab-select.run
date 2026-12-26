@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = opencv.grab-select.run
+# param = <frame> <settings>
+# descr = python grab_select of one frame to the grab-select reply
+
+## runs in the worker child only [ yolox, lift, crop, sharpness take 0.6 .. ##
+## 2.1 s on a 1080p frame, never inside the zenka loop ] reply lines, one   ##
+## item each : size W H \ plain N \ lift 0|1 \ sharpness F \ crop <path>    ##
+## x,y,w,h \ cat x,y,w,h <score> <pass>                                     ##
+my ( $frame, $settings ) = @ARG;
+
+my $yolo_path = <opencv.model_dir> . '/' . <opencv.model.file>->{'yolo'};
+if ( -f $yolo_path ) {
+    <[opencv.model.verify]>->( 'yolo', $yolo_path )
+        or return {
+        'mode' => qw| false |,
+        'data' => 'yolo model verification failed'
+        };
+}
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+
+my $result;
+eval {
+    $result = Inline::Python::py_call_function( '__main__', 'grab_select',
+        $frame, <opencv.model_dir>, $settings );
+    1;
+} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+
+my @lines = (
+    "size $result->{'width'} $result->{'height'}",
+    "plain $result->{'plain_count'}",
+    "lift $result->{'lift_run'}",
+    sprintf( 'sharpness %.3f', $result->{'sharpness'} ),
+);
+push @lines, sprintf 'crop %s %s', $result->{'crop'}->{'path'},
+    join( ',', $result->{'crop'}->{'rect'}->@* )
+    if defined $result->{'crop'};
+push @lines, sprintf 'cat %s %.4f %s',
+    join( ',', map { sprintf '%.1f', $ARG } $ARG->{'rect'}->@* ),
+    $ARG->{'score'}, $ARG->{'pass'}
+    foreach $result->{'cats'}->@*;
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+0;
+
+#,,.,,..,,,.,,,..,,.,,,.,,..,,,,.,,.,,,,.,.,,,..,,...,..,,.,.,..,,...,,.,,...,
+#7S4RGPLCP5LOF6UCNYRYSPZVNERN2YXUIF6Y7AS3APTEYVIMKJK6UQ7BF5VZTAXL26BDIR6Y2TRA2
+#\\\|CG3SOAG6L3DCG5GQFZRVNMTUIT4PKCRWI567VCYE4T337NELZGW \ / AMOS7 \ YOURUM ::
+#\[7]LKJGF4VXG7PAF46D7HP4XTMJPHMVRWLP2ULLH5Y2WOYL6G2ILKAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

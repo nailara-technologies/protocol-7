@@ -2,102 +2,48 @@
 
 # name  = opencv.cmd.grab-select
 # param = <frame> [ min= lift= crop= score= mask= ]
-# descr = cat rects, dark lift, crop, sharpness of a frame
+# descr = cat rects, lift, crop, sharpness of a frame [ worker ]
 
 ## stateless : the caller [ mpv grab select ] keeps the last kept frame and ##
 ## decides keep \ drop. the crop goes beside the frame [ <name>.cats.png ]  ##
 ## unless crop= says otherwise. reply lines, one item each : size W H \     ##
 ## plain N \ lift 0|1 \ sharpness F \ crop <path> x,y,w,h \ cat x,y,w,h     ##
-## <score> <plain|lift>                                                     ##
+## <score> <plain|lift>  the python pass runs in the grab-select worker     ##
+## child : the loop queues the frame and answers deferred, over queue_max   ##
+## at once with busy                                                        ##
 
 my $params = shift // {};
-my ( $frame, @option_list ) = split m|\s+|, $params->{'args'} // '';
+my $parsed = <[opencv.grab-select.parse]>->( $params->{'args'} );
+return $parsed->{'error'} if defined $parsed->{'error'};
+
+my $state     = <[opencv.grab-select.state]>;
+my $queue_max = <[opencv.grab-select.queue_max]>;
+my $waiting   = scalar( $state->{'queue'}->@* )
+    + ( defined $state->{'in_flight'} ? 1 : 0 );
 return {
     'mode' => qw| false |,
-    'data' => 'usage : opencv.grab-select <frame> [ min=N ] [ lift=auto|0|1 '
-        . '] [ crop=<path>|0 ] [ score=F ] [ mask=x,y,w,h[;..] ]'
+    'data' => sprintf( 'busy : grab-select queue full [ %d ]', $waiting )
     }
-    if not defined $frame or not length $frame;
-return { 'mode' => qw| false |, 'data' => 'frame not found' }
-    if $frame !~ m{^/} or not -f $frame;
-
-my %settings = ( 'lift' => qw| auto |, 'min_count' => 0 );
-foreach my $option (@option_list) {
-    my ( $key, $value ) = split m|=|, $option, 2;
-    return { 'mode' => qw| false |, 'data' => "bad option : $option" }
-        if not defined $value;
-    if ( $key eq qw| min | and $value =~ m{^\d+$} ) {
-        $settings{'min_count'} = $value + 0;
-    } elsif ( $key eq qw| lift | and $value =~ m{^(?:auto|0|1)$} ) {
-        $settings{'lift'} = $value;
-    } elsif ( $key eq qw| score | and $value =~ m{^(?:0?\.\d+|1)$} ) {
-        $settings{'score'} = $value + 0;
-    } elsif ( $key eq qw| mask | and $value =~ m{^[0-9.,;]+$} ) {
-        my @masks;
-        foreach my $part ( split m|;|, $value ) {
-            my @box = split m|,|, $part;
-            return {
-                'mode' => qw| false |,
-                'data' => "bad option : $option"
-                }
-                if @box != 4
-                or grep { not m{^\d*\.?\d+$} or $ARG > 1 } @box;
-            push @masks, [ map { $ARG + 0 } @box ];
-        }
-        $settings{'mask'} = \@masks;
-    } elsif ( $key eq qw| crop | and ( $value eq '0' or $value =~ m{^/} ) ) {
-        $settings{'crop_path'} = $value;
-    } else {
-        return { 'mode' => qw| false |, 'data' => "bad option : $option" };
+    if $waiting >= $queue_max;
+return {
+    'mode' => qw| false |,
+    'data' => 'grab-select needs a deferred reply'
     }
-}
-if ( not exists $settings{'crop_path'} ) {
-    ( $settings{'crop_path'} = $frame ) =~ s{(?:\.[a-z0-9]+)?$}{.cats.png}i;
-}
-delete $settings{'crop_path'} if $settings{'crop_path'} eq '0';
-my $cfg = <opencv.cfg.grab_select>;
-$cfg = {} if ref $cfg ne qw| HASH |;
-$settings{$ARG} = $cfg->{$ARG}
-    foreach grep { defined $cfg->{$ARG} }
-    qw| margin aspect_limit dark_level dark_minimum lift_score min_area |;
+    if not defined $params->{'reply_id'};
 
-my $yolo_path = <opencv.model_dir> . '/' . <opencv.model.file>->{'yolo'};
-if ( -f $yolo_path ) {
-    <[opencv.model.verify]>->( 'yolo', $yolo_path )
-        or return {
-        'mode' => qw| false |,
-        'data' => 'yolo model verification failed'
-        };
-}
-return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
-    if not <[opencv.python.ensure]>;
-
-my $result;
-eval {
-    $result = Inline::Python::py_call_function( '__main__', 'grab_select',
-        $frame, <opencv.model_dir>, \%settings );
-    1;
-} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
-
-my @lines = (
-    "size $result->{'width'} $result->{'height'}",
-    "plain $result->{'plain_count'}",
-    "lift $result->{'lift_run'}",
-    sprintf( 'sharpness %.3f', $result->{'sharpness'} ),
-);
-push @lines, sprintf 'crop %s %s', $result->{'crop'}->{'path'},
-    join( ',', $result->{'crop'}->{'rect'}->@* )
-    if defined $result->{'crop'};
-push @lines, sprintf 'cat %s %.4f %s',
-    join( ',', map { sprintf '%.1f', $ARG } $ARG->{'rect'}->@* ),
-    $ARG->{'score'}, $ARG->{'pass'}
-    foreach $result->{'cats'}->@*;
-return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+push $state->{'queue'}->@*,
+    {
+    'kind'     => qw| single |,
+    'args'     => $params->{'args'} =~ s|^\s+||r =~ s|\s+\z||r,
+    'reply_id' => $params->{'reply_id'},
+    };
+<[opencv.grab-select.pump]>;
+return { 'mode' => qw| deferred | };
 
 0;
 
-#,,,,,.,.,,,.,...,.,,,,..,,,.,,.,,,,,,,..,.,.,..,,...,...,..,,.,.,.,,,..,,.,.,
-#PMQESW33SAQGNV2H3DNWF5M3Y7MO4TXMBXKGWOYLOTOT7ODYES2UH55UY5Q7ZN3BJ55DNCIZNPF7A
-#\\\|ZWRCCQTE545JTA77BWIVKXOWNF5KSC2WA62BGKOQKKPD5GVMSSD \ / AMOS7 \ YOURUM ::
-#\[7]LW4FZBEV3URWY6ZXBZ6AMEHABJUV633YFRAGZIG26EDXL4WT7ABA 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,,..,,,,,,..,,.,,.,.,,,,,.,.,,,,,..,,...,...,.,,,,..,,.,,,.,,...,
+#UQODO7SQD7AZMWZKOZ4HWBCXZFRCHL3HSU3CJQI7R2YL37E6QVG6ZC44K6G3OGC4CVXTXFWTCJBPK
+#\\\|I2JMVMDWD3WL2GWYMCN5JAFOQC5E27C7WWVYX5B4GCC2PEWSIH3 \ / AMOS7 \ YOURUM ::
+#\[7]WHQ7UJUD3X57CZ5VX2ZCWUMM6DGN7T2S7NEEBDI2644MIBPCLIDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

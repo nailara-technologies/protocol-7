@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = opencv.grab-select.answer
+# param = <queue item> <reply>
+# descr = deliver one grab-select result [ single caller or batch block ]
+
+my ( $item, $reply ) = @ARG;
+if ( defined $item->{'timer'} ) {
+    $item->{'timer'}->cancel;
+    delete $item->{'timer'};
+}
+if ( $item->{'kind'} eq qw| batch | ) {
+    my $batch = $item->{'batch'};
+    $batch->{'results'}->[ $item->{'index'} ] = $reply;
+    return TRUE if --$batch->{'pending'} > 0;
+    <[base.callback.cmd_reply]>->(
+        $batch->{'reply_id'}, <[opencv.grab-select.batch_reply]>->($batch)
+    );
+    return TRUE;
+}
+<[base.callback.cmd_reply]>->( $item->{'reply_id'}, $reply );
+return TRUE;
+
+0;
+
+#,,.,,,,,,,,.,.,,,...,...,.,,,..,,..,,..,,..,,..,,...,..,,.,,,,..,..,,,,.,..,,
+#JEKSUQ4RYIFLA7ZY4PWZ4XRVH53BDYEMFORAUJLBZXWEYET2DQMLJMTGRNKOD4D7RFGU3IYWZEHWI
+#\\\|BQ3DE3YQUZO467EDLQPZ4JKIMZIERMRAFIYNRM7RQ7GJH7QMC5D \ / AMOS7 \ YOURUM ::
+#\[7]SMRG3IDJNWI7KPE4ANRDOASN6ZO24WAGL7JBESJCZBMZID5LS4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,6 +8,7 @@ while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {
         <[viewer.child.reaped]>->($pid);
         next;
     }
+    next if <[opencv.grab-select.worker.reaped]>->( $pid, $CHILD_ERROR );
     next if not defined <opencv.child.pid> or $pid != <opencv.child.pid>;
     my $status    = $CHILD_ERROR;
     my $exit_code = $status & 127 ? 128 + ( $status & 127 ) : $status >> 8;
@@ -37,8 +38,8 @@ while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {
 
 0;
 
-#,,..,..,,,.,,,,.,,..,...,,,.,,,.,,,.,,,,,.,.,..,,...,...,...,.,,,,..,,,,,,,.,
-#ZJGATAD63HOPA467SGC2SU5DBDS53AUWAA2VWMHTPOYI2CSLZMPSLNUEUXENOQS5M53V63BIQ74WW
-#\\\|MIIG5L7JWSQ52E23YESXYYY75Q64GT5WFB5SBVYV6JBQHMM5SFM \ / AMOS7 \ YOURUM ::
-#\[7]TW3ZFFCSVIQSAAGYF23XXNX5E46PGRXOP3KAGAYUYMZ2BG276AAI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,,,,..,,,.,,...,.,.,.,,,,..,,..,..,,...,...,...,,..,.,.,,,.,,..,
+#QQ6VVUEU7JM3U3C5CM23XKLOX56XSN3J2RG5XWQXKA2BFAEEVEWU425ULBC3SAPHBLP57ZQRWYY3Q
+#\\\|JXJND4NPK6KHMY4EP22BNYIMUWC26FFPIQ4M3YRSVR6W34DNK5M \ / AMOS7 \ YOURUM ::
+#\[7]DWDBSQEULOBO3TYIN24G5UXS5BDNFIBY6G2LM7EM2SDSZREDTYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

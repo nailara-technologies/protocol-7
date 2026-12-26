@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = opencv.grab-select.parse
+# param = <args string>
+# descr = grab-select frame + options to settings, or an error reply
+
+## parent and worker child both parse : the parent answers bad input at ##
+## once, the worker gets the same args line and parses it again         ##
+my $args = shift // '';
+my ( $frame, @option_list ) = split m|\s+|, $args =~ s|^\s+||r;
+return {
+    'error' => {
+        'mode' => qw| false |,
+        'data' => 'usage : opencv.grab-select <frame> [ min=N ] [ '
+            . 'lift=auto|0|1 ] [ crop=<path>|0 ] [ score=F ] [ '
+            . 'mask=x,y,w,h[;..] ]'
+    }
+    }
+    if not defined $frame
+    or not length $frame;
+return { 'error' => { 'mode' => qw| false |, 'data' => 'frame not found' } }
+    if $frame !~ m{^/} or not -f $frame;
+
+my %settings = ( 'lift' => qw| auto |, 'min_count' => 0 );
+foreach my $option (@option_list) {
+    my ( $key, $value ) = split m|=|, $option, 2;
+    my $bad = { 'mode' => qw| false |, 'data' => "bad option : $option" };
+    return { 'error' => $bad } if not defined $value;
+    if ( $key eq qw| min | and $value =~ m{^\d+$} ) {
+        $settings{'min_count'} = $value + 0;
+    } elsif ( $key eq qw| lift | and $value =~ m{^(?:auto|0|1)$} ) {
+        $settings{'lift'} = $value;
+    } elsif ( $key eq qw| score | and $value =~ m{^(?:0?\.\d+|1)$} ) {
+        $settings{'score'} = $value + 0;
+    } elsif ( $key eq qw| mask | and $value =~ m{^[0-9.,;]+$} ) {
+        my @masks;
+        foreach my $part ( split m|;|, $value ) {
+            my @box = split m|,|, $part;
+            return { 'error' => $bad }
+                if @box != 4
+                or grep { not m{^\d*\.?\d+$} or $ARG > 1 } @box;
+            push @masks, [ map { $ARG + 0 } @box ];
+        }
+        $settings{'mask'} = \@masks;
+    } elsif ( $key eq qw| crop | and ( $value eq '0' or $value =~ m{^/} ) ) {
+        $settings{'crop_path'} = $value;
+    } else {
+        return { 'error' => $bad };
+    }
+}
+if ( not exists $settings{'crop_path'} ) {
+    ( $settings{'crop_path'} = $frame ) =~ s{(?:\.[a-z0-9]+)?$}{.cats.png}i;
+}
+delete $settings{'crop_path'} if $settings{'crop_path'} eq '0';
+my $cfg = <opencv.cfg.grab_select>;
+$cfg = {} if ref $cfg ne qw| HASH |;
+$settings{$ARG} = $cfg->{$ARG}
+    foreach grep { defined $cfg->{$ARG} }
+    qw| margin aspect_limit dark_level dark_minimum lift_score min_area |;
+
+return { 'frame' => $frame, 'settings' => \%settings };
+
+0;
+
+#,,,.,,,,,,..,,.,,...,...,.,,,,.,,,,,,..,,,,,,..,,...,...,...,,..,..,,.,,,.,,,
+#Z3ZAFLDB6MY7SXECRWJJMK7BOVRWHKSQA5672J6MUSR2VWYIO23ZQLQPEKYMFCGYIFM62MWTIWQIS
+#\\\|GNKZTP54REE4I6QUGMW3CLWPJUMMVDXPSKOQTBTCBULUM5XLTDY \ / AMOS7 \ YOURUM ::
+#\[7]SBG2VEW2I35GQKDBSSW26HWLOINU56AVFRBSGR7CIGCILSVYX6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

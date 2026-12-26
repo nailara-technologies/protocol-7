@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = opencv.grab-select.inherited
+# param = <watcher>
+# descr = a later fork inherited the grab-select state : drop it quietly
+
+## a batch \ viewer child forked while the worker lived copies its io ##
+## watcher and frame timer : that copy must neither read the parent's ##
+## worker pipe nor kill the worker, answer or pump                    ##
+my $watcher = shift;
+$watcher->cancel if defined $watcher and $watcher->can('cancel');
+my $opencv = $data{qw| opencv |}                   // {};
+my $state  = delete $opencv->{'grab_select_queue'} // {};
+my $worker = $state->{'worker'}                    // {};
+<[event.del_io]>->( $worker->{'watcher'} );
+close( $worker->{'fh'} ) if defined $worker->{'fh'};
+my $flight = $state->{'in_flight'} // {};
+$flight->{'timer'}->cancel if defined $flight->{'timer'};
+return FALSE;
+
+0;
+
+#,,,,,.,.,..,,..,,,.,,,.,,.,.,..,,..,,,,,,.,,,..,,...,...,..,,,.,,.,,,,.,,,,,,
+#NXVSDRN2EJB7K6EB67J4PCO2FCUMOKCYV4H7VWN6DWHU7WPFQBU4CNBFUP44XVNAPFCVZFJEDEIYY
+#\\\|B3D5QPA7ZTNXDBFPNJR5O2HEWPIKHL2BUQ6WBOSS2ASBKFVMBHJ \ / AMOS7 \ YOURUM ::
+#\[7]V4LNBSGLKXASBTRQPTL45CFX3QGQYTI5JUUQJOFZPQ6UURPSKODQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

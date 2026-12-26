@@ -197,6 +197,7 @@ base.handler.auth
 base.get_warnings
 base.file.put_bin
 base.file.content
+base.event.del_io
 base.event.add_io
 base.context.list
 base.cmd.commands
@@ -387,6 +388,7 @@ viewer.live.pan-limits
 viewer.live.handler.io
 viewer.avatar.fade-out
 viewer.avatar.fade-arm
+opencv.grab-select.run
 opencv.cmd.nsfw-detect
 opencv.cmd.grab-select
 opencv.cmd.cats-detect
@@ -419,6 +421,7 @@ viewer.avatar.fade-tick
 protocol.sftp.init_code
 opencv.video-tracks.run
 opencv.memory-available
+opencv.grab-select.pump
 opencv.cmd.video-tracks
 opencv.cmd.faces-detect
 opencv.cmd.batch-detect
@@ -477,6 +480,8 @@ opencv.viewer.light-scan
 opencv.viewer.light-init
 opencv.viewer.crop-items
 opencv.video-tracks.step
+opencv.grab-select.state
+opencv.grab-select.parse
 opencv.cmd.view-snapshot
 opencv.cmd.faces-extract
 opencv.cmd.faces-compare
@@ -518,6 +523,7 @@ ui.render.tree.invalidate
 opencv.viewer.track-items
 opencv.viewer.light-items
 opencv.viewer.item-detail
+opencv.grab-select.answer
 opencv.cmd.view-keep-open
 opencv.batch-extract.step
 jobqueue.priorities_table
@@ -622,6 +628,9 @@ viewer.child.cmd.window-show
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 opencv.video-tracks.finalize
+opencv.grab-select.queue_max
+opencv.grab-select.inherited
+opencv.cmd.grab-select-batch
 opencv.base.fork_batch_child
 io.unix.socket.input.connect
 crypt.C25519.compare_keypair
@@ -684,6 +693,10 @@ viewer.child.cmd.snapshot-view
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 opencv.parent.cmd.batch-result
+opencv.grab-select.worker.loop
+opencv.grab-select.worker.gone
+opencv.grab-select.worker.fork
+opencv.grab-select.batch_reply
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 base.zenki.ondemand_registered
@@ -708,6 +721,7 @@ base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
 viewer.window.panel-thumb-layout
 viewer.child.cmd.window-snapshot
+opencv.grab-select.worker.reaped
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -740,6 +754,7 @@ protocol.amos-chksum.ext-cmd.modes
 protocol.amos-chksum.ext-cmd.close
 protocol.amos-chksum.ext-cmd.clear
 protocol.amos-chksum.ext-cmd.bytes
+opencv.grab-select.handler.timeout
 crypt.C25519.load_keys_from_secret
 crypt.C25519.get_type_from_key_str
 base.zenki.resume_ondemand_timeout
@@ -767,6 +782,7 @@ base.callback.reset_strm_size_timer
 base.callback.report_children_reply
 protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
+opencv.grab-select.handler.worker_io
 graphics-3d.calc.cursor-translucency
 base.warnings.compact_diff_to_pragma
 base.warnings.compact_diff_from_bits
@@ -816,8 +832,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,...,,..,,,,,,,.,..,,,,.,,..,.,.,,.,,,,.,..,,...,...,,.,,,,.,.,.,..,,.,.,
-#NKYFJGO6VLTKNBCEHRSG3LMA55C7F3QIBI5B5AHS2D7CWLJIQ3JOTYHPHMPG7B7DYLECZFZNEQB7C
-#\\\|VEDEZ3ORIWJA3B7U7YDOV7T7WICCVG62LHQCRX2K3G5UKBEQMZF \ / AMOS7 \ YOURUM ::
-#\[7]DB75EOAWALKLCFM7746CXTREARIHGF2SOSK5COPXD55MCTLETSDI 7  DATA SIGNATURE ::
+#,,..,,.,,...,,,.,..,,,.,,,,.,,,,,.,,,..,,.,,,..,,...,...,...,,,.,,,,,.,,,.,.,
+#PGSCZTPF4ADP6CY5XRUMFTIL4JFARAVTPXARFGIXF5YFLOW4FV2CKJY4ETHEGAPY5TQOEE6IRUPLI
+#\\\|WWIWU2DBI4MKCBB6A4NJMC7KJ7RPITV55ML6WWLHXY2HK54BHT3 \ / AMOS7 \ YOURUM ::
+#\[7]RQB7OOV2ZBCF6QU5AS4MOJ4T4NFNNZUPSB4HL35CZ53AXJT3C6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
