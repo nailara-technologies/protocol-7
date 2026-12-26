@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.recrop
+# descr = re-crop the kept frames whose overlay boxes changed [ opencv.grab-select-batch, rects given ]
+# param = <overlay job> -> TRUE | FALSE
+
+## the kept rects of select.index are given : no detection again, the same ##
+## cats, a new crop clear of the boxes and a new sharpness. the frames on  ##
+## disk stay untouched, only the crop files are written again              ##
+my $job = shift;
+## a live session's hand mask stays : sharpness mask and crop avoid it ##
+my $session
+    = defined $job->{'sid'}
+    ? ( <mpv.grab.sessions> // {} )->{ $job->{'sid'} }
+    : undef;
+my $mask
+    = defined $session ? ( $session->{'select'} // {} )->{'mask'} : undef;
+my $frames = <[mpv.grab.select.read_index]>->( $job->{'dir'} )
+    // return <[mpv.grab.overlay.finish]>->( $job, 'no select index' );
+my @list;
+foreach my $frame ( $frames->@* ) {
+    next if $frame->{'verdict'} ne qw| kept |;
+    my $set   = $job->{'assign'}->{ $frame->{'name'} } // next;
+    my $rects = $frame->{'rects'}                      // next;
+    next if $rects !~ m|\A\d+(?:,\d+){3}(?:;\d+(?:,\d+){3})*\z|;
+    $set->{'avoided'}
+        = <[mpv.grab.overlay.avoided]>->( $mask, $set->{'boxes'} );
+    next
+        if defined $frame->{'croprect'}
+        and ( $frame->{'overlay'} // '' ) eq $set->{'avoided'};
+    my $crop = $frame->{'crop'} // "$frame->{'name'}.cats.png";
+    next if $crop !~ m{\A[A-Za-z0-9_.=-]+\z};
+    push @list,
+        sprintf "%s rects=%s overlay=%s%s crop=%s/%s lift=0\n",
+        $set->{'path'}, $rects, $set->{'boxes'},
+        defined $mask ? " mask=$mask" : '', $job->{'dir'}, $crop;
+}
+$job->{'recrop_count'} = scalar @list;
+return <[mpv.grab.overlay.finish]>->($job) if not @list;
+my $list = "$job->{'dir'}/overlay-recrop.list";
+open( my $fh, '>:encoding(UTF-8)', $list )
+    or return
+    <[mpv.grab.overlay.finish]>->( $job, "$list not writable : \l$OS_ERROR" );
+print {$fh} @list;
+close $fh;
+CORE::chmod( 0640, $list );
+my $state = <mpv.grab.overlay_jobs>;
+my $seq   = ++$state->{'seq'};
+$job->{'stage'} = qw| recrop |;
+$state->{'jobs'}->{$seq} = $job;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| opencv.grab-select-batch |,
+        'call_args' => { 'args' => $list },
+        'reply'     => {
+            'handler' => qw| mpv.grab.overlay.handler.recrop |,
+            'params'  => { 'seq' => $seq }
+        }
+    }
+);
+
+if ( not $sent ) {
+    delete $state->{'jobs'}->{$seq};
+    return <[mpv.grab.overlay.finish]>->(
+        $job, 'opencv not reachable for the re-crop'
+    );
+}
+$job->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-overlay-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.overlay.handler.timeout |,
+        'data'    => $seq,
+        'desc'    => 'mpv : grab overlay re-crop wait'
+    }
+);
+return TRUE;
+
+#,,,,,,.,,...,,,.,.,,,,,.,,,.,,..,..,,.,,,..,,..,,...,...,.,,,.,,,,.,,,,,,,.,,
+#4RO5CX276ZEWEUYMMPE3OELDXLDA2ESF7EVR2AOO5RL7NEKHJOJM6LDST3BB7ZGMTZLWXA6ZB2CIW
+#\\\|T4KYUCM3RQCVW7R7V5LNGSWAYEEKFESQUZNRLVOPALI2CI6JPMY \ / AMOS7 \ YOURUM ::
+#\[7]2CDAIQC2FZD2PNA4UVYRIAD3FC7SVAAMZWO5ZMTXNBIBO23LB6CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

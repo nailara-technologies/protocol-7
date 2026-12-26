@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = mpv.grab.select.index_tokens
+# descr = put key=value tokens on kept select.index lines, merged by frame name
+# param = <dir> <{ name => { key => value } }> -> lines changed | undef
+
+## the file is read again here : live appends and vision tokens written in ##
+## between stay. rewritten in place [ same inode, owner \ mode ], a token  ##
+## of the same key is replaced                                             ##
+my ( $dir, $tokens ) = @ARG;
+return 0 if ref $tokens ne qw| HASH | or not %{$tokens};
+open my $fh, '+<:encoding(UTF-8)', "$dir/select.index" or return undef;
+my @lines = readline $fh;
+my $count = 0;
+foreach my $line (@lines) {
+    my ($name) = $line =~ m{^(\S+) kept } or next;
+    my $set    = $tokens->{$name} // next;
+    my $old    = $line;
+    foreach my $key ( sort keys %{$set} ) {
+        next if $key !~ m{\A[a-z]+\z};
+        my $value = $set->{$key} // next;
+        $value =~ s{\s+}{-}g;
+        $line  =~ s{ \Q$key\E=\S+}{}g;
+        $line  =~ s{\n?$}{ $key=$value\n};
+    }
+    $count++ if $line ne $old;
+}
+if ($count) {
+    seek $fh, 0, 0;
+    truncate $fh, 0;
+    print {$fh} @lines;
+}
+close $fh;
+return $count;
+
+#,,,,,..,,.,.,,..,...,,,.,,.,,.,.,.,.,.,.,.,,,..,,...,...,,,.,.,,,,.,,..,,,.,,
+#SKWGLXBPXGNUH4HNKUEPNVOTIWESXADSRX6IXBJRMY2SII2IXFFIMG3R24RE57QBGDX6HQ5IEDG4C
+#\\\|HYSMZETEW24BI65BXJAKQGNGJ6VQRKKT5PD4C2M2QJBM7GFKPMC \ / AMOS7 \ YOURUM ::
+#\[7]CSPKYWDTPTBWNHA7Q2CREONTMUEYIIKIXGRKU7AVKJX4JFTGS2BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

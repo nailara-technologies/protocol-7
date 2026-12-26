@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = opencv.cmd.grab-overlay
+# param = <listfile>
+# descr = overlay boxes [ logo, clock ] of a frame list
+
+## listfile : one frame path per line, in time order. the detection runs in ##
+## the grab-select worker child                                             ##
+## [ queued with the batch frames, behind live frames ], the answer comes   ##
+## deferred. reply [ mode size ] : frames N unread M, then one 'segment     ##
+## <first> <count> <state> <boxes|-> scene=..' line per camera scene        ##
+## [ boxes in frame fractions ]                                             ##
+
+my $params = shift // {};
+( my $list_path = $params->{'args'} // '' ) =~ s|^\s+||;
+$list_path =~ s|\s+\z||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.grab-overlay <listfile>'
+    }
+    if not length $list_path
+    or $list_path =~ m|\s|;
+return { 'mode' => qw| false |, 'data' => 'list file not found' }
+    if $list_path !~ m{^/} or not -f $list_path;
+return {
+    'mode' => qw| false |,
+    'data' => 'grab-overlay needs a deferred reply'
+    }
+    if not defined $params->{'reply_id'};
+
+my $state = <[opencv.grab-select.state]>;
+push $state->{'batch'}->@*,
+    {
+    'kind'     => qw| single |,
+    'args'     => ":overlay $list_path",
+    'reply_id' => $params->{'reply_id'},
+    };
+<[opencv.grab-select.pump]>;
+return { 'mode' => qw| deferred | };
+
+#,,.,,,.,,.,.,,.,,.,.,..,,..,,,.,,.,.,...,..,,..,,...,..,,,.,,,..,,,,,..,,.,,,
+#4OERNM3VXLKCDAJSHQGZZF62OQYCO5Y4JW7WWMEIM5NF36BZYC7M72PSUBZPX7LDLBPLDNXOXICPA
+#\\\|VJI2JS74Q7G7BMOF4X63FH76ZXYJLZY7GJI7VBXOFTHLL6NAVZ3 \ / AMOS7 \ YOURUM ::
+#\[7]BJ3HHRDCURZLAHXOKQ322JXW35NZHGID763ZFKC6LXHJB67SPSCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,7 +2,7 @@
 
 # name  = mpv.grab.select.read_index
 # descr = the select.index of a grab dir -> frames in file order
-# param = <dir> -> [ { name verdict reason sharp crop vision score rects size rank rankby render template } ] | undef
+# param = <dir> -> [ { name verdict reason sharp crop croprect overlay clear vision score rects size rank rankby render template } ] | undef
 
 ## unscored lines carry a free reason text : only name + verdict read ##
 my $dir = shift // return undef;
@@ -19,7 +19,7 @@ while ( my $line = readline $fh ) {
             next if not defined $value;
             $frame->{$key} = $value
                 if $key
-                =~ m{^(?:reason|cats|sharp|crop|vision|rects|size|rank|rankby|render|template)$};
+                =~ m{^(?:reason|cats|sharp|crop|croprect|overlay|clear|vision|rects|size|rank|rankby|render|template)$};
         }
         ( $frame->{'score'} ) = $frame->{'vision'} =~ m{^(\d+),}
             if defined $frame->{'vision'};
@@ -30,8 +30,8 @@ close $fh;
 return \@frames;
 0;
 
-#,,,,,.,.,,.,,.,,,.,,,.,,,..,,,..,,..,,,.,..,,..,,...,..,,...,.,,,,,.,..,,,..,
-#V3P5HLBNU6TIMRNWCDJRS7NAPEDOADUUDIJKPODQUGDZJYBFUTNGT5RW4HP37ZGURDNFELALJJACK
-#\\\|CTYSUTUZQYZYDSJFMH43TTFTE5INMSYYG5YHH6YQX7L2TXZ3DHG \ / AMOS7 \ YOURUM ::
-#\[7]6Z7XWZ2JMBH4KZIJZ5SXUXT2K7IJXSYLUAJTUNSOMQHVKAWPEYAI 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,..,,,.,,..,,.,,,,..,,,.,,,,,,,.,..,,...,...,,,,,.,,,.,.,.,,,...,
+#FOGRCGX5QECTTUCSUFQKODR5RLBPSXIUWAFAQ5X6AA4NSXABIJF6VOBLY4N7SVVU47BV2TCTLRA66
+#\\\|W3EMPQPOF6WMILIZTKO76F7DK2V6NT5FWBUJKDGPXCFZV2PLU3O \ / AMOS7 \ YOURUM ::
+#\[7]QNDAI4RMIT6GJDYCCAI7XWHVBPWPYV4JM6ZBL2WMVRRNOP64O4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

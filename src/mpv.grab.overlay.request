@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.request
+# descr = send a frame list of a grab dir to opencv.grab-overlay, a reply deadline beside
+# param = <dir> <[ frame paths, time order ]> <{ sid, recrop, reply_id }> -> TRUE | FALSE
+
+## detection runs in the opencv grab-select worker, never in the mpv loop. ##
+## the list file sits in the grab dir                                      ##
+## [ opencv reads it through the share group ]                             ##
+my ( $dir, $paths, $opt ) = @ARG;
+$opt //= {};
+return FALSE
+    if not defined $dir
+    or ref $paths ne qw| ARRAY |
+    or not @{$paths};
+my $state = <mpv.grab.overlay_jobs>;
+if ( not defined $state ) {
+    $state = { 'seq' => 0, 'jobs' => {} };
+    <mpv.grab.overlay_jobs> = $state;
+}
+my $seq  = ++$state->{'seq'};
+my $list = "$dir/overlay.list";
+open( my $fh, '>:encoding(UTF-8)', $list ) or do {
+    <[base.logs]>->(
+        0,     'grab overlay : %s not writable : %s',
+        $list, $OS_ERROR
+    );
+    return FALSE;
+};
+print {$fh} map {"$ARG\n"} $paths->@*;
+close $fh;
+CORE::chmod( 0640, $list );
+my $job = {
+    'dir'      => $dir,
+    'paths'    => [ $paths->@* ],
+    'sid'      => $opt->{'sid'},
+    'recrop'   => $opt->{'recrop'},
+    'reply_id' => $opt->{'reply_id'},
+    'stage'    => qw| detect |,
+};
+$state->{'jobs'}->{$seq} = $job;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| opencv.grab-overlay |,
+        'call_args' => { 'args' => $list },
+        'reply'     => {
+            'handler' => qw| mpv.grab.overlay.handler.reply |,
+            'params'  => { 'seq' => $seq }
+        }
+    }
+);
+if ( not $sent ) {
+    delete $state->{'jobs'}->{$seq};
+    return FALSE;
+}
+$job->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-overlay-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.overlay.handler.timeout |,
+        'data'    => $seq,
+        'desc'    => 'mpv : grab overlay reply wait'
+    }
+);
+return TRUE;
+
+#,,.,,...,.,,,,..,...,,.,,,,.,.,,,...,.,.,.,.,..,,...,..,,.,.,..,,,..,...,.,.,
+#O34CYQNIB4LT2LLMMYPJDLUMP4W2GE2EBHE6JGPAYTTPJHAK572INYRTK5YDCD4J4SPDHPHVX6OKQ
+#\\\|RM4K5E2SJQTCA2QG2POVHF2B4QXK7VVO34X4CTJ5QUNYFRGA7YT \ / AMOS7 \ YOURUM ::
+#\[7]LCW6FNTVTO7S27A4XIAYFSS3VY42KBXV5GEHNQSBCMLXUMNO7YBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

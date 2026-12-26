@@ -8,7 +8,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer load-times buffer-erase \
                       features-detect features-match \
                       faces-detect faces-extract faces-compare \
-                      cats-detect grab-select grab-select-batch nsfw-detect objects-detect \
+                      cats-detect grab-select grab-select-batch grab-overlay nsfw-detect objects-detect \
                       batch-detect batch-extract batch-stop video-tracks pages \
                       set-up ring view filter-apply transform-warp view-snapshot \
                       view-close view-keep-open current snapshot child.reload child.commands
@@ -56,6 +56,11 @@ opencv.cfg.grab_select.min_area     = 0.006
 ## deadline stops the worker [ the next frame forks a new one ]             ##
 opencv.cfg.grab_select.queue_max    = 34
 opencv.cfg.grab_select.batch_max    = 987
+## grab-overlay [ stream logo \ clock ] : a camera cut = the 4x4 scene grid ##
+## moved more than cut_level, match = share of the overlay strokes a scene  ##
+## must show to take a box                                                  ##
+opencv.cfg.grab_overlay.cut_level = 34
+opencv.cfg.grab_overlay.match     = 0.45
 base.interval.cfg.type.opencv-grab-select-frame.start      = 47
 base.interval.cfg.type.opencv-grab-select-frame.factor     = 1
 base.interval.cfg.type.opencv-grab-select-frame.cap        = 47
@@ -132,8 +137,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,..,..,,.,.,.,.,.,.,.,,,..,,,,,,.,.,.,.,..,,.,.,...,...,...,...,.,,,..,,.,,,
-#6P5IBL7ZSEJ5YE7BTMTVWLF6AM5UIW7KABTDEGKP2QKO7D7G23GU3ZZ56O3GBZBVYCACQEBQBZMYE
-#\\\|WTYNWVB73B65W6KLKYAZMUSW47OVVB456XOSJSD2PYZ6VHNBV6S \ / AMOS7 \ YOURUM ::
-#\[7]DX4XULYUKN2KFYYWMT5C4FGDBTIKPZYOQPAWBVGYWON2CAZCI4AI 7  DATA SIGNATURE ::
+#,,.,,,..,,..,.,,,...,,.,,,..,,,,,.,,,.,.,..,,.,.,...,...,..,,,..,..,,,,,,,,,,
+#TYQJJ3H7626AZBC6TE46LOUQWWNZMGBHYPSIVR3ZWBMZQCYKOY4EH5R6W4IC2UGT7ENHMJRMNX5RA
+#\\\|3DZCODYVF7HLFJP2GLTQO6BVTAJLTJREMFMR76EU54IODFMPPUJ \ / AMOS7 \ YOURUM ::
+#\[7]KC2D5JJVZB77XUR2EF5NS4WCMPUEIAPMPW3FKE2ERMCZK4ONEICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

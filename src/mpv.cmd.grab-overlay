@@ -1,0 +1,60 @@
+## [:< ##
+
+# name       = mpv.cmd.grab-overlay
+# param      = <session> [ recrop=1|0 ]
+# descr      = stream overlays of a grab dir, crops clear
+# route-send = opencv.grab-overlay opencv.grab-select-batch
+
+## for older grab dirs and to check a live one : the kept frames of        ##
+## select.index in file order go to opencv.grab-overlay                    ##
+## [ boxes per camera scene ], select.overlay gets the segments, then the  ##
+## kept frames whose boxes changed are cropped again from their kept rects ##
+## [ recrop=0 skips it ]. the answer comes back deferred                   ##
+my $usage = 'usage : mpv.grab-overlay <session> [ recrop=1|0 ]';
+my ( $sid, @rest ) = split m|\s+|, ( $call->{'args'} // '' ) =~ s|^\s+||r;
+my $recrop = TRUE;
+foreach my $token (@rest) {
+    return { 'mode' => qw| false |, 'data' => $usage }
+        if $token !~ m{^recrop=([01])$};
+    $recrop = $1 ? TRUE : FALSE;
+}
+return { 'mode' => qw| false |, 'data' => $usage }
+    if not length( $sid // '' );
+my $dir = <[mpv.grab.select.session_dir]>->($sid)
+    // return { 'mode' => qw| false |, 'data' => 'no such grab session' };
+my $frames = <[mpv.grab.select.read_index]>->($dir)
+    // return { 'mode' => qw| false |, 'data' => 'no select index' };
+my @paths = grep {defined}
+    map { <[mpv.grab.overlay.frame_path]>->( $dir, $ARG->{'name'} ) }
+    grep { $ARG->{'verdict'} eq qw| kept | } $frames->@*;
+return {
+    'mode' => qw| false |,
+    'data' => 'no kept frame on disk'
+    }
+    if not @paths;
+my $sent = <[mpv.grab.overlay.request]>->(
+    $dir,
+    \@paths,
+    {   'sid'      => ( <mpv.grab.sessions> // {} )->{$sid} ? $sid : undef,
+        'recrop'   => $recrop,
+        'reply_id' => $call->{'reply_id'}
+    }
+);
+return {
+    'mode' => qw| false |,
+    'data' => 'opencv not reachable'
+    }
+    if not $sent;
+<[base.logs]>->(
+    1, 'grab-overlay : %s : %u kept frame%s sent to opencv.grab-overlay',
+    $sid,
+    scalar @paths,
+    <[base.cnt_s]>->( scalar @paths )
+);
+return { 'mode' => qw| deferred | };
+
+#,,,,,...,.,,,.,.,,..,...,,..,,,.,.,.,,..,..,,..,,...,...,...,,,,,.,,,,..,.,.,
+#V2TC65OVOQOH3AXZYERVF7EXKWWYDYX4CY5HBYWVNVTRMJ6QBAYD4GXHH3UNWJPCQ7S3VOBT2TR5K
+#\\\|URB4JWUFXBJRVQHGPYX7CBSPSZPXGJS6FNPRKY2GZQTQJP27KVZ \ / AMOS7 \ YOURUM ::
+#\[7]5WMHEB4GOCBOBWI5D3XF5FDU5M4DF6NH2EYC53CJ2VF5VH2WNMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

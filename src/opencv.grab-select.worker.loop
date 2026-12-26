@@ -38,6 +38,11 @@ READ: while (TRUE) {
         next if not defined $id or $id !~ m|^\d+$|;
         my $reply;
         eval {
+            ## ':overlay <listfile>' : overlay detection over a frame list ##
+            if ( ( $args // '' ) =~ m{^:overlay (/\S+)$} ) {
+                $reply = <[opencv.grab-overlay.run]>->($1);
+                return 1;
+            }
             my $parsed = <[opencv.grab-select.parse]>->( $args // '' );
             $reply = $parsed->{'error'} // <[opencv.grab-select.run]>->(
                 $parsed->{'frame'}, $parsed->{'settings'}
@@ -66,8 +71,8 @@ POSIX::_exit(0);
 
 0;
 
-#,,,,,.,,,...,...,,.,,.,,,,,,,,,.,.,.,..,,.,,,..,,...,...,,..,,..,,,.,.,.,,,,,
-#A5PK2BLB33FQWCUDTRMLRCDZ25QZAXVOKMZYW7ODGC7YZRGTTU3MOIB52PT7KKN2ONC7BQVLIUCDA
-#\\\|ZEMFDSCOJK44ALSEKA4LJYQOCQ6N2HON7BKWKWVP26XQLV5TT3J \ / AMOS7 \ YOURUM ::
-#\[7]SNZZT5JQUZK6OJAHMNT2DWGUPWOXX3AQX4NTH6KNNQEAJZ3RLMBY 7  DATA SIGNATURE ::
+#,,,,,...,,,,,.,,,,..,..,,.,,,,.,,.,,,.,.,,..,..,,...,...,.,,,...,,..,,,.,...,
+#EN7XWWYNN56Z56JS6ESFMKP43YK7EJNGZR7PDSNXZRZCJBROMPSAEYONFCU2XAGTIWXYE3SUROZBK
+#\\\|GAHRCJZIZCWD6W7JAQGENN7NAQQL2IR2JHEL734DLQMJDAZNDOB \ / AMOS7 \ YOURUM ::
+#\[7]TURZU7BV35OF5BDQNOS727VQMAR7JTLB7XQV4IHL2KX7CEFU54DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -13,7 +13,8 @@ return {
         'mode' => qw| false |,
         'data' => 'usage : opencv.grab-select <frame> [ min=N ] [ '
             . 'lift=auto|0|1 ] [ crop=<path>|0 ] [ score=F ] [ '
-            . 'mask=x,y,w,h[;..] ]'
+            . 'mask=x,y,w,h[;..] ] [ overlay=x,y,w,h[;..]|- ] [ '
+            . 'rects=x,y,w,h[;..] ]'
     }
     }
     if not defined $frame
@@ -42,6 +43,32 @@ foreach my $option (@option_list) {
             push @masks, [ map { $ARG + 0 } @box ];
         }
         $settings{'mask'} = \@masks;
+    } elsif ( $key eq qw| overlay | and $value eq '-' ) {
+        ## checked, no overlay found ##
+        $settings{'overlay'} = [];
+    } elsif ( $key eq qw| overlay | and $value =~ m{^[0-9.,;]+$} ) {
+        ## found stream overlays [ frame fractions ] : sharpness mask ##
+        ## unless a hand mask is given, the crop stays clear of them  ##
+        my @boxes;
+        foreach my $part ( split m|;|, $value ) {
+            my @box = split m|,|, $part;
+            return { 'error' => $bad }
+                if @box != 4
+                or grep { not m{^\d*\.?\d+$} or $ARG > 1 } @box;
+            push @boxes, [ map { $ARG + 0 } @box ];
+        }
+        $settings{'overlay'} = \@boxes;
+    } elsif ( $key eq qw| rects | and $value =~ m{^[0-9.,;]+$} ) {
+        ## cat rects in pixels [ a re-crop of a kept frame ] : no detection ##
+        my @rects;
+        foreach my $part ( split m|;|, $value ) {
+            my @rect = split m|,|, $part;
+            return { 'error' => $bad }
+                if @rect != 4
+                or grep { not m{^\d*\.?\d+$} } @rect;
+            push @rects, [ map { $ARG + 0 } @rect ];
+        }
+        $settings{'rects'} = \@rects;
     } elsif ( $key eq qw| crop | and ( $value eq '0' or $value =~ m{^/} ) ) {
         $settings{'crop_path'} = $value;
     } else {
@@ -62,8 +89,8 @@ return { 'frame' => $frame, 'settings' => \%settings };
 
 0;
 
-#,,,.,,,,,,..,,.,,...,...,.,,,,.,,,,,,..,,,,,,..,,...,...,...,,..,..,,.,,,.,,,
-#Z3ZAFLDB6MY7SXECRWJJMK7BOVRWHKSQA5672J6MUSR2VWYIO23ZQLQPEKYMFCGYIFM62MWTIWQIS
-#\\\|GNKZTP54REE4I6QUGMW3CLWPJUMMVDXPSKOQTBTCBULUM5XLTDY \ / AMOS7 \ YOURUM ::
-#\[7]SBG2VEW2I35GQKDBSSW26HWLOINU56AVFRBSGR7CIGCILSVYX6BA 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,..,,,,,,,.,,.,,,,,,,..,.,,,..,,..,,...,...,.,.,,..,...,.,.,,,,,
+#DNK4IH3OC4BLCD73773KFG22PM46UHULQDE2G7D3L7IZI6QWNLWKB6ARTMFAHSBJ4WPW6NN4JY6IU
+#\\\|H3QOZS4OMOHNFIF2CT5TNNPZHJSBASWQLMRIUV55MYGRGWNB6MD \ / AMOS7 \ YOURUM ::
+#\[7]BB6GPOXJVJOIMR2ZHLWY5JGLOAPOJ5HFD3WLLP2IZEFZWMA7FCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

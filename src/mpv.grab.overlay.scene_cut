@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.scene_cut
+# descr = two scene grids [ opencv 4x4 brightness ] apart by more than cut_level
+# param = <grid a> <grid b> -> TRUE | FALSE
+
+my ( $a_grid, $b_grid ) = @ARG;
+return FALSE
+    if ref $a_grid ne qw| ARRAY |
+    or ref $b_grid ne qw| ARRAY |
+    or @{$a_grid} != @{$b_grid}
+    or not @{$a_grid};
+my $sum = 0;
+$sum += abs( $a_grid->[$ARG] - $b_grid->[$ARG] ) foreach 0 .. $a_grid->$#*;
+return $sum / @{$a_grid} > ( <mpv.grab.overlay.cut_level> // 34 )
+    ? TRUE
+    : FALSE;
+
+#,,.,,.,,,,.,,...,,..,.,,,,,.,.,,,..,,.,,,...,..,,...,...,.,.,.,,,..,,,,,,,,,,
+#AQEMUBAVGOLUMXXQML72U7QYIRF37N3HSM6ZF7SHF6OFJQ6FKZHEX2I3J4BNYMBEPFXJKEBXZCXOY
+#\\\|3QPJAJX3PW6MDLBBOFPWKCUBQJOEQ7LACDJQ7Z24HOWG2PDN7NP \ / AMOS7 \ YOURUM ::
+#\[7]4ZHZ6T55V36V4SAOGU66PPXBIXW2EBQIK5UNTY7RPS7ZN6GECEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

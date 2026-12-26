@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = opencv.grab-overlay.run
+# param = <listfile>
+# descr = python grab_overlay of a frame list to the grab-overlay reply
+
+## runs in the grab-select worker child only                                ##
+## [ a few seconds for a few hundred frames, never inside the zenka loop ]. ##
+## listfile : one frame path per line. reply lines : frames N unread M \    ##
+## segment <first> <count> <found|none|undetermined> <x,y,w,h[;..] in frame ##
+## fractions|-> scene=<g,..>  first counts the read frames from 0, in list  ##
+## order                                                                    ##
+
+my $list_path = shift;
+return { 'mode' => qw| false |, 'data' => 'list file not found' }
+    if not defined $list_path or not -f $list_path;
+open( my $list_fh, '<:encoding(UTF-8)', $list_path )
+    or return {
+    'mode' => qw| false |,
+    'data' => "cannot read list file [ \l$OS_ERROR ]"
+    };
+my @frames = grep { length and m{^/} and -f }
+    map { s|^\s+||r =~ s|\s+\z||r } <$list_fh>;
+close($list_fh);
+return { 'mode' => qw| false |, 'data' => 'list file has no frames' }
+    if not @frames;
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+
+my $cfg = <opencv.cfg.grab_overlay>;
+$cfg = {} if ref $cfg ne qw| HASH |;
+my %settings = map { $ARG => $cfg->{$ARG} + 0 }
+    grep { defined $cfg->{$ARG} and $cfg->{$ARG} =~ m{^\d*\.?\d+$} }
+    qw| cut_level window persist steady_ratio scene_floor corner_zone
+    edge_band max_area edge_density bright match level_match pad consensus |;
+
+my $result;
+eval {
+    $result = Inline::Python::py_call_function( '__main__', 'grab_overlay',
+        \@frames, \%settings );
+    1;
+} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+
+my @lines = sprintf 'frames %d unread %d', $result->{'frames'},
+    $result->{'unread'};
+foreach my $segment ( ( $result->{'segments'} // [] )->@* ) {
+    my $boxes = join ';', map {
+        join ',',
+            map { sprintf '%.4f', $ARG }
+            $ARG->@*
+    } $segment->{'boxes'}->@*;
+    push @lines, sprintf 'segment %d %d %s %s scene=%s',
+        $segment->{'first'}, $segment->{'count'}, $segment->{'state'},
+        length $boxes ? $boxes : '-',
+        join( ',', $segment->{'scene'}->@* );
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+#,,,.,,,,,,,,,.,.,,.,,,..,,,.,.,,,...,..,,,..,..,,...,...,.,,,..,,...,.,.,,,.,
+#DVNY2MGV56PPJOLPMVCDR2KVB7PVCOXWU6EKK6OGNFH6VINJQA4WF4ZCL3YWEO7LIGO2FWJ6V635C
+#\\\|SXP22UIRCAPHRNJV5ELZSHPCCCZC2NPXQFANWZMUPGXSEQ7GJGT \ / AMOS7 \ YOURUM ::
+#\[7]WL6XV6H7T7JFCAUMF7EVPDLEC3IWN3BMLQN3TUG3YE2U74WOUWBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

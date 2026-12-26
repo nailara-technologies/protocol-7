@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.frame_path
+# descr = the frame file of a select.index name : png [ live grabs ] or jpg [ older grabs ]
+# param = <dir> <frame name> -> path | undef
+
+my ( $dir, $name ) = @ARG;
+return undef if not defined $name or $name !~ m{\A[A-Za-z0-9_.=-]+\z};
+foreach my $suffix (qw| png jpg jpeg |) {
+    my $path = "$dir/$name.$suffix";
+    return $path if -f $path;
+}
+return undef;
+
+#,,.,,.,,,,,,,.,,,,.,,,.,,,,,,..,,...,...,.,.,..,,...,.,.,..,,,.,,.,.,.,,,.,.,
+#TZSJ2G4HZEO4M5XCONYZKKCX5SMF47ZMQI43XULHLF5E7O34FRBZCQWT3NZB33DCYRWC6QFDZL6XQ
+#\\\|PD6COJRU3ZQUFG2MKS4L65IDDXTPEVN6AOAUJ6JIWLJ5EMADO5C \ / AMOS7 \ YOURUM ::
+#\[7]TTL47TE2VCC56MKXLV7N23LIKTWVXYDVXWH4YG3QBS74NHJ56MAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

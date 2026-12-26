@@ -2,24 +2,30 @@
 
 # name  = mpv.grab.render.pick
 # descr = the n best ranked frames of a grab dir that carry a readable cats crop
-# param = <dir> <ranked frames, best first [ mpv.grab.rank.session ]> <n> -> frames
+# param = <dir> <ranked frames, best first [ mpv.grab.rank.session ]> <n> [ <refused names array> ] -> frames
 
 ## floor frames come last in the ranking already, they are left out here : ##
 ## a blurred or hidden cat makes no reference                              ##
-my ( $dir, $ranked, $count ) = @ARG;
+my ( $dir, $ranked, $count, $refused ) = @ARG;
 my @picked;
 foreach my $frame ( ( $ranked // [] )->@* ) {
     last if @picked >= ( $count // 3 );
     next if ( ( $frame->{'ranked'} // {} )->{'by'} // '' ) eq qw| floor |;
     my $crop = $frame->{'crop'} // next;
     next if $crop !~ m{\A[A-Za-z0-9_.=-]+\z} or not -f "$dir/$crop";
+    ## safety net : a crop that still holds a stream overlay box is refused ##
+    if ( not <[mpv.grab.overlay.crop_clear]>->( $dir, $frame ) ) {
+        $frame->{'refused'} = TRUE;
+        push $refused->@*, $frame->{'name'} if ref $refused eq qw| ARRAY |;
+        next;
+    }
     push @picked, $frame;
 }
 return @picked;
 0;
 
-#,,,.,,..,,.,,,,.,,,.,.,,,...,,,,,...,..,,..,,..,,...,...,.,.,,,,,...,,.,,.,.,
-#DM2N6ENNP7JCS2GLGAPV7QEVTKXDPAW4U2P5FXOHZAYYOBVAJNZHDEJVATGOFBSG7HF5EF77HE76I
-#\\\|OK4OX3FQIZE5VLHSSKJTXAOJYTWKVZEQ245Z6NWPK5CK3EHA545 \ / AMOS7 \ YOURUM ::
-#\[7]S5HCDG5MF2TEDYYMXKIYK3HL6QG4DGZVKR5EEQGAPP4LTWLM5KBI 7  DATA SIGNATURE ::
+#,,..,,..,...,.,,,,,.,,,,,.,.,.,,,.,,,...,.,,,..,,...,...,...,,..,,..,.,.,,..,
+#WVARKHROCULWYEZLSTYFDMS5G2KGSFBKGQZFC32SJYJZT7674ABUVOWHFEOTXLHCBH7U7JEV2YZP6
+#\\\|GLW2E55MC56KFZCEU4MJPANOJCYGVZIPS6OM6YRLNFME77TSDLF \ / AMOS7 \ YOURUM ::
+#\[7]DMLMP6NL3JDEBHZ2MVCWWVF6DPLWPNZEBYR7I3NXVPQECX6ZNUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

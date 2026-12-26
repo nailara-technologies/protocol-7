@@ -80,7 +80,7 @@ load_module($ARG)
     mpv.grab.rank.image_size mpv.grab.rank.area mpv.grab.rank.frame
     mpv.grab.rank.session mpv.cmd.grab-render mpv.grab.render.pick
     mpv.grab.render.record mpv.grab.render.handler.reply
-    mpv.grab.render.handler.timeout |;
+    mpv.grab.render.handler.timeout mpv.grab.overlay.crop_clear |;
 
 my $tmp = tempdir( CLEANUP => 1 );
 my $sid = 'rendertest1';
@@ -248,8 +248,8 @@ ok( !%{ $data{'mpv'}{'grab'}{'render'}{'jobs'} }, 'no job is left behind' );
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,.,,..,,,,.,,.,,.,,,,,,,.,,,.,,,,,,,...,..,,...,..,,.,.,..,,...,,..,,,.,
-#3NUYKSU3PVDADXF36SUYQ6HYJHSW2VZJKGJCG4L5FCXUNONYK66H6VVSKVV4N2XVRQ7SYAPO6UWOY
-#\\\|ZM34V7M2IBLMFYCBNR7UKBJXPQOAQCFGTFLR2RHADWV3EQHPCAE \ / AMOS7 \ YOURUM ::
-#\[7]KTUFYG7YW2U3DHVHDPXJPGSI6IALAOTJE7AT42DKHUAR5NUNTSAI 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,,.,,.,,...,,,,,,,,,.,.,,..,.,.,..,,...,...,,,.,.,.,,.,,,,,,..,,
+#3LPWKDEQJTWNMLPD2QMF6FGK6WYSI7QMBBXANSWRNLLWM3T2JWT4NPB2D54FM2PVKPHD575I2AJZW
+#\\\|2LFHQ4PJOV2XGAOCI4B64A7ZAJGAQEWZZPW335N7GBKA2D3S3LP \ / AMOS7 \ YOURUM ::
+#\[7]JGYQXXHW74JBYNGWF6QM3DZJHJPMUMKQA2GPLHINU7EMWFDTQODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

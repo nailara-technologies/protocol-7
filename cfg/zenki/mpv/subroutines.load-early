@@ -266,6 +266,8 @@ window.profile.load
 stream_child.status
 stream_child.signal
 stream_child.disarm
+prompt-template.rev
+prompt-template.dir
 plugin.auth.twofish
 mpv.grab.vision.ask
 mpv.grab.start_xvfb
@@ -274,6 +276,7 @@ mpv.grab.parse_args
 mpv.grab.next_round
 mpv.grab.frame_done
 mpv.cmd.grab-vision
+mpv.cmd.grab-render
 mpv.cmd.append-play
 jobqueue.remove_job
 io.ip.tcp.init_code
@@ -299,18 +302,24 @@ base.dependency.add
 base.curve.register
 base.cmd.load-times
 base.calc_unix_path
+prompt-template.path
+prompt-template.load
 mpv.snapshot.restore
 mpv.loop_plist_param
 mpv.grab.vision.done
 mpv.grab.video_ready
 mpv.grab.select.done
+mpv.grab.render.pick
 mpv.grab.handler.ipc
 mpv.cmd.pause-toggle
+mpv.cmd.grab-overlay
 mpv.cmd.drop-buffers
 mpv.cmd.current-file
 mpv.callback.fade_in
 media.quality.format
 io.ip.tcp.input.open
+clients.http.request
+clients.http.cleanup
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -343,6 +352,7 @@ stream_child.user_env
 stream_child.end_code
 stream_child.close_in
 set-up.json.init_code
+prompt-template.parse
 mpv.init_settings_map
 mpv.grab.vision.parse
 mpv.grab.stop_process
@@ -399,6 +409,9 @@ mpv.handler.path_reply
 mpv.handler.audio_fade
 mpv.grab.select.decide
 mpv.grab.request_frame
+mpv.grab.render.record
+mpv.grab.overlay.track
+mpv.grab.overlay.parse
 mpv.grab.choose_output
 mpv.cmd.start-autoskip
 mpv.cmd.clear-playlist
@@ -429,6 +442,7 @@ auth.client.owner_pins
 window.geometry.resolve
 set-up.json.import_file
 protocol.sftp.init_code
+prompt-template.resolve
 mpv.startup.open_player
 mpv.set-up.import_rules
 mpv.set-up.export_rules
@@ -439,6 +453,8 @@ mpv.handler.event.pause
 mpv.grab.vision.enqueue
 mpv.grab.select.request
 mpv.grab.select.compare
+mpv.grab.overlay.recrop
+mpv.grab.overlay.finish
 mpv.cmd.reload-playlist
 mpv.cmd.playlist-update
 media.ytdl.handler.note
@@ -455,6 +471,7 @@ crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.key_exists
 clients.https.init_code
+clients.http.handler.io
 chk-sum.skein.init_code
 base.templates.pre_init
 base.strip_chksum_lines
@@ -490,6 +507,8 @@ mpv.handler.pipe.command
 mpv.handler.error_output
 mpv.grab.vision.question
 mpv.grab.rank.image_size
+mpv.grab.overlay.request
+mpv.grab.overlay.avoided
 mpv.cmd.snapshot-restore
 mpv.cmd.shuffle-playlist
 mpv.callback.init_volume
@@ -565,6 +584,8 @@ stream_child.handler.timer
 stream_child.handler.stdin
 set-up.json.cmd.get-config
 protocol.sftp.read_ssh_env
+prompt-template.write_file
+prompt-template.valid_name
 plugin.media.feed.classify
 mpv.snapshot.apply_pending
 mpv.handler.resume_timeout
@@ -573,6 +594,7 @@ mpv.handler.event.end-file
 mpv.handler.cmd_prop.pause
 mpv.grab.select.usual_area
 mpv.grab.select.read_index
+mpv.grab.overlay.scene_cut
 mpv.callback.abort_startup
 media.ytdl.handler.timeout
 media.ytdl.cookies_refresh
@@ -606,6 +628,8 @@ mpv.handler.window_id_reply
 mpv.handler.reference_reply
 mpv.grab.select.session_dir
 mpv.grab.select.parse_reply
+mpv.grab.overlay.frame_path
+mpv.grab.overlay.crop_clear
 mpv.grab.handler.xvfb_ready
 mpv.callback.reenc_finished
 media.transcript.embeddings
@@ -636,6 +660,7 @@ base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
+prompt-template.chain_record
 plugin.media.youtube.resolve
 plugin.media.rumble.classify
 plugin.media.generic.resolve
@@ -645,11 +670,13 @@ mpv.handler.reposition_reply
 mpv.handler.pipe.val_percent
 mpv.handler.pipe.single_line
 mpv.grab.select.index_vision
+mpv.grab.select.index_tokens
 mpv.callback.start_reenc_msg
 mpv.callback.object.mpv_flag
 media.transcript.dedup.index
 io.unix.socket.input.connect
 crypt.C25519.compare_keypair
+clients.http.handler.timeout
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -662,11 +689,13 @@ base.access.special-user-map
 base.X-11.set_window_opacity
 auth.client.server_pin.check
 protocol.protocol-7.init_code
+prompt-template.keep_revision
 plugin.media.youtube.classify
 plugin.media.generic.classify
 mpv.handler.event.file-loaded
 mpv.grab.vision.handler.reply
 mpv.grab.select.handler.reply
+mpv.grab.render.handler.reply
 media.transcript.rollup_merge
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
@@ -702,6 +731,7 @@ mpv.pulse.handler.host_started
 mpv.pulse.disable_idle_suspend
 mpv.handler.scan_encoded_timer
 mpv.handler.reenc_notify_reply
+mpv.grab.overlay.handler.reply
 mpv.grab.handler.start_timeout
 mpv.callback.check_parent_dirs
 media.transcript.sections.save
@@ -729,6 +759,8 @@ mpv.handler.rescale_video_reply
 mpv.handler.media_resolve_reply
 mpv.grab.vision.handler.timeout
 mpv.grab.select.handler.timeout
+mpv.grab.render.handler.timeout
+mpv.grab.overlay.handler.recrop
 media.transcript.captions.start
 crypt.C25519.decrypt_secret_key
 clients.https.handler.handshake
@@ -747,11 +779,7 @@ mpv.pulse.handler.host_restarted
 mpv.handler.snapshot_collect_pos
 mpv.handler.event.client-message
 mpv.grab.vision.handler.presence
-mpv.cmd.grab-render
-mpv.grab.render.pick
-mpv.grab.render.record
-mpv.grab.render.handler.reply
-mpv.grab.render.handler.timeout
+mpv.grab.overlay.handler.timeout
 media.ytdl.cookies_refresh.retry
 media.ytdl.cookies_refresh.reply
 media.ytdl.cookies_refresh.check
@@ -899,8 +927,8 @@ base.log.send-buffer.reply-handler.notify-online
 mpv.handler.event.property-change.partially-seekable
 mpv.handler.event.property-change.video-aspect-override
 
-#,,..,..,,,,,,,,,,,..,.,.,.,.,,..,,,.,,.,,,,,,..,,...,...,,..,,.,,...,..,,..,,
-#ZLLHTA4I6VSJ55CZRVW4ZAYZHIYUTS634M5NAMXRCJC2VMYBOQ2FFRUQRWOX7JOKFEHFMG3FAOTSY
-#\\\|DGP5Z2TDHQ4MDNUMB63OWBQU25KLASWMXMUB4C6ZHNZO55PEN7V \ / AMOS7 \ YOURUM ::
-#\[7]FFIXHFKJJUJSRBEHUD3D2U6FIT2E2FP4CMWNKKNI5IUH33FD3QBI 7  DATA SIGNATURE ::
+#,,,,,...,.,,,.,,,...,,,,,,..,.,.,,.,,,,.,,..,..,,...,...,,.,,,..,,,.,,..,.,.,
+#LAPOJUY4RI553NUW42Z64XFN4JPZUVXDTUH7YE6MAWNY7GDJVU7VHERWY75FEQBW4IGBCZV4G7ZUY
+#\\\|DIIBMMJTMMZAAQK26R7ILJRPTR624VTHWNF2CIWTHG4I6LSPPYE \ / AMOS7 \ YOURUM ::
+#\[7]S5HV5AC3XZVVE5AYNWCV4OWSZ6MSDOKQMKF7VFZ36CPBAXPYV2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

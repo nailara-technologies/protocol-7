@@ -17,7 +17,14 @@ my $args
     ? sprintf( '%s min=%u lift=auto', $path, scalar $last->{'cats'}->@* )
     : "$path lift=1";
 $args .= " mask=$select->{'mask'}" if defined $select->{'mask'};
-$select->{'in_flight'} = { 'seq' => $seq, 'path' => $path };
+## found stream overlays [ mpv.grab.overlay.* ] : '-' when checked, none ##
+$args .= " overlay=$select->{'overlay'}" if defined $select->{'overlay'};
+$select->{'in_flight'} = {
+    'seq'     => $seq,
+    'path'    => $path,
+    'overlay' => $select->{'overlay'},
+    'mask'    => $select->{'mask'}
+};
 
 my $sent = <[protocol-7.route-send]>->(
     {   'command'   => qw| opencv.grab-select |,
@@ -46,8 +53,8 @@ return TRUE;
 
 0;
 
-#,,,,,,,.,...,,..,,.,,.,.,,,.,.,.,,.,,..,,,,.,..,,...,...,...,,,.,,.,,,.,,,,,,
-#KSYITYYXIUYQWWO5LCZJA4FDTJRKQNIM74KEC7BMQTOVLKHBT7TACOWL72Y5YO3HIOVPAASNO2FO2
-#\\\|CBNEBWL6NEVCVPEF7BYZP3YND3NQJLDNOKCTV5OF5U4IGZ23UFI \ / AMOS7 \ YOURUM ::
-#\[7]IPOZFJOM5IQPJRN4PKSO45P5P3X3UDBILCQECYKBDYVTU34P46DQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,.,.,,,,,.,,,.,,,,,,,,.,,,..,,.,,..,,...,...,...,,.,,.,.,...,...,
+#Z3WY4GDJTWNQQOQMXIJB6FOR65DND6OSWUFNKXVKJBLC5H2ITXKPUHM7WRTDOUUR2FYMN5UN3XXWC
+#\\\|6LJSPXRCC5JAXXJJEK4WKIUQIFOL3F5ZKWL6LQLW5Q3LYV5DEJX \ / AMOS7 \ YOURUM ::
+#\[7]BSJCZIAGVTFYL3RKCBSCWG4XCYYKZOIQ7XGE7DRPU6FWKUUPTQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

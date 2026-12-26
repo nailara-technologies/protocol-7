@@ -7,7 +7,7 @@
 ## runs in the worker child only [ yolox, lift, crop, sharpness take 0.6 .. ##
 ## 2.1 s on a 1080p frame, never inside the zenka loop ] reply lines, one   ##
 ## item each : size W H \ plain N \ lift 0|1 \ sharpness F \ crop <path>    ##
-## x,y,w,h \ cat x,y,w,h <score> <pass>                                     ##
+## x,y,w,h \ clear none|cut|paint \ scene g,.. \ cat x,y,w,h <score> <pass> ##
 my ( $frame, $settings ) = @ARG;
 
 my $yolo_path = <opencv.model_dir> . '/' . <opencv.model.file>->{'yolo'};
@@ -37,6 +37,12 @@ my @lines = (
 push @lines, sprintf 'crop %s %s', $result->{'crop'}->{'path'},
     join( ',', $result->{'crop'}->{'rect'}->@* )
     if defined $result->{'crop'};
+## clear : how the crop keeps out of the overlay boxes                    ##
+## [ none \ cut \ paint ], scene : the 4x4 brightness grid for camera cut ##
+## detection                                                              ##
+push @lines, "clear $result->{'clear'}" if defined $result->{'clear'};
+push @lines, 'scene ' . join( ',', $result->{'scene'}->@* )
+    if ref $result->{'scene'} eq qw| ARRAY |;
 push @lines, sprintf 'cat %s %.4f %s',
     join( ',', map { sprintf '%.1f', $ARG } $ARG->{'rect'}->@* ),
     $ARG->{'score'}, $ARG->{'pass'}
@@ -45,8 +51,8 @@ return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
 
 0;
 
-#,,.,,..,,,.,,,..,,.,,,.,,..,,,,.,,.,,,,.,.,,,..,,...,..,,.,.,..,,...,,.,,...,
-#7S4RGPLCP5LOF6UCNYRYSPZVNERN2YXUIF6Y7AS3APTEYVIMKJK6UQ7BF5VZTAXL26BDIR6Y2TRA2
-#\\\|CG3SOAG6L3DCG5GQFZRVNMTUIT4PKCRWI567VCYE4T337NELZGW \ / AMOS7 \ YOURUM ::
-#\[7]LKJGF4VXG7PAF46D7HP4XTMJPHMVRWLP2ULLH5Y2WOYL6G2ILKAI 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,.,.,,..,..,,...,..,,..,,,,,,,,,,..,,...,...,.,.,,..,,.,,...,,,.,
+#C3GPXLKCQR4QPRA7WBUUITXL3OR3MJDTT3FTWCYPV6FANXQBZIN4QN42GFRPU6DTVJ2EP5YD4YEE2
+#\\\|RCOZCFSVGX6R7J5NDRJGSWFYTV5X2KMPP7S5UHL2RFJ7TZXZY6O \ / AMOS7 \ YOURUM ::
+#\[7]PLLORCLF7I32MH6ZJOYGEDFXIORQRHLN3W7PJ53WOYMJ3KJYGWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

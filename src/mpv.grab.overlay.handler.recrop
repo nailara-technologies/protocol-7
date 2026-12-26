@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.handler.recrop
+# descr = opencv.grab-select-batch answered a re-crop : crop tokens into select.index, ranks again
+
+my $response = shift                                        // {};
+my $params   = $response->{'params'}                        // {};
+my $state    = <mpv.grab.overlay_jobs>                      // return;
+my $job      = $state->{'jobs'}->{ $params->{'seq'} // -1 } // return;
+return if $job->{'stage'} ne qw| recrop |;
+delete $state->{'jobs'}->{ $params->{'seq'} };
+$job->{'timer'}->cancel if defined $job->{'timer'};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$text = '' if not defined $text or ref $text;
+
+if ( $mode ne qw| true | and $mode ne qw| size | ) {
+    ( my $why = $text ) =~ s|\s+| |g;
+    return <[mpv.grab.overlay.finish]>->( $job, "re-crop : opencv : $why" );
+}
+my %tokens;
+my %count = map { $ARG => 0 } qw| none cut paint error |;
+foreach my $block ( split m{\n\n(?=frame )}, $text ) {
+    my ( $head, $body ) = split m|\n|, $block, 2;
+    my ($path) = ( $head // '' ) =~ m{^frame (/\S+)$} or next;
+    ( my $name = $path ) =~ s{^.*/}{};
+    $name =~ s{\.[a-z]+$}{};
+    my $set   = $job->{'assign'}->{$name} // next;
+    my $reply = <[mpv.grab.select.parse_reply]>->( $body // '' );
+    if ( not defined $reply or not defined $reply->{'crop'} ) {
+        $count{'error'}++;
+        next;
+    }
+    my $clear = $reply->{'clear'} // qw| none |;
+    $count{$clear}++;
+    $tokens{$name} = {
+        'crop'     => $reply->{'crop'}->{'path'} =~ s{^.*/}{}r,
+        'croprect' => join( ',', $reply->{'crop'}->{'rect'}->@* ),
+        'clear'    => $clear,
+        'overlay'  => $set->{'avoided'} // $set->{'boxes'},
+        'sharp'    => sprintf( '%.3f', $reply->{'sharpness'} ),
+    };
+}
+my $written = <[mpv.grab.select.index_tokens]>->( $job->{'dir'}, \%tokens );
+## sharpness moved [ the overlay left the mask ] : ranks again ##
+<[mpv.grab.rank.session]>->( $job->{'dir'}, { 'write' => TRUE } ) if $written;
+$job->{'recropped'} = \%count;
+<[base.logs]>->(
+    1,
+    'grab overlay : re-crop %s : clear %u cut %u paint %u error %u',
+    $job->{'dir'} =~ s{^.*/}{}r,
+    @count{qw| none cut paint error |}
+);
+return <[mpv.grab.overlay.finish]>->($job);
+
+#,,,.,,..,,.,,.,,,,..,.,,,,,.,,.,,.,,,,,.,,,,,..,,...,...,..,,.,,,.,.,,..,.,.,
+#5DH7RRNHPZEJ3QPNYVC35V2MBMPWGTGVMPP2BJKS5VMNKDCK6QZXYMV6OPGMDQOC2NL4D3U4T77TA
+#\\\|JOCWQQTKJRH6PKQBUOV734CJGNT2FVLDJWOR6X6L72G2XXECLO2 \ / AMOS7 \ YOURUM ::
+#\[7]J3BF6EFLKNKKGFHM6KL7ZDJ6FZKSFYL3GDLEDZIGW5GKO425RCCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

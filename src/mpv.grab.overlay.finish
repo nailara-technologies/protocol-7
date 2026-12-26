@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.finish
+# descr = an overlay job ends : the live pass may run again, a waiting command gets its answer
+# param = <overlay job> [ error ] -> TRUE | FALSE
+
+my ( $job, $error ) = @ARG;
+$job->{'timer'}->cancel if defined $job->{'timer'};
+delete $job->{'timer'};
+if ( defined $job->{'sid'} ) {
+    my $session = ( <mpv.grab.sessions> // {} )->{ $job->{'sid'} };
+    delete $session->{'select'}->{'overlay_pass'}->{'busy'}
+        if defined $session
+        and defined $session->{'select'}
+        and defined $session->{'select'}->{'overlay_pass'};
+}
+<[base.logs]>->( 0, 'grab overlay : %s', $error )
+    if defined $error and not defined $job->{'reply_id'};
+return defined $error ? FALSE : TRUE if not defined $job->{'reply_id'};
+if ( defined $error ) {
+    <[base.callback.cmd_reply]>->(
+        $job->{'reply_id'},
+        { 'mode' => qw| false |, 'data' => "grab-overlay : $error" }
+    );
+    return FALSE;
+}
+my $result = $job->{'result'} // {};
+my @lines  = sprintf 'grab-overlay : %u frame%s read, %u unread',
+    $result->{'frames'} // 0, <[base.cnt_s]>->( $result->{'frames'} // 0 ),
+    $result->{'unread'} // 0;
+foreach my $segment ( ( $result->{'segments'} // [] )->@* ) {
+    my $first = $job->{'paths'}->[ $segment->{'first'} ] // next;
+    push @lines, sprintf 'segment %s : %u frame%s : %s : %s',
+        $first =~ s{^.*/}{}r =~ s{\.[a-z]+$}{}r, $segment->{'count'},
+        <[base.cnt_s]>->( $segment->{'count'} ), $segment->{'state'},
+        $segment->{'boxes'};
+}
+my $count = $job->{'recropped'};
+push @lines,
+    defined $count
+    ? sprintf(
+    're-crop : %u frame%s : clear %u cut %u paint %u error %u',
+    $job->{'recrop_count'},
+    <[base.cnt_s]>->( $job->{'recrop_count'} ),
+    @{$count}{qw| none cut paint error |}
+    )
+    : sprintf(
+    're-crop : %u frame%s',
+    $job->{'recrop_count'} // 0,
+    <[base.cnt_s]>->( $job->{'recrop_count'} // 0 )
+    );
+<[base.callback.cmd_reply]>->(
+    $job->{'reply_id'},
+    { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" }
+);
+return TRUE;
+
+#,,,,,,.,,,,,,,..,,..,,..,..,,,..,.,,,.,.,,..,..,,...,...,...,,,.,,.,,,,,,,,.,
+#TC7O24HSZ3N3YYAZQA32QKX2SLXVDUQ5TCWSWXKBXMWADVL66BMPZELOWOULRTJ27LAUVGYN5N5EG
+#\\\|TNN25X5KDMPFDWQ2VNIDQ2ZXHIZBL4A7YEEN2D46IM3LDJJIYFJ \ / AMOS7 \ YOURUM ::
+#\[7]ZZPIU4PLJEOFHZNOHFI73FSNTKVAUHTIZKB6USQ26Z7E6RAPE2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

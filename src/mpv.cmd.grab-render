@@ -48,8 +48,21 @@ my $dir = <[mpv.grab.select.session_dir]>->($sid)
     // return { 'mode' => qw| false |, 'data' => 'no such grab session' };
 my $best = <[mpv.grab.rank.session]>->($dir)
     // return { 'mode' => qw| false |, 'data' => 'no select index' };
-my @frames = <[mpv.grab.render.pick]>->( $dir, $best, $count );
-return { 'mode' => qw| false |, 'data' => 'no kept frame with a cats crop' }
+my @refused;
+my @frames = <[mpv.grab.render.pick]>->( $dir, $best, $count, \@refused );
+<[base.logs]>->(
+    0,        'grab-render : %s : crop%s with an overlay box refused : %s',
+    $sid,     <[base.cnt_s]>->( scalar @refused ),
+    join ' ', @refused
+) if @refused;
+return {
+    'mode' => qw| false |,
+    'data' => @refused
+    ? sprintf( 'no kept frame with a clear cats crop : %u refused '
+            . 'for an overlay box [ mpv.grab-overlay %s re-crops ]',
+        scalar @refused, $sid )
+    : 'no kept frame with a cats crop'
+    }
     if not @frames;
 
 my $args = sprintf 'images=%s ref_image=%s prompt_template=%s',
@@ -103,8 +116,8 @@ $job->{'timer'} = <[event.add_timer]>->(
 return { 'mode' => qw| deferred | };
 0;
 
-#,,.,,,..,...,,..,,,,,.,.,.,,,,,,,,..,.,,,,,,,..,,...,..,,..,,,.,,,,.,...,,.,,
-#INYXFFVYBF4TMI4HKJ7MS2KKT4PD2MDH7PXILV76DR4PAV5OXYLVSYD3AVHGMTFOXLEJAJERBM7IU
-#\\\|7GDNS5F453YDBGRHHTNKJEWSV7UVV3WCH2IEH55ZS5ECYNWDWKY \ / AMOS7 \ YOURUM ::
-#\[7]45N6DQ3VBFDA34O6ZDU6ONLZNWTGEQBBKRMWKPRZDLPFSBOXBQCY 7  DATA SIGNATURE ::
+#,,,,,...,.,,,.,,,..,,.,.,,..,.,.,.,,,..,,.,,,..,,...,...,.,.,,..,..,,.,.,.,.,
+#SXS6D5A6DJZL34YWZSVZ5NTVZDOIOADO7IZPSRBFKYJIF6Y4XYYIIKREYASPPPTIVXQX23SDNLFGS
+#\\\|CO6HXYXVYX6QD5HOJANHKXSQFPA63SYI5NSXJEAXGXN5FM2XTUE \ / AMOS7 \ YOURUM ::
+#\[7]FVWJOUHW5QPL3ATKGIWOA4JMP5KTPSAWTKYDEIYJHPALOBDAYSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

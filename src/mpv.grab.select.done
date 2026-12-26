@@ -138,6 +138,17 @@ if ( not defined $reply ) {
         if defined $reply->{'size'};
     $line .= ' crop=' . ( $reply->{'crop'}->{'path'} =~ s{^.*/}{}r )
         if $verdict eq qw| kept | and defined $reply->{'crop'};
+    ## the crop rect, how it keeps clear of the overlay boxes and the boxes ##
+    ## it was cut against : mpv.grab-render checks them [ safety net ]      ##
+    if ( $verdict eq qw| kept | and defined $reply->{'crop'} ) {
+        $line .= ' croprect=' . join ',', $reply->{'crop'}->{'rect'}->@*;
+        $line .= " clear=$reply->{'clear'}" if defined $reply->{'clear'};
+        ## the boxes the crop avoided : hand mask and found overlays ##
+        my $avoided = <[mpv.grab.overlay.avoided]>->(
+            $flight->{'mask'}, $flight->{'overlay'}
+        );
+        $line .= " overlay=$avoided" if defined $avoided;
+    }
 }
 delete $select->{'handed_out'}->{$path};
 my $vision_job;
@@ -172,6 +183,10 @@ if ( $line =~ m|^\S+ kept | ) {
         }
         if defined $ranked and $ranked->@*;
 }
+## overlay detection : kept frames feed it, a camera cut starts again ##
+<[mpv.grab.overlay.track]>->(
+    $sid, $reply, $line =~ m|^\S+ kept | ? $path : undef
+) if defined $reply;
 ## the vision prefilter queue runs beside the grab, never in its way ##
 <[mpv.grab.vision.enqueue]>->( [$vision_job], { 'auto' => TRUE } )
     if defined $vision_job and <mpv.grab.select.vision_auto>;
@@ -179,8 +194,8 @@ if ( $line =~ m|^\S+ kept | ) {
 
 0;
 
-#,,.,,,..,,..,...,,,.,..,,..,,,..,.,.,,.,,.,,,..,,...,...,..,,.,,,,,.,..,,..,,
-#BMBO7KUXC7CR5NSRU6GCEXUP2HBX7G7XGSC3BQMXCBIEAF4IZMNV43B32ABIXEMSUU7OOTD3ETBXW
-#\\\|LFFSLTYZGFZTNEDBZC4LMRE2UHB23KI4EVSXWFIZGHBXVE26FUA \ / AMOS7 \ YOURUM ::
-#\[7]ZCU2WG73BZ2HCIC27ABAXRAZTS3EY7HJ2RJCVDPAGRYRQ65PBUCY 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,.,,,,.,,,,,,.,.,..,,...,,..,..,,..,,...,..,,,..,..,,,,,,...,...,
+#TI5F4RMFVBNEQ6ZR54EUGVB2UKTJQJ33Q4FWATPJTVCW6ZASY54NIYWSEENMDQ2632ARXDWX56IS6
+#\\\|44XNTQYVEM43JDT46UCPBJFR767P6Y4WPLC2UOUYJXNTX3RIV7N \ / AMOS7 \ YOURUM ::
+#\[7]7ZONYWYLCUM6QC6LPYU7JNBZFTVQGK5RVBJKH5ZY3ZWZUREWTADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

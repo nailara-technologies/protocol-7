@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.handler.timeout
+# descr = opencv gave no grab-overlay \ re-crop answer in time : the boxes in use stay [ finish logs or answers ]
+
+my $seq   = shift->w->data;
+my $state = <mpv.grab.overlay_jobs>         // return;
+my $job   = delete $state->{'jobs'}->{$seq} // return;
+<[mpv.grab.overlay.finish]>->(
+    $job, "no opencv answer in time : $job->{'stage'} stage"
+);
+
+#,,,,,,..,,.,,,.,,.,,,,,.,.,.,.,,,.,.,,,.,,..,..,,...,...,...,,.,,.,.,,,.,,,.,
+#2NONCZNNJ62SJXCWWO3FXZZXK4QWHORVQBGCSWHNU72QFJUFTMZZQ6GNJMVLF5UONETHJR7M4TECW
+#\\\|KFBWR2L4QL3SMUVIBEJONRGYQMJCDNEPGKCZVCLVVDTPUMPH4LG \ / AMOS7 \ YOURUM ::
+#\[7]LGTIDSAHBIBPMV3KKIVYRQ5WKV6UWMA5ILTB74NETLMON2FXF2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

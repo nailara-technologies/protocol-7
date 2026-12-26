@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.parse
+# descr = opencv.grab-overlay reply lines -> { frames, unread, segments => [ { first count state boxes scene } ] }
+# param = <reply text> -> hash | undef
+
+## boxes stay the reply string                                          ##
+## [ x,y,w,h;.. in frame fractions, '-' for none ] : it goes as is into ##
+## overlay= of grab-select and the index                                ##
+my $text   = shift // '';
+my $result = { 'segments' => [] };
+foreach my $line ( split m|\n|, $text ) {
+    if ( $line =~ m{^frames (\d+) unread (\d+)$} ) {
+        @{$result}{qw| frames unread |} = ( $1 + 0, $2 + 0 );
+    } elsif ( $line
+        =~ m{^segment (\d+) (\d+) (found|none|undetermined) ([0-9.,;]+|-) scene=(\d+(?:,\d+){15})$}
+    ) {
+        push $result->{'segments'}->@*,
+            {
+            'first' => $1 + 0,
+            'count' => $2 + 0,
+            'state' => $3,
+            'boxes' => $4,
+            'scene' => [ map { $ARG + 0 } split m|,|, $5 ],
+            };
+    }
+}
+return defined $result->{'frames'} ? $result : undef;
+
+#,,..,.,.,,,.,,,,,,..,,,,,,..,..,,,,,,.,,,,.,,..,,...,...,,,.,...,...,.,.,,,.,
+#ECVPWRX22NCYWEJRNOAGLZQNSLPDV5ONP2AE4ZRUVDAJR4SP2UIWHIAWKDB75CORW7WKJAXEWBWSE
+#\\\|DOKWDLAXWJD4YV7JDRA5D5JCSNR4RA7THAJBZULIZIXHJJGRDBN \ / AMOS7 \ YOURUM ::
+#\[7]ULDBIMDNQTX53VEINMCP7QDNBQVBY2F3UHDEOKORQKYDEGCJWMBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

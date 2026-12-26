@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.crop_clear
+# descr = a kept frame's crop holds no overlay box [ painted counts as clear ]
+# param = <dir> <index frame> -> TRUE | FALSE
+
+## overlay=- : checked, none found. a frame without overlay= in a dir that  ##
+## has a select.overlay was never checked against its boxes : not clear.  a ##
+## dir never checked at all [ no select.overlay ] has no boxes to hit       ##
+my ( $dir, $frame ) = @ARG;
+my $boxes = $frame->{'overlay'};
+return -f "$dir/select.overlay" ? FALSE : TRUE if not defined $boxes;
+return TRUE                                    if $boxes eq '-';
+return TRUE if ( $frame->{'clear'} // '' ) eq qw| paint |;
+my ( $width, $height ) = ( $frame->{'size'} // '' ) =~ m{^(\d+)x(\d+)$}
+    or return FALSE;
+my @crop = split m|,|, $frame->{'croprect'} // '';
+return FALSE if @crop != 4 or grep { not m{^\d+$} } @crop;
+
+foreach my $box ( split m|;|, $boxes ) {
+    my ( $fx, $fy, $fw, $fh ) = split m|,|, $box;
+    return FALSE if not defined $fh;
+    my ( $left,  $top ) = ( $fx * $width, $fy * $height );
+    my ( $right, $bottom )
+        = ( ( $fx + $fw ) * $width, ( $fy + $fh ) * $height );
+    return FALSE
+        if $left < $crop[0] + $crop[2]
+        and $right > $crop[0]
+        and $top < $crop[1] + $crop[3]
+        and $bottom > $crop[1];
+}
+return TRUE;
+
+#,,.,,,,,,...,...,,..,.,,,.,.,,.,,.,.,.,,,.,,,..,,...,..,,...,,,,,,..,,..,..,,
+#CQIJQHG7DYZM6WRVT3I767H3DW2UQY7LWMJJEWKC6FNHSEVCY6QYKKX2RSZILNFUTGZD3HGKLLQLG
+#\\\|JFLZV2C3IS4PANMLEXT7QNDC45BP4AOT5LKN4CTRKPCKE4NPI4Q \ / AMOS7 \ YOURUM ::
+#\[7]VAV2BYWVQWPHHTQIQQAVDG4Q3AUUJRANBIYI6TXPODHDGKPVV2CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

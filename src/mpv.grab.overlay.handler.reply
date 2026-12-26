@@ -1,0 +1,81 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.handler.reply
+# descr = opencv.grab-overlay answered : select.overlay, the live boxes, then the re-crop
+
+my $response = shift                                        // {};
+my $params   = $response->{'params'}                        // {};
+my $state    = <mpv.grab.overlay_jobs>                      // return;
+my $job      = $state->{'jobs'}->{ $params->{'seq'} // -1 } // return;
+return if $job->{'stage'} ne qw| detect |;
+delete $state->{'jobs'}->{ $params->{'seq'} };
+$job->{'timer'}->cancel if defined $job->{'timer'};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$text = '' if not defined $text or ref $text;
+my $parsed
+    = ( $mode eq qw| true | or $mode eq qw| size | )
+    ? <[mpv.grab.overlay.parse]>->($text)
+    : undef;
+
+if ( not defined $parsed ) {
+    ( my $why = $text ) =~ s|\s+| |g;
+    return <[mpv.grab.overlay.finish]>->( $job, "opencv : $why" );
+}
+$job->{'result'} = $parsed;
+
+## frame name -> boxes of its segment [ undetermined segments stay out ] ##
+my ( %assign, @lines );
+foreach my $segment ( $parsed->{'segments'}->@* ) {
+    my $first = $job->{'paths'}->[ $segment->{'first'} ] // next;
+    ( my $first_name = $first ) =~ s{^.*/}{};
+    $first_name =~ s{\.[a-z]+$}{};
+    push @lines, sprintf "%s %d %s %s\n", $first_name, $segment->{'count'},
+        $segment->{'state'}, $segment->{'boxes'};
+    next if $segment->{'state'} eq qw| undetermined |;
+    foreach my $index (
+        $segment->{'first'} .. $segment->{'first'} + $segment->{'count'} - 1 )
+    {
+        my $path = $job->{'paths'}->[$index] // next;
+        ( my $name = $path ) =~ s{^.*/}{};
+        $name =~ s{\.[a-z]+$}{};
+        $assign{$name} = { 'path' => $path, 'boxes' => $segment->{'boxes'} };
+    }
+}
+$job->{'assign'} = \%assign;
+
+## select.overlay : the segments of the latest pass, one line each ##
+if ( open my $fh, '>:encoding(UTF-8)', "$job->{'dir'}/select.overlay" ) {
+    print {$fh} @lines;
+    close $fh;
+} else {
+    <[base.logs]>->(
+        0, 'grab overlay : select.overlay not writable : %s', $OS_ERROR
+    );
+}
+
+## a live session takes the boxes of the newest scene for its next grabs ##
+my $session
+    = defined $job->{'sid'}
+    ? ( <mpv.grab.sessions> // {} )->{ $job->{'sid'} }
+    : undef;
+my $last = $parsed->{'segments'}->[-1];
+if (    defined $session
+    and defined $last
+    and $last->{'state'} ne qw| undetermined | ) {
+    my $select = $session->{'select'};
+    my $was    = $select->{'overlay'} // 'unset';
+    $select->{'overlay'} = $last->{'boxes'};
+    <[base.logs]>->(
+        1, '[%s] grab overlay : %s',
+        $job->{'sid'},
+        $last->{'boxes'} eq '-' ? 'no overlay' : "boxes $last->{'boxes'}"
+    ) if $was ne $last->{'boxes'};
+}
+return <[mpv.grab.overlay.finish]>->($job) if not $job->{'recrop'};
+return <[mpv.grab.overlay.recrop]>->($job);
+
+#,,..,,..,,..,,,,,.,.,.,.,.,,,,,.,.,,,,,.,,,,,..,,...,...,,,.,.,,,,,,,,.,,.,,,
+#6BPAYT6CCYL4VRPN3PYNAFHLANVJK74UAAYPEOWQYOQD73IFTA4W7VDGZLSQ5EECA7D2VUVVNWONM
+#\\\|57I53QPHZ2LBTCJKNN4NP4SPKKNFTVLVUN6Q5QFY5PPPIW4TQTR \ / AMOS7 \ YOURUM ::
+#\[7]VCR4AXLE5DBGLEYNEIYIL3EQ7UMI7XF7RJ7GFLUFVGQMFXIBA4CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

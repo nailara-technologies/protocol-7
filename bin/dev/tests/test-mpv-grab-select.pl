@@ -128,6 +128,11 @@ load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
     mpv.grab.rank.session
     mpv.grab.parse_args mpv.grab.next_round mpv.grab.select.parse_reply
     mpv.grab.select.compare mpv.grab.select.decide mpv.grab.select.request
+    mpv.grab.overlay.track mpv.grab.overlay.scene_cut mpv.grab.overlay.request
+    mpv.grab.overlay.avoided
+    mpv.grab.overlay.parse mpv.grab.overlay.finish mpv.grab.overlay.recrop
+    mpv.grab.overlay.handler.reply mpv.grab.overlay.handler.recrop
+    mpv.grab.overlay.handler.timeout mpv.grab.select.index_tokens
     mpv.grab.select.done mpv.grab.select.handler.reply
     mpv.grab.select.handler.timeout mpv.cmd.grab-list |;
 
@@ -307,7 +312,7 @@ my @index = <$ifh>;
 close $ifh;
 ok( @index == 6
         && $index[0]
-        =~ m|^F01 kept reason=first cats=1 plain=1 lift=1 sharp=100\.500 rects=100,100,200,100 size=\d+x\d+ crop=F01\.cats\.png rank=[\d.]+ rankby=nov$|
+        =~ m|^F01 kept reason=first cats=1 plain=1 lift=1 sharp=100\.500 rects=100,100,200,100 size=\d+x\d+ crop=F01\.cats\.png croprect=\d+(?:,\d+){3} rank=[\d.]+ rankby=nov$|
         && $index[1] =~ m|^F02 dropped reason=still|
         && $index[4] =~ m|^F05 unscored reason=opencv : opencv down$| ? 1 : 0,
     'index : one native line per frame'
@@ -925,8 +930,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,.,.,,,,..,,..,,.,,,..,,,,,,.,,..,,,.,,..,,...,..,,..,,,.,,,.,,,,,,.,,,
-#7XAP6APYIGP2YCQAZE6VYXMZOE5TY622FDXXVZK2GUCBSSY7JIPSG5I5Q6IPPWUJ6CR6ND7C3UJFK
-#\\\|VP5WHEMP3J6NNAQVYJB6BEASCBG7MDSMWPJE5IWKG2IRJZM3JQL \ / AMOS7 \ YOURUM ::
-#\[7]JISYVG2IIFHRR4ONYPQLYNOGYGPCIKVCTLE4L54EIAGSBK642ADI 7  DATA SIGNATURE ::
+#,,,,,,.,,...,,,.,,.,,,,.,,,.,,,.,,,,,,,,,.,,,..,,...,...,...,,,,,.,,,.,.,...,
+#Z6QXJHPXGJ3QI4ZN4V5OMMQUI6NJ7BSA3LWLA3FMY6RD2MOJTRFZPW2S6QRPVKFEPTAQVY6VKACAW
+#\\\|TC5EOHNNQU26N54WTRVSUEHFKMVIEGSNHWF6IFYXFFJL3N5B33W \ / AMOS7 \ YOURUM ::
+#\[7]MWDDK3PVK7YFEM3A3UCTRE356DT6B4JVSB746GEQERTGNHFHNIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

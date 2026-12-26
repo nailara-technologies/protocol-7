@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.track
+# descr = a scored grab of a select session : kept frames feed the overlay pass, a camera cut asks for one
+# param = <session id> <parsed reply> <kept frame path | undef> -> TRUE | FALSE
+
+## the pass runs at 5 kept frames, then after 8, 13 and every 21 more, over ##
+## the last 21 kept frames. a camera cut                                    ##
+## [ the scene grid away from the reference in 2 grabs in a row ] asks for  ##
+## a pass after 3 kept frames of the new scene : the old boxes stay in use  ##
+## until it answers                                                         ##
+my ( $sid, $reply, $kept ) = @ARG;
+my $session = ( <mpv.grab.sessions> // {} )->{ $sid // '' } // return FALSE;
+my $select  = $session->{'select'}                          // return FALSE;
+my $overlay = $select->{'overlay_pass'};
+if ( not defined $overlay ) {
+    $overlay = { 'paths' => [], 'since' => 0, 'step' => 5, 'moved' => 0 };
+    $select->{'overlay_pass'} = $overlay;
+}
+my $scene = ( $reply // {} )->{'scene'};
+if ( defined $scene and defined $overlay->{'scene'} ) {
+    if ( <[mpv.grab.overlay.scene_cut]>->( $overlay->{'scene'}, $scene ) ) {
+        if ( ++$overlay->{'moved'} >= 2 ) {
+            ## the list keeps rolling : python splits the scenes, and a   ##
+            ## window must cross a cut to tell steady furniture from text ##
+            $overlay->{'since'} = 0;
+            $overlay->{'step'}  = 3;
+            $overlay->{'moved'} = 0;
+            $overlay->{'scene'} = $scene;
+            $overlay->{'cuts'}++;
+            <[base.logs]>->(
+                1, '[%s] grab overlay : camera cut : new pass after 3 kept',
+                $sid
+            );
+        }
+    } else {
+        $overlay->{'moved'} = 0;
+    }
+}
+$overlay->{'scene'} //= $scene;
+return TRUE if not defined $kept;
+push $overlay->{'paths'}->@*, $kept;
+splice $overlay->{'paths'}->@*, 0, @{ $overlay->{'paths'} } - 21
+    if @{ $overlay->{'paths'} } > 21;
+$overlay->{'since'}++;
+return TRUE
+    if $overlay->{'busy'}
+    or $overlay->{'since'} < $overlay->{'step'};
+my $sent = <[mpv.grab.overlay.request]>->(
+    $session->{'dir'},
+    [ $overlay->{'paths'}->@* ],
+    { 'sid' => $sid, 'recrop' => TRUE }
+);
+return FALSE if not $sent;
+$overlay->{'busy'}  = TRUE;
+$overlay->{'since'} = 0;
+$overlay->{'step'}
+    = $overlay->{'step'} < 8  ? 8
+    : $overlay->{'step'} < 13 ? 13
+    :                           21;
+return TRUE;
+
+#,,..,,..,,,.,,.,,...,...,,,.,,.,,.,.,,..,,,,,..,,...,...,..,,..,,,.,,,..,,,,,
+#ODGGKADJMJXIJNTVE4OVN2ZH3UHCSC3Q7KSVYNYZFUZTCV3LT2HKFDWZC3OVG76UJZHZVXNS4OTPS
+#\\\|6DT3F3UGB6QSJRK256HNXIEMC2RZ3Z26C2CAOMPPY3ZASGXHIAB \ / AMOS7 \ YOURUM ::
+#\[7]DXMVXQCQ7ZZFJRYDJZ6LGW5BCEGI6PQXC74U3EG4LSAO55VCKMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

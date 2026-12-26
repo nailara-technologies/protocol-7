@@ -11,7 +11,9 @@ my $result = {
     'lift'      => 0,
     'sharpness' => 0,
     'crop'      => undef,
-    'size'      => undef
+    'size'      => undef,
+    'clear'     => undef,
+    'scene'     => undef
 };
 my $number = qr|-?\d+(?:\.\d+)?|;
 my $seen   = FALSE;
@@ -30,6 +32,10 @@ foreach my $line ( split m|\n|, $text ) {
         $seen = TRUE;
     } elsif ( $line =~ m{^size (\d+) (\d+)$} ) {
         $result->{'size'} = [ $1 + 0, $2 + 0 ];
+    } elsif ( $line =~ m{^clear (none|cut|paint)$} ) {
+        $result->{'clear'} = $1;
+    } elsif ( $line =~ m|^scene (\d+(?:,\d+){15})$| ) {
+        $result->{'scene'} = [ map { $ARG + 0 } split m|,|, $1 ];
     } elsif ( $line =~ m|^crop (/\S+) (\d+(?:,\d+){3})$| ) {
         $result->{'crop'}
             = { 'path' => $1, 'rect' => [ map { $ARG + 0 } split m|,|, $2 ] };
@@ -39,8 +45,8 @@ return $seen ? $result : undef;
 
 0;
 
-#,,,,,.,,,,,.,,.,,.,.,.,.,,,.,.,.,,.,,.,.,..,,..,,...,...,.,.,.,,,.,.,...,.,.,
-#S4K7LXO2A23E35LPADWOQMSPLSHFJLHT2HB5LU5DGM4ENODIZOOPHVVOV6WCTIDBNBPCVAWSBHOCW
-#\\\|Q4RHIMLGE5U4HFTRTVTPCVK3QOHDEYAM7JO2GIP5IAZ7FQRMV6J \ / AMOS7 \ YOURUM ::
-#\[7]2LBYFZBWZWT7KZEKTF4WR3IZ33NZEPPWLHTDLSQQAYELKL2KCGDY 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,.,,,,..,,.,,,,.,,..,.,.,,,,,,..,..,,...,...,...,.,.,...,...,,,.,
+#IIVMF6S2KF4UTAHNRI7QSUQUT6THO3KJVNZWI3VUH5UDGV664HMCB6FSMQ5AMED6ITQLPCORAUIGA
+#\\\|C6H3RDY4TOYF2YCU2YPEA5KF5Q22MYMF3J6KHNKMD2E3SEOA2XI \ / AMOS7 \ YOURUM ::
+#\[7]X6FVBDI3GXVVZ4UZSWV2IHVSEJQYVAFBPFGZSJYM3X6ESYL2QMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

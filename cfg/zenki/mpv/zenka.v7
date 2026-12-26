@@ -29,7 +29,7 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       clear-profile reposition snapshot-save snapshot-restore \
                       src-ver src-age quality screenshot \
                       grab-start grab-stop grab-list grab-now \
-                      grab-vision grab-best grab-rank grab-render
+                      grab-vision grab-best grab-rank grab-render grab-overlay
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka   ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant        ##
@@ -170,6 +170,14 @@ base.interval.cfg.type.mpv-grab-render-wait.start      = 144
 base.interval.cfg.type.mpv-grab-render-wait.factor     = 1.2
 base.interval.cfg.type.mpv-grab-render-wait.cap        = 233
 base.interval.cfg.type.mpv-grab-render-wait.cap_jitter = 13
+## stream overlays [ logo, clock ] : opencv.grab-overlay over the kept     ##
+## frames, boxes per camera scene keep out of crops and sharpness. a cut = ##
+## the 4x4 scene grid moved more than cut_level in 2 grabs in a row        ##
+mpv.grab.overlay.cut_level = 34
+base.interval.cfg.type.mpv-grab-overlay-wait.start      = 144
+base.interval.cfg.type.mpv-grab-overlay-wait.factor     = 1.2
+base.interval.cfg.type.mpv-grab-overlay-wait.cap        = 233
+base.interval.cfg.type.mpv-grab-overlay-wait.cap_jitter = 13
 ## opencv reads the frames as another user : this group shares the session ##
 ## dir                                                                     ##
 mpv.grab.select.share_group  = protocol-7
@@ -330,8 +338,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,..,,..,.,,,,.,,...,,.,,...,,,,,.,.,,..,,,.,..,,...,...,...,.,,,...,.,,,,,.,
-#WD3ZGYUAWXD7QYOOMJ42URBRABQUEXYUQAEKVAMONOOKPAGIKKYTOVUAGAP3FSH62SCDCAXG5RSJE
-#\\\|Z4RVGU2ERAOFCMMV72D3WKFAMSSX4DR5OFTCYZFLDCPO3UNLYSY \ / AMOS7 \ YOURUM ::
-#\[7]WM4MXCTUIXGK2VSQ33ZRR3N2XF76MA23AAZQ6EP66VSJFEOMIOCA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,,.,,,,.,,,.,,.,,..,,.,.,.,.,,,.,..,,...,..,,..,,..,,,..,..,,.,.,
+#XXTT5U4RWIQFNIFA52O5UXUYVDXBJGDJJPLH6RANSREYDBX47UISHFYB2DFA25LBX5PBZMSCTOTJM
+#\\\|CLMV7PMRBIF5VH5ORCZ5QZFUASEFKZOK5C2HZJRD6VPPJ4PMUWC \ / AMOS7 \ YOURUM ::
+#\[7]UJWLVOHYUTSALZB45ASNTGTKQNK3C7UNDLHYHCWNDSXFILU2VCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

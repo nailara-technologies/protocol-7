@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = mpv.grab.overlay.avoided
+# descr = the boxes a crop keeps clear of : hand mask and found overlays, one overlay= token
+# param = <mask | undef> <overlay boxes | '-' | undef> -> token | undef
+
+## undef : nothing checked and no mask. '-' : checked, none found, no mask ##
+my ( $mask, $boxes ) = @ARG;
+my @parts = grep { defined and length and $ARG ne '-' } $mask, $boxes;
+return join ';', @parts if @parts;
+return defined $boxes ? '-' : undef;
+
+#,,,,,,,,,...,,.,,...,...,..,,,,.,,.,,...,...,..,,...,...,.,,,,,,,...,,,,,...,
+#FSG3WJ4S5MO7UCPS42272TEUKVRQ2PK3F4SIAODZCUQWQDXX7I4MS6MKPFXPX6ROKWMG2TZC6QCD4
+#\\\|KSYEN2BXDCHCJGLFWU3JX6UYWX4RWGHSUEGADYDJLRO4XKQSNHK \ / AMOS7 \ YOURUM ::
+#\[7]VXOE2YWOBYHJUDYL4U3ZCPGGMC67KS72DISAWE7YFI5R74BRFADI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
