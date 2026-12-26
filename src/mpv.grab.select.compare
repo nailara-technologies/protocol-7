@@ -1,21 +1,29 @@
 ## [:< ##
 
 # name  = mpv.grab.select.compare
-# descr = did the cats move between two rect sets [ count, iou, centre shift ]
-# param = [ cats a ], [ cats b ], { iou, shift } -> { moved, reason }
+# descr = did the cats move between two rect sets [ piles, iou, centre shift ]
+# param = [ cats a ], [ cats b ], { iou, shift, usual, pile_ratio, pile_area }
+#         -> { moved, reason, pair, gone [ cats ], new [ cats ] }
 
-## greedy best-iou pairing. a rect only one side has counts as movement --  ##
-## unless it came from the lift pass and the other frame never ran the lift ##
-## [ a pass difference is no motion ]. shift = centre distance over the     ##
-## diagonal of the earlier rect                                             ##
+## 1. piles : a rect larger than pile_ratio x the usual single cat area     ##
+## [ either side ] marks a pile area. the rects mostly inside it on both    ##
+## sides are compared as one union by area and centre, never by count.      ##
+## 2. the rest : greedy best-iou pairing, a pair under .iou or shifted over ##
+## .shift of the diagonal is movement [ pair = its reason ].                ##
+## 3. unpaired rects come back as gone \ new lists for the caller's         ##
+## hysteresis -- a lift-only rect while the other frame never ran the lift  ##
+## is no motion. moved \ reason keep the plain verdict                      ##
 my ( $before, $after, $limit ) = @ARG;
 $limit //= {};
-my $iou_min   = $limit->{'iou'}    // 0.62;
-my $shift_max = $limit->{'shift'}  // 0.13;
-my $lift_a    = $limit->{'lift_a'} // TRUE;
-my $lift_b    = $limit->{'lift_b'} // TRUE;
+my $iou_min    = $limit->{'iou'}    // 0.62;
+my $shift_max  = $limit->{'shift'}  // 0.13;
+my $lift_a     = $limit->{'lift_a'} // TRUE;
+my $lift_b     = $limit->{'lift_b'} // TRUE;
+my $usual      = $limit->{'usual'};
+my $pile_ratio = $limit->{'pile_ratio'} // 2.1;
+my $pile_area  = $limit->{'pile_area'}  // 0.38;
 
-my $overlap = sub {
+my $intersect = sub {
     my ( $p, $q ) = @ARG;
     my $left = $p->[0] > $q->[0] ? $p->[0] : $q->[0];
     my $top  = $p->[1] > $q->[1] ? $p->[1] : $q->[1];
@@ -28,51 +36,141 @@ my $overlap = sub {
         ? $p->[1] + $p->[3]
         : $q->[1] + $q->[3];
     return 0 if $right <= $left or $bottom <= $top;
-    my $inter = ( $right - $left ) * ( $bottom - $top );
+    return ( $right - $left ) * ( $bottom - $top );
+};
+my $overlap = sub {
+    my ( $p, $q ) = @ARG;
+    my $inter = $intersect->( $p, $q );
     my $union = $p->[2] * $p->[3] + $q->[2] * $q->[3] - $inter;
     return $union > 0 ? $inter / $union : 0;
 };
+my $bbox = sub {
+    my @list = @ARG;
+    my ( $x0, $y0, $x1, $y1 ) = ( 9e9, 9e9, -9e9, -9e9 );
+    foreach my $r (@list) {
+        $x0 = $r->[0]           if $r->[0] < $x0;
+        $y0 = $r->[1]           if $r->[1] < $y0;
+        $x1 = $r->[0] + $r->[2] if $r->[0] + $r->[2] > $x1;
+        $y1 = $r->[1] + $r->[3] if $r->[1] + $r->[3] > $y1;
+    }
+    return [ $x0, $y0, $x1 - $x0, $y1 - $y0 ];
+};
+my $shift_of = sub {
+    my ( $ra, $rb ) = @ARG;
+    my $diagonal = sqrt( $ra->[2]**2 + $ra->[3]**2 ) || 1;
+    return
+        sqrt(
+              ( ( $ra->[0] + $ra->[2] / 2 ) - ( $rb->[0] + $rb->[2] / 2 ) )**2
+            + ( ( $ra->[1] + $ra->[3] / 2 ) - ( $rb->[1] + $rb->[3] / 2 ) )
+            **2 )
+        / $diagonal;
+};
 
+my ( %used_a, %used_b );
+my $pair_reason;
+
+## 1. pile areas ##
+if ( defined $usual and $usual > 0 ) {
+    my @regions;
+    foreach my $cat ( $before->@*, $after->@* ) {
+        my $r = $cat->{'rect'};
+        push @regions, [ $r->@* ] if $r->[2] * $r->[3] > $pile_ratio * $usual;
+    }
+    ## overlapping pile rects of both sides form one region ##
+    my $merged = TRUE;
+    while ( $merged and @regions > 1 ) {
+        $merged = FALSE;
+    MERGE: foreach my $i ( 0 .. $#regions ) {
+            foreach my $j ( $i + 1 .. $#regions ) {
+                next if not $intersect->( $regions[$i], $regions[$j] );
+                $regions[$i] = $bbox->( $regions[$i], $regions[$j] );
+                splice @regions, $j, 1;
+                $merged = TRUE;
+                last MERGE;
+            }
+        }
+    }
+    foreach my $region (@regions) {
+        my $inside = sub {
+            my ( $list, $used ) = @ARG;
+            my @hit;
+            foreach my $i ( 0 .. $#{$list} ) {
+                next if $used->{$i};
+                my $r   = $list->[$i]{'rect'};
+                my $own = $r->[2] * $r->[3] || 1;
+                push @hit, $i if $intersect->( $r, $region ) / $own >= 0.62;
+            }
+            return @hit;
+        };
+        my @in_a = $inside->( $before, \%used_a );
+        my @in_b = $inside->( $after,  \%used_b );
+        ## rects on one side only : no union to compare, they pair one by ##
+        ## one and reach the caller's gone \ new hysteresis               ##
+        next if not @in_a or not @in_b;
+        $used_a{$ARG} = TRUE foreach @in_a;
+        $used_b{$ARG} = TRUE foreach @in_b;
+        next if defined $pair_reason;
+        my $ua = $bbox->( map { $before->[$ARG]{'rect'} } @in_a );
+        my $ub = $bbox->( map { $after->[$ARG]{'rect'} } @in_b );
+        my ( $area_a, $area_b )
+            = ( $ua->[2] * $ua->[3], $ub->[2] * $ub->[3] );
+        my $ratio
+            = $area_a > $area_b
+            ? ( $area_b / ( $area_a || 1 ) )
+            : ( $area_a / ( $area_b || 1 ) );
+        my $shift = $shift_of->( $ua, $ub );
+
+        if ( 1 - $ratio > $pile_area ) {
+            $pair_reason = sprintf 'pile area %.2f', $ratio;
+        } elsif ( $shift > $shift_max ) {
+            $pair_reason = sprintf 'pile shift %.2f', $shift;
+        }
+    }
+}
+
+## 2. pairing of the rest ##
 my @pairs;
-foreach my $i ( 0 .. $#{$before} ) {
-    foreach my $j ( 0 .. $#{$after} ) {
+foreach my $i ( grep { not $used_a{$ARG} } 0 .. $#{$before} ) {
+    foreach my $j ( grep { not $used_b{$ARG} } 0 .. $#{$after} ) {
         my $iou = $overlap->( $before->[$i]{'rect'}, $after->[$j]{'rect'} );
         push @pairs, [ $iou, $i, $j ] if $iou > 0;
     }
 }
-my ( %used_a, %used_b );
 foreach my $pair ( sort { $b->[0] <=> $a->[0] } @pairs ) {
     my ( $iou, $i, $j ) = $pair->@*;
     next if $used_a{$i} or $used_b{$j};
     $used_a{$i} = TRUE;
     $used_b{$j} = TRUE;
-    my ( $ra, $rb ) = ( $before->[$i]{'rect'}, $after->[$j]{'rect'} );
-    my $diagonal = sqrt( $ra->[2]**2 + $ra->[3]**2 ) || 1;
-    my $shift
-        = sqrt(
-              ( ( $ra->[0] + $ra->[2] / 2 ) - ( $rb->[0] + $rb->[2] / 2 ) )**2
-            + ( ( $ra->[1] + $ra->[3] / 2 ) - ( $rb->[1] + $rb->[3] / 2 ) )
-            **2 )
-        / $diagonal;
-    return { 'moved' => TRUE, 'reason' => sprintf 'iou %.2f', $iou }
-        if $iou < $iou_min;
-    return { 'moved' => TRUE, 'reason' => sprintf 'shift %.2f', $shift }
-        if $shift > $shift_max;
+    next if defined $pair_reason;
+    my $shift = $shift_of->( $before->[$i]{'rect'}, $after->[$j]{'rect'} );
+    if ( $iou < $iou_min ) {
+        $pair_reason = sprintf 'iou %.2f', $iou;
+    } elsif ( $shift > $shift_max ) {
+        $pair_reason = sprintf 'shift %.2f', $shift;
+    }
 }
-foreach my $i ( grep { not $used_a{$ARG} } 0 .. $#{$before} ) {
-    next if $before->[$i]{'pass'} eq qw| lift | and not $lift_b;
-    return { 'moved' => TRUE, 'reason' => 'cat gone' };
-}
-foreach my $j ( grep { not $used_b{$ARG} } 0 .. $#{$after} ) {
-    next if $after->[$j]{'pass'} eq qw| lift | and not $lift_a;
-    return { 'moved' => TRUE, 'reason' => 'cat new' };
-}
-return { 'moved' => FALSE, 'reason' => 'still' };
 
+## 3. unpaired : gone \ new ##
+my @gone = map { $before->[$ARG] }
+    grep { not( $before->[$ARG]{'pass'} eq qw| lift | and not $lift_b ) }
+    grep { not $used_a{$ARG} } 0 .. $#{$before};
+my @new = map { $after->[$ARG] }
+    grep { not( $after->[$ARG]{'pass'} eq qw| lift | and not $lift_a ) }
+    grep { not $used_b{$ARG} } 0 .. $#{$after};
+
+my $reason = $pair_reason
+    // ( @gone ? 'cat gone' : @new ? 'cat new' : 'still' );
+return {
+    'moved'  => $reason eq qw| still | ? FALSE : TRUE,
+    'reason' => $reason,
+    'pair'   => $pair_reason,
+    'gone'   => \@gone,
+    'new'    => \@new
+};
 0;
 
-#,,.,,,,.,,,,,,.,,...,..,,..,,.,,,.,.,,..,.,,,..,,...,...,,.,,,..,,.,,,.,,..,,
-#2GBEOZBUOFNWQSY5G6QL7QRMKFZ4TJ6LFC2PW5627XVWLNGCCT36KSFRPPU763IX4C4GJIOKNAVBS
-#\\\|4TRIL3UQFGVJPGOWB6IIQIPZT77XTEZD4VLLHKWLM2ATHL6VMLB \ / AMOS7 \ YOURUM ::
-#\[7]R6YMYLD2WD65KAPSTN5LG5AFNNPRA5OTPOLGVP652NCQTJG5WECA 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,,,.,,.,,,,,,.,.,,..,...,,,.,,,.,..,,...,..,,..,,.,.,.,.,,,,,.,.,
+#XOC5GTPBOQ5QXH4NBUWMDX6ZFB73WUAUHI5TZEBZ3TXLQ5Z7VJW6F7JJTZY5Z42KAY3VH5HNSFE3S
+#\\\|OO5VMJMIZ7YLJGDBDBQZNZ6EFWMCZICMQIZCSMH7J2NE4SZLH7E \ / AMOS7 \ YOURUM ::
+#\[7]5XEFD47PXKHHVOPXL47LO5DEEFZ3C6BUABYSENXRSIZAIEAOCIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

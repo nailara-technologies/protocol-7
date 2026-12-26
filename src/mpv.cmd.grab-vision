@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-vision
+# param = <session>
+# descr = vision-score the unscored kept frames of a grab session
+
+## running or ended sessions : the frames come from select.index. a pause ##
+## from an earlier lm-vision failure is lifted                            ##
+my $sid = $call->{'args'} // '';
+$sid =~ s|^\s+||;
+$sid =~ s|\s+$||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : mpv.grab-vision <session>'
+    }
+    if not length $sid;
+my $dir = <[mpv.grab.select.session_dir]>->($sid)
+    // return { 'mode' => qw| false |, 'data' => 'no such grab session' };
+my $frames = <[mpv.grab.select.read_index]>->($dir)
+    // return { 'mode' => qw| false |, 'data' => 'no select index' };
+my @kept = grep { $ARG->{'verdict'} eq qw| kept | } $frames->@*;
+my @jobs = map {
+    {   'sid'   => $sid,
+        'dir'   => $dir,
+        'name'  => $ARG->{'name'},
+        'crop'  => "$dir/$ARG->{'crop'}",
+        'sharp' => $ARG->{'sharp'}
+    }
+    }
+    grep {
+            not defined $ARG->{'vision'}
+        and defined $ARG->{'crop'}
+        and -f "$dir/$ARG->{'crop'}"
+    } @kept;
+<mpv.grab.vision> //= {};
+my $vision = <mpv.grab.vision>;
+my $paused = $vision->{'paused'} //= {};
+delete $paused->{$dir};
+my $count = <[mpv.grab.vision.enqueue]>->( \@jobs, {} );
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'vision : %u of %u kept frame%s queued, %u scored',
+    $count, scalar @kept, <[base.cnt_s]>->( scalar @kept ),
+    scalar grep { defined $ARG->{'vision'} } @kept
+};
+0;
+
+#,,.,,,,,,.,,,,..,.,.,.,,,...,,..,,,.,,,.,,..,..,,...,...,...,.,.,.,,,..,,,..,
+#CSTHVDQUGH6K4QKZG7Y4BCM4BXZG5NKZB44KZLVYIVCFAYRNZ2UQRZS5SHQXF2SPYHHVORV3WAIBO
+#\\\|4QZI2AYHFNGWALG5OSKT4ITYISEZQB2GSQODNKEYOTNQXOH5H4N \ / AMOS7 \ YOURUM ::
+#\[7]43GRO36EULXG55ZHX4F6Z7NF2UP5ZA2D7K733AWHXJ76U3SXRGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

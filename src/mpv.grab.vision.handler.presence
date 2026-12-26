@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = mpv.grab.vision.handler.presence
+# descr = v7-zenki.notify_online answered : lm-vision online -> ask it
+
+## an instant 'already online' only : a deferred answer means lm-vision was ##
+## not running and came up later -- that late answer is ignored             ##
+my $response = shift                 // {};
+my $params   = $response->{'params'} // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+my $vision = <mpv.grab.vision> // return;
+my $job    = $vision->{'in_flight'};
+return
+       if not defined $job
+    or $job->{'seq'} != ( $params->{'seq'} // -1 )
+    or ( $job->{'stage'} // '' ) ne qw| presence |;
+return <[mpv.grab.vision.ask]>->( $params->{'seq'} )
+    if $mode eq qw| true | and ( $text // '' ) =~ m|already online|;
+<[mpv.grab.vision.done]>->( $params->{'seq'}, undef, 'lm-vision not online' );
+0;
+
+#,,.,,,,.,,.,,,,,,.,,,..,,...,,..,...,,.,,..,,..,,...,...,,.,,..,,.,.,,,.,...,
+#IJNYSIHMJGAF5F7GOTLZJ2O6AB5QEGUIM26FBB2NMP55AFJTUPQ77CR64QAEE5X64WNJTW44GJXPY
+#\\\|UH5OR7VM3DVM74LH3UNWBXWIACIX5V6DLFNOH2GD77YTFBUBIUB \ / AMOS7 \ YOURUM ::
+#\[7]P2NVWUB4ODNRSMNVUOZKPIY4EAJ2AAKYD52UA447QBRC2Z2YRUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

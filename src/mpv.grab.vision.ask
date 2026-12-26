@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = mpv.grab.vision.ask
+# descr = the in-flight crop copy + the question to lm-vision, a deadline beside
+# route-send = lm-vision.analyze_image
+# param = <seq>
+
+my $seq    = shift;
+my $vision = <mpv.grab.vision> // return;
+my $job    = $vision->{'in_flight'};
+return if not defined $job or $job->{'seq'} != ( $seq // -1 );
+$job->{'stage'} = qw| ask |;
+if ( defined $vision->{'wait_timer'} ) {
+    $vision->{'wait_timer'}->cancel;
+    delete $vision->{'wait_timer'};
+}
+my $sent = <[protocol-7.route-send]>->(
+    {   'command' => <mpv.grab.select.vision_command>
+            // qw| lm-vision.analyze_image |,
+        'call_args' =>
+            { 'args' => $job->{'copy'} . ' ' . <[mpv.grab.vision.question]> },
+        'reply' => {
+            'handler' => qw| mpv.grab.vision.handler.reply |,
+            'params'  => { 'seq' => $seq }
+        }
+    }
+);
+return <[mpv.grab.vision.done]>->( $seq, undef, 'lm-vision not reachable' )
+    if not $sent;
+$vision->{'wait_timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-vision-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.vision.handler.timeout |,
+        'data'    => $seq,
+        'desc'    => 'mpv : grab vision reply wait'
+    }
+);
+return;
+0;
+
+#,,,,,,.,,,.,,,.,,...,,..,.,.,,,,,.,.,.,.,,,,,..,,...,...,,,,,..,,.,.,.,,,,,.,
+#7XTO2RJF4HQ3I6XXMSV4BOMUNIPTR7PDYMF4GVIC3G5AM2XD6ELPSTE46VNLYPHS5JJ36Q72BGXSY
+#\\\|7W7Z5CWNNTNEL36BYOZBWTGETXNA6MJSVQDXNJKEY5Q7XUM7FBE \ / AMOS7 \ YOURUM ::
+#\[7]UTB4IANYC2L4NWWCN365SIZR7QF77GNQ7F5TGMZC3IXCT26PT6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

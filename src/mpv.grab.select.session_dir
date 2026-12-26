@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = mpv.grab.select.session_dir
+# descr = the directory of a grab session, running or ended
+# param = <session id> -> dir | undef
+
+my $sid = shift // '';
+return undef if $sid !~ m|^[a-z0-9]{8,23}$|;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return $session->{'dir'} if defined $session;
+my $dir = sprintf qw| %s/%s/grab/%s |,
+    <system.path.zenka-dirs.var_P7>, <system.zenka.name>, $sid;
+return -d $dir ? $dir : undef;
+0;
+
+#,,,,,..,,,.,,...,..,,.,,,,,,,..,,...,..,,,,,,..,,...,...,.,.,,..,,,.,,..,...,
+#JW3DB6PC3TTQNX3A4VNLJOUOQK2JOP74XFXARBWR5PXSH24OBHGRUEHX5NV3XMFZYUNJKVM4JGO7S
+#\\\|U5OZH7EUKLMGLB7Q5SUSUFVNWAFDAS4GKAKOV73MWFUR6T2VEM2 \ / AMOS7 \ YOURUM ::
+#\[7]LKKZ4INC6ESIHHXNAIGCNWGNWKGARTYIVRSDP3XBR2BKPD6ZAEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

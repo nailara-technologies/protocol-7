@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-best
+# param = <session> [ n ]
+# descr = the best kept frames of a grab session by vision score
+
+## vision score first, sharpness breaks a tie, vision-unscored frames last. ##
+## running or ended sessions [ select.index ]                               ##
+my ( $sid, $count ) = split m|\s+|, ( $call->{'args'} // '' ) =~ s|^\s+||r;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : mpv.grab-best <session> [ n ]'
+    }
+    if not defined $sid
+    or not length $sid
+    or ( defined $count and $count !~ m|^\d{1,3}$| );
+$count = 5 if not $count;
+my $dir = <[mpv.grab.select.session_dir]>->($sid)
+    // return { 'mode' => qw| false |, 'data' => 'no such grab session' };
+my $frames = <[mpv.grab.select.read_index]>->($dir)
+    // return { 'mode' => qw| false |, 'data' => 'no select index' };
+my @best = sort {
+           ( defined $b->{'score'} <=> defined $a->{'score'} )
+        || ( ( $b->{'score'} // 0 ) <=> ( $a->{'score'} // 0 ) )
+        || ( ( $b->{'sharp'} // 0 ) <=> ( $a->{'sharp'} // 0 ) )
+} grep { $ARG->{'verdict'} eq qw| kept | } $frames->@*;
+return { 'mode' => qw| true |, 'data' => 'no kept frames' } if not @best;
+splice @best, $count if @best > $count;
+my @rows = map {
+    sprintf "%s\tvision %s\tsharp %.1f\t%s\t%s", $ARG->{'name'},
+        $ARG->{'score'}  // '-', $ARG->{'sharp'} // 0,
+        $ARG->{'vision'} // '-', $ARG->{'crop'}  // '-'
+} @best;
+return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) . "\n" };
+0;
+
+#,,..,...,...,.,.,,,,,.,.,..,,,..,,,,,.,,,,.,,..,,...,..,,..,,,,,,..,,,,.,..,,
+#KCQVASMDV6FF2A46IYK5JMZSZADSRYBVV4HDQWO7UXQBFB6SMLPOJR2FMHSNOTBSIWMVGBMQN6G5K
+#\\\|ZR24VTACOJZZ432RCDNQPSSCIVVS55BNUDRPUUOWSJM4GLN3RAF \ / AMOS7 \ YOURUM ::
+#\[7]PSQOVF3UREHQGZH6THS556MN6CBFLYHDGLWZ7CKQJROZE44WX4BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

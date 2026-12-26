@@ -13,16 +13,17 @@ $args =~ s|\s+$||;
 my @words = split m|\s+|, $args;
 my %opt;
 
-while ( @words > 1 and $words[-1] =~ m{^(every|count|display|select)=(\S*)$} )
-{
+while ( @words > 1
+    and $words[-1] =~ m{^(every|count|display|select|mask)=(\S*)$} ) {
     my ( $key, $value ) = ( $1, $2 );
     return { 'error' => "option $key given twice" } if exists $opt{$key};
     $opt{$key} = $value;
     pop @words;
 }
 
-return {  'error' => 'expected <url|path> [ every=<s|Nm> ] [ '
-        . 'count=N ] [ display=@|:N ] [ select=1 ]' }
+return {  'error' => 'expected <url|path> [ every=<s|Nm> ] [ count=N ] [ '
+        . 'display=@|:N ] [ select=1 ] [ mask=x,y,w,h[;..] '
+        . ']' }
     if @words != 1
     or not length $words[0];
 
@@ -54,10 +55,21 @@ if ( exists $opt{'select'} ) {
         if $opt{'select'} !~ m{^[01]$};
     $result->{'select'} = $opt{'select'} ? TRUE : FALSE;
 }
+
+## mask : stream overlays [ logo, clock ] in frame fractions, left out of ##
+## the sharpness -- their text edges outweigh soft webcam fur             ##
+if ( exists $opt{'mask'} ) {
+    my $fraction = qr{(?:0(?:\.\d+)?|1(?:\.0+)?|\.\d+)};
+    return {  'error' => 'mask : expected x,y,w,h '
+            . 'fractions [ 0,0.8,0.2,0.2 ]' }
+        if $opt{'mask'}
+        !~ m|^$fraction(?:,$fraction){3}(?:;$fraction(?:,$fraction){3})*$|;
+    $result->{'mask'} = $opt{'mask'};
+}
 return $result;
 
-#,,..,.,.,.,.,..,,..,,...,,,,,.,.,.,,,,,,,...,..,,...,...,,,.,.,,,..,,...,,.,,
-#VI5QLHOTGYUSUWAHIIG2MCK3GEJHZPIL4AONDOSMOVNQXEZMMN4RVLF2NC3WXKQAPBXIWT5FMZBBK
-#\\\|44UHSVBXMJOORH7KWMDB64Q7OLZTQ53UTWSBMIXSX7WDQ33FKFS \ / AMOS7 \ YOURUM ::
-#\[7]XPBV5ARDH26NQLNLSAG4YAL3RYST22PCKXAHSODN2GT7LBVXOYAQ 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,,..,.,,,...,.,.,.,.,..,,...,,..,..,,...,...,...,..,,.,.,,..,,.,,
+#ORHLE5E6GUIHZQUZ7LPIGDWZVZCMIPDDTIIUSFLQAZV6FAOQSRV6R7DIOPMQE6577CJL2WKLMCQLQ
+#\\\|VZO6I5DEDCHFYH6ZH4FHW2SITK3VJO6HZZZXPPBAGKGA73VK7X6 \ / AMOS7 \ YOURUM ::
+#\[7]5RJSBR4CQ55IIV3S6YJ662BDZQEEHM46TM5FX2VVFFUJJE6L7IBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

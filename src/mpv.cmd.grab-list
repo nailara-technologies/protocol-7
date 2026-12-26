@@ -22,6 +22,15 @@ foreach my $sid ( sort keys %{$sessions} ) {
             $sel->{'best'}->{'score'},
             $sel->{'best'}->{'name'} )
             : '-';
+        ## vision prefilter : scored count and the best by vision score ##
+        my $vision = <mpv.grab.vision> // {};
+        my $vbest  = ( $vision->{'best'} // {} )->{ $s->{'dir'} };
+        $select .= sprintf ' vision %u best %u %s',
+            ( $vision->{'scored'} // {} )->{ $s->{'dir'} } // 0,
+            $vbest->{'score'}, $vbest->{'name'}
+            if defined $vbest;
+        $select .= ' vision paused'
+            if ( $vision->{'paused'} // {} )->{ $s->{'dir'} };
     }
     push @rows, sprintf "%s\t%s\t%u/%u\t%.1fM\t%s%s\t%s",
         $sid, $s->{'state'}, $s->{'frames'}, $s->{'max_count'},
@@ -32,8 +41,8 @@ foreach my $sid ( sort keys %{$sessions} ) {
 
 return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) };
 
-#,,..,..,,,.,,...,.,.,..,,.,,,..,,.,.,.,,,,.,,..,,...,..,,,.,,,,,,,.,,,,.,..,,
-#HY3RGKJFWJRHRCYWDRHH6ZNSMLWL5ST5ZQA7PF2VILEG6JS5PKNWWDJGAVSXTHDNZEAPMYX26Z6TQ
-#\\\|TYZJJEWYNQ42JS7FTIW4JTI5X75WFPGSZPUAMBOGWAX3IUHEUWR \ / AMOS7 \ YOURUM ::
-#\[7]6P6SND22CDU5ATV75DX4Q2XVKEA2FV3W3D4NJDLEXNE2VEGI2CDY 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,...,,,.,.,,,,,.,,.,,,..,.,.,,,,,..,,...,...,..,,.,,,,..,,.,,.,,,
+#AZZN6WL2EPNNZKXKEJABH5AMB2VNVPQ5Y25UY5N3LSAKOQFUJ6QENJ3FCYFE57REIRGCNUULERXNW
+#\\\|ZXNDYYDP2DUU22TZZDY43HYQPER2BQHVEIQMTYRFS7KNLNOWTBN \ / AMOS7 \ YOURUM ::
+#\[7]E62CG4AIBE3JGUKAPDNI2QFLXBW6Y7JZ4LO7EELLJQOS5TQ5QAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

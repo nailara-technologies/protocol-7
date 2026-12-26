@@ -16,6 +16,7 @@ my $args
     = defined $last
     ? sprintf( '%s min=%u lift=auto', $path, scalar $last->{'cats'}->@* )
     : "$path lift=1";
+$args .= " mask=$select->{'mask'}" if defined $select->{'mask'};
 $select->{'in_flight'} = { 'seq' => $seq, 'path' => $path };
 
 my $sent = <[protocol-7.route-send]>->(
@@ -45,8 +46,8 @@ return TRUE;
 
 0;
 
-#,,..,...,...,..,,.,.,..,,.,.,,.,,,.,,,,.,.,,,..,,...,..,,.,.,.,,,..,,.,.,,..,
-#7OG7RZNMWMJZFJH44KWUNAQDC4YPT42HKBOD5BGDKOB2DHFL3ELSKOJULYJZDIK2QDXYOWBDNAT7I
-#\\\|5X2QG6LZEHVPZEYZDHAGGJKLCICFI2WGP5DPEVYXLKF4XGQFGYH \ / AMOS7 \ YOURUM ::
-#\[7]EALN3J6C54DL77DSZ6HQF7DU2SVOD5TUFXASFKKDBKYBMVOC2GDI 7  DATA SIGNATURE ::
+#,,,,,,,.,...,,..,,.,,.,.,,,.,.,.,,.,,..,,,,.,..,,...,...,...,,,.,,.,,,.,,,,,,
+#KSYITYYXIUYQWWO5LCZJA4FDTJRKQNIM74KEC7BMQTOVLKHBT7TACOWL72Y5YO3HIOVPAASNO2FO2
+#\\\|CBNEBWL6NEVCVPEF7BYZP3YND3NQJLDNOKCTV5OF5U4IGZ23UFI \ / AMOS7 \ YOURUM ::
+#\[7]IPOZFJOM5IQPJRN4PKSO45P5P3X3UDBILCQECYKBDYVTU34P46DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

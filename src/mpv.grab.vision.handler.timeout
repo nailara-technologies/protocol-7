@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = mpv.grab.vision.handler.timeout
+# descr = lm-vision gave no vision answer in time : the frame stays unscored
+
+my $seq    = shift->w->data;
+my $vision = <mpv.grab.vision> // return;
+delete $vision->{'wait_timer'};
+my $stage = ( $vision->{'in_flight'} // {} )->{'stage'} // '';
+<[mpv.grab.vision.done]>->(
+    $seq, undef,
+    $stage eq qw| presence | ? 'lm-vision not online' : 'no answer in time'
+);
+0;
+
+#,,..,.,.,,,.,,,.,,..,,.,,,,,,,,.,,..,..,,,,,,..,,...,...,...,.,,,,..,.,,,..,,
+#VCI2TNFWSZXCPWM2JIPK7SB7RTKPFTYWRCAZPGXNGKF7OZTOAWNNFBEOCXNBIUEWKO7VTQRGK5C5I
+#\\\|ZZ7ZVEYALMZF5HWSAAMPUEST6JHQZFHAHJM6UPKYH3F4VFL22EM \ / AMOS7 \ YOURUM ::
+#\[7]RBEI3IAKPQWYYT72VRQG7M7QJNJVR5F4BEHCMU5RTXZQSZRB4MDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

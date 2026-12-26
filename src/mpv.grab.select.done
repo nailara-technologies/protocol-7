@@ -30,24 +30,74 @@ if ( not defined $reply ) {
     ( my $why = $error // '?' ) =~ s|\s+| |g;
     $line = sprintf '%s unscored reason=%s', $name, $why;
 } else {
-    my $previous = $select->{'last_grab'};
-    my $moved
-        = defined $previous
-        ? <[mpv.grab.select.compare]>->(
-        $previous->{'cats'},
-        $reply->{'cats'},
-        {   'iou'    => <mpv.grab.select.iou>,
-            'shift'  => <mpv.grab.select.shift>,
-            'lift_a' => $previous->{'lift'},
-            'lift_b' => $reply->{'lift'}
-        }
-        )->{'moved'}
-        : FALSE;
-    $session->{'rhythm_reset'} = TRUE if $moved;
-    $select->{'last_grab'}
-        = { 'cats' => $reply->{'cats'}, 'lift' => $reply->{'lift'} };
-
     my $decision = <[mpv.grab.select.decide]>->( $select, $reply );
+    ## a blurred frame [ camera move ] touches no baseline, no rhythm ##
+    if ( not $decision->{'blur'} ) {
+        my $previous = $select->{'last_grab'};
+        ## rhythm : a kept change, or a pair \ pile move since the last ##
+        ## grab. flicker and pile count changes stay quiet              ##
+        my $moved
+            = ( $decision->{'keep'} and $decision->{'reason'} ne qw| first | )
+            ? TRUE
+            : defined $previous ? defined(
+            <[mpv.grab.select.compare]>->(
+                $previous->{'cats'},
+                $reply->{'cats'},
+                {   'iou'    => <mpv.grab.select.iou>,
+                    'shift'  => <mpv.grab.select.shift>,
+                    'lift_a' => $previous->{'lift'},
+                    'lift_b' => $reply->{'lift'},
+                    'usual'  =>
+                        <[mpv.grab.select.usual_area]>->( $select, $reply ),
+                    'pile_ratio' => <mpv.grab.select.pile_ratio>,
+                    'pile_area'  => <mpv.grab.select.pile_area>
+                }
+            )->{'pair'}
+            )
+                ? TRUE
+                : FALSE
+            : FALSE;
+        $session->{'rhythm_reset'} = TRUE if $moved;
+        $select->{'last_grab'}
+            = { 'cats' => $reply->{'cats'}, 'lift' => $reply->{'lift'} };
+        my $areas = $select->{'areas'} //= [];
+        push $areas->@*,
+            map { $ARG->{'rect'}[2] * $ARG->{'rect'}[3] }
+            $reply->{'cats'}->@*;
+        splice $areas->@*, 0, @{$areas} - 89 if @{$areas} > 89;
+        ## recently gone cats : aged per grab, a return removes one, a cat ##
+        ## back while nothing is kept joins the baseline again             ##
+        my $back_grabs = <mpv.grab.select.back_grabs> // 3;
+        my @recent     = grep { ++$ARG->{'age'} <= $back_grabs }
+            ( $select->{'gone_recent'} // [] )->@*;
+        foreach my $cat ( ( $decision->{'back'} // [] )->@* ) {
+            my $r = $cat->{'rect'};
+            @recent = grep {
+                my $g = $ARG->{'cat'}{'rect'};
+                not(    $r->[0] < $g->[0] + $g->[2]
+                    and $r->[0] + $r->[2] > $g->[0]
+                    and $r->[1] < $g->[1] + $g->[3]
+                    and $r->[1] + $r->[3] > $g->[1] )
+            } @recent;
+            push $select->{'last_kept'}->{'cats'}->@*, $cat
+                if not $decision->{'keep'} and defined $select->{'last_kept'};
+        }
+        if ( $decision->{'keep'} ) {
+            $select->{'missing'} = {};
+            push @recent,
+                map { +{ 'cat' => $ARG, 'age' => 0 } }
+                ( $decision->{'gone'} // [] )->@*;
+        }
+        $select->{'gone_recent'} = \@recent;
+    }
+    if ( $reply->{'cats'}->@* ) {
+        my $sharp = $select->{'sharp'} //= [];
+        push $sharp->@*, $reply->{'sharpness'};
+        ## a short window : a scene change [ room view -> close-up ] moves ##
+        ## the median within a few grabs                                   ##
+        my $window = <mpv.grab.select.blur_window> // 13;
+        splice $sharp->@*, 0, @{$sharp} - $window if @{$sharp} > $window;
+    }
     my $verdict;
     if ( $decision->{'keep'} ) {
         $verdict = qw| kept |;
@@ -72,9 +122,15 @@ if ( not defined $reply ) {
             unlink $reply->{'crop'}->{'path'} if defined $reply->{'crop'};
         }
     }
-    $line = sprintf '%s %s reason=%s cats=%u plain=%u '
-        . 'lift=%u sharp=%.3f rects=%s',
-        $name, $verdict, $decision->{'reason'} =~ s|\s+|-|gr,
+    $line
+        = sprintf '%s %s reason=%s cats=%u plain=%u '
+        . 'lift=%u sharp=%.3f rects=%s', $name, $verdict,
+        $decision->{'reason'} =~ s|\s+|-|gr
+        . (
+        defined $decision->{'limit'}
+        ? sprintf( ' limit=%.1f', $decision->{'limit'} )
+        : ''
+        ),
         scalar $reply->{'cats'}->@*, $reply->{'plain'}, $reply->{'lift'},
         $reply->{'sharpness'}, join(
         ';',
@@ -86,6 +142,18 @@ if ( not defined $reply ) {
         if $verdict eq qw| kept | and defined $reply->{'crop'};
 }
 delete $select->{'handed_out'}->{$path};
+my $vision_job;
+$vision_job = {
+    'sid'   => $sid,
+    'dir'   => $session->{'dir'},
+    'name'  => $name,
+    'crop'  => $reply->{'crop'}->{'path'},
+    'sharp' => $reply->{'sharpness'},
+    'auto'  => TRUE
+    }
+    if defined $reply
+    and $line =~ m|^\S+ kept |
+    and defined $reply->{'crop'};
 if ( open my $fh, '>>:encoding(UTF-8)', "$session->{'dir'}/select.index" ) {
     print {$fh} "$line\n";
     close $fh;
@@ -95,12 +163,15 @@ if ( open my $fh, '>>:encoding(UTF-8)', "$session->{'dir'}/select.index" ) {
         $sid, $OS_ERROR
     );
 }
+## the vision prefilter queue runs beside the grab, never in its way ##
+<[mpv.grab.vision.enqueue]>->( [$vision_job], { 'auto' => TRUE } )
+    if defined $vision_job and <mpv.grab.select.vision_auto>;
 <[mpv.grab.next_round]>->($sid);
 
 0;
 
-#,,,.,...,.,.,.,.,...,,,.,.,.,.,.,.,,,.,.,,.,,..,,...,...,.,.,,,.,,.,,,.,,,..,
-#KKGFLUCKMBHR3O6VDA46B3CNMJJS6TO3M732GTN5OT23PBYKZKTOVDLMDY5A6HQ3MGJTVXTAANEN4
-#\\\|HJBJ2ED73C6YOI2VJXN3VEE6OJIMA7CJUGVJT6CSEKWW4HM7LZZ \ / AMOS7 \ YOURUM ::
-#\[7]2C2OVP3YDPP7PSFIXXZTT3KEPKNAX7ATIEC7ERG46WC4M2KJ2MDY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,,.,,,,,..,,,.,,.,,,.,.,,,.,.,,,..,,...,.,.,...,..,,,..,,..,..,,
+#7TQLVCEMDKDAHSGJ5PR3XHWO3T4JEWFWT2K24G2KSTYFUCMCDZ25IFBK4V4CLLZVGAJBNK442FMKW
+#\\\|HFJZ2M5DNBKXQ3O4DOVFTC6DBPTSPFLQBSPYAJA255AVBH7HWMA \ / AMOS7 \ YOURUM ::
+#\[7]BXILWTCLBIIEGIGXNA45EBZVZIMSVFW56LFG4XNRWVAILXKWLUBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

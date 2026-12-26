@@ -878,8 +878,9 @@ def _union_crop(rects, width, height, margin, aspect_limit):
             int(round(box_height))]
 
 
-def _rect_sharpness(image, rects):
+def _rect_sharpness(image, rects, masks=None):
     # laplacian variance over the cat pixels only [ union mask : overlaps once ]
+    # masks : overlay boxes in frame fractions [ logo, clock ] left out
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     height, width = gray.shape[:2]
     mask = np.zeros(gray.shape, dtype=bool)
@@ -889,6 +890,9 @@ def _rect_sharpness(image, rects):
         bottom = min(height, int(y + box_height))
         if right > left and bottom > top:
             mask[top:bottom, left:right] = True
+    for fx, fy, fw, fh in masks or []:
+        mask[int(fy * height):int((fy + fh) * height),
+             int(fx * width):int((fx + fw) * width)] = False
     if not mask.any():
         return 0.0
     return float(cv2.Laplacian(gray, cv2.CV_64F)[mask].var())
@@ -927,7 +931,8 @@ def grab_select(image_path, model_dir, settings):
               'plain_count': len(plain), 'lift_run': lifted_run,
               'cats': [{'rect': rects[index], 'score': float(cat['score']),
                         'pass': cat['pass']} for index, cat in enumerate(cats)],
-              'sharpness': _rect_sharpness(image, rects) if rects else 0.0,
+              'sharpness': _rect_sharpness(image, rects, settings.get('mask'))
+              if rects else 0.0,
               'crop': None}
     crop_path = settings.get('crop_path')
     if rects and crop_path:
@@ -989,8 +994,8 @@ PYTHON_END
 
 0;
 
-#,,.,,,..,.,,,,,,,,,,,.,.,,,,,...,.,,,.,,,..,,..,,...,...,.,.,,..,,..,,,.,,,.,
-#D7ZKKDYOYXAHYFJ447HKOA4PAQCLNA6SVGRKY3UNZUQPKNZ4S2NTQJ6PCAMDVRYKALCHSVZ4IUT5E
-#\\\|CLMV4K6FDD372HJXWTBDNNY6K4DS3RB7XWB3YNZFQISOFZXOTXY \ / AMOS7 \ YOURUM ::
-#\[7]UVRFBOEAOTWHHMOQDLD2MUXWBH5ETHFJTOCFEINSIIBOARV3B2AA 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,.,.,...,.,.,,,,,..,,...,...,...,..,,...,...,...,,,.,.,,,,,.,,.,,
+#7GSMSI3RSXGGIWOXTWFXQ2RMX76XRJFQPXHIE6L2FBU5BVNJ3F3GBTGAJF77TC7T7IKCNJCSG4LHG
+#\\\|SIM4BI3JW5KFAW5GJ35G5OQPCQWS4UZFM5QUSYFJQ5JKOD7AKEY \ / AMOS7 \ YOURUM ::
+#\[7]6ROQ6YLOLWV7Q25REBFSAR52HTGL4ERRBPKKTKGPCFN2PHNFWMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

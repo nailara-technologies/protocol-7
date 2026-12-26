@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = mpv.grab.vision.parse
+# descr = vision prefilter answer -> { visible faces eyes blur pose score }
+# param = <answer text> -> hash | undef [ no score or visible line ]
+
+## anchored, strict values. a 'key : value' or 'key = value' form is read ##
+## too, markdown bullets \ bold around the key are ignored                ##
+my $text   = shift // '';
+my %answer = ();
+my %rule   = (
+    'visible' => qr{(yes|no)},
+    'faces'   => qr{(\d{1,2})},
+    'eyes'    => qr{(open|closed|mixed)},
+    'blur'    => qr{(none|some|strong)},
+    'pose'    => qr{([a-z][a-z-]{0,23})},
+    'score'   => qr{(\d{1,2})(?:\s*/\s*13)?}
+);
+foreach my $line ( split m|\n|, lc $text ) {
+    $line =~ s{[*_`]+}{}g;
+    $line =~ s{^\s*(?:[-+]|\d+[.)])?\s*}{};
+    next
+        if $line
+        !~ m{^(visible|faces|eyes|blur|pose|score)\s*[:=]?\s*(.*?)\s*[.]?$};
+    my ( $key, $value ) = ( $1, $2 );
+    next               if exists $answer{$key};
+    $answer{$key} = $1 if $value =~ m|^$rule{$key}$|;
+}
+return undef
+    if not defined $answer{'score'}
+    or not defined $answer{'visible'};
+return undef if $answer{'score'} > 13;
+$answer{$ARG} //= '-' foreach qw| faces eyes blur pose |;
+return \%answer;
+0;
+
+#,,.,,.,,,,..,,..,..,,...,.,.,,,.,.,.,.,.,,.,,..,,...,...,...,..,,...,,,.,,..,
+#MBNJ353LLP57B5EL7AM4ESWO56HOTNY5MYYIX6MXFUMRL76YFJDO75PDHU42NPOK3IPB4V5P3RQSS
+#\\\|LI4WW7WS2VRDH27YEJGI6ART3VVRNFDKUSC6W44TDSM4JQMKTK5 \ / AMOS7 \ YOURUM ::
+#\[7]BJ7LKWF6SURBE4W3YZDG6MYMKBXWATWE3SGMP6PUI3VP6CQ5TGCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

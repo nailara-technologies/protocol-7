@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = mpv.grab.select.usual_area
+# descr = the usual single cat rect area of a select session
+# param = <select state>, <parsed reply> -> area | undef
+
+## the median [ lower middle ] of the rect areas seen so far -- a lower     ##
+## quartile lands on fragments and small kittens and turns normal cats into ##
+## piles. with fewer than 5 rects seen, a fixed  share of the frame         ##
+## [ mpv.grab.select.single_area ]. a session of piles only has no single   ##
+## cat size -- its piles read as single cats then                           ##
+my ( $select, $reply ) = @ARG;
+my @areas = sort { $a <=> $b } ( $select->{'areas'} // [] )->@*;
+return $areas[ int( $#areas / 2 ) ] if @areas >= 5;
+my $size = $reply->{'size'} // return undef;
+return $size->[0] * $size->[1] * ( <mpv.grab.select.single_area> // 0.05 );
+0;
+
+#,,,,,,.,,,..,,,,,.,,,...,,,,,...,...,.,,,..,,..,,...,...,.,,,,.,,,.,,,.,,,,.,
+#XF3ZKLLLISBQ44UABDR7AEZQS24YGUXEZ6OKC5MGVX4KQ3DVWGHLS4Z5LD7DRKZ3QH7S3VCYNEIPS
+#\\\|VHDGOHITVOUXB2JSY5WVC5ONDT2AO275FELBXHLSA5WUVJX5EGU \ / AMOS7 \ YOURUM ::
+#\[7]AM6UX7UZLILY24ZWZHKBIMZN3VTVJTZLXJHN7H4NO2QYKXAKOUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

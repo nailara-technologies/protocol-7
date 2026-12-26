@@ -28,7 +28,8 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       buffer-erase buffer-erase-level cur-pid \
                       clear-profile reposition snapshot-save snapshot-restore \
                       src-ver src-age quality screenshot \
-                      grab-start grab-stop grab-list grab-now
+                      grab-start grab-stop grab-list grab-now \
+                      grab-vision grab-best
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka   ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant        ##
@@ -137,6 +138,33 @@ base.interval.cfg.type.mpv-grab-select-wait.cap_jitter = 5
 mpv.grab.select.iou          = 0.62
 mpv.grab.select.shift        = 0.13
 mpv.grab.select.keep_dropped = 0
+## quality gates [ brief 79b ] : blur = under blur_ratio of the session's ##
+## running sharpness median, under blur_floor while fewer than 3 scored.  ##
+## a rect over pile_ratio x the usual single cat area marks a pile : its  ##
+## rects compare as one union [ area change over pile_area, or shift ].   ##
+## single_area = the usual cat share of the frame before 5 rects are seen ##
+mpv.grab.select.blur_ratio   = 0.33
+mpv.grab.select.blur_floor   = 8
+mpv.grab.select.blur_window  = 13   # scored frames in the running median
+mpv.grab.select.pile_ratio   = 2.1
+mpv.grab.select.pile_area    = 0.38
+mpv.grab.select.single_area  = 0.05
+mpv.grab.select.back_grabs   = 3    # a gone cat back within these grabs is no movement
+## vision prefilter : kept crops go to lm-vision one at a time beside the ##
+## grab, only while lm-vision is online                                   ##
+## [ it is on-demand, the grab never starts it ]. absent \ busy \ silent  ##
+## pauses the session :  mpv.grab-vision <session> scores the rest later  ##
+## [ and may start it ]                                                   ##
+mpv.grab.select.vision_auto    = 1
+mpv.grab.select.vision_command = lm-vision.analyze_image
+base.interval.cfg.type.mpv-grab-vision-presence.start      = 8
+base.interval.cfg.type.mpv-grab-vision-presence.factor     = 1.3
+base.interval.cfg.type.mpv-grab-vision-presence.cap        = 13
+base.interval.cfg.type.mpv-grab-vision-presence.cap_jitter = 3
+base.interval.cfg.type.mpv-grab-vision-wait.start      = 144
+base.interval.cfg.type.mpv-grab-vision-wait.factor     = 1.2
+base.interval.cfg.type.mpv-grab-vision-wait.cap        = 233
+base.interval.cfg.type.mpv-grab-vision-wait.cap_jitter = 13
 ## opencv reads the frames as another user : this group shares the session ##
 ## dir                                                                     ##
 mpv.grab.select.share_group  = protocol-7
@@ -278,8 +306,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,,,,,..,,.,,..,,...,.,,,.,.,,,,,,..,.,,,,,,,..,,...,...,,.,,,..,,..,...,...,
-#D6GPKIHB3QRESRPGNZW22Q3LTMCR45SGFEESYSHDKPGYXMHSEH5QPB4453QJLRFZ5IGIMQDMOG2I4
-#\\\|JJMQZYU4HKBFHZTJZ6ITCP7L7WYWCI2K5FS5JIKKCSK4F3SIM37 \ / AMOS7 \ YOURUM ::
-#\[7]BPMZBAD6NRGFLD5GN7WXSW2MIDRU7DGMQG2WYHUBOXRSYFHNCKAI 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,,,,,.,.,.,.,,.,,,,.,,,.,,.,,,,.,..,,...,...,..,,.,,,..,,,,,,,.,,
+#TUF2FEV5JXZUO2WU4ITRRBQUIGMIAQS7DMQN7MRA4SLDFHOPVABDNUE7I67LYX5ZJ7WN5KUYIWAVK
+#\\\|S3SJLWHVEZV33QA3FKFSZNPCYA66Z7SSYX4ZT5N3LFDLGHZZOES \ / AMOS7 \ YOURUM ::
+#\[7]GOFRUV3S7FPSBX66PKK4TPBZYU5VTY3FQDY4ZHOIXLO5QVEPQOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

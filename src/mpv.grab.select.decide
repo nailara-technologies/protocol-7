@@ -1,32 +1,108 @@
 ## [:< ##
 
 # name  = mpv.grab.select.decide
-# descr = keep or drop a scored frame against the last kept one
-# param = <select state>, <parsed reply> -> { keep, reason }
+# descr = keep or drop a scored frame : blur gate, piles, gone hysteresis
+# param = <select state>, <parsed reply> -> { keep, reason, blur, gone, back }
 
+## order : no cats, blur, first, compare with the last KEPT frame.  blur :  ##
+## under blur_ratio of the running sharpness median                         ##
+## [ kept + dropped scored frames ], under blur_floor while fewer than 3    ##
+## scored.  a baseline cat counts as gone only when the same cat is missing ##
+## in 2 grabs in a row [ missing ]. a new rect where a cat went missing     ##
+## during the last few grabs [ gone_recent ] is its return, no movement :   ##
+## the caller puts it back into the last kept baseline [ back ]             ##
 my ( $select, $reply ) = @ARG;
 return { 'keep' => FALSE, 'reason' => 'no cats' }
     if not $reply->{'cats'}->@*;
+
+my @scored = ( $select->{'sharp'} // [] )->@*;
+my $limit;
+if ( @scored < 3 ) {
+    $limit = <mpv.grab.select.blur_floor> // 8;
+} else {
+    my @sorted = sort { $a <=> $b } @scored;
+    my $median
+        = @sorted % 2
+        ? $sorted[ $#sorted / 2 ]
+        : ( $sorted[ @sorted / 2 - 1 ] + $sorted[ @sorted / 2 ] ) / 2;
+    $limit = $median * ( <mpv.grab.select.blur_ratio> // 0.33 );
+}
+return {
+    'keep'   => FALSE,
+    'reason' => qw| blur |,
+    'limit'  => $limit,
+    'blur'   => TRUE
+    }
+    if $reply->{'sharpness'} < $limit;
+
 my $last = $select->{'last_kept'};
-return { 'keep' => TRUE, 'reason' => 'first' } if not defined $last;
+return { 'keep' => TRUE, 'reason' => 'first', 'gone' => [], 'back' => [] }
+    if not defined $last;
+
 my $change = <[mpv.grab.select.compare]>->(
     $last->{'cats'},
     $reply->{'cats'},
-    {   'iou'    => <mpv.grab.select.iou>,
-        'shift'  => <mpv.grab.select.shift>,
-        'lift_a' => $last->{'lift'},
-        'lift_b' => $reply->{'lift'}
+    {   'iou'        => <mpv.grab.select.iou>,
+        'shift'      => <mpv.grab.select.shift>,
+        'lift_a'     => $last->{'lift'},
+        'lift_b'     => $reply->{'lift'},
+        'usual'      => <[mpv.grab.select.usual_area]>->( $select, $reply ),
+        'pile_ratio' => <mpv.grab.select.pile_ratio>,
+        'pile_area'  => <mpv.grab.select.pile_area>
     }
 );
-return {
-    'keep'   => $change->{'moved'} ? TRUE : FALSE,
-    'reason' => $change->{'reason'}
-};
+## per cat : a baseline cat missing in 2 grabs in a row is gone ##
+my @gone = $change->{'gone'}->@*;
+my $was  = $select->{'missing'} // {};
+my %missing;
 
+foreach my $cat (@gone) {
+    my $key = join ',', $cat->{'rect'}->@*;
+    $missing{$key} = ( $was->{$key} // 0 ) + 1;
+}
+$select->{'missing'} = \%missing;
+my @confirmed = grep { $missing{ join ',', $ARG->{'rect'}->@* } >= 2 } @gone;
+
+## a new rect on the area of a recently gone cat : it came back ##
+my $near = sub {
+    my ( $r,  $q )  = @ARG;
+    my ( $cx, $cy ) = ( $r->[0] + $r->[2] / 2, $r->[1] + $r->[3] / 2 );
+    return TRUE
+        if $cx >= $q->[0]
+        and $cx <= $q->[0] + $q->[2]
+        and $cy >= $q->[1]
+        and $cy <= $q->[1] + $q->[3];
+    return FALSE;
+};
+my $recent = $select->{'gone_recent'} // [];
+my ( @back, @fresh );
+foreach my $cat ( $change->{'new'}->@* ) {
+    my $r = $cat->{'rect'};
+    if (grep {
+                   $near->( $r, $ARG->{'cat'}{'rect'} )
+                or $near->( $ARG->{'cat'}{'rect'}, $r )
+        } $recent->@*
+    ) {
+        push @back, $cat;
+    } else {
+        push @fresh, $cat;
+    }
+}
+my %result = ( 'gone' => \@gone, 'back' => \@back );
+return { %result, 'keep' => TRUE, 'reason' => $change->{'pair'} }
+    if defined $change->{'pair'};
+return { %result, 'keep' => TRUE,  'reason' => 'cat new' }   if @fresh;
+return { %result, 'keep' => TRUE,  'reason' => 'cat gone' }  if @confirmed;
+return { %result, 'keep' => FALSE, 'reason' => 'gone wait' } if @gone;
+return {
+    %result,
+    'keep'   => FALSE,
+    'reason' => @back ? 'cat back' : 'still'
+};
 0;
 
-#,,,,,.,,,,,.,,.,,,.,,.,,,,.,,,.,,..,,,,,,...,..,,...,...,,..,,..,..,,.,.,,,,,
-#KI7KG7AKPNPSCNIWMPV62B2IJXMLYGW43FXCCWKKXEZWRZ5WEQNKAGLRVYPWHH2ZRFZX25Z5HG5LK
-#\\\|CNXS6M3NAAQNSL4Z3SK6OFP2YXYCIM5FAMXN3YWGP3R5E5EYKNG \ / AMOS7 \ YOURUM ::
-#\[7]3DI44BCSGMOA3HQOKTFNLM7QFKUOXJ3VDFQ6SZX5YTSBWDNKMICA 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,.,,,..,,.,.,.,.,,..,..,,..,,,..,..,,...,..,,,,.,.,,,,.,,.,,,..,,
+#SENUTAVPCWHWTPGT2A7YKLODCMBWYXMVK2S3TVI32L2FA2HP46G6TSFQPDVCJQ7FXN2IGX73PFHQO
+#\\\|7VUBGM4YWNPTXGTBIZSO6MIRLRBD4LSNAM4ODP7JWWL6DVPA477 \ / AMOS7 \ YOURUM ::
+#\[7]AB55FGW5ZLH3VWUX5EB5KYISQMRN7OISX2432XDI2B3A6C4AYSBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

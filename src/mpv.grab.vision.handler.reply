@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = mpv.grab.vision.handler.reply
+# descr = lm-vision answered a vision prefilter question
+
+my $response = shift                 // {};
+my $params   = $response->{'params'} // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$text = '' if not defined $text or ref $text;
+## lm-vision answers deferred : a [ loves_it .. ] header line, and a cli ##
+## backend may echo the prompt                                           ##
+$text =~ s{\A\s*\[loves_it:[^\]\n]*\]\s*}{};
+my $asked = <[mpv.grab.vision.question]>;
+$text =~ s{\Q$asked\E}{}g;
+## 'unknown : gpu busy' \ 'unknown : no vision model' come as mode size : ##
+## lm-vision could not answer, that pauses, it is no odd answer           ##
+my $unknown = $text =~ m{\A\s*unknown :} ? TRUE : FALSE;
+my $parsed
+    = ( not $unknown and ( $mode eq qw| true | or $mode eq qw| size | ) )
+    ? <[mpv.grab.vision.parse]>->($text)
+    : undef;
+( my $short = substr( $text, 0, 89 ) ) =~ s|\s+| |g;
+<[mpv.grab.vision.done]>->(
+    $params->{'seq'}, $parsed,
+    defined $parsed ? undef
+    : ( not $unknown and ( $mode eq qw| true | or $mode eq qw| size | ) )
+    ? "unreadable answer : $short"
+    : "lm-vision : $short"
+);
+0;
+
+#,,.,,.,,,..,,.,.,...,,,,,...,.,,,.,.,,..,,.,,..,,...,...,,,.,,,,,.,.,.,.,.,,,
+#MNWC46WXEF7LA557DCSOKPTCNRZFHWVQQNI52OWLOFY5OSYN3DTVQP2CU7DQPLCN6MXLNNDJDZLMC
+#\\\|AMW66UAGJ5JLHKOG6Q4SQQGIRRFDK5BM23IV2PFF2MUN4MI2L3N \ / AMOS7 \ YOURUM ::
+#\[7]R5GIOXIUT2JANVEQM66NBIGASAIPAZZTHX74DKO4NMOS7A6FCMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

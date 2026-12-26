@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = mpv.grab.vision.enqueue
+# descr = kept frames into the vision prefilter queue
+# param = [ { sid dir name crop } .. ], { auto } -> queued count
+
+## auto [ from the grab ] skips a dir paused by an lm-vision failure : ##
+## mpv.grab-vision scores those later. one request in flight           ##
+my ( $jobs, $opt ) = @ARG;
+$opt //= {};
+<mpv.grab.vision> //= {};
+my $vision = <mpv.grab.vision>;
+my $queue  = $vision->{'queue'}  //= [];
+my $paused = $vision->{'paused'} //= {};
+my %known  = map { ( "$ARG->{'dir'}/$ARG->{'name'}", TRUE ) } $queue->@*;
+$known{"$vision->{'in_flight'}{'dir'}/$vision->{'in_flight'}{'name'}"} = TRUE
+    if defined $vision->{'in_flight'};
+my $count = 0;
+
+foreach my $job ( ( $jobs // [] )->@* ) {
+    next if $opt->{'auto'} and $paused->{ $job->{'dir'} };
+    next if $known{"$job->{'dir'}/$job->{'name'}"}++;
+    push $queue->@*, $job;
+    $count++;
+}
+<[mpv.grab.vision.send_next]>;
+return $count;
+0;
+
+#,,,.,,.,,...,,..,,..,..,,,,.,.,,,..,,,,,,,.,,..,,...,.,.,..,,,..,,,.,..,,...,
+#OJRO4CYI4Q6XQ3P7NAJEN66PHWVK4QIHZGS56QCCTE7RVXAQYCVISEIELWY242W33LQJKORJYHP42
+#\\\|6J6QOSHWBZCLT476I3CGYEAD5QPZAWQK75RDUAIUKKOW2PFEQHU \ / AMOS7 \ YOURUM ::
+#\[7]SWL2JMOBDOEYSEX4U53ER5I7LMGAGFNJJGWZINEEI7KR2RQZPSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

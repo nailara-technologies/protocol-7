@@ -1,0 +1,83 @@
+## [:< ##
+
+# name  = mpv.grab.vision.send_next
+# descr = the next queued crop : a presence check [ auto ], then lm-vision
+# route-send = v7-zenki.notify_online
+
+## lm-vision runs as another user : a 0644 temp copy of the crop is sent ##
+## and removed on the answer or the deadline                             ##
+my $vision = <mpv.grab.vision> // return;
+return if defined $vision->{'in_flight'};
+my $queue = $vision->{'queue'} // return;
+while ( my $job = shift $queue->@* ) {
+    next if not defined $job->{'crop'} or not -f $job->{'crop'};
+    my $copy;
+    if ( open my $in, '<:raw', $job->{'crop'} ) {
+        local $INPUT_RECORD_SEPARATOR = undef;
+        my $octets = readline($in) // '';
+        close $in;
+        eval {
+            require File::Temp;
+            my $fh;
+            ( $fh, $copy ) = File::Temp::tempfile(
+                'p7-mpv-vision-XXXXXXXXXX',
+                'DIR'    => File::Spec->tmpdir,
+                'SUFFIX' => '.png',
+                'UNLINK' => 0
+            );
+            binmode $fh;
+            print {$fh} $octets;
+            close $fh or die "close\n";
+            CORE::chmod( 0644, $copy );
+            1;
+        } or undef $copy;
+        undef $copy if length $octets == 0;
+    }
+    if ( not defined $copy ) {
+        <[base.logs]>->(
+            0,             '[%s] vision : crop not readable : %s',
+            $job->{'sid'}, $job->{'crop'}
+        );
+        next;
+    }
+    my $seq = ++$vision->{'seq'};
+    $vision->{'in_flight'} = { %{$job}, 'seq' => $seq, 'copy' => $copy };
+    ## lm-vision is on-demand : the grab's own frames never start it. ##
+    ## v7-zenki.notify_online answers at once only when it is online  ##
+    return <[mpv.grab.vision.ask]>->($seq) if not $job->{'auto'};
+    $vision->{'in_flight'}->{'stage'} = qw| presence |;
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command'   => qw| v7-zenki.notify_online |,
+            'call_args' => {
+                'args' => (
+                    <mpv.grab.select.vision_command>
+                        // qw| lm-vision.analyze_image |
+                ) =~ s|\..*||r
+            },
+            'reply' => {
+                'handler' => qw| mpv.grab.vision.handler.presence |,
+                'params'  => { 'seq' => $seq }
+            }
+        }
+    );
+    return <[mpv.grab.vision.done]>->( $seq, undef, 'v7-zenki not reachable' )
+        if not $sent;
+    $vision->{'wait_timer'} = <[event.add_timer]>->(
+        {   'after' => <[base.interval.next]>->(
+                { 'type' => qw| mpv-grab-vision-presence |, 'state' => {} }
+            ),
+            'handler' => qw| mpv.grab.vision.handler.timeout |,
+            'data'    => $seq,
+            'desc'    => 'mpv : grab vision presence wait'
+        }
+    );
+    return;
+}
+return;
+0;
+
+#,,,.,.,.,,,,,,.,,,.,,.,,,...,..,,,.,,...,...,..,,...,.,.,,.,,,,.,,,,,,..,,.,,
+#SKHDFDSKDIMBBVQDTYOIM5TIULQLXIZAT524I32WQZ3VKZQUCQ4SGIRDD7NGVQWCMF7K36XPGVAY2
+#\\\|AU2PZBXAPVOJ7KUXWUVCUZ3OOK5CQWUF5US7MTAIWPH4PCUEWVO \ / AMOS7 \ YOURUM ::
+#\[7]EFAEIMSQGKSA34UUBLKYE63ZIWJLNIHZPJ46QL3LNE7IMX4IHMAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

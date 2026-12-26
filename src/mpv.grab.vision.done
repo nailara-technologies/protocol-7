@@ -1,0 +1,74 @@
+## [:< ##
+
+# name  = mpv.grab.vision.done
+# descr = a vision answer [ or its absence ] : index, best, next
+# param = <seq> <parsed answer | undef> <error | undef>
+
+## false, busy, absent or silent lm-vision pauses that dir : its queued ##
+## frames stay unscored until mpv.grab-vision <session>.  an unreadable ##
+## answer skips only its frame                                          ##
+my ( $seq, $answer, $error ) = @ARG;
+my $vision = <mpv.grab.vision> // return;
+my $job    = $vision->{'in_flight'};
+return if not defined $job or $job->{'seq'} != ( $seq // -1 );
+delete $vision->{'in_flight'};
+if ( defined $vision->{'wait_timer'} ) {
+    $vision->{'wait_timer'}->cancel;
+    delete $vision->{'wait_timer'};
+}
+CORE::unlink( $job->{'copy'} ) if defined $job->{'copy'};
+if ( defined $answer ) {
+    my $token = join ',', $answer->{'score'},
+        map {"$ARG:$answer->{$ARG}"} qw| visible faces eyes blur pose |;
+    <[mpv.grab.select.index_vision]>->(
+        $job->{'dir'}, $job->{'name'}, $token
+        )
+        or <[base.logs]>->(
+        0,             '[%s] vision : no index line for %s',
+        $job->{'sid'}, $job->{'name'}
+        );
+    my $best = $vision->{'best'} //= {};
+    my $dir  = $job->{'dir'};
+    $vision->{'scored'}->{$dir}++;
+    ## the grab-best order : vision score, sharpness breaks a tie ##
+    my $sharp = $job->{'sharp'} // 0;
+    $best->{$dir} = {
+        'score' => $answer->{'score'},
+        'sharp' => $sharp,
+        'name'  => $job->{'name'}
+        }
+        if not defined $best->{$dir}
+        or $answer->{'score'} > $best->{$dir}->{'score'}
+        or ($answer->{'score'} == $best->{$dir}->{'score'}
+        and $sharp > $best->{$dir}->{'sharp'} );
+} elsif ( ( $error // '' ) =~ m|^unreadable answer| ) {
+    ## one odd answer skips that frame only, the queue goes on ##
+    <[base.logs]>->(
+        1, '[%s] vision : %s skipped : %s',
+        $job->{'sid'}, $job->{'name'}, $error
+    );
+} else {
+    $vision->{'paused'}->{ $job->{'dir'} } = $error // '?';
+    my $queue  = $vision->{'queue'} // [];
+    my $before = scalar $queue->@*;
+    $vision->{'queue'}
+        = [ grep { $ARG->{'dir'} ne $job->{'dir'} } $queue->@* ];
+    <[base.logs]>->(
+        1,
+        '[%s] vision paused : %s : %u frame%s '
+            . 'unscored, mpv.grab-vision %s scores them later',
+        $job->{'sid'},
+        $error // '?',
+        1 + $before - scalar $vision->{'queue'}->@*,
+        <[base.cnt_s]>->( 1 + $before - scalar $vision->{'queue'}->@* ),
+        $job->{'sid'}
+    );
+}
+<[mpv.grab.vision.send_next]>;
+0;
+
+#,,,.,.,,,..,,,..,...,,..,...,..,,..,,.,.,.,.,..,,...,...,.,,,.,,,..,,...,,..,
+#6EYUANPVTVIKWNL4MXGOCWSSUT62IOGBL5A573AG62OWVUSDWI6RDFDKDFW2QGCUK6WS5QMERNOGK
+#\\\|Y3VVXM6BTSWRKYZVBHYP5G2OGOGY2GWYWUGMT5WKPIUH5KSDBH3 \ / AMOS7 \ YOURUM ::
+#\[7]DHXVIG3AF6S2DNXZJWZ7EPPQZYTBDO3N3HU26APDK6PRXQIJOOCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

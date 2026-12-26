@@ -105,8 +105,7 @@ $code{'event.add_timer'} = sub {
     return $t;
 };
 $code{'base.assert.harmony'} = sub { return 1 };
-$code{'base.reply.mode_text'}
-    = sub { my $r = shift; return ( lc $r->{'mode'}, $r->{'data'} ) };
+$code{'base.cnt_s'}          = sub { return $ARG[0] == 1 ? '' : 's' };
 my $route_ok = 1;
 $code{'protocol-7.route-send'}
     = sub { push @sent, $ARG[0]; return $route_ok };
@@ -118,6 +117,13 @@ $code{'mpv.grab.finish'} = sub {
 $code{'mpv.grab.arm_tick'} = sub { push @armed, $ARG[0]; return };
 
 load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
+    base.reply.mode_text mpv.grab.select.usual_area mpv.grab.select.session_dir
+    mpv.grab.select.read_index mpv.grab.select.index_vision
+    mpv.grab.vision.question mpv.grab.vision.parse mpv.grab.vision.enqueue
+    mpv.grab.vision.send_next mpv.grab.vision.done
+    mpv.grab.vision.handler.reply mpv.grab.vision.handler.timeout
+    mpv.grab.vision.ask mpv.grab.vision.handler.presence
+    mpv.cmd.grab-vision mpv.cmd.grab-best
     mpv.grab.parse_args mpv.grab.next_round mpv.grab.select.parse_reply
     mpv.grab.select.compare mpv.grab.select.decide mpv.grab.select.request
     mpv.grab.select.done mpv.grab.select.handler.reply
@@ -125,8 +131,20 @@ load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
 
 $data{'base'}{'interval'}{'cfg'}{'type'}{'mpv-grab-select-wait'}
     = { 'start' => 55, 'factor' => 1.2, 'cap' => 55, 'cap_jitter' => 5 };
-$data{'mpv'}{'grab'}{'select'}{'iou'}   = 0.62;
-$data{'mpv'}{'grab'}{'select'}{'shift'} = 0.13;
+$data{'mpv'}{'grab'}{'select'}{'iou'}         = 0.62;
+$data{'mpv'}{'grab'}{'select'}{'shift'}       = 0.13;
+$data{'mpv'}{'grab'}{'select'}{'blur_ratio'}  = 0.33;
+$data{'mpv'}{'grab'}{'select'}{'blur_floor'}  = 34;
+$data{'mpv'}{'grab'}{'select'}{'blur_window'} = 13;
+$data{'mpv'}{'grab'}{'select'}{'pile_ratio'}  = 2.1;
+$data{'mpv'}{'grab'}{'select'}{'pile_area'}   = 0.38;
+$data{'mpv'}{'grab'}{'select'}{'single_area'} = 0.05;
+$data{'mpv'}{'grab'}{'select'}{'vision_auto'} = 0;
+$data{'mpv'}{'grab'}{'select'}{'back_grabs'}  = 3;
+$data{'base'}{'interval'}{'cfg'}{'type'}{'mpv-grab-vision-presence'}
+    = { 'start' => 8, 'factor' => 1.3, 'cap' => 13, 'cap_jitter' => 3 };
+$data{'base'}{'interval'}{'cfg'}{'type'}{'mpv-grab-vision-wait'}
+    = { 'start' => 144, 'factor' => 1.2, 'cap' => 233, 'cap_jitter' => 13 };
 
 ## parse_args ##
 my $opt = $code{'mpv.grab.parse_args'}
@@ -230,8 +248,8 @@ my $round    = sub {
         $text =~ s|CROP|$crop|;
         $code{'mpv.grab.select.handler.reply'}->(
             {   %{ $msg->{'reply'} },
-                'mode' => $o{'mode'} // 'size',
-                'data' => $text
+                'cmd'       => uc( $o{'mode'} // 'size' ),
+                'call_args' => { 'args' => $text }
             }
         );
     }
@@ -242,14 +260,13 @@ my $one = "size 640 480\nplain 1\nlift %u\nsharpness "
 my ( $p1, $c1, $m1 )
     = $round->( sprintf $one, 1, '100.5', '100,100,' . '200,100' );
 ok( $m1->{'command'} eq 'opencv.grab-select'
-        && $m1->{'call_args'}{'args'} =~ m| lift=1$|,
+        && $m1->{'call_args'}{'args'} =~ m| lift=1$| ? 1 : 0,
     'request : first frame runs the lift'
 );
 ok( -e $p1 && $session->{'select'}{'kept'} == 1, 'done : first frame kept' );
 my ( $p2, $c2, $m2 ) = $round->( sprintf $one, 0, '300', '103,101,199,100' );
-ok( $m2->{'call_args'}{'args'} =~ m| min=1 lift=auto$|,
-    'request : later frames pass the kept count'
-);
+ok( $m2->{'call_args'}{'args'} =~ m| min=1 lift=auto$| ? 1 : 0,
+    'request : later frames pass the kept count' );
 ok( !-e $p2 && !-e $c2 && $session->{'select'}{'dropped'} == 1,
     'done : still frame dropped, frame + crop gone'
 );
@@ -274,7 +291,8 @@ my ($p6) = $round->( '', 'timeout' => 1 );
 ok( -e $p6 && $session->{'select'}{'unscored'} == 2,
     'done : no answer in time -> unscored'
 );
-ok( @finished == 1 && $finished[0][1] =~ m|cap reached \[ 6 frames \]|,
+ok( @finished == 1
+        && $finished[0][1] =~ m|cap reached \[ 6 frames \]| ? 1 : 0,
     'next_round : the cap finishes after the last answer'
 );
 ok( $session->{'select'}{'best'}{'name'} eq 'F03',
@@ -290,7 +308,7 @@ ok( @index == 6
         && $index[0]
         =~ m|^F01 kept reason=first cats=1 plain=1 lift=1 sharp=100\.500 rects=100,100,200,100 crop=F01\.cats\.png$|
         && $index[1] =~ m|^F02 dropped reason=still|
-        && $index[4] =~ m|^F05 unscored reason=opencv : opencv down$|,
+        && $index[4] =~ m|^F05 unscored reason=opencv : opencv down$| ? 1 : 0,
     'index : one native line per frame'
 );
 ## grab-list ##
@@ -301,9 +319,460 @@ $data{'mpv'}{'grab'}{'sessions'}{$sid} = {
     'source' => '/x.mkv'
 };
 my $list = $code{'mpv.cmd.grab-list'}->()->{'data'};
-ok( $list =~ m|kept 2 dropped 2 unscored 2 best 250\.0 F03|,
+ok( $list =~ m|kept 2 dropped 2 unscored 2 best 250\.0 F03| ? 1 : 0,
     'grab-list : kept \ dropped \ best' );
 delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
+
+## brief 79b : quality gates -- blur, flicker hysteresis, piles, vision ##
+my $gate_dir    = tempdir( CLEANUP => 1 );
+my $gate_no     = 0;
+my $new_session = sub {
+    my $gsid = shift;
+    my $dir  = "$gate_dir/$gsid";
+    mkdir $dir;
+    return $data{'mpv'}{'grab'}{'sessions'}{$gsid} = {
+        'sid'       => $gsid,
+        'dir'       => $dir,
+        'frames'    => 0,
+        'bytes'     => 0,
+        'max_count' => 1e6,
+        'max_bytes' => 1e12,
+        'select'    => {
+            'seq'        => 0,
+            'kept'       => 0,
+            'dropped'    => 0,
+            'unscored'   => 0,
+            'handed_out' => {}
+        }
+    };
+};
+## feed : rects [ x,y,w,h ], sharpness -> the frame's index line ##
+my $feed = sub {
+    my ( $gsid, $sharp, @rects ) = @ARG;
+    my $s    = $data{'mpv'}{'grab'}{'sessions'}{$gsid};
+    my $name = sprintf 'G%03u', ++$gate_no;
+    my $path = "$s->{'dir'}/$name.png";
+    my $crop = "$s->{'dir'}/$name.cats.png";
+    foreach my $file ( $path, $crop ) {
+        open my $fh, '>', $file;
+        print {$fh} 'png';
+        close $fh;
+    }
+    @sent = ();
+    $code{'mpv.grab.select.request'}->( $gsid, $path );
+    my $text
+        = "size 1920 1080\nplain "
+        . scalar(@rects)
+        . "\nlift 0\nsharpness $sharp\n";
+    $text .= "crop $crop 0,0,10,10\n" if @rects;
+    $text .= "cat $ARG 0.9 plain\n" foreach @rects;
+    $code{'mpv.grab.select.handler.reply'}->(
+        {   %{ $sent[0]{'reply'} },
+            'cmd'       => 'SIZE',
+            'call_args' => { 'args' => $text }
+        }
+    );
+    @timers = ();
+    open my $fh, '<', "$s->{'dir'}/select.index";
+    my @lines = <$fh>;
+    close $fh;
+    chomp( my $last = $lines[-1] );
+    return $last;
+};
+
+## blur ##
+$new_session->('blur');
+ok( $feed->( 'blur', 19.5, '271,478,1277,522' )
+        =~ m|^G\d+ dropped reason=blur limit=34\.0 cats=| ? 1 : 0,
+    'blur : a first frame under the floor is dropped'
+);
+ok( $feed->( 'blur', 102.9, '209,444,817,' . '633' )
+        =~ m| kept reason=first | ? 1 : 0,
+    'blur : the next sharp frame is the first kept'
+);
+$feed->( 'blur', $ARG, '209,444,817,633' ) foreach 300, 310;
+ok( $feed->( 'blur', 60, '209,444,817,633' )
+        =~ m| dropped reason=blur limit=| ? 1 : 0,
+    'blur : under 0.33 of the running median dropped'
+);
+ok( $feed->( 'blur', 100, '900,300,400,300' ) =~ m| kept | ? 1 : 0,
+    'blur : a softer close-up scene still passes the median gate'
+);
+my $bs = $data{'mpv'}{'grab'}{'sessions'}{'blur'};
+delete $bs->{'rhythm_reset'};
+my $kept_before = $bs->{'select'}{'last_kept'};
+my $grab_before = $bs->{'select'}{'last_grab'};
+ok( $feed->( 'blur', 20, '1500,700,300,300' ) =~ m| dropped reason=blur |
+        && !$bs->{'rhythm_reset'}
+        && $bs->{'select'}{'last_kept'} == $kept_before
+        && $bs->{'select'}{'last_grab'} == $grab_before,
+    'blur : a blurred moved frame resets no rhythm, touches no baseline'
+);
+
+## flicker hysteresis ##
+my $fs  = $new_session->('flicker');
+my @two = ( '638,750,478,254', '1089,595,456,397' );
+my @one = ('638,750,478,254');
+ok( $feed->( 'flicker', 300, @two ) =~ m| kept reason=first | ? 1 : 0,
+    'flicker : first' );
+delete $fs->{'rhythm_reset'};
+ok( $feed->( 'flicker', 300, @one ) =~ m| dropped reason=gone-wait | ? 1 : 0,
+    'flicker : one grab without a cat is no gone yet'
+);
+ok( !$fs->{'rhythm_reset'},
+    'flicker : a held gone does not reset the rhythm' );
+ok( $feed->( 'flicker', 300, @two ) =~ m| dropped reason=still | ? 1 : 0,
+    'flicker : the cat back next grab is still, not cat-new'
+);
+$feed->( 'flicker', 300, @one );
+ok( $feed->( 'flicker', 300, @one ) =~ m| kept reason=cat-gone | ? 1 : 0,
+    'flicker : missing in 2 grabs in a row -> cat-gone kept'
+);
+delete $fs->{'rhythm_reset'};
+ok( $feed->( 'flicker', 300, @two ) =~ m| dropped reason=cat-back | ? 1 : 0,
+    'flicker : cat-new on the gone rect area right after is no movement'
+);
+ok( !$fs->{'rhythm_reset'}, 'flicker : a return does not reset the rhythm' );
+ok( $feed->( 'flicker', 300, @two ) =~ m| dropped reason=still | ? 1 : 0,
+    'flicker : the returned cat is in the baseline again'
+);
+ok( $feed->( 'flicker', 300, @two, '100,100,200,150' )
+        =~ m| kept reason=cat-new | ? 1 : 0,
+    'flicker : a cat somewhere else is still new'
+);
+
+## piles : count changes inside a pile area ##
+$new_session->('pile');
+ok( $feed->( 'pile', 300, '527,549,1038,487', '200,100,300,250' )
+        =~ m| kept reason=first | ? 1 : 0,
+    'pile : first'
+);
+ok( $feed->(
+        'pile',            300,
+        '638,751,479,253', '1089,593,464,397',
+        '200,100,300,250'
+    ) =~ m| dropped reason=still | ? 1 : 0,
+    'pile : 1 -> 2 rects inside the pile area is still'
+);
+ok( $feed->( 'pile', 300, '540,560,1020,470', '205,100,300,250' )
+        =~ m| dropped reason=still | ? 1 : 0,
+    'pile : 2 -> 1 again is still'
+);
+ok( $feed->( 'pile', 300, '1100,560,700,470', '205,100,300,250' )
+        =~ m| kept reason=pile-| ? 1 : 0,
+    'pile : the union moving away is movement'
+);
+ok( $feed->(
+        'pile',             300,
+        '1100,560,700,470', '205,100,300,250',
+        '439,315,144,154'
+    ) =~ m| kept reason=cat-new | ? 1 : 0,
+    'pile : a single cat outside the pile still counts'
+);
+
+## per cat hysteresis : A missing, then B missing is no gone ##
+my @abc = ( '100,100,300,250', '700,100,300,250', '1300,100,300,250' );
+$new_session->('ab');
+$feed->( 'ab', 300, @abc );
+ok( $feed->( 'ab', 300, @abc[ 1, 2 ] ) =~ m| reason=gone-wait |
+        && $feed->( 'ab', 300, @abc[ 0, 2 ] ) =~ m| reason=gone-wait |
+    ? 1
+    : 0,
+    'hysteresis : A missing then B missing is no confirmed gone'
+);
+ok( $feed->( 'ab', 300, @abc[ 0, 2 ] ) =~ m| kept reason=cat-gone | ? 1 : 0,
+    'hysteresis : the same cat missing twice is gone' );
+## a cat lost while another moves, back next grab ##
+$new_session->('lost');
+$feed->( 'lost', 300, @abc );
+ok( $feed->( 'lost', 300, '200,150,300,250', $abc[2] )
+        =~ m| kept reason=iou-| ? 1 : 0,
+    'hysteresis : B lost while A moves -> kept for the move'
+);
+ok( $feed->( 'lost', 300, '200,150,300,250', @abc[ 1, 2 ] )
+        =~ m| dropped reason=cat-back | ? 1 : 0,
+    'hysteresis : B back right after is no cat-new'
+);
+ok( $feed->( 'lost', 300, '200,150,300,250', @abc[ 1, 2 ] )
+        =~ m| dropped reason=still | ? 1 : 0,
+    'hysteresis : B in the baseline again'
+);
+## normal cats + a small ginger over 5+ rects : no pile ##
+my $ns   = $new_session->('nopile');
+my @room = ( '247,617,726,363', '1072,600,471,401', '438,316,154,149' );
+$feed->( 'nopile', 300, @room ) foreach 1 .. 2;
+ok( $feed->(
+        'nopile',          300,
+        '247,617,726,363', '1072,600,471,401',
+        '700,316,154,149'
+    ) =~ m{ kept reason=cat-new } ? 1 : 0,
+    'no pile : 5+ normal + small rects, the ginger elsewhere is cat-new'
+);
+ok( $feed->(
+        'nopile',          300,
+        '380,617,726,363', '1072,600,471,401',
+        '700,316,154,149'
+    ) =~ m{ kept reason=(?:iou|shift)-} ? 1 : 0,
+    'no pile : a normal cat moving is iou- \\ shift-, never pile-'
+);
+ok( $code{'mpv.grab.select.usual_area'}->( $ns->{'select'}, {} ) > 150000,
+    'no pile : the usual area is a normal cat, not the ginger'
+);
+
+## vision prefilter ##
+my $asked = sub {
+    return
+        scalar grep { $ARG->{'command'} eq 'lm-vision.analyze_image' } @sent;
+};
+my $vs = $new_session->('vision');
+$data{'mpv'}{'grab'}{'select'}{'vision_auto'} = 1;
+$feed->( 'vision', 300, '100,100,300,200' );
+my ($vpres) = grep { $ARG->{'command'} eq 'v7-zenki.notify_online' } @sent;
+ok( $vpres && $vpres->{'call_args'}{'args'} eq 'lm-vision' && !$asked->(),
+    'vision : an auto frame asks presence first, never starts lm-vision'
+);
+@sent = ();
+$code{'mpv.grab.vision.handler.presence'}->(
+    {   %{ $vpres->{'reply'} },
+        'cmd'       => 'TRUE',
+        'call_args' => { 'args' => "zenka 'lm-vision' already online., [x]" }
+    }
+);
+my ($vreq) = grep { $ARG->{'command'} eq 'lm-vision.analyze_image' } @sent;
+ok( $vreq
+        && $vreq->{'call_args'}{'args'}
+        =~ m|^/\S+p7-mpv-vision-\S+\.png Look at the cats| ? 1 : 0,
+    'vision : a kept frame sends its crop copy + the question'
+);
+my ($vcopy) = $vreq->{'call_args'}{'args'} =~ m|^(\S+)|;
+ok( -f $vcopy && ( ( stat $vcopy )[2] & 0777 ) == 0644,
+    'vision : the copy is 0644 for the lm-vision user'
+);
+my $question = $code{'mpv.grab.vision.question'}->();
+$code{'mpv.grab.vision.handler.reply'}->(
+    {   %{ $vreq->{'reply'} },
+        'cmd'       => 'SIZE',
+        'call_args' => {
+            'args' => "[loves_it:0.9] $question\nvisible: yes\nfaces 2\neyes "
+                . "open\nblur none\npose sleeping\n**score** 9\n"
+        }
+    }
+);
+ok( !-e $vcopy, 'vision : the copy is removed on the answer' );
+my $vframes = $code{'mpv.grab.select.read_index'}->( $vs->{'dir'} );
+ok( $vframes->[0]{'vision'} eq '9,visible:yes,faces:2,eyes:open,'
+        . 'blur:none,pose:sleeping' && $vframes->[0]{'score'} == 9,
+    'vision : vision= token on the kept index line [ echoed prompt ignored ]'
+);
+ok( !defined $code{'mpv.grab.vision.parse'}->($question),
+    'vision : the question itself parses to nothing'
+);
+## two more kept frames : busy pauses, the rest stays unscored ##
+$timers[0] = undef;
+@timers    = ();
+@sent      = ();
+$feed->( 'vision', 300, '900,100,300,200' );
+$feed->( 'vision', 300, '900,600,300,200' );
+my $vstate = $data{'mpv'}{'grab'}{'vision'};
+ok( $vstate->{'in_flight'} && $vstate->{'queue'}->@* == 1,
+    'vision : one request in flight, the next one queued'
+);
+## an unreadable answer skips that frame only ##
+$code{'mpv.grab.vision.handler.presence'}->(
+    {   'params'    => { 'seq' => $vstate->{'in_flight'}{'seq'} },
+        'cmd'       => 'TRUE',
+        'call_args' => { 'args' => 'already online' }
+    }
+);
+$code{'mpv.grab.vision.handler.reply'}->(
+    {   'params'    => { 'seq' => $vstate->{'in_flight'}{'seq'} },
+        'cmd'       => 'SIZE',
+        'call_args' => { 'args' => 'I see two fluffy kittens.' }
+    }
+);
+ok( !$vstate->{'paused'}{ $vs->{'dir'} }
+        && $vstate->{'in_flight'}
+        && ( $vstate->{'in_flight'}{'stage'} // '' ) eq 'presence',
+    'vision : an unreadable answer skips the frame, the next one goes on'
+);
+## lm-vision absent : no auto send, the session pauses ##
+my $absent_seq = $vstate->{'in_flight'}{'seq'};
+my ($pt) = reverse grep {
+            $ARG->{'active'}
+        and $ARG->{'handler'} eq 'mpv.grab.vision' . '.handler.timeout'
+} @timers;
+@sent = ();
+$code{'mpv.grab.vision.handler.timeout'}->($pt);
+ok( $vstate->{'paused'}{ $vs->{'dir'} } eq 'lm-vision not online'
+        && !$asked->(),
+    'vision : lm-vision absent -> paused, nothing sent to it'
+);
+delete $vstate->{'paused'}{ $vs->{'dir'} };
+## busy from lm-vision itself pauses too ##
+$feed->( 'vision', 300, '1500,600,300,200' );
+$code{'mpv.grab.vision.handler.presence'}->(
+    {   'params'    => { 'seq' => $vstate->{'in_flight'}{'seq'} },
+        'cmd'       => 'TRUE',
+        'call_args' => { 'args' => 'already online' }
+    }
+);
+$code{'mpv.grab.vision.handler.reply'}->(
+    {   'params'    => { 'seq' => $vstate->{'in_flight'}{'seq'} },
+        'cmd'       => 'SIZE',
+        'call_args' =>
+            { 'args' => 'unknown : gpu busy [ lease held by invoke ]' }
+    }
+);
+ok( $vstate->{'paused'}{ $vs->{'dir'} } =~ m|gpu busy|
+        && !$vstate->{'queue'}->@*
+        && !$vstate->{'in_flight'},
+    'vision : busy pauses the session, its queue dropped'
+);
+delete $vstate->{'paused'}{ $vs->{'dir'} };
+$feed->( 'vision', 300, '1500,100,300,200' );
+$code{'mpv.grab.vision.handler.presence'}->(
+    {   'params'    => { 'seq' => $vstate->{'in_flight'}{'seq'} },
+        'cmd'       => 'TRUE',
+        'call_args' => { 'args' => 'already online' }
+    }
+);
+$code{'mpv.grab.vision.handler.reply'}->(
+    {   'params'    => { 'seq' => $vstate->{'in_flight'}{'seq'} },
+        'cmd'       => 'TRUE',
+        'call_args' => { 'args' => 'unknown : no vision model' }
+    }
+);
+ok( $vstate->{'paused'}{ $vs->{'dir'} } =~ m|no vision model| ? 1 : 0,
+    'vision : unknown as mode TRUE pauses too, no frame skipped'
+);
+$code{'mpv.grab.vision.done'}->( 99, { 'score' => 13 }, undef );
+ok( !$vstate->{'in_flight'}, 'vision : a late answer is ignored' );
+## an ended session, from disk only ##
+delete $data{'mpv'}{'grab'}{'sessions'}{'vision'};
+$data{'system'}{'path'}{'zenka-dirs'}{'var_P7'} = "$gate_dir/var";
+$data{'system'}{'zenka'}{'name'} = 'mpv';
+my $disk = "$gate_dir/var/mpv/grab/33pdisk0nly0abc";
+system 'mkdir', '-p',                   $disk;
+system 'cp',    glob("$vs->{'dir'}/*"), $disk;
+@sent = ();
+$call = { 'args' => '33pdisk0nly0abc' };
+my $gv = $code{'mpv.cmd.grab-vision'}->();
+ok( $gv->{'data'} =~ m|4 of 5 kept frames queued, 1 scored|
+        && !$vstate->{'paused'}{$disk},
+    'grab-vision : an ended session re-queues its unscored kept frames'
+);
+ok( $asked->() == 1,
+    'grab-vision : asks lm-vision directly [ may start it ]' );
+my ($t) = reverse grep {
+            $ARG->{'active'}
+        and $ARG->{'handler'} eq 'mpv.grab.vision' . '.handler.timeout'
+} @timers;
+@timers = ();
+@sent   = ();
+$code{'mpv.grab.vision.handler.timeout'}->($t);
+ok( $vstate->{'paused'}{$disk} eq 'no answer in time',
+    'vision : no answer in time pauses' );
+$code{'mpv.grab.select.index_vision'}->(
+    $disk,
+    sprintf( 'G%03u', $gate_no ),
+    '11,visible:yes,faces:1,eyes:closed,blur:some,pose:curled'
+);
+$call = { 'args' => '33pdisk0nly0abc 2' };
+my $gb = $code{'mpv.cmd.grab-best'}->()->{'data'};
+my @gb = split m|\n|, $gb;
+
+ok( @gb == 2
+        && $gb[0] =~ m|^G\d+\tvision 11\t|
+        && $gb[1] =~ m|\tvision 9\t| ? 1 : 0,
+    'grab-best : by vision score, n lines'
+);
+## tie break : equal vision scores, the sharper frame first ##
+my $tie = $code{'mpv.grab.select.read_index'}->($disk);
+my ( $ta, $tb )
+    = map { $ARG->{'name'} } grep { $ARG->{'verdict'} eq 'kept' } $tie->@*;
+open my $tfh, '<', "$disk/select.index";
+my @tl = <$tfh>;
+close $tfh;
+s{sharp=\S+}{sharp=111.000} foreach grep {m|^$ta |} @tl;
+s{sharp=\S+}{sharp=222.000} foreach grep {m|^$tb |} @tl;
+open $tfh, '>', "$disk/select.index";
+print {$tfh} @tl;
+close $tfh;
+$code{'mpv.grab.select.index_vision'}->(
+    $disk, $ARG,
+    '12,visible:yes,' . 'faces:1,' . 'eyes:open,' . 'blur:none,' . 'pose:sit'
+) foreach $ta, $tb;
+$call = { 'args' => '33pdisk0nly0abc 2' };
+my @tie = split m|\n|, $code{'mpv.cmd.grab-best'}->()->{'data'};
+ok( $tie[0] =~ m|^$tb\tvision 12\tsharp 222| && $tie[1] =~ m|^$ta\t| ? 1 : 0,
+    'grab-best : equal vision score -> the sharper frame first'
+);
+## grab-list best : the same order through vision.done ##
+my $lv = $data{'mpv'}{'grab'}{'vision'};
+delete $lv->{'best'};
+
+foreach my $j ( [ 'TA', 150 ], [ 'TB', 250 ], [ 'TC', 200 ] ) {
+    $lv->{'in_flight'} = {
+        'seq'   => 777,
+        'dir'   => "$gate_dir/none",
+        'name'  => $j->[0],
+        'sharp' => $j->[1],
+        'sid'   => 'x'
+    };
+    $code{'mpv.grab.vision.done'}->(
+        777,
+        {   'score'   => 7,
+            'visible' => 'yes',
+            map { $ARG => '-' } qw| faces eyes blur pose |
+        },
+        undef
+    );
+}
+ok( $lv->{'best'}{"$gate_dir/none"}{'name'} eq 'TB',
+    'grab-list best : equal vision score -> the sharper frame'
+);
+$call = { 'args' => '../etc' };
+ok( $code{'mpv.cmd.grab-best'}->()->{'mode'} eq 'false',
+    'grab-best : a bad session id is refused'
+);
+$data{'mpv'}{'grab'}{'select'}{'vision_auto'} = 0;
+@timers                                       = ();
+@sent                                         = ();
+
+## replay of the reference sets from their select.index                    ##
+## [ rects \ sharp as 79a scored them, the frames need  not exist ] : kept ##
+## \ dropped \ reasons per set                                             ##
+foreach my $set (qw| 33pivc7fhwv54ci 33pivkw2bgwnwsa 33pip756akvpqsy |) {
+    my $ref = "/var/protocol-7/mpv/grab/$set";
+    if ( not -r "$ref/select.index" ) {
+        say "# skip : reference set $set missing";
+        next;
+    }
+    my $rs = $new_session->("replay$set");
+    $data{'mpv'}{'grab'}{'select'}{'keep_dropped'} = 1;
+    open my $ifh, '<', "$ref/select.index";
+    my @old = grep {m{^\S+ (?:kept|dropped) }} <$ifh>;
+    close $ifh;
+    my @new;
+    foreach my $line (@old) {
+        my ($oname)   = $line =~ m|^(\S+)|;
+        my ($sharp)   = $line =~ m| sharp=(\S+)|;
+        my ($rects)   = $line =~ m| rects=(\S+)|;
+        my @r         = $rects eq '-' ? () : split m|;|, $rects;
+        my $got       = $feed->( "replay$set", $sharp, @r );
+        my ($verdict) = $got  =~ m|^\S+ (\S+ reason=\S+)|;
+        my ($was)     = $line =~ m|^\S+ (\S+ reason=\S+)|;
+        push @new, "$oname $was -> $verdict";
+    }
+    say "# replay $set : $ARG" foreach @new;
+    say sprintf '# replay %s : kept %u dropped %u', $set,
+        @{ $rs->{'select'} }{qw| kept dropped |};
+    ok( @new == @old, "replay $set : every frame decided" );
+    ok( $new[0] =~ m|-> dropped reason=blur$| ? 1 : 0,
+        'replay : the camera-move blur frame is dropped'
+    ) if $set eq '33pivc7fhwv54ci';
+}
+$data{'mpv'}{'grab'}{'select'}{'keep_dropped'} = 0;
 
 ## 2 + 3 : the real python select pass ##
 my $model = $ENV{'MPV_GRAB_SELECT_MODEL_DIR'}
@@ -376,7 +845,8 @@ LIVE:
     ## [ the live dir is never written ]    ##
     my $live = $ENV{'MPV_GRAB_SELECT_LIVE'}
         // '/var/protocol-7/mpv/' . 'grab/33pijq4hcgxkuja';
-    my @frames = sort glob "$live/*.png";
+    ## grab ids do not sort by time as text : mtime order ##
+    my @frames = sort { -M $b <=> -M $a } glob "$live/*.png";
     @frames = grep { !m|\.cats\.png$| } @frames;
     if ( not @frames ) {
         say "# skip : no live frames in $live";
@@ -400,7 +870,7 @@ LIVE:
         };
         $data{'mpv'}{'grab'}{'sessions'}{'live'}       = $s;
         $data{'mpv'}{'grab'}{'select'}{'keep_dropped'} = 1;
-        foreach my $frame ( sort glob "$snap/*.png" ) {
+        foreach my $frame ( map {"$snap/$ARG"} map {m{([^/]+)$}} @frames ) {
             @sent = ();
             $code{'mpv.grab.select.request'}->( 'live', $frame );
             my ($min) = $sent[0]{'call_args'}{'args'} =~ m|min=(\d+)|;
@@ -430,8 +900,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,,,...,,,,,,.,,.,.,,..,.,,,,,,,...,,,.,..,,...,.,.,...,...,,,,,,,,,.,.,
-#X5VQ47LKTLWPJENMT2ZB2DYIKTMV5X5Y2RE3Z4YGWILHJCJ3JMVDLTXU6FC5NBBYVQGMC74EAENAS
-#\\\|VOBCPQGEIJXHDTWDFOOT6GNTTWOFPPN3C57EZDMK2GRG4FUYM4Q \ / AMOS7 \ YOURUM ::
-#\[7]YQIKTKIUNPYQFTGYEUEEZF4SNWJBYM3F5JA7MUWMYYNT7BBTJ6AI 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,...,.,.,..,,,.,,,,.,,,.,...,,,.,..,,...,...,.,.,,,.,...,.,.,,,,,
+#4CDNVU3Q5JMWE5PRUZX5AZSGGQY3UI66O7YBUFCJ5XJ4GLIQAAVH6WHFUUQUQLSASLHPCBX6JFZOS
+#\\\|ASBTDOFAGKNUATE34LGS5Z2VWRZNEVVVZYMFXDPCZPB72IT3IZW \ / AMOS7 \ YOURUM ::
+#\[7]5E37TN5X4VU5ZLQC367Z5XGAHJC3ROVYRZ4IZ4Y3RY2A3H3POKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

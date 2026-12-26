@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = mpv.grab.select.index_vision
+# descr = put vision=<token> on a kept frame's select.index line
+# param = <dir> <frame name> <token> -> TRUE | FALSE
+
+## one line per frame stays : the line is rewritten in place             ##
+## [ same inode, same owner \ mode ], an older vision= token is replaced ##
+my ( $dir, $name, $token ) = @ARG;
+open my $fh, '+<:encoding(UTF-8)', "$dir/select.index" or return FALSE;
+my @lines = readline $fh;
+my $found = FALSE;
+foreach my $line (@lines) {
+    next if $line !~ m{^\Q$name\E kept };
+    $line         =~ s{ vision=\S+}{}g;
+    $line         =~ s{\n?$}{ vision=$token\n};
+    $found = TRUE;
+}
+if ($found) {
+    seek $fh, 0, 0;
+    truncate $fh, 0;
+    print {$fh} @lines;
+}
+close $fh;
+return $found;
+0;
+
+#,,,.,,..,,..,.,,,,,.,...,..,,,.,,.,.,...,...,..,,...,...,,..,.,.,,.,,..,,...,
+#7FGM2TTG4N7PLKXD6KM46AQRRER7SKEZC5ZEQMPTVRKEE2R5VDNXNVFZWWWHJYMY6IH57M2ONMNAA
+#\\\|JFTLXSRCHMUPS6DKR3ZEBPFIUT2DFD7BYC37YA5V34DO5LLC6XI \ / AMOS7 \ YOURUM ::
+#\[7]ZVLS6AEVUO3JZ4GYIQM4AHVC6UG2MT7RHZJPJCNCCU22QIIO2WBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
