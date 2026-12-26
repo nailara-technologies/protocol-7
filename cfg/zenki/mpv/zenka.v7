@@ -29,7 +29,7 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       clear-profile reposition snapshot-save snapshot-restore \
                       src-ver src-age quality screenshot \
                       grab-start grab-stop grab-list grab-now \
-                      grab-vision grab-best
+                      grab-vision grab-best grab-rank
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka   ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant        ##
@@ -168,6 +168,25 @@ base.interval.cfg.type.mpv-grab-vision-wait.cap_jitter = 13
 ## opencv reads the frames as another user : this group shares the session ##
 ## dir                                                                     ##
 mpv.grab.select.share_group  = protocol-7
+
+## rank of kept frames [ grab-best \ grab-list order, mpv.grab-rank ] : 13 ##
+## x the weighted mean of terms 0..1, the model's own score is kept in the ##
+## index but no sort key                                                   ##
+mpv.grab.rank.area          = 4.5   # cats' union area share, the main size term
+mpv.grab.rank.faces         = 2
+mpv.grab.rank.eyes          = 1.5
+mpv.grab.rank.blur          = 2.5
+mpv.grab.rank.sharp         = 2.5   # against the session median, log2
+mpv.grab.rank.area_full     = 0.35  # share of the frame where area saturates
+mpv.grab.rank.area_curve    = 0.6
+mpv.grab.rank.crop_margin   = 0.13  # = opencv grab_select margin [ old lines ]
+mpv.grab.rank.area_unknown  = 0.3   # area term of a crop-bound share [ no rects ]
+mpv.grab.rank.sharp_cap     = 2     # log2 cap : 4x the median is full
+mpv.grab.rank.faces_steps   = 0.1 0.6 0.85 1   # 0 \ '-' , 1 , 2 , 3+
+mpv.grab.rank.eyes_values   = open:1 mixed:0.8 closed:0.65 -:0.4
+mpv.grab.rank.blur_values   = none:1 some:0.5 strong:0 -:0.4
+mpv.grab.rank.strong_factor = 0.3   # strong blur : the rank near the floor
+mpv.grab.rank.floor         = 0.1   # visible:no \ unreadable : scaled, listed last
 ## a source must play before this [ yt-dlp resolve + first video ] ##
 base.interval.cfg.type.mpv-grab-start-wait.start      = 89
 base.interval.cfg.type.mpv-grab-start-wait.factor     = 1.2
@@ -306,8 +325,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,,,,,..,,.,,,,,,.,.,.,.,,.,,,,.,,,.,,.,,,,.,..,,...,...,..,,.,,,..,,,,,,,.,,
-#TUF2FEV5JXZUO2WU4ITRRBQUIGMIAQS7DMQN7MRA4SLDFHOPVABDNUE7I67LYX5ZJ7WN5KUYIWAVK
-#\\\|S3SJLWHVEZV33QA3FKFSZNPCYA66Z7SSYX4ZT5N3LFDLGHZZOES \ / AMOS7 \ YOURUM ::
-#\[7]GOFRUV3S7FPSBX66PKK4TPBZYU5VTY3FQDY4ZHOIXLO5QVEPQOBY 7  DATA SIGNATURE ::
+#,,..,...,,,.,.,.,...,.,,,.,.,,,,,,,,,,,,,..,,..,,...,...,...,..,,..,,...,,.,,
+#M2MZLDTSZ3YMZCXLNDQOV72C5JGVJGN4HZNYBH3V4UTLIL4VVDBRYOWAR4L7OR7Y2DLHIDMJELIBG
+#\\\|BDHVHJIQG5OG4YJLPVIEAP2Z5DWP76OEPESBOQJF4DM6UL2DZH6 \ / AMOS7 \ YOURUM ::
+#\[7]GPJ4EC7KAINJSLHCPSBJ5AHKVT2HBK3FCNSNY76XRPZF64JBH6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

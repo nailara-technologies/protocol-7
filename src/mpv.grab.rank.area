@@ -1,0 +1,74 @@
+## [:< ##
+
+# name  = mpv.grab.rank.area
+# descr = the cats' union area share of a frame : rects + frame size
+# param = <dir> <frame from read_index> -> { share, from } | undef
+
+## from rects : the pixel union [ overlaps count once ] over the frame.   ##
+## older index lines without rects= : the union crop shrunk by its margin ##
+## [ an upper bound, from = crop ]. no size and no frame file : undef     ##
+my ( $dir, $frame ) = @ARG;
+my $size;
+if ( ( $frame->{'size'} // '' ) =~ m|^(\d+)x(\d+)$| ) {
+    $size = [ $1, $2 ];
+} else {
+    foreach my $ext (qw| png jpg jpeg |) {
+        my $path = "$dir/$frame->{'name'}.$ext";
+        next if not -f $path;
+        $size = <[mpv.grab.rank.image_size]>->($path);
+        last if defined $size;
+    }
+}
+return undef if not defined $size;
+my ( $width, $height ) = $size->@*;
+my $frame_area = $width * $height;
+
+if ( ( $frame->{'rects'} // '' ) =~ m|^\d| ) {
+    my @rects;
+    foreach my $text ( split m|;|, $frame->{'rects'} ) {
+        my ( $x, $y, $w, $h ) = split m|,|, $text;
+        next if not defined $h;
+        my ( $left, $top ) = ( $x < 0 ? 0 : $x, $y < 0 ? 0 : $y );
+        my $right  = $x + $w > $width  ? $width  : $x + $w;
+        my $bottom = $y + $h > $height ? $height : $y + $h;
+        push @rects, [ $left, $top, $right, $bottom ]
+            if $right > $left and $bottom > $top;
+    }
+    ## union : vertical slabs between x edges, merged y spans per slab ##
+    my %edge  = map  { ( $ARG->[0] => 1, $ARG->[2] => 1 ) } @rects;
+    my @xs    = sort { $a <=> $b } keys %edge;
+    my $union = 0;
+    foreach my $i ( 0 .. $#xs - 1 ) {
+        my ( $x0, $x1 ) = ( $xs[$i], $xs[ $i + 1 ] );
+        my @spans = sort { $a->[0] <=> $b->[0] }
+            map { [ $ARG->[1], $ARG->[3] ] }
+            grep { $ARG->[0] <= $x0 and $ARG->[2] >= $x1 } @rects;
+        my ( $from, $to );
+        foreach my $span (@spans) {
+            if ( defined $to and $span->[0] <= $to ) {
+                $to = $span->[1] if $span->[1] > $to;
+                next;
+            }
+            $union += ( $x1 - $x0 ) * ( $to - $from ) if defined $to;
+            ( $from, $to ) = $span->@*;
+        }
+        $union += ( $x1 - $x0 ) * ( $to - $from ) if defined $to;
+    }
+    return { 'share' => $union / $frame_area, 'from' => qw| rects | };
+}
+if ( defined $frame->{'crop'} ) {
+    my $crop = <[mpv.grab.rank.image_size]>->("$dir/$frame->{'crop'}");
+    if ( defined $crop ) {
+        my $margin = 1 + 2 * ( <mpv.grab.rank.crop_margin> // 0.13 );
+        my $share = $crop->[0] * $crop->[1] / $margin / $margin / $frame_area;
+        return { 'share' => $share > 1 ? 1 : $share, 'from' => qw| crop | };
+    }
+}
+return undef;
+0;
+
+#,,..,,,.,.,,,,,,,.,.,...,..,,.,,,..,,..,,.,,,..,,...,...,...,.,,,,..,.,,,.,,,
+#TREYOYBD53CMX73NOALDRHDXF4T4KSGY7UAA5PQWQDVYDOE4QK23UTJ4CB7FX4FJM5YJKQZG26BHW
+#\\\|YD6N4HTOWC6UA4KFNSN2EADB2LSUMSLELYJYDO2IZIDBAVAWPN6 \ / AMOS7 \ YOURUM ::
+#\[7]AHEF6DNXCWZZAFXQSOCH66W5ABRVYRA5VBVJDWH3KN52FOZ26KCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

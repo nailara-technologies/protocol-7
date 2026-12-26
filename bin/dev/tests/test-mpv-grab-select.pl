@@ -123,7 +123,9 @@ load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
     mpv.grab.vision.send_next mpv.grab.vision.done
     mpv.grab.vision.handler.reply mpv.grab.vision.handler.timeout
     mpv.grab.vision.ask mpv.grab.vision.handler.presence
-    mpv.cmd.grab-vision mpv.cmd.grab-best
+    mpv.cmd.grab-vision mpv.cmd.grab-best mpv.cmd.grab-rank
+    mpv.grab.rank.image_size mpv.grab.rank.area mpv.grab.rank.frame
+    mpv.grab.rank.session
     mpv.grab.parse_args mpv.grab.next_round mpv.grab.select.parse_reply
     mpv.grab.select.compare mpv.grab.select.decide mpv.grab.select.request
     mpv.grab.select.done mpv.grab.select.handler.reply
@@ -296,8 +298,7 @@ ok( @finished == 1
     'next_round : the cap finishes after the last answer'
 );
 ok( $session->{'select'}{'best'}{'name'} eq 'F03',
-    'best score is the sharpest kept frame'
-);
+    'best by rank : the sharpest kept frame [ no vision answers ]' );
 ## a late answer for an ended session is ignored ##
 $code{'mpv.grab.select.done'}->( $sid, 99, undef, 'late' );
 ok( 1, 'done : late answer for an ended session ignored' );
@@ -306,7 +307,7 @@ my @index = <$ifh>;
 close $ifh;
 ok( @index == 6
         && $index[0]
-        =~ m|^F01 kept reason=first cats=1 plain=1 lift=1 sharp=100\.500 rects=100,100,200,100 crop=F01\.cats\.png$|
+        =~ m|^F01 kept reason=first cats=1 plain=1 lift=1 sharp=100\.500 rects=100,100,200,100 size=\d+x\d+ crop=F01\.cats\.png rank=[\d.]+ rankby=nov$|
         && $index[1] =~ m|^F02 dropped reason=still|
         && $index[4] =~ m|^F05 unscored reason=opencv : opencv down$| ? 1 : 0,
     'index : one native line per frame'
@@ -319,7 +320,7 @@ $data{'mpv'}{'grab'}{'sessions'}{$sid} = {
     'source' => '/x.mkv'
 };
 my $list = $code{'mpv.cmd.grab-list'}->()->{'data'};
-ok( $list =~ m|kept 2 dropped 2 unscored 2 best 250\.0 F03| ? 1 : 0,
+ok( $list =~ m|kept 2 dropped 2 unscored 2 best [\d.]+ F03| ? 1 : 0,
     'grab-list : kept \ dropped \ best' );
 delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
 
@@ -694,10 +695,12 @@ $call = { 'args' => '33pdisk0nly0abc 2' };
 my $gb = $code{'mpv.cmd.grab-best'}->()->{'data'};
 my @gb = split m|\n|, $gb;
 
+my @gr = map { m|\trank ([\d.]+)| ? $1 : -1 } @gb;
 ok( @gb == 2
-        && $gb[0] =~ m|^G\d+\tvision 11\t|
-        && $gb[1] =~ m|\tvision 9\t| ? 1 : 0,
-    'grab-best : by vision score, n lines'
+        && $gb[0]
+        =~ m|^G\d+\trank [\d.]+\tarea \S+\tsharp [\d.]+\t\d+,visible:yes,|
+        && $gr[0] >= $gr[1] ? 1 : 0,
+    'grab-best : by computed rank, n lines'
 );
 ## tie break : equal vision scores, the sharper frame first ##
 my $tie = $code{'mpv.grab.select.read_index'}->($disk);
@@ -717,17 +720,25 @@ $code{'mpv.grab.select.index_vision'}->(
 ) foreach $ta, $tb;
 $call = { 'args' => '33pdisk0nly0abc 2' };
 my @tie = split m|\n|, $code{'mpv.cmd.grab-best'}->()->{'data'};
-ok( $tie[0] =~ m|^$tb\tvision 12\tsharp 222| && $tie[1] =~ m|^$ta\t| ? 1 : 0,
-    'grab-best : equal vision score -> the sharper frame first'
+ok( $tie[0] =~ m|^$tb\trank [\d.]+\tarea \S+\tsharp 222|
+        && $tie[1] =~ m|^$ta\t| ? 1 : 0,
+    'grab-best : equal vision answers -> the sharper frame first'
 );
 ## grab-list best : the same order through vision.done ##
 my $lv = $data{'mpv'}{'grab'}{'vision'};
 delete $lv->{'best'};
+my $rank_dir = "$gate_dir/rank";
+mkdir $rank_dir;
+open my $rfh, '>', "$rank_dir/select.index" or die;
+printf {$rfh} "%s kept reason=first cats=1 sharp=%u.000 "
+    . "rects=0,0,50,50 size=100x100\n", @$ARG
+    foreach [ 'TA', 150 ], [ 'TB', 250 ], [ 'TC', 200 ];
+close $rfh;
 
 foreach my $j ( [ 'TA', 150 ], [ 'TB', 250 ], [ 'TC', 200 ] ) {
     $lv->{'in_flight'} = {
         'seq'   => 777,
-        'dir'   => "$gate_dir/none",
+        'dir'   => $rank_dir,
         'name'  => $j->[0],
         'sharp' => $j->[1],
         'sid'   => 'x'
@@ -741,8 +752,9 @@ foreach my $j ( [ 'TA', 150 ], [ 'TB', 250 ], [ 'TC', 200 ] ) {
         undef
     );
 }
-ok( $lv->{'best'}{"$gate_dir/none"}{'name'} eq 'TB',
-    'grab-list best : equal vision score -> the sharper frame'
+ok( $lv->{'best'}{$rank_dir}{'name'} eq 'TB'
+        && $lv->{'best'}{$rank_dir}{'rank'} > 0,
+    'grab-list best : by rank, equal answers -> the sharper frame'
 );
 $call = { 'args' => '../etc' };
 ok( $code{'mpv.cmd.grab-best'}->()->{'mode'} eq 'false',
@@ -913,8 +925,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,,,,,,.,,,..,...,,.,,..,,,..,.,,,.,,,..,,...,...,...,,.,,.,.,.,.,.,.,
-#KN7VQKCCDKXAEJBLBVX424UUNNEGKGZDYW5WU3HUPAYQFJDZ7VH6ZB5OQTVA3CSL3CDTXPQG2QH3K
-#\\\|YWHAM7MGBFRB4LJQWCSQ7EY5XLCI3ELOOKP7S73AJTPU3YHQYKM \ / AMOS7 \ YOURUM ::
-#\[7]ZMNWWQJTXVXEIONQZL7FMXTGYI4JDKTPMIAK7L7UGWIXHCIQXUDQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,,..,,..,,.,,,..,,,,,,.,,..,,,.,,..,,...,..,,..,,,.,,,.,,,,,,.,,,
+#7XAP6APYIGP2YCQAZE6VYXMZOE5TY622FDXXVZK2GUCBSSY7JIPSG5I5Q6IPPWUJ6CR6ND7C3UJFK
+#\\\|VP5WHEMP3J6NNAQVYJB6BEASCBG7MDSMWPJE5IWKG2IRJZM3JQL \ / AMOS7 \ YOURUM ::
+#\[7]JISYVG2IIFHRR4ONYPQLYNOGYGPCIKVCTLE4L54EIAGSBK642ADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,7 +10,7 @@ return { 'mode' => qw| true |, 'data' => 'no grab sessions' }
 my @rows;
 foreach my $sid ( sort keys %{$sessions} ) {
     my $s = $sessions->{$sid};
-    ## select sessions : kept \ dropped [ + unscored ] and the best score ##
+    ## select sessions : kept \ dropped [ + unscored ] and the best rank ##
     my $select = '';
     if ( defined( my $sel = $s->{'select'} ) ) {
         $select
@@ -19,15 +19,15 @@ foreach my $sid ( sort keys %{$sessions} ) {
             $sel->{'unscored'} ? " unscored $sel->{'unscored'}" : '',
             defined $sel->{'best'}
             ? sprintf( '%.1f %s',
-            $sel->{'best'}->{'score'},
+            $sel->{'best'}->{'rank'} // 0,
             $sel->{'best'}->{'name'} )
             : '-';
-        ## vision prefilter : scored count and the best by vision score ##
+        ## vision prefilter : scored count and the best by rank ##
         my $vision = <mpv.grab.vision> // {};
         my $vbest  = ( $vision->{'best'} // {} )->{ $s->{'dir'} };
-        $select .= sprintf ' vision %u best %u %s',
+        $select .= sprintf ' vision %u best %.1f %s',
             ( $vision->{'scored'} // {} )->{ $s->{'dir'} } // 0,
-            $vbest->{'score'}, $vbest->{'name'}
+            $vbest->{'rank'} // 0, $vbest->{'name'}
             if defined $vbest;
         $select .= ' vision paused'
             if ( $vision->{'paused'} // {} )->{ $s->{'dir'} };
@@ -41,8 +41,8 @@ foreach my $sid ( sort keys %{$sessions} ) {
 
 return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) };
 
-#,,.,,,,.,,.,,...,,,.,.,,,,,.,,.,,,..,.,.,,,,,..,,...,...,..,,.,,,,..,,.,,.,,,
-#AZZN6WL2EPNNZKXKEJABH5AMB2VNVPQ5Y25UY5N3LSAKOQFUJ6QENJ3FCYFE57REIRGCNUULERXNW
-#\\\|ZXNDYYDP2DUU22TZZDY43HYQPER2BQHVEIQMTYRFS7KNLNOWTBN \ / AMOS7 \ YOURUM ::
-#\[7]E62CG4AIBE3JGUKAPDNI2QFLXBW6Y7JZ4LO7EELLJQOS5TQ5QAAI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,,.,,,.,,..,,..,,,..,,,.,.,.,...,..,,...,...,..,,...,..,,.,.,.,.,
+#2BKQ3TCPYRGM4U5BUPL4DY2T6LLXGJV4B74VA35BNT2VC4ZK3WNVDDMGOXK73CUDMLQ2AWOPE45MY
+#\\\|2A5OQY3UOF4LFHYXQUBVJYQZX3OV6LUXJ34VBZLEJGV75CT2D47 \ / AMOS7 \ YOURUM ::
+#\[7]P3NK3Z7UKXH26SQTD2GPYEUI6EUN44S4QSUJMIKIW4XASQQANADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

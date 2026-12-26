@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-rank
+# param = <session>
+# descr = recompute grab session ranks from select.index
+
+## changed weights \ older sessions : rank= rewritten from the index and ##
+## the frame headers, lm-vision is not asked again                       ##
+my $sid = $call->{'args'} // '';
+$sid =~ s|^\s+||;
+$sid =~ s|\s+$||;
+return { 'mode' => qw| false |, 'data' => 'usage : mpv.grab-rank <session>' }
+    if not length $sid;
+my $dir = <[mpv.grab.select.session_dir]>->($sid)
+    // return { 'mode' => qw| false |, 'data' => 'no such grab session' };
+my $ranked = <[mpv.grab.rank.session]>->( $dir, { 'write' => TRUE } )
+    // return { 'mode' => qw| false |, 'data' => 'no select index' };
+return { 'mode' => qw| true |, 'data' => 'rank : no kept frames' }
+    if not $ranked->@*;
+my %by;
+$by{ $ARG->{'ranked'}->{'by'} }++ foreach $ranked->@*;
+my %rank = map { ( $ARG->{'ranked'}->{'rank'} => 1 ) } $ranked->@*;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'rank : %u kept frame%s, %u vision, %u nov, '
+        . '%u floor, %u distinct ranks, best %.1f %s',
+    scalar $ranked->@*, <[base.cnt_s]>->( scalar $ranked->@* ),
+    $by{'vision'} // 0, $by{'nov'} // 0, $by{'floor'} // 0,
+    scalar keys %rank,  $ranked->[0]->{'ranked'}->{'rank'},
+    $ranked->[0]->{'name'}
+};
+0;
+
+#,,,.,,.,,,,,,,.,,...,...,...,.,,,..,,,..,.,,,..,,...,...,...,.,,,...,,,.,,.,,
+#3CXKILGR6LTUVPBD5UMRUEU7KAZAVJEM23TLNJHQDTCO6ORKHMW45IRQAQCEKUU7NPWJDBQCF2EGA
+#\\\|M3YECOSXDNS7E2THCIFFZS2N4NOKLLUAG7M6ZYB73RWPREIRACV \ / AMOS7 \ YOURUM ::
+#\[7]7JMYSA2Y6E7YDTEE3322ZYK64V75IZWLGTUQQ3IKTSOJ2ITRJIDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

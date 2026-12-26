@@ -30,17 +30,14 @@ if ( defined $answer ) {
     my $best = $vision->{'best'} //= {};
     my $dir  = $job->{'dir'};
     $vision->{'scored'}->{$dir}++;
-    ## the grab-best order : vision score, sharpness breaks a tie ##
-    my $sharp = $job->{'sharp'} // 0;
+    ## the grab-best order : the computed rank        ##
+    ## [ model score kept in the index, no sort key ] ##
+    my $ranked = <[mpv.grab.rank.session]>->( $dir, { 'write' => TRUE } );
     $best->{$dir} = {
-        'score' => $answer->{'score'},
-        'sharp' => $sharp,
-        'name'  => $job->{'name'}
+        'rank' => $ranked->[0]->{'ranked'}->{'rank'},
+        'name' => $ranked->[0]->{'name'}
         }
-        if not defined $best->{$dir}
-        or $answer->{'score'} > $best->{$dir}->{'score'}
-        or ($answer->{'score'} == $best->{$dir}->{'score'}
-        and $sharp > $best->{$dir}->{'sharp'} );
+        if defined $ranked and $ranked->@*;
 } elsif ( ( $error // '' ) =~ m|^unreadable answer| ) {
     ## one odd answer skips that frame only, the queue goes on ##
     <[base.logs]>->(
@@ -67,8 +64,8 @@ if ( defined $answer ) {
 <[mpv.grab.vision.send_next]>;
 0;
 
-#,,,.,.,,,..,,,..,...,,..,...,..,,..,,.,.,.,.,..,,...,...,.,,,.,,,..,,...,,..,
-#6EYUANPVTVIKWNL4MXGOCWSSUT62IOGBL5A573AG62OWVUSDWI6RDFDKDFW2QGCUK6WS5QMERNOGK
-#\\\|Y3VVXM6BTSWRKYZVBHYP5G2OGOGY2GWYWUGMT5WKPIUH5KSDBH3 \ / AMOS7 \ YOURUM ::
-#\[7]DHXVIG3AF6S2DNXZJWZ7EPPQZYTBDO3N3HU26APDK6PRXQIJOOCY 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,,,,,,,,,,..,,,,,.,.,,,.,.,,,,..,..,,...,...,,.,,,,,,,,.,...,,..,
+#ZJEW4L6YJ2KQKNM2XC66DLJMMLPDKSWHSIRXLUZ4RCTYRFA2DTHGJEAHNJFJBII2F3AV25WEJBUK4
+#\\\|VUIKCC4FXFML7JJYCATLHHUSZWGQDB3PWY2TA5SYVENIMPBZZG6 \ / AMOS7 \ YOURUM ::
+#\[7]ETQFZC4I4C4RRMGWPT63Y5WW6GLHDNA6MC4SLPLUWQ7M7FJWNEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

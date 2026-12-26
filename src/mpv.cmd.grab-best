@@ -2,10 +2,11 @@
 
 # name  = mpv.cmd.grab-best
 # param = <session> [ n ]
-# descr = the best kept frames of a grab session by vision score
+# descr = the best kept frames of a grab session by computed rank
 
-## vision score first, sharpness breaks a tie, vision-unscored frames last. ##
-## running or ended sessions [ select.index ]                               ##
+## rank first [ mpv.grab.rank.frame ], floor frames last, sharpness breaks ##
+## a tie. running or ended sessions [ select.index ]. a row : name, rank   ##
+## [ + nov \ floor mark ], area share, sharpness, vision answers, crop     ##
 my ( $sid, $count ) = split m|\s+|, ( $call->{'args'} // '' ) =~ s|^\s+||r;
 return {
     'mode' => qw| false |,
@@ -17,25 +18,24 @@ return {
 $count = 5 if not $count;
 my $dir = <[mpv.grab.select.session_dir]>->($sid)
     // return { 'mode' => qw| false |, 'data' => 'no such grab session' };
-my $frames = <[mpv.grab.select.read_index]>->($dir)
+my $best = <[mpv.grab.rank.session]>->($dir)
     // return { 'mode' => qw| false |, 'data' => 'no select index' };
-my @best = sort {
-           ( defined $b->{'score'} <=> defined $a->{'score'} )
-        || ( ( $b->{'score'} // 0 ) <=> ( $a->{'score'} // 0 ) )
-        || ( ( $b->{'sharp'} // 0 ) <=> ( $a->{'sharp'} // 0 ) )
-} grep { $ARG->{'verdict'} eq qw| kept | } $frames->@*;
+my @best = $best->@*;
 return { 'mode' => qw| true |, 'data' => 'no kept frames' } if not @best;
 splice @best, $count if @best > $count;
 my @rows = map {
-    sprintf "%s\tvision %s\tsharp %.1f\t%s\t%s", $ARG->{'name'},
-        $ARG->{'score'}  // '-', $ARG->{'sharp'} // 0,
-        $ARG->{'vision'} // '-', $ARG->{'crop'}  // '-'
+    my $r = $ARG->{'ranked'};
+    sprintf "%s\trank %.1f%s\tarea %s%s\tsharp %.1f\t%s\t%s", $ARG->{'name'},
+        $r->{'rank'}, $r->{'by'} eq qw| vision | ? '' : " $r->{'by'}",
+        defined $r->{'share'} ? sprintf( '%.3f', $r->{'share'} ) : '-',
+        ( $ARG->{'area_from'} // '' ) eq qw| crop | ? '~'        : '',
+        $ARG->{'sharp'} // 0, $ARG->{'vision'} // '-', $ARG->{'crop'} // '-'
 } @best;
 return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) . "\n" };
 0;
 
-#,,..,...,...,.,.,,,,,.,.,..,,,..,,,,,.,,,,.,,..,,...,..,,..,,,,,,..,,,,.,..,,
-#KCQVASMDV6FF2A46IYK5JMZSZADSRYBVV4HDQWO7UXQBFB6SMLPOJR2FMHSNOTBSIWMVGBMQN6G5K
-#\\\|ZR24VTACOJZZ432RCDNQPSSCIVVS55BNUDRPUUOWSJM4GLN3RAF \ / AMOS7 \ YOURUM ::
-#\[7]PSQOVF3UREHQGZH6THS556MN6CBFLYHDGLWZ7CKQJROZE44WX4BY 7  DATA SIGNATURE ::
+#,,..,...,.,,,,,,,,.,,,,.,..,,,,.,.,.,.,.,,,.,..,,...,...,...,...,,..,...,..,,
+#YLYJVY6UGMK7EHLUOUY34CIHVHA6EPQDAXEZAO2JR3XDA24RMHWUSPY5HSRYISOLCABNDTWVANENQ
+#\\\|SAIVRND2GU44EEC4YM6OOM7MJQBWRWMXQQXRTFZIYX22VNMCJC4 \ / AMOS7 \ YOURUM ::
+#\[7]BSS46Z7T3XFTAONK464FLZJK5WJHN4QLEVA3ISCCD3O5MZC6VQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

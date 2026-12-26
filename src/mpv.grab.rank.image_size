@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = mpv.grab.rank.image_size
+# descr = width and height of a png or jpeg file from its header
+# param = <path> -> [ width, height ] | undef
+
+## frames of older sessions carry no size= in select.index : the header is ##
+## read, never the pixels                                                  ##
+my $path = shift // return undef;
+open my $fh, '<:raw', $path or return undef;
+my $head = '';
+read $fh, $head, 26;
+my $size;
+if ( length $head >= 24 and substr( $head, 0, 8 ) eq "\x89PNG\r\n\x1a\n" ) {
+    $size = [ unpack 'NN', substr( $head, 16, 8 ) ];
+} elsif ( substr( $head, 0, 2 ) eq "\xff\xd8" ) {
+    ## jpeg : walk the segments up to a start of frame marker ##
+    seek $fh, 2, 0;
+    my $guard = 0;
+    while ( $guard++ < 377 ) {
+        my $marker = '';
+        last if read( $fh, $marker, 4 ) != 4;
+        my ( $ff, $type, $length ) = unpack 'CCn', $marker;
+        last if $ff != 0xff or $length < 2;
+        if (    $type >= 0xc0
+            and $type <= 0xcf
+            and $type != 0xc4
+            and $type != 0xc8
+            and $type != 0xcc ) {
+            my $frame = '';
+            last if read( $fh, $frame, 5 ) != 5;
+            my ( $precision, $height, $width ) = unpack 'Cnn', $frame;
+            $size = [ $width, $height ];
+            last;
+        }
+        seek $fh, $length - 2, 1 or last;
+    }
+}
+close $fh;
+return undef if not defined $size or not $size->[0] or not $size->[1];
+return $size;
+0;
+
+#,,..,...,,..,,.,,.,.,,,,,,,,,...,,.,,,..,.,,,..,,...,..,,,,,,,..,,,,,.,.,,.,,
+#MYI6YQF66ZY6FHLCLQGCTX5QZ4AT4KTNRFK6E5BDFTMRAUNLYQOY6275NZUIHECVD7CR3427L6RO2
+#\\\|GVQC5NG4IEGGE2IBXX3YZMY4VIB247P654NFT56WRB3JJP3JPRO \ / AMOS7 \ YOURUM ::
+#\[7]I24O25YP7XTDFSQC4PYOBPUZE4RQZVWEKCQXINALJJN56BSICSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

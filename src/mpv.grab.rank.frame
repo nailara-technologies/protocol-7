@@ -1,0 +1,112 @@
+## [:< ##
+
+# name  = mpv.grab.rank.frame
+# descr = one computed rank 0-13 of a kept frame from its terms
+# param = <frame from read_index> <{ share, median }> -> { rank by terms }
+
+## terms 0..1 : area share [ saturates at area_full ], faces, eyes, blur, ##
+## sharpness against the session median [ log2, capped ]. rank = 13 times ##
+## the weighted mean [ weights mpv.grab.rank.* ]. strong blur scales the  ##
+## rank toward the floor. by : vision, nov                                ##
+## [ no vision answers : area + sharpness only ] or floor                 ##
+## [ visible:no or no readable visible ]                                  ##
+my ( $frame, $ctx ) = @ARG;
+$ctx //= {};
+my $cfg     = <mpv.grab.rank> // {};
+my %default = (
+    'area'  => 4.5,
+    'faces' => 2,
+    'eyes'  => 1.5,
+    'blur'  => 2.5,
+    'sharp' => 2.5
+);
+my %w     = map { ( $ARG => $cfg->{$ARG} // $default{$ARG} ) } keys %default;
+my $table = sub {
+    my ( $text, $default ) = @ARG;
+    return { map { split m|:|, $ARG, 2 } split m|\s+|, $text // $default };
+};
+
+## area : a close-up beats a room view ##
+my %term;
+my $share = $ctx->{'share'};
+## a crop-bound share is no cat size : kittens at two edges of a room view ##
+## span the whole crop. it counts as unknown, low                          ##
+if ( defined $share and ( $ctx->{'from'} // '' ) eq qw| crop | ) {
+    $term{'area'} = $cfg->{'area_unknown'} // 0.3;
+} elsif ( defined $share ) {
+    my $full = $cfg->{'area_full'} || 0.35;
+    my $part = $share >= $full ? 1 : $share / $full;
+    $term{'area'} = $part**( $cfg->{'area_curve'} || 0.6 );
+} else {
+    $term{'area'} = 0;
+}
+## sharpness : cameras differ 10x, only the session median is a reference ##
+my $cap    = $cfg->{'sharp_cap'} || 2;
+my $sharp  = $frame->{'sharp'} // 0;
+my $median = $ctx->{'median'}  // 0;
+if ( $sharp > 0 and $median > 0 ) {
+    my $log = log( $sharp / $median ) / log 2;
+    $log           = $cap  if $log > $cap;
+    $log           = -$cap if $log < -$cap;
+    $term{'sharp'} = ( $log + $cap ) / ( 2 * $cap );
+} else {
+    $term{'sharp'} = $sharp > 0 ? 0.5 : 0;
+}
+
+my %answer;
+if ( ( $frame->{'vision'} // '' ) =~ m|^\d+,| ) {
+    foreach my $pair ( split m|,|, $frame->{'vision'} ) {
+        my ( $key, $value ) = split m|:|, $pair, 2;
+        $answer{$key} = $value if defined $value;
+    }
+}
+my ( $by, $sum, $weights );
+if ( not keys %answer ) {
+    $by      = qw| nov |;
+    $sum     = $w{'area'} * $term{'area'} + $w{'sharp'} * $term{'sharp'};
+    $weights = $w{'area'} + $w{'sharp'};
+} else {
+    ## faces : 0 \ '-' low, rising to 3, no gain above ##
+    my @steps = split m|\s+|, $cfg->{'faces_steps'} // '0.1 0.6 0.85 1';
+    my $faces = $answer{'faces'} // '-';
+    $term{'faces'}
+        = $faces =~ m|^\d+$|
+        ? $steps[ $faces > $#steps ? $#steps : $faces ]
+        : $steps[0];
+    my $eyes = $table->(
+        $cfg->{'eyes_values'}, 'open:1 mixed:0.8 closed:0.65 -:0.4'
+    );
+    my $blur
+        = $table->( $cfg->{'blur_values'}, 'none:1 some:0.5 strong:0 -:0.4' );
+    $term{'eyes'} = $eyes->{ $answer{'eyes'} // '-' } // $eyes->{'-'} // 0;
+    $term{'blur'} = $blur->{ $answer{'blur'} // '-' } // $blur->{'-'} // 0;
+    $sum          = 0;
+    $sum += $w{$ARG} * $term{$ARG} foreach keys %w;
+    $weights = 0;
+    $weights += $w{$ARG} foreach keys %w;
+    $by
+        = ( $answer{'visible'} // '' ) eq qw| yes |
+        ? qw| vision |
+        : qw| floor |;
+}
+my $rank = $weights > 0 ? 13 * $sum / $weights : 0;
+$rank *= $cfg->{'strong_factor'} // 0.3
+    if ( $answer{'blur'} // '' ) eq qw| strong |;
+## the floor : listed last, never dropped ##
+if ( $by eq qw| floor | ) {
+    $rank *= $cfg->{'floor'} // 0.1;
+}
+$rank = int( $rank * 10 + 0.5 ) / 10;
+return {
+    'rank'  => $rank,
+    'by'    => $by,
+    'share' => $share,
+    'terms' => \%term
+};
+0;
+
+#,,.,,.,,,,.,,...,.,.,,,.,...,.,,,,,,,...,,..,..,,...,..,,.,.,...,.,,,,.,,...,
+#WZ4HKS7KHD7ZBXXGXCZ2Z37ERB37HXMVMKL7T5LXACQSDG2IKINT3MBOXBT3X5PCNQWV4KAHMMTWK
+#\\\|XFDRXUPQ5QHK6VGTOMHOVK74QHOY63AVBP2WOKFGEZYTPMILG57 \ / AMOS7 \ YOURUM ::
+#\[7]K3XRAIO5YRTS6V45E3KES2UPAST5VEM6LXN5PMHERN43C3BQMSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

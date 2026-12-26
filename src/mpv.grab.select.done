@@ -107,10 +107,6 @@ if ( not defined $reply ) {
             'lift' => $reply->{'lift'},
             'name' => $name
         };
-        $select->{'best'}
-            = { 'score' => $reply->{'sharpness'}, 'name' => $name }
-            if not defined $select->{'best'}
-            or $reply->{'sharpness'} > $select->{'best'}->{'score'};
     } else {
         $verdict = qw| dropped |;
         $select->{'dropped'}++;
@@ -138,6 +134,8 @@ if ( not defined $reply ) {
             join( ',', map { int( $ARG + 0.5 ) } $ARG->{'rect'}->@* )
         } $reply->{'cats'}->@*
         ) || '-';
+    $line .= sprintf ' size=%ux%u', $reply->{'size'}->@*
+        if defined $reply->{'size'};
     $line .= ' crop=' . ( $reply->{'crop'}->{'path'} =~ s{^.*/}{}r )
         if $verdict eq qw| kept | and defined $reply->{'crop'};
 }
@@ -163,6 +161,17 @@ if ( open my $fh, '>>:encoding(UTF-8)', "$session->{'dir'}/select.index" ) {
         $sid, $OS_ERROR
     );
 }
+## a kept frame : ranks of the session again [ the median moves ], the best ##
+## by rank for grab-list                                                    ##
+if ( $line =~ m|^\S+ kept | ) {
+    my $ranked = <[mpv.grab.rank.session]>
+        ->( $session->{'dir'}, { 'write' => TRUE } );
+    $select->{'best'} = {
+        'rank' => $ranked->[0]->{'ranked'}->{'rank'},
+        'name' => $ranked->[0]->{'name'}
+        }
+        if defined $ranked and $ranked->@*;
+}
 ## the vision prefilter queue runs beside the grab, never in its way ##
 <[mpv.grab.vision.enqueue]>->( [$vision_job], { 'auto' => TRUE } )
     if defined $vision_job and <mpv.grab.select.vision_auto>;
@@ -170,8 +179,8 @@ if ( open my $fh, '>>:encoding(UTF-8)', "$session->{'dir'}/select.index" ) {
 
 0;
 
-#,,,.,,,,,.,,,,,.,,,,,..,,,.,,.,,,.,.,,,.,.,,,..,,...,.,.,...,..,,,..,,..,..,,
-#7TQLVCEMDKDAHSGJ5PR3XHWO3T4JEWFWT2K24G2KSTYFUCMCDZ25IFBK4V4CLLZVGAJBNK442FMKW
-#\\\|HFJZ2M5DNBKXQ3O4DOVFTC6DBPTSPFLQBSPYAJA255AVBH7HWMA \ / AMOS7 \ YOURUM ::
-#\[7]BXILWTCLBIIEGIGXNA45EBZVZIMSVFW56LFG4XNRWVAILXKWLUBQ 7  DATA SIGNATURE ::
+#,,.,,,..,,..,...,,,.,..,,..,,,..,.,.,,.,,.,,,..,,...,...,..,,.,,,,,.,..,,..,,
+#BMBO7KUXC7CR5NSRU6GCEXUP2HBX7G7XGSC3BQMXCBIEAF4IZMNV43B32ABIXEMSUU7OOTD3ETBXW
+#\\\|LFFSLTYZGFZTNEDBZC4LMRE2UHB23KI4EVSXWFIZGHBXVE26FUA \ / AMOS7 \ YOURUM ::
+#\[7]ZCU2WG73BZ2HCIC27ABAXRAZTS3EY7HJ2RJCVDPAGRYRQ65PBUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

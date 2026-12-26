@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = mpv.grab.rank.session
+# descr = rank every kept frame of a grab dir, optional rank= into select.index
+# param = <dir> [ { write } ] -> [ kept frames, best first ] | undef
+
+## sort : floor frames last, then rank, sharpness breaks a tie. write :    ##
+## rank=<F> [ + rankby=nov \ floor ] on each kept line, the file rewritten ##
+## in place [ same inode, owner, mode ] and only when a rank changed       ##
+my ( $dir, $opt ) = @ARG;
+$opt //= {};
+my $frames = <[mpv.grab.select.read_index]>->($dir) // return undef;
+my @kept   = grep { $ARG->{'verdict'} eq qw| kept | } $frames->@*;
+my @sharp  = sort { $a <=> $b }
+    grep { $ARG > 0 } map { $ARG->{'sharp'} // 0 } @kept;
+my $median
+    = !@sharp    ? 0
+    : @sharp % 2 ? $sharp[ $#sharp / 2 ]
+    :              ( $sharp[ @sharp / 2 - 1 ] + $sharp[ @sharp / 2 ] ) / 2;
+my %token;
+
+foreach my $frame (@kept) {
+    my $area = <[mpv.grab.rank.area]>->( $dir, $frame ) // {};
+    my $r    = <[mpv.grab.rank.frame]>->(
+        $frame,
+        {   'share'  => $area->{'share'},
+            'from'   => $area->{'from'},
+            'median' => $median
+        }
+    );
+    $frame->{'ranked'}    = $r;
+    $frame->{'area_from'} = $area->{'from'};
+    my $token = sprintf 'rank=%.1f', $r->{'rank'};
+    $token .= " rankby=$r->{'by'}" if $r->{'by'} ne qw| vision |;
+    $token{ $frame->{'name'} } = $token;
+}
+my @best = sort {
+    ( ( $a->{'ranked'}{'by'} eq qw| floor | )
+        <=> ( $b->{'ranked'}{'by'} eq qw| floor | ) )
+        || ( $b->{'ranked'}{'rank'} <=> $a->{'ranked'}{'rank'} )
+        || ( ( $b->{'sharp'} // 0 ) <=> ( $a->{'sharp'} // 0 ) )
+} @kept;
+return \@best if not $opt->{'write'} or not %token;
+
+open my $fh, '+<:encoding(UTF-8)', "$dir/select.index" or return \@best;
+my @lines   = readline $fh;
+my $changed = FALSE;
+foreach my $line (@lines) {
+    my ($name) = $line =~ m{^(\S+) kept } or next;
+    my $token  = $token{$name} // next;
+    my $old    = $line;
+    $line =~ s{ rank(?:by)?=\S+}{}g;
+    $line =~ s{\n?$}{ $token\n};
+    $changed = TRUE if $line ne $old;
+}
+if ($changed) {
+    seek $fh, 0, 0;
+    truncate $fh, 0;
+    print {$fh} @lines;
+}
+close $fh;
+return \@best;
+0;
+
+#,,,,,...,..,,..,,,,.,,,.,.,,,,..,,,,,,,,,.,,,..,,...,...,..,,,,,,,,.,.,,,,..,
+#QSJ47XU76U2IRUFJTHHEAOKVEAAJAX2MEZP3W3WG2T53YNOO6UWLWYL46A7VFBKWL43BTPMM7KEXI
+#\\\|3XSLT5TTHPL6PF4IJWDQTFUXSNTI73RLXCRJVU3NEMLFTS7XM2I \ / AMOS7 \ YOURUM ::
+#\[7]RMXRAI2MCZSS2JV5OP27NK7LXUDCZW5LAWXUH6PCIHJAV3OUTYCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
