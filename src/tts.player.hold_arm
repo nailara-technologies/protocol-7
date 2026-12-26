@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.player.hold_arm
+# descr = close an idle held player after the configured human-scale hold
+
+return FALSE if defined <tts.play.active>;
+my $held = <tts.player.held> // return FALSE;
+return TRUE if defined $held->{'hold_timer'};
+<base.interval.cfg.type.tts-player-hold> //= {};
+my $cfg = <base.interval.cfg.type.tts-player-hold>;
+$cfg->{'minutes'} = <tts.cfg.player.hold_minutes> // 13;
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| tts-player-hold |,
+        'state' => $held->{'hold_state'} //= {}
+    }
+) // return FALSE;
+my $serial = ++$held->{'hold_serial'};
+$held->{'hold_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| tts.player.hold |,
+        'data'    => {
+            'handle' => $held->{'handle'},
+            'serial' => $serial
+        },
+        'desc' => 'tts held player idle hold'
+    }
+);
+return defined $held->{'hold_timer'} ? TRUE : FALSE;
+
+#,,.,,...,..,,,,,,.,,,.,,,.,.,,.,,.,.,.,.,,..,..,,...,...,,.,,,,.,,..,.,.,,..,
+#CSAXR3Q4ORE37DFRSGYKIYY3NWYYPNCHNCPG5O5IQSKWTNTULLV3KJHMPJTH46YLL4JYI2FB3SIAS
+#\\\|QZ7SU3BLYG53D2AJZQ6ZMVWLP56DF7RKVPR3NLYCRRQJKLWI6IZ \ / AMOS7 \ YOURUM ::
+#\[7]D5WAHM2GESHUZ6TDZOVZ7B442CJIFM2NCLZK6BKE5QOOVSAKFIBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

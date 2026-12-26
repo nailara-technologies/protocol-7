@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = tts.player.held_gone
+# descr = held child died : requeue its phrase, restart once, then fall back
+
+my ( $reason, $handle ) = @ARG;
+my $held = <tts.player.held> // return FALSE;
+return FALSE if not defined $handle or $held->{'handle'} != $handle;
+<tts.player.held> = undef;
+<[tts.player.disarm]>->($held);
+<tts.stats.device_errors>++;
+my $tries = ( <tts.player.held_retries> // 0 ) + 1;
+<tts.player.held_retries>  = $tries;
+<tts.player.held_disabled> = TRUE if $tries > 1;
+<[base.logs]>->(
+    1,
+    'tts : held player ended, %s',
+    $tries > 1 ? 'using per-phrase fallback' : 'restarting once'
+);
+
+my $entry = <tts.play.active>;
+if (    defined $entry
+    and $entry->{'held'}
+    and $entry->{'handle'} == $handle ) {
+    <tts.play.active> = undef;
+    delete $entry->{'handle'};
+    delete $entry->{$ARG}
+        for qw| held pcm pcm_bytes sent written stream_offset play_end
+        first_write started exit stderr |;
+    delete $entry->{'stamps'}{'playback_end'};
+    push @{<tts.play.queue>}, $entry;
+    <tts.stats.requeued>++;
+}
+<[tts.keepalive]>;
+<[tts.play.pump]>;
+return TRUE;
+
+#,,..,...,,,,,..,,...,,..,,..,.,.,,..,.,,,..,,..,,...,..,,,,.,.,.,.,.,,.,,.,,,
+#HZD7PDCOU5F3JIW7GZTNVM3RLHS4FP66UJNKK4DETGTYH4XVTBXYYZYEHNURSSGQ65SMS3EA7UB22
+#\\\|YJR42ZZ2PO6TFAWVLVBV7US27OP7WRITFZUSGDGCLM2B7QGOJJF \ / AMOS7 \ YOURUM ::
+#\[7]W2ERIPST4R4S35I5H25Q6P2MFO5XD6BVOUMW3ZHH5XEN2XYGACCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

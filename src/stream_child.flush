@@ -23,6 +23,8 @@ while ( length $handle->{'pend_in'} ) {
         return FALSE;
     }
     CORE::substr( $handle->{'pend_in'}, 0, $n, '' );
+    <[stream_child.note]>->( $handle, qw| stdin_write |, { 'bytes' => $n } )
+        if $handle->{'note_write'};
 }
 
 if ( length $handle->{'pend_in'} ) {
@@ -39,8 +41,8 @@ if ( length $handle->{'pend_in'} ) {
 }
 return TRUE;
 
-#,,,.,,.,,,.,,,..,,,,,,..,.,.,,,,,,,.,,,,,...,..,,...,...,...,.,.,,.,,,..,,,,,
-#ZRW52HPCFSCMODSQCU7ADZHZL6UZZGTPIPIZB27JJRDNTLJ7S4KNR4EKDJI3WYU4JXKHSHRMT3SLY
-#\\\|ER3BFYPJR3GU45OABNGUW6G74U5S42UB3S3HEEDJLVJKSQAVUHX \ / AMOS7 \ YOURUM ::
-#\[7]6PSXEKU3XMR767N4F3Z5FVCJLMMTHOZQRKBIHOBDDM77K2IKKACA 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,..,,,,,,.,.,..,,.,.,..,,,,,,,.,,..,,...,.,,,,.,,,..,...,,,.,,.,,
+#AB4LHYQGBITX4SLUXMVO527RJ76PTZXX7KKKRQX6LF7XZEYHIJTBON7MGEGGUHBH64ZAYKXO64IQ6
+#\\\|S7W3G6WILDYSKLMG5G25IEO6H2COK5AFTN4QDUIZQSIZQ7VL2X2 \ / AMOS7 \ YOURUM ::
+#\[7]LNZHHX2H2ARUHJAVWIIV5W5SQVVQ5OVR5VVWAJL2SCZ3PW2WMADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

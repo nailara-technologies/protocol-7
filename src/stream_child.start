@@ -12,7 +12,8 @@
 # [ steps, default 'close | TERM | KILL | gone' ], interval { stop, reap,
 # exit } [ base.interval types ], timer_handler, reap_handler [ code names
 # of the timers, default stream_child.handler.* ], report [ default TRUE :
-# v7-zenki tracks the pid and is told when it is gone ], max_line [ bytes ], data
+# v7-zenki tracks the pid and is told when it is gone ], max_line [ bytes ],
+# note_write [ TRUE : on_note gets stdin_write { bytes } after each write ], data
 # [ the caller's own ]
 
 ## no wire format here : lines go out as octets, the zenka decodes them ##
@@ -100,7 +101,8 @@ my $handle   = {
         // qw| stream_child.handler.timer |,
     'reap_handler' => $in->{'reap_handler'}
         // qw| stream_child.handler.reap |,
-    map { $ARG => $in->{$ARG} } qw| on_line on_stderr on_gone on_note |,
+    map { $ARG => $in->{$ARG} }
+        qw| on_line on_stderr on_gone on_note note_write |,
 };
 $handle->{'interval'}{'exit'} //= $handle->{'interval'}{'stop'};
 
@@ -117,8 +119,8 @@ foreach my $stream (qw| out err |) {
 
 return { 'ok' => TRUE, 'handle' => $handle };
 
-#,,..,...,,..,.,.,.,,,,,.,,,,,...,,.,,.,,,,,,,..,,...,...,...,..,,,,,,,.,,.,.,
-#TO4TBWQ52K2OWAG4DZW2EMSE2XXQ5O5OTSD6KIQPIUDIXD3ELFUXCYIMFVWZGZ7JAG3CQRJ5X4COG
-#\\\|YZHOKJTKBRMQNFP3PUUA57KLH7E5YDSOQCWFWHEBIOOGNKYESRA \ / AMOS7 \ YOURUM ::
-#\[7]ST4KST3XXIEBXZKJU5RS6RDWAAOSAZZRRRVZH7MLO6D74HP5Y6DQ 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,,,...,,.,,.,.,...,.,,,.,,,...,..,,...,...,.,.,,..,,.,,,..,,.,,
+#4LSVUZ6Y2WUNWFX2UGW4OGGZJ273HP4ZM5FJI2JSJ3DZEVG6HLZYFLFFV2NPO4IUKJUNZEUZJ73TG
+#\\\|QBUHI7LLITCFAYIOUVR6DASCJGXTXPK5FN5UHPXJKPYPMNGPRAD \ / AMOS7 \ YOURUM ::
+#\[7]RDPYBFFCMKI76K2IVJB4PKZXXYMVJ4JFJIBG35T2U6FKI3YCT6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

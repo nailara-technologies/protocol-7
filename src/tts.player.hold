@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = tts.player.hold
+# descr = idle hold expired : close the held player without stopping speech
+
+my $params = eval { $ARG[0]->w->data } // {};
+my $held   = <tts.player.held>         // return FALSE;
+my $handle = $held->{'handle'};
+return FALSE
+    if not defined $handle
+    or $handle != ( $params->{'handle'} // 0 )
+    or $held->{'hold_serial'} != ( $params->{'serial'} // -1 );
+delete $held->{'hold_timer'};
+return <[tts.player.hold_arm]> if defined <tts.play.active>;
+<tts.player.held> = undef;
+<[tts.player.disarm]>->($held);
+return <[stream_child.stop]>->($handle);
+
+#,,,,,.,,,..,,...,,..,,,.,,.,,,,,,,..,,,.,,,,,..,,...,..,,,.,,.,.,.,.,..,,,,.,
+#W2BUJCMX543RAJV4ASK6ZK76D6ML4MR7UHIWR5PHU75Z66LXRK6N7VS3KWTKP2D26C3XLSR4SNIUE
+#\\\|CCJJJDH6N7NVCBNNY5B7ILC3AFZSGEBLGFO7EYMHROK6DB3CQHV \ / AMOS7 \ YOURUM ::
+#\[7]FRCGULOGETWYO2IZOMUC7ZAW7AGUXN2JTFDU6DXNZRBEKZBOLMCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

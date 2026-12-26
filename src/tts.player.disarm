@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = tts.player.disarm
+# descr = cancel the stream and idle-hold timers of one held player
+
+my $held = shift // <tts.player.held> // return FALSE;
+$held->{'stream_serial'}++;
+$held->{'hold_serial'}++;
+foreach my $key (qw| stream_timer hold_timer |) {
+    my $timer = delete $held->{$key};
+    eval { $timer->cancel }
+        if ref $timer and eval { $timer->can('cancel') };
+}
+return TRUE;
+
+#,,,,,,.,,,,,,,..,,,.,..,,,,,,,,,,.,.,.,.,,.,,..,,...,...,...,,,.,.,,,.,,,...,
+#5NEKXRO2YVGCHBTCQFLEH2HORG67EATYOQEOVGR3E3PIZPFABUU7RYS64LZQLFJMPQEVWOVRGIDZU
+#\\\|IEPUEWOTSRNZ4O5KFPTDE4ZNVOASVTB4TEUPP4YIC3WXNXX75PY \ / AMOS7 \ YOURUM ::
+#\[7]7OCMQ3ANLSDIKV7L6YTSH5GKD7UUQLRFITWYSNJBBCFM73D2EQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,17 +1,41 @@
 ## [:< ##
 
 # name  = tts.player.note
-# descr = player notes : a nonzero exit without a stop is a device error
+# descr = player notes : held write progress and child exit status
 
 my ( $kind, $info, $handle ) = @ARG;
-return if ( $kind // '' ) ne qw| exit |;
 my $active = <tts.play.active> // return;
 return if not defined $active->{'handle'} or $active->{'handle'} != $handle;
+if ( ( $kind // '' ) eq qw| stdin_write | ) {
+    return if not $active->{'held'};
+    my $bytes = ( $info // {} )->{'bytes'} // 0;
+    return if $bytes < 1;
+    my $held = <tts.player.held> // return;
+    return if $held->{'handle'} != $handle;
+    my $now = <[tts.now]>;
+    if ( not defined $active->{'first_write'} ) {
+        $active->{'first_write'}                     = $now;
+        $active->{'stamps'}{'first_player_write'}    = $now;
+        $active->{'stamps'}{'first_player_progress'} = $now;
+    }
+    $active->{'written'} += $bytes;
+    return if $active->{'written'} < $active->{'pcm_bytes'};
+    return if defined $active->{'play_end'};
+    my $played = $active->{'written'} / $held->{'byte_rate'};
+    my $end    = $active->{'first_write'}
+        + ( $active->{'stream_offset'} + $played ) * 4200;
+    $end = $now if $end < $now;
+    my $latency = <tts.cfg.player.latency_ms> // 130;
+    $latency = 130 if $latency !~ m|\A\d{1,4}\z|;
+    $active->{'play_end'} = $end + $latency * 4.2;
+    return;
+}
+return if ( $kind // '' ) ne qw| exit |;
 $active->{'exit'} = ( $info // {} )->{'exit'};
 return;
 
-#,,,,,.,,,.,.,,,.,...,..,,..,,,..,,,.,.,.,,.,,..,,...,...,..,,...,,,,,,.,,,..,
-#Y6QQGBX2E6HZVDLEUEH7AWKTRRVFGG55UAWFOBNXPAZ66ARY6BGSZAJ6UH7SCLTAXP4K3GITOAWIM
-#\\\|Q562K6ZP6EZYBO74CUDTT65FAP3D56PYW57LUWGKHXEA67ADUSH \ / AMOS7 \ YOURUM ::
-#\[7]C23YFHX254YW2XYNDMIWM7KLCLW7O5BOJ3Y4QTZ54TYCJ3HV2ABQ 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,,.,,.,.,,,,,.,,,.,,,,,,,..,,...,..,,...,...,.,,,,,,,,,,,.,,,,.,,
+#2XAYTDLFASKCFH2QMZWGJRYYN3PBXGNQ772I6H4PLXFRQWNGQ2C6QIRDXVQVO2PRGHHES62REU57S
+#\\\|PBVWKQO6I5EATP5KK3PRPT73ZFTPQRECA26IQBFGR56WGE3UWNE \ / AMOS7 \ YOURUM ::
+#\[7]PDQH64XWIUIMPTWOT5Y2OLZMRMKS6MCITYV6R5NKYJIT4R4K3QCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

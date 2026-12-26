@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = tts.player.stream_tick
+# descr = feed phrase chunks or idle noise and finish a played held phrase
+
+my $params = eval { $ARG[0]->w->data } // {};
+my $held   = <tts.player.held>         // return FALSE;
+my $handle = $held->{'handle'};
+return FALSE
+    if not defined $handle
+    or $handle != ( $params->{'handle'} // 0 )
+    or $held->{'stream_serial'} != ( $params->{'serial'} // -1 );
+delete $held->{'stream_timer'};
+my $entry = <tts.play.active>;
+if ( defined $entry and not $entry->{'held'} ) {
+    <[tts.player.stream_arm]>;
+    return TRUE;
+}
+if (    defined $entry
+    and $entry->{'held'}
+    and $entry->{'handle'} == $handle ) {
+    if ( defined $entry->{'play_end'} ) {
+        if ( <[tts.now]> >= $entry->{'play_end'} ) {
+            <[tts.player.gone]>->( qw| held-end |, $handle );
+            my $current = <tts.player.held>;
+            <[tts.player.stream_arm]>
+                if defined $current and $current->{'handle'} == $handle;
+            return TRUE;
+        }
+    } else {
+        <[tts.player.held_feed]>;
+    }
+} elsif ( not defined $entry and not length $handle->{'pend_in'} ) {
+    <[stream_child.write]>->( $handle, $held->{'noise'} );
+}
+<[tts.player.stream_arm]>;
+return TRUE;
+
+#,,,,,,,.,,,,,.,,,,,.,..,,..,,.,,,.,,,...,,,.,..,,...,...,,,,,,..,.,,,,,,,.,.,
+#G6JRBEWO544V57DPHWHZRMRSRMQTDM24KM5ZKPQN4HLCCYMY6MY7LA4F6FN7N4ONM254ZUSMJHGJS
+#\\\|CHGSZATPOISS47RFPOEZA55S3LYWSR3FZLC5EVMI3WXGO4RJ7IJ \ / AMOS7 \ YOURUM ::
+#\[7]K7FERBFK56U4EGZQSW2WW2CLIQYXNDF7TIERZZ5VR6DXWSDXCODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

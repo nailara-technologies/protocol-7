@@ -4,8 +4,9 @@
 # descr = tell the owner what the child did [ on_note ]
 # param = handle, kind, info hash
 
-## kinds : signal { signal }, exit { exit, signal }, error { text }, ##
-## gave_up, line_dropped { bytes } -- the zenka words them           ##
+## kinds : signal { signal }, exit { exit, signal }, error { text },        ##
+## gave_up, line_dropped { bytes }, stdin_write { bytes } [ opt-in ] -- the ##
+## zenka words them                                                         ##
 
 my ( $handle, $kind, $info ) = @ARG;
 my $name = $handle->{'on_note'} // return FALSE;
@@ -13,8 +14,8 @@ return FALSE if not defined $code{$name};
 $code{$name}->( $kind, $info // {}, $handle );
 return TRUE;
 
-#,,..,,.,,,..,,..,,..,,,.,,,,,,..,.,,,..,,.,,,..,,...,...,...,.,,,.,.,,.,,..,,
-#EYI7VIBF7U5532MTAO6U4IKT6AWA4WM5XKI7W7BLILLXO32YH3R2IRMO6GDXPMEDCVB3TX3ZHJ4V6
-#\\\|MMNUX3CJDO6RH7X4VFQTE55RRQFUGVYFZPI5QPO5Y2C6OXNRLFW \ / AMOS7 \ YOURUM ::
-#\[7]JMLLDZDCPVPCCKNF6XRNVYWNBKXAVJC5FWRJH4UOP7MQLTAL66AY 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,...,,,,,.,.,...,,,.,..,,.,.,.,,,..,,...,...,,,.,,..,..,,,..,.,,,
+#HL3ORHGQANVCVF6KGO53CZJ76DTJX3XOCV34FWT5ECNNJY33443FJFBH3SMFPJH6H4U7GE3KYTKWI
+#\\\|YBNJAETCKY4FBXEY7CRRHOQCFGSXC65ASXQJKNND5RLVEBNPIG3 \ / AMOS7 \ YOURUM ::
+#\[7]EBWND5ENJB6KRUXIO4AZKQ7CRDDOSVFM6RYSPC3SQQ7LGCJZUAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

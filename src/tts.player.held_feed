@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = tts.player.held_feed
+# descr = feed one small phrase chunk through the held child event-loop writer
+
+my $entry = <tts.play.active> // return FALSE;
+return FALSE if not $entry->{'held'};
+my $held = <tts.player.held> // return FALSE;
+return FALSE if $held->{'handle'} != $entry->{'handle'};
+return TRUE  if $entry->{'sent'} >= $entry->{'pcm_bytes'};
+return TRUE  if length $held->{'handle'}{'pend_in'};
+my $left  = $entry->{'pcm_bytes'} - $entry->{'sent'};
+my $bytes = $held->{'feed_bytes'} < $left ? $held->{'feed_bytes'} : $left;
+my $chunk = CORE::substr( $entry->{'pcm'}, $entry->{'sent'}, $bytes );
+$entry->{'sent'} += $bytes;
+return <[stream_child.write]>->( $held->{'handle'}, $chunk );
+
+#,,,,,.,.,,..,..,,,,.,,,,,.,,,..,,.,.,,.,,...,..,,...,...,...,,.,,,.,,..,,...,
+#RHGIFSSFNLKCCIF2QZJ7GM2OYCYUJKEIZLX3UFK43GJGBBLIRUYEFQKTJE4ORDJLBNRXANKWK4KM4
+#\\\|JGOPPWJPOEUZAWG44SB4YVNNDMHL5NNVODY2LDXJBN5IVU3OTBI \ / AMOS7 \ YOURUM ::
+#\[7]NVTDNTRJC3QFXM3QQRQC2NX7GKFYY24NNAVWOHACWSF3DKEZEMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

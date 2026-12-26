@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = tts.player.started
+# descr = common reply, stamps and event hooks for a started player phrase
+
+my $entry = shift // return FALSE;
+my $now   = <[tts.now]>;
+$entry->{'started'}                         = $now;
+$entry->{'stamps'}{'first_player_write'}    = $now;
+$entry->{'stamps'}{'first_player_progress'} = $now;
+<tts.play.active> = $entry;
+<[tts.speech.note]>->( $entry, qw| started | )
+    if ref $entry->{'speech'} eq qw| HASH |;
+## avatar hook : fire and forget, never touches audio ##
+<[tts.avatar.show]>->( $entry, qw| started | );
+my $ref = $entry->{'ref'};
+my $e   = ( <tts.cache.index> // {} )->{$ref};
+$e->{'used'} = $now if defined $e;
+<[tts.stats.latency]>->($entry);
+<tts.stats.prerender_hits>++
+    if grep { defined $ARG and $ARG eq $ref }
+    values %{ <tts.prerender.refs> // {} };
+<[tts.keepalive]>;
+<[tts.play.reply]>->( $entry, TRUE, "playing $entry->{'id'} $ref" );
+<[tts.target.player_note]>->( $entry, qw| started | );
+return TRUE;
+
+#,,,.,,,.,.,,,.,,,.,.,...,,,,,,,,,.,.,,..,.,.,..,,...,...,.,.,,..,.,,,,,,,.,,,
+#P42UCJY2YKUS2V6CXQE7ZW6SCRES2YY7LAV62ZW3BWRSMLCPCLRNIGGSZMHPC4IQP7EVFB2UOYGJK
+#\\\|AXSCKUECPAEFIDK5JZ6T7ZOTIDNLD25I546IW6VBIJXEFDWXGC5 \ / AMOS7 \ YOURUM ::
+#\[7]GSXE3QPX4ABIXXEJTDXVLCN6DV7MY7CNP5DWPT4M2CB4RZI2CIBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

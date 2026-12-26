@@ -1,0 +1,107 @@
+## [:< ##
+
+# name  = tts.player.held_start
+# descr = start or reuse the raw stdin player and queue one phrase into it
+
+my ( $entry, $p ) = @ARG;
+return FALSE if <tts.player.held_disabled>;
+return FALSE if ( $p->{'format'} // '' ) ne qw| s16le |;
+my $file = <[tts.cache.path]>->( $entry->{'ref'} ) // return FALSE;
+my $pcm;
+if ( open( my $in, '<:raw', $file ) ) {
+    local $INPUT_RECORD_SEPARATOR = undef;
+    $pcm = readline $in;
+    close $in;
+}
+return FALSE if not defined $pcm or not length $pcm;
+
+my $held = <tts.player.held>;
+my $new  = FALSE;
+if ( defined $held and $held->{'key'} ne $p->{'key'} ) {
+    my $old = $held->{'handle'};
+    <tts.player.held> = undef;
+    <[tts.player.disarm]>->($held);
+    <[stream_child.stop]>->($old);
+    $held = undef;
+}
+if ( not defined $held ) {
+    my $mpv = <tts.path.mpv> // qw| mpv |;
+    my @cmd = (
+        $mpv, qw| --no-config --no-video --vo=null --audio-display=no
+            --no-terminal --idle=no --really-quiet --demuxer=rawaudio
+            --audio-stream-silence=yes --audio-wait-open=0.5 |,
+        "--demuxer-rawaudio-format=$p->{'format'}",
+        "--demuxer-rawaudio-rate=$p->{'rate'}",
+        "--demuxer-rawaudio-channels=$p->{'channels'}"
+    );
+    my $device = <[tts.player.audio_device]>;
+    push @cmd, "--audio-device=$device" if defined $device;
+    push @cmd, qw| -- - |;
+    my $started = <[stream_child.start]>->(
+        {   'cmd'        => \@cmd,
+            'env'        => <[tts.player.env]>,
+            'group'      => TRUE,
+            'note_write' => TRUE,
+            'on_stderr'  => qw| tts.player.stderr |,
+            'on_note'    => qw| tts.player.note |,
+            'on_gone'    => qw| tts.player.held_gone |,
+            'stop'       => 'close | TERM | KILL | gone',
+            'interval'   => {
+                'stop' => qw| tts-player-stop |,
+                'reap' => qw| tts-player-reap |
+            }
+        }
+    );
+    if ( ref $started ne qw| HASH | or not $started->{'ok'} ) {
+        <tts.player.held_disabled> = TRUE;
+        <tts.stats.device_errors>++;
+        return FALSE;
+    }
+    $held = {
+        %{$p},
+        'handle'        => $started->{'handle'},
+        'stream_serial' => 0,
+        'hold_serial'   => 0,
+        'stream_state'  => {},
+        'hold_state'    => {}
+    };
+    <tts.player.held> = $held;
+    $new = TRUE;
+    <[tts.player.stream_arm]>;
+} else {
+    my $timer = delete $held->{'hold_timer'};
+    eval { $timer->cancel } if ref $timer and eval { $timer->can('cancel') };
+    $held->{'hold_serial'}++;
+    ## noise not yet written must not delay the new phrase ##
+    $held->{'handle'}{'pend_in'} = '';
+}
+
+$entry->{'handle'}        = $held->{'handle'};
+$entry->{'held'}          = TRUE;
+$entry->{'pcm'}           = $pcm;
+$entry->{'pcm_bytes'}     = length $pcm;
+$entry->{'sent'}          = 0;
+$entry->{'written'}       = 0;
+$entry->{'stream_offset'} = 0;
+if ($new) {
+    my $lead = <tts.cfg.player.lead_ms> // 700;
+    $lead = 700 if $lead !~ m|\A\d{1,4}\z|;
+    $entry->{'stream_offset'} = $lead / 1000;
+    my $noise = <[tts.player.noise]>->( $held, $lead / 1000 );
+    if ( not <[stream_child.write]>->( $held->{'handle'}, $noise ) ) {
+        <tts.player.held>          = undef;
+        <tts.player.held_disabled> = TRUE;
+        <[tts.player.disarm]>->($held);
+        <[stream_child.stop]>->( $held->{'handle'} );
+        return FALSE;
+    }
+}
+<[tts.player.started]>->($entry);
+<[tts.player.held_feed]>;
+return TRUE;
+
+#,,,.,,,.,,.,,.,.,,,,,,,,,.,,,..,,,,,,.,.,,,.,..,,...,...,.,.,..,,,..,,,.,,,,,
+#4OXP5VK34373ZHOSZT6LFQJZT76JDJGTWVVPRYKI5EYPRKP2RFGMBWADKV5Z44VCMWKR6DDZC54HE
+#\\\|6EX6VU7FJEOIMFGYJ3VBIIRAIYCNN3JG3XNSTSNECSBEQDRWN4M \ / AMOS7 \ YOURUM ::
+#\[7]PJEEVWCZGFAXSGVPQD4Q54GMC2YUSJXK6DGMFWDYDWCC7UKN4MBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,10 +1,16 @@
 ## [:< ##
 
 # name  = tts.end_code
-# descr = zenka shutdown : the s2 server group and the gpu lease go
+# descr = zenka shutdown : held player, s2 server group and gpu lease go
 
 ## no event loop is left to wait for the reap : the group is signalled ##
 ## here, then the same release_done path frees the lease               ##
+my $held = <tts.player.held>;
+if ( defined $held ) {
+    <tts.player.held> = undef;
+    <[tts.player.disarm]>->($held);
+    <[stream_child.end_code]>->( $held->{'handle'} );
+}
 my $server = <tts.s2.server>;
 if ( defined $server ) {
     my $pid = $server->{'handle'}{'pid'};
@@ -20,8 +26,8 @@ if (   defined $server
 }
 return TRUE;
 
-#,,.,,.,.,,,.,.,,,,.,,.,.,,,,,..,,,,,,,..,.,.,..,,...,...,.,.,,.,,..,,..,,,,.,
-#PRT4DJ4QBNU3ACEXJJGYHS5O6OC46JW4QSVLL4ZSGXT3BVWEOZFCL42K7QFTS5L67CCIHQMPGFNXM
-#\\\|DN2VHYH6V2RJ236V56ODZYXOKFKOEFB5SVOR2KK7XVOHE5CNGAJ \ / AMOS7 \ YOURUM ::
-#\[7]HSXF4B4OO4UBKSMK6XK5HG6DQMCCRZ4EL4MEYAOJYLYC2RXYQCBY 7  DATA SIGNATURE ::
+#,,,,,...,..,,,,,,...,,..,,,,,...,.,.,,.,,.,.,..,,...,...,..,,.,.,.,,,...,,,,,
+#TOX6LOVJLJEPAZASTMZBA4TYNUEOP2BP3DXIDGFP47N6LQ4JMLQTM7ZH34MAEJCHBBKIEZVVJVFHQ
+#\\\|4M7QIECOEG54GSOHKQB6MNUQEBTP2SV6ZTSTYCPABRDGLDHL7TT \ / AMOS7 \ YOURUM ::
+#\[7]SMQDGXNZXCFUDAQJNJGT5VVQN3LT2HRJKNFKRNEQIECB4QPX2QBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = tts.player.gone
-# descr = player ended : finished, interrupted [ requeued once ] or device error
+# descr = phrase ended : finished, interrupted [ requeued once ] or device error
 
 my ( $reason, $handle ) = @ARG;
 my $entry = <tts.play.active> // return;
@@ -21,7 +21,9 @@ if (    defined $stopped
     and not $entry->{'requeued'} ) {
     ## interrupted lower priority speech is requeued once, same deadline ##
     $entry->{'requeued'} = TRUE;
-    delete $entry->{$ARG} for qw| started exit stderr |;
+    delete $entry->{$ARG}
+        for qw| started exit stderr held pcm pcm_bytes sent written
+        stream_offset play_end first_write |;
     push @{<tts.play.queue>}, $entry;
     <tts.stats.requeued>++;
 } elsif ( defined $stopped ) {
@@ -62,10 +64,11 @@ if ( defined $stopped ) {
 <[tts.cache.once_done]>->($ref);
 <[tts.keepalive]>;
 <[tts.play.pump]>;
+<[tts.player.hold_arm]>;
 return;
 
-#,,.,,,,,,,,.,,,.,.,,,..,,,.,,,,.,.,.,,,,,...,.,.,...,...,..,,.,.,.,,,,.,,.,,,
-#5PNAGHABNIJGYIGIHUMGODNURGSVWXG5BLQW7SV3K2F2H5227HJQ3FJFEEXE2Z5EO5P34FWUEICXO
-#\\\|MDYUMKNQERGYY2FXWMK2QTJQWE6ZHF7GVZ4RNQA4JESVF3UVAYM \ / AMOS7 \ YOURUM ::
-#\[7]DAQTKHGKG5LEJ4XJVPQWO5EQTIKVHYMABDQULBS5P33ESXPLV6DI 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,,..,..,,,,,,...,,.,,...,..,,,..,.,.,...,...,.,.,...,,,.,,,.,..,,
+#TDWT6H2OI7NBAAYTCD257U2RDP2TGFNJTP5H7EZDE4OEYMBXBHO26IJF7JYGIXKIGBHZT352ZF72S
+#\\\|QOH4IYNQ4HVOGJ2SSJJ2M5MCFAEDOQQIMLIJRBG274ZKC7SOSZE \ / AMOS7 \ YOURUM ::
+#\[7]ICHATAOT7PPDSER7JRCF5DEVBF5CIWNKDBQMJHIV7G4XQEN4XECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -6,12 +6,19 @@
 my $why   = shift             // qw| stopped |;
 my $entry = <tts.play.active> // return FALSE;
 $entry->{'stopped'} = $why;
+if ( $entry->{'held'} and defined $entry->{'handle'} ) {
+    ## queued phrase bytes go, the open stream and its player stay ##
+    $entry->{'handle'}{'pend_in'} = '';
+    delete $entry->{'pcm'};
+    <[tts.player.gone]>->( qw| held-stop |, $entry->{'handle'} );
+    return TRUE;
+}
 return <[stream_child.stop]>->( $entry->{'handle'} )
     if defined $entry->{'handle'};
 return FALSE;
 
-#,,,,,.,,,.,,,..,,.,.,..,,,.,,,..,...,.,,,,,,,..,,...,...,..,,,..,..,,...,,,.,
-#YOEMS3FSVIVSLQCHTJUUHADEBJ2FMK2HHSCFGXAWEGWFJHCK3UNNDOQ5J6GT4S5KNVBBOFV2C34H4
-#\\\|YJ5VQ6QLXO7CHILSMPXJ55FNNNTBU2XPIHMJ6H3XMRA2LZ5HQU7 \ / AMOS7 \ YOURUM ::
-#\[7]BBTABPRQFLLOZLY4XVSRUM2FX45VSYDOKAOCKPQZVH6AHDBF4MDY 7  DATA SIGNATURE ::
+#,,..,...,,,.,,.,,,..,...,.,,,..,,..,,.,.,,..,..,,...,...,...,,.,,.,.,.,,,,,.,
+#IWCUO3C7FQ3NEBD26GGVQCD6NNVX6ADJRT6ON6B3FZT5RFKILKV73UI5BDBKYPGJ7KLBVF65ADW6A
+#\\\|BGHTQQK44PJA5CL7AJKH6VTSICIHJUBHN3L75KZWQAT3VGQS7SH \ / AMOS7 \ YOURUM ::
+#\[7]LZQDBTYTRJYHTJKARZX7Q253N4JKNRQTW4L5XAK2TZ3RNPFWBSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

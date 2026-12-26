@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.player.noise
+# descr = faint signed 16 bit noise for an open raw audio stream
+
+my ( $held, $seconds ) = @ARG;
+return '' if not defined $held or ( $seconds // 0 ) <= 0;
+my $level = <tts.cfg.player.noise> // 40;
+$level = 40 if $level !~ m|\A\d{1,4}\z|;
+my $samples = int( $held->{'rate'} * $seconds ) * $held->{'channels'};
+return CORE::pack( 's<*',
+    map { int( rand( 2 * $level + 1 ) ) - $level } 1 .. $samples );
+
+#,,.,,,.,,,..,,.,,.,.,..,,,,,,..,,,,.,,..,,,,,..,,...,.,.,,..,...,.,,,.,.,.,.,
+#UVHT4Y7SG5TUPQ47CSALRXV4OCO4OK554YA7AMXL5QGCWKGODURGJQRHK6HBXQZIIYRP6D7YWQDTQ
+#\\\|P4EVHJMLXTXGO7WYSI3PKH3XWZKYUHQLKLEZUEGYIPKGJESFRUU \ / AMOS7 \ YOURUM ::
+#\[7]TTX65JNK3OWAWG3GYDCFA232TKMD5YW6A4LYPJ6FBC5KVRCSWKBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

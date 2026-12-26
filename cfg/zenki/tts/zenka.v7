@@ -25,6 +25,13 @@ tts.cfg.owner = <system.AMOS-user>   ## the desktop user owns local playback ##
 ## [ empty = mpv default, auto alsa hw without a user sound server ] ##
 # tts.cfg.audio_device = alsa/plughw:0,0
 
+## one open raw stream : faint noise between phrases, 0 = per-phrase mpv ##
+tts.cfg.player.held         = 1
+tts.cfg.player.hold_minutes = 13
+tts.cfg.player.noise        = 40
+tts.cfg.player.lead_ms      = 700
+tts.cfg.player.latency_ms   = 130
+
 tts.cfg.voice.cpu-female.kind     = built-in
 tts.cfg.voice.cpu-female.backend  = cpu
 tts.cfg.voice.cpu-female.model    = en_US-amy-medium
@@ -352,6 +359,12 @@ base.interval.cfg.type.tts-player-stop.cap    = 2
 base.interval.cfg.type.tts-player-reap.start  = 0.21
 base.interval.cfg.type.tts-player-reap.factor = 1.7
 base.interval.cfg.type.tts-player-reap.cap    = 3
+base.interval.cfg.type.tts-player-stream.start      = 0.089
+base.interval.cfg.type.tts-player-stream.factor     = 1.01
+base.interval.cfg.type.tts-player-stream.cap        = 0.13
+base.interval.cfg.type.tts-player-stream.cap_jitter = 0.013
+base.interval.cfg.type.tts-player-hold.minutes      = 13
+base.interval.cfg.type.tts-player-hold.jitter       = 0.05
 
 modules.load = auth.client net protocol io.unix ui stream_child \
                channels.client channels.envelope channels.lane.cfg_defaults \
@@ -368,8 +381,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,,,,,.,,,..,,..,..,,.,.,,.,,..,,,,.,...,,,.,..,,...,...,,,.,,,,,.,,,..,,...,
-#OXPP6R7O7EFCC7P244FZTV3QK7NYQ2KJOID6UR2PS5U2S72ZGLJM53Q22PVRZW7F6SEXVSZVJNFGM
-#\\\|6QGP7EVZKDLAG63R7HZHZWDHK7LAJM5YALX4RGQ2O52CZ52O7F2 \ / AMOS7 \ YOURUM ::
-#\[7]IP7P3AFNV3JWHL2HOPTCAWV35HGB43HQT3XRS5TUKIV6VWHZR6CY 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,..,,,..,,.,,,,,,,,.,,..,..,,...,..,,...,...,.,.,,.,,.,.,..,,,,.,
+#XQ2WHOTHGX3EF5LPDVOB3DGZFDFIORMOUAUQ4OQ5SUU7BTYUZO3MGPZQXMC3VXFZ5QNYVKGS34RF6
+#\\\|D4UG24TAEO4ZYKENQCUQBFOZNLZC2PPCQIAXUI7XG25MP2EZVTW \ / AMOS7 \ YOURUM ::
+#\[7]55WL2VAVWRZQITVBYBE554547TB5RC22XA2OVVMKRKQD4S7YZWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
