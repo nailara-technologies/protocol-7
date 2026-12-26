@@ -11,10 +11,12 @@ my $args = shift // '';
 my $usage
     = 'batch <items=<id,..>|last=<n>|batch=<id>|board=<id|name>|date=<date>|'
     . '<image,..>> template="<prompt with [VAR]>" VAR=<range> .. [ '
+    . 'ref_image=<path>[,<path>..] : one render per file, VAR ranges and '
+    . 'template optional with prompt_template ] [ '
     . 'mode=grid|zip ] [ refs=<n,..|image_name|all> ] [ flip=h|v|hv ] [ '
     . 'rotate=<degrees|[VAR]> ] [ ref_scale=<factor|[VAR]> | ref_max=<px|'
     . '[VAR]> ] [ steps=<n> ] [ cfg_scale=<n> ] [ prompt_template=<name>@'
-    . '<revision> ] [ :dry-run: ] [ :resume: ]';
+    . '<revision> ] [ seed=<n> ] [ :dry-run: ] [ :resume: ]';
 
 my @tokens = eval { shellwords($args) };
 return { 'error' => "could not parse arguments [ $EVAL_ERROR ]$usage" }
@@ -69,6 +71,18 @@ while (@tokens) {
         $params{'select'}->{'date'} = $1;
     } elsif ( $token =~ m{^images=(.+)$} ) {
         push @images, split m{,}, $1;
+    } elsif ( $token =~ m{^ref_image=(.+)$} ) {
+        ## outside files for the reference slot : absolute paths only ##
+        foreach my $path ( split m{,}, $1 ) {
+            return { 'error' => "invalid ref_image path [ $path ]\n$usage" }
+                if $path !~ m{\A/} or $path =~ m{(?:^|/)\.\.(?:/|\z)};
+            push $params{'ref_image'}->@*, $path;
+        }
+    } elsif ( $token =~ m{^seed=(.*)$} ) {
+        my $seed = $1;
+        return { 'error' => "seed must be a non-negative integer\n$usage" }
+            if $seed !~ m|\A\d{1,10}\z|;
+        $params{'assign'}->{'seed'} = $seed + 0;
     } elsif ( $token =~ m{^refs=(.+)$} ) {
         $params{'refs'} = $1;
     } elsif ( $token =~ m{^(flip|rotate|ref_scale|ref_max)=(.*)$} ) {
@@ -129,10 +143,16 @@ return { 'error' => "choose exactly one batch source\n$usage" }
     if scalar(@sources) > 1
     or ( scalar(@sources) == 0 and not exists $select->{'last'} )
     or ( exists $select->{'batch'} and exists $select->{'last'} );
+## a reference swap may take its prompt from prompt_template alone ##
+my $swap = exists $params{'ref_image'} ? TRUE : FALSE;
 return { 'error' => "a quoted template is required\n$usage" }
-    if not exists $params{'template'};
+    if not exists $params{'template'}
+    and not( $swap and exists $params{'prompt_template'} );
 return { 'error' => "at least one template variable is required\n$usage" }
-    if not $params{'ranges'}->@*;
+    if not $params{'ranges'}->@* and not $swap;
+return {  'error' => "ref_image does not combine with flip, "
+        . "rotate, ref_scale, ref_max\n$usage" }
+    if $swap and keys $params{'transform'}->%*;
 return { 'error' => "choose exactly one of ref_scale and ref_max\n$usage" }
     if defined $params{'transform'}->{'ref_scale'}
     && defined $params{'transform'}->{'ref_max'};
@@ -143,7 +163,7 @@ return { 'error' => "flip must be h, v, or hv\n$usage" }
 my %variable = map { $ARG->{'name'} => TRUE } $params{'ranges'}->@*;
 my $used     = FALSE;
 foreach my $name ( keys %variable ) {
-    $used = TRUE if index( $params{'template'}, "[$name]" ) >= 0;
+    $used = TRUE if index( $params{'template'} // '', "[$name]" ) >= 0;
 }
 foreach my $key ( keys $params{'transform'}->%* ) {
     my $value = $params{'transform'}->{$key};
@@ -153,11 +173,12 @@ foreach my $key ( keys $params{'transform'}->%* ) {
         $used = TRUE;
     }
 }
-return { 'error' => "template variables are not used\n$usage" } if not $used;
-return { 'ok'    => TRUE, 'params' => \%params };
+return { 'error' => "template variables are not used\n$usage" }
+    if not $used and $params{'ranges'}->@*;
+return { 'ok' => TRUE, 'params' => \%params };
 
-#,,,.,,,.,...,,,,,,,.,..,,,,.,.,,,...,.,,,,..,..,,...,...,,,.,..,,...,.,,,...,
-#5CXZ2EVHDOVUH5XC4AQKO2S3UO53SI3E7R2PXDCEL4SOQJ4DHA22KJ47MA5NIVJ3DGOBBC7BMUI7M
-#\\\|ZUMGD4BXFE5EJ565EARC5ZQJHP5DGO4B6DRY63BZILXSAPHAIT3 \ / AMOS7 \ YOURUM ::
-#\[7]OXGZ33CCMOZ3EUBOKUTTPU2PG2RIMYCKWEG5CEZGZ34JHW6ZREAQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,,.,,,,,,,,,,,,,.,.,.,.,...,.,.,..,,...,...,.,.,.,,,.,,,..,,,,,,
+#ADDJ7A77LJMZIJ5R2H3HCBX35NE2B7ISJNQOWTNE3KQL54YXMOBSIZZ43FSGTRH3Z3TD6XPUXI34M
+#\\\|KZCTPXEXKPPW74EQFEH4LZFYAL5PCELLAC575VR4M3ABBBZAXN5 \ / AMOS7 \ YOURUM ::
+#\[7]OC4S7BIAIDSPPH7PAYX3DDTQGEOCOF355BDNTPUTCHXRBFHMK2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

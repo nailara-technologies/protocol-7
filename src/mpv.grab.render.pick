@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = mpv.grab.render.pick
+# descr = the n best ranked frames of a grab dir that carry a readable cats crop
+# param = <dir> <ranked frames, best first [ mpv.grab.rank.session ]> <n> -> frames
+
+## floor frames come last in the ranking already, they are left out here : ##
+## a blurred or hidden cat makes no reference                              ##
+my ( $dir, $ranked, $count ) = @ARG;
+my @picked;
+foreach my $frame ( ( $ranked // [] )->@* ) {
+    last if @picked >= ( $count // 3 );
+    next if ( ( $frame->{'ranked'} // {} )->{'by'} // '' ) eq qw| floor |;
+    my $crop = $frame->{'crop'} // next;
+    next if $crop !~ m{\A[A-Za-z0-9_.=-]+\z} or not -f "$dir/$crop";
+    push @picked, $frame;
+}
+return @picked;
+0;
+
+#,,,.,,..,,.,,,,.,,,.,.,,,...,,,,,...,..,,..,,..,,...,...,.,.,,,,,...,,.,,.,.,
+#DM2N6ENNP7JCS2GLGAPV7QEVTKXDPAW4U2P5FXOHZAYYOBVAJNZHDEJVATGOFBSG7HF5EF77HE76I
+#\\\|OK4OX3FQIZE5VLHSSKJTXAOJYTWKVZEQ245Z6NWPK5CK3EHA545 \ / AMOS7 \ YOURUM ::
+#\[7]S5HCDG5MF2TEDYYMXKIYK3HL6QG4DGZVKR5EEQGAPP4LTWLM5KBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

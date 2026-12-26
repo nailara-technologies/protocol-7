@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = mpv.grab.render.record
+# descr = put render=<queue item> template=<name@rev> on the select.index lines of rendered frames
+# param = <dir> <frames> <template> <invoke-web.batch reply text> -> { recorded, missing => [ names ] }
+
+## the batch names each item ..-ref=<crop file>, its reply line reads  ##
+## '[i/n] queued <name> : <item ids>'. the index is rewritten in place ##
+## [ same inode, owner \ mode ], older render= template= are replaced  ##
+my ( $dir, $frames, $template, $text ) = @ARG;
+my %token;
+my @missing;
+foreach my $frame ( ( $frames // [] )->@* ) {
+    my $crop  = ( $frame->{'crop'} // '' ) =~ s{[^A-Za-z0-9_.=-]+}{_}gr;
+    my ($ids) = ( $text // '' ) =~ m{\] queued \S*-ref=\Q$crop\E : ([\d,]+)}m;
+    if ( not defined $ids ) {
+        push @missing, $frame->{'name'};
+        next;
+    }
+    $token{ $frame->{'name'} } = "render=$ids template=$template";
+}
+return { 'recorded' => 0, 'missing' => \@missing } if not %token;
+
+open my $fh, '+<:encoding(UTF-8)',
+    "$dir/select.index"
+    or return {
+    'recorded' => 0,
+    'missing'  => \@missing,
+    'error'    => "$OS_ERROR"
+    };
+my @lines = readline $fh;
+my $count = 0;
+foreach my $line (@lines) {
+    my ($name) = $line =~ m{^(\S+) kept } or next;
+    my $token = $token{$name} // next;
+    $line =~ s{ (?:render|template)=\S+}{}g;
+    $line =~ s{\n?$}{ $token\n};
+    $count++;
+}
+if ($count) {
+    seek $fh, 0, 0;
+    truncate $fh, 0;
+    print {$fh} @lines;
+}
+close $fh;
+return { 'recorded' => $count, 'missing' => \@missing };
+0;
+
+#,,.,,,.,,.,,,,.,,.,,,...,.,,,,.,,,.,,,,.,.,,,..,,...,...,,..,,..,...,.,,,.,.,
+#UDAXIYP6C7WSH7HYYE7G7C7WL24S6LTUHSQNLZLUIJVLCUTRTQZOJMYPZ4E7LVUNONS4W3WP3D2U4
+#\\\|L7S6EB4NX3I6NPX4XFRX7CNIN4E37FONPAG3QXC4P2HOLTDNGOI \ / AMOS7 \ YOURUM ::
+#\[7]JNB3HM6CEC6BJ5RWUFMI4JGB5OZ7UUI5KFR5NHQVZOGFKIZP5YCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

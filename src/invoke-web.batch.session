@@ -149,12 +149,21 @@ foreach my $edge (@$edges) {
     next
         if not exists $transformed->{$name}
         or $transformed->{$name}->{'unchanged'}
+        or not defined $transformed->{$name}->{'new_width'}
         or ( $nodes->{$target}->{'type'} // '' ) ne qw| qwen_image_i2l |;
     $nodes->{$target}->{'width'}  = $transformed->{$name}->{'new_width'};
     $nodes->{$target}->{'height'} = $transformed->{$name}->{'new_height'};
 }
 $replace->($session) if keys %$transformed;
 
+## seed= : the integer seed node of the graph, metadata below ##
+if ( defined $param->{'assign'}->{'seed'} ) {
+    foreach my $id ( keys %$nodes ) {
+        $nodes->{$id}->{'value'} = $param->{'assign'}->{'seed'}
+            if $id =~ m{^seed}
+            and ( $nodes->{$id}->{'type'} // '' ) eq qw| integer |;
+    }
+}
 foreach my $node ( values %$nodes ) {
     my $type = $node->{'type'} // '';
     if ( $type =~ m{denoise} or $type eq qw| core_metadata | ) {
@@ -172,8 +181,8 @@ foreach my $node ( values %$nodes ) {
 }
 return { 'session' => $session };
 
-#,,.,,.,.,...,...,..,,,,,,,.,,.,,,,,,,..,,.,,,..,,...,...,..,,.,,,,..,,.,,..,,
-#ENXUKI67UJDJORFGAKJVSTWQXRO6XTFV3ZSXQ22SUOYB7S45GCEHOOJEEL2FSGLB327AZGWJ7R42E
-#\\\|XEXEFR4L5SNTPYAPE7YJHRUFTDJTZRQKOO6EA3U5W5DI5UYSN47 \ / AMOS7 \ YOURUM ::
-#\[7]O5JD2J2UPCM5WSOVE67BWYVLKARPXPNUF5MU4V374WO6K7SQISAQ 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,...,,.,,,.,,,..,,,.,..,,,,,,,.,,..,,...,...,.,.,,..,,,,,...,,,.,
+#EIHYFK3ODQOK3IKKMTS4QEX6QPZBJJNY4HRWQUAHUR3LGQYP3HE56CCB5TGS2WPWX7DUHFVMFULTG
+#\\\|SK6MBYTMX3AVD4L6J6FWY2LWRHM44XCRC4OXMUK4UVK4X6IO77U \ / AMOS7 \ YOURUM ::
+#\[7]FKSWFDXX5K3HHIJMLMOTUNBI4NDTRW3ZKPO56QUFE2SDPWPUTKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

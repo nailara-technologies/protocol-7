@@ -62,10 +62,18 @@ foreach my $image (@$images) {
     return { 'error' => "image $image->{'image_name'} has no source session" }
         if not defined $image->{'session_id'}
         or not length $image->{'session_id'};
-    my ($encoded)
+    ## invoke.ai v7 keeps the graph in session_queue [ no sessions table ], ##
+    ## the newest queue item of the session wins, older installs fall back  ##
+    my ($encoded) = $dbh->selectrow_array(
+        'SELECT session FROM session_queue WHERE '
+            . 'session_id = ? ORDER BY item_id DESC LIMIT 1',
+        undef, $image->{'session_id'}
+    );
+    ($encoded)
         = $dbh->selectrow_array(
         'SELECT session FROM sessions WHERE session_id = ?',
-        undef, $image->{'session_id'} );
+        undef, $image->{'session_id'} )
+        if not defined $encoded;
     return { 'error' => "source session missing [ $image->{'image_name'} ]" }
         if not defined $encoded;
     my $session = eval { <[format.json.decode]>->($encoded) };
@@ -81,8 +89,8 @@ foreach my $image (@$images) {
 }
 return { 'rows' => \@rows };
 
-#,,.,,...,...,,..,..,,...,,.,,,.,,.,,,...,.,.,..,,...,...,.,,,,.,,,..,,,,,,,,,
-#VEJYL5VYHJ3G2DT2MHK4VDOCQJRM5TU4H5AUYEFCXMW57KVF2T77XHTEWN4UMWZHWKQ2TPG4VEM44
-#\\\|6C4ZTHX2VHU4VYO6S54KTMJN4W2Q2WY7LUGDTDRBINRBMMQUEVR \ / AMOS7 \ YOURUM ::
-#\[7]7J6R362VULFHFG6NU3RELNOXPBCSPQN4KAHJQT764E2SUR6VUQCA 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,,.,,..,...,,..,...,.,,,,.,,,,,,..,,...,...,.,,,,.,,,.,,,,,,...,
+#X6Y3S2V2IWP64ZR7NDPAHJ2BBP6LK3YMCYUWZWG3VTNN3JL6S6BOTZOOJJZBQ5FGOMEAI2OVMUGTO
+#\\\|SE3CA2BT3BVQ7HVEAOGURJHQHXPHU2QUJWKZQYEBQOK2IEBZNFD \ / AMOS7 \ YOURUM ::
+#\[7]OP62Y76EOB432GPSXEUEJLF4KXVOF567FGPQ543CPF6C74NFOKCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

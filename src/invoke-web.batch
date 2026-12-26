@@ -13,11 +13,28 @@ return { mode => qw| false |, data => $parsed->{'error'} }
     if exists $parsed->{'error'};
 my $params = $parsed->{'params'};
 
-my $expanded
-    = <[invoke-web.batch.expand]>->( $params->{'ranges'}, $params->{'mode'} );
-return { mode => qw| false |, data => $expanded->{'error'} }
-    if exists $expanded->{'error'};
-my $combinations = $expanded->{'combinations'};
+## a reference swap without template= : the prompt of prompt_template ##
+if ( not defined $params->{'template'} ) {
+    my $resolved
+        = <[prompt-template.resolve]>->( $params->{'prompt_template'} );
+    return {
+        mode => qw| false |,
+        data => 'prompt_template : ' . ( $resolved->{'error'} // 'no text' )
+        }
+        if defined $resolved->{'error'}
+        or not length( $resolved->{'text'} // '' );
+    $params->{'template'} = $resolved->{'text'};
+}
+
+my $combinations = [ {} ];
+if ( $params->{'ranges'}->@* ) {
+    my $expanded = <[invoke-web.batch.expand]>->(
+        $params->{'ranges'}, $params->{'mode'}
+    );
+    return { mode => qw| false |, data => $expanded->{'error'} }
+        if exists $expanded->{'error'};
+    $combinations = $expanded->{'combinations'};
+}
 
 my $dbh = <[invoke-web.queue.db]>
     // return { mode => qw| false |, data => 'queue db not available' };
@@ -26,12 +43,45 @@ return { mode => qw| false |, data => $selected->{'error'} }
     if exists $selected->{'error'};
 my $rows = $selected->{'rows'};
 
+## ref_image= : each file uploaded once, one render per file ##
+my @ref_files = ( $params->{'ref_image'} // [] )->@*;
+my $swapped   = {};
+if (@ref_files) {
+    my $swap = <[invoke-web.ref.swap]>
+        ->( { 'paths' => \@ref_files, 'dry_run' => $params->{'dry'} } );
+    return { mode => qw| false |, data => $swap->{'error'} }
+        if not $swap->{'ok'};
+    $swapped = $swap->{'uploads'};
+}
+my @file_slots = @ref_files ? @ref_files : (undef);
+
+## grid crosses every value set with every file, zip pairs set i with file ##
+## i [ equal counts ], no ranges : one render per file                     ##
+my @pairs;
+if (    @ref_files
+    and $params->{'mode'} eq qw| zip |
+    and $params->{'ranges'}->@* ) {
+    return {
+        mode => qw| false |,
+        data => sprintf 'zip needs as many files as value sets [ %d \\ %d ]',
+        scalar @ref_files, scalar @$combinations
+        }
+        if @ref_files != @$combinations;
+    @pairs = map { [ $combinations->[$ARG], $ref_files[$ARG] ] }
+        0 .. $#ref_files;
+} else {
+    foreach my $values (@$combinations) {
+        push @pairs, [ $values, $ARG ] for @file_slots;
+    }
+}
+
 my $identity = join "\n", <[base.ntime]>, $args;
 my $series   = 'batch-' . <[chk-sum.amos]>->( \$identity );
-my $total    = @$rows * @$combinations;
+my $total    = @$rows * @pairs;
 my ( @plans, %transformed, %warned );
 foreach my $row (@$rows) {
-    foreach my $values (@$combinations) {
+    foreach my $pair (@pairs) {
+        my ( $values, $ref_file ) = @$pair;
         my %operation;
         foreach my $key ( keys $params->{'transform'}->%* ) {
             my $value = $params->{'transform'}->{$key};
@@ -99,7 +149,13 @@ foreach my $row (@$rows) {
             }
         }
         my %by_name;
-        if ( keys %operation ) {
+        if ( defined $ref_file ) {
+            ## the reference node[s] point at the uploaded file ##
+            %by_name = map {
+                $nodes->{$ARG}->{'image'}->{'image_name'} =>
+                    $swapped->{$ref_file}
+            } @ref_ids;
+        } elsif ( keys %operation ) {
             %by_name = map {
                 $nodes->{$ARG}->{'image'}->{'image_name'} => $transformed{
                     join "\n",
@@ -113,6 +169,7 @@ foreach my $row (@$rows) {
             'row'         => $row,
             'values'      => $values,
             'transformed' => \%by_name,
+            'ref_file'    => $ref_file,
             };
     }
 }
@@ -125,8 +182,11 @@ foreach my $plan (@plans) {
     my $values = $plan->{'values'};
     my @parts  = map {"$ARG=$values->{$ARG}"}
         map { $ARG->{'name'} } $params->{'ranges'}->@*;
+    my @ref_part;
+    @ref_part = ( 'ref=' . ( $plan->{'ref_file'} =~ m{([^/]+)\z} )[0] )
+        if defined $plan->{'ref_file'};
     my $name = join '-', $row->{'source_image'} // "item-$row->{'item_id'}",
-        @parts;
+        @parts, @ref_part;
     $name =~ s{[^A-Za-z0-9_.=-]+}{_}g;
     my $made = <[invoke-web.batch.session]>->(
         {   'session'      => $row->{'decoded_session'},
@@ -174,8 +234,12 @@ foreach my $plan (@plans) {
 
     if ( $params->{'dry'} ) {
         push @output,
-            sprintf( "[%d/%d] %s : %s\n",
-            $index, $total, $row->{'item_id'}, join( ' ', @parts ) );
+            sprintf(
+            "[%d/%d] %s : %s\n",
+            $index, $total,
+            $row->{'item_id'} // $row->{'source_image'},
+            join( ' ', @parts, @ref_part )
+            );
         next;
     }
     push @queue,
@@ -213,8 +277,8 @@ return <[invoke-web.batch.submit_next]>->(
     }
 );
 
-#,,,,,,..,,,,,,..,,..,...,.,.,,..,,,.,,..,,,.,..,,...,...,.,,,.,.,,..,,.,,,.,,
-#A7L2IKOTO2JRBZE3PXB35GJQ6IMDMGC66B3BTV2RLUACG63EDEGRQEMDQJAGXSHFCHEROEC3EJQBI
-#\\\|FC2EYHGNPEXGOKDSYGS74OSXLTNEFYUD2XYCCJFTSCZZ2YNVOYI \ / AMOS7 \ YOURUM ::
-#\[7]I4AIWXEUCGKDE4TR7KLRRUZZXPQGPLYQ4I3ZN2RFNVFO6N6L34CQ 7  DATA SIGNATURE ::
+#,,,,,...,,..,..,,.,,,.,.,.,.,,,.,,.,,,,.,...,..,,...,...,...,..,,,,,,,..,.,.,
+#E3M6KHFV7566JQ3QY5CNEN4JSB3E4FGNK2HEZKAQQPF2OKS6NPJ3X5BYZWTBT3SQ4GBS4C5UKMNI6
+#\\\|W5LLU3NWEVZT7W3IEWBDTZZJX4VPVOCWGE7AXKNPM6QWAXOFOW5 \ / AMOS7 \ YOURUM ::
+#\[7]2GYVQSBWZLVCCXH544RFIH34B5IQX7ZXMBDTMTC5SIRERZJKTMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

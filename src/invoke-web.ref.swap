@@ -1,0 +1,69 @@
+## [:< ##
+
+# name   = invoke-web.ref.swap
+# descr  = upload outside image files for the reference slot of a cloned
+#          session [ batch ref_image= ]
+# param  = { paths => [ <path> .. ], dry_run }
+# return = { ok, uploads => { <path> => { image_name, new_width,
+#          new_height } } } | { ok => FALSE, error }
+# note   = one upload per file, the batch puts it into the reference
+#          node[s] of each plan. a dry run checks the files only
+
+my $param = shift // return {
+    'ok'    => FALSE,
+    'error' => 'parameters missing'
+};
+my $paths = $param->{'paths'}   // [];
+my $dry   = $param->{'dry_run'} // FALSE;
+return { 'ok' => FALSE, 'error' => 'no reference image files' }
+    if ref $paths ne qw| ARRAY | or not @$paths;
+
+my %uploads;
+foreach my $path (@$paths) {
+    next if exists $uploads{$path};
+    ## the invoke-web user reads the file : grab dirs share a group ##
+    return {
+        'ok'    => FALSE,
+        'error' => "reference image not readable [ $path ]"
+        }
+        if not -f $path or not -r _;
+    my ($base) = $path =~ m{([^/]+)\z};
+    if ($dry) {
+        $uploads{$path} = { 'image_name' => "upload:$base" };
+        next;
+    }
+
+    ## the size goes to non-2.1 i2l nodes, unknown sizes keep theirs ##
+    my ( $width, $height );
+    <[base.perlmod.autoload]>->('Imager') if not defined &Imager::new;
+    my $image = eval { Imager->new( 'file' => $path ) };
+    ( $width, $height ) = ( $image->getwidth, $image->getheight )
+        if defined $image;
+
+    my $upload = <[invoke-web.ref.upload]>->( $path, $base );
+    if (   not $upload->{'ok'}
+        or ref $upload->{'data'} ne qw| HASH |
+        or not length( $upload->{'data'}->{'image_name'} // '' ) ) {
+        return {
+            'ok'    => FALSE,
+            'error' => "reference upload failed [ $base : "
+                . ( $upload->{'status'} // 'no image_name' ) . ' ]'
+        };
+    }
+    $uploads{$path} = {
+        'image_name' => $upload->{'data'}->{'image_name'},
+        'new_width'  => $width,
+        'new_height' => $height,
+    };
+    <[base.logs]>->(
+        2,     'batch : reference %s uploaded as %s',
+        $base, $uploads{$path}->{'image_name'}
+    );
+}
+return { 'ok' => TRUE, 'uploads' => \%uploads };
+
+#,,..,,..,..,,.,,,..,,.,,,,.,,,,,,,..,...,.,,,..,,...,...,,.,,,,,,,,.,,.,,,,,,
+#3YNE7AXU662WWYHNGPTBXPYZICW53AV6TVDWUF2IDCQOO4XIPTJGBXHH5ZGTXPAXTFG2Z3PGSG5DY
+#\\\|EUOXBWIBCGURAVCOTETS6HNCWMVOCZU2WPLSHJMWOIKSSYVJ5A2 \ / AMOS7 \ YOURUM ::
+#\[7]5HFLNAMW7YLEINBMOOJZODCJFGAZOFFGD2DV2PZFNF6ELGA56SAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

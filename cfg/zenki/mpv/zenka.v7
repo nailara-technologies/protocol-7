@@ -29,7 +29,7 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       clear-profile reposition snapshot-save snapshot-restore \
                       src-ver src-age quality screenshot \
                       grab-start grab-stop grab-list grab-now \
-                      grab-vision grab-best grab-rank
+                      grab-vision grab-best grab-rank grab-render
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka   ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant        ##
@@ -165,6 +165,11 @@ base.interval.cfg.type.mpv-grab-vision-wait.start      = 144
 base.interval.cfg.type.mpv-grab-vision-wait.factor     = 1.2
 base.interval.cfg.type.mpv-grab-vision-wait.cap        = 233
 base.interval.cfg.type.mpv-grab-vision-wait.cap_jitter = 13
+## mpv.grab-render : invoke-web uploads the crops and enqueues the renders ##
+base.interval.cfg.type.mpv-grab-render-wait.start      = 144
+base.interval.cfg.type.mpv-grab-render-wait.factor     = 1.2
+base.interval.cfg.type.mpv-grab-render-wait.cap        = 233
+base.interval.cfg.type.mpv-grab-render-wait.cap_jitter = 13
 ## opencv reads the frames as another user : this group shares the session ##
 ## dir                                                                     ##
 mpv.grab.select.share_group  = protocol-7
@@ -325,8 +330,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,..,...,,,.,.,.,...,.,,,.,.,,,,,,,,,,,,,..,,..,,...,...,...,..,,..,,...,,.,,
-#M2MZLDTSZ3YMZCXLNDQOV72C5JGVJGN4HZNYBH3V4UTLIL4VVDBRYOWAR4L7OR7Y2DLHIDMJELIBG
-#\\\|BDHVHJIQG5OG4YJLPVIEAP2Z5DWP76OEPESBOQJF4DM6UL2DZH6 \ / AMOS7 \ YOURUM ::
-#\[7]GPJ4EC7KAINJSLHCPSBJ5AHKVT2HBK3FCNSNY76XRPZF64JBH6BA 7  DATA SIGNATURE ::
+#,,..,,..,.,,,,.,,...,,.,,...,,,,,.,.,,..,,,.,..,,...,...,...,.,,,...,.,,,,,.,
+#WD3ZGYUAWXD7QYOOMJ42URBRABQUEXYUQAEKVAMONOOKPAGIKKYTOVUAGAP3FSH62SCDCAXG5RSJE
+#\\\|Z4RVGU2ERAOFCMMV72D3WKFAMSSX4DR5OFTCYZFLDCPO3UNLYSY \ / AMOS7 \ YOURUM ::
+#\[7]WM4MXCTUIXGK2VSQ33ZRR3N2XF76MA23AAZQ6EP66VSJFEOMIOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

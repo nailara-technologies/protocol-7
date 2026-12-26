@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = mpv.grab.render.handler.reply
+# descr = invoke-web.batch answered a grab-render : record the queue items, answer the command
+
+my $response = shift                                                // {};
+my $params   = $response->{'params'}                                // {};
+my $render   = <mpv.grab.render>                                    // return;
+my $job      = delete $render->{'jobs'}->{ $params->{'seq'} // -1 } // return;
+$job->{'timer'}->cancel if defined $job->{'timer'};
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$text = '' if not defined $text or ref $text;
+my $ok = ( $mode eq qw| true | or $mode eq qw| size | ) ? TRUE : FALSE;
+## a failed batch still lists the items queued before the failure : the ##
+## reply text decides, never the mode                                   ##
+my $done = <[mpv.grab.render.record]>->(
+    $job->{'dir'}, $job->{'frames'}, $job->{'template'}, $text
+);
+my $line
+    = sprintf 'grab-render : %u of %u frame%s queued [ %s ]%s',
+    $done->{'recorded'}, scalar $job->{'frames'}->@*,
+    <[base.cnt_s]>->( scalar $job->{'frames'}->@* ), $job->{'template'},
+    $done->{'missing'}->@*
+    ? ' : not queued : ' . join ' ', $done->{'missing'}->@*
+    : '';
+<[base.logs]>->( $ok && $done->{'recorded'} ? 1 : 0, '%s', $line );
+<[base.callback.cmd_reply]>->(
+    $job->{'reply_id'},
+    {   'mode' => $ok && !$done->{'missing'}->@* ? qw| size | : qw| false |,
+        'data' => "$line\n$text"
+    }
+) if defined $job->{'reply_id'};
+0;
+
+#,,,,,,..,..,,,,.,..,,,.,,,,,,.,.,.,,,.,.,..,,..,,...,...,,,,,,..,,,.,,..,.,.,
+#PJNA3VQMQCVOB6LRKNZGLYD4CZJ7FLIK6RYKFFBKXJPMNUKBVTVWSHE2537HT247C766NVREAU5RW
+#\\\|3EBACUOV57BA5VN6L5RGEQPLZ5HLDYLMFI4IVKFBPZ4FSVK6ULL \ / AMOS7 \ YOURUM ::
+#\[7]QNMNBVJKI5NYCWQ7NSZNVSMZCWWXU7PNS5CMQHHFATZEJA36D6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

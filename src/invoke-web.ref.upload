@@ -18,11 +18,12 @@ return { 'ok' => FALSE, 'status' => 'image not readable' } if not -f $path;
 my $url = sprintf '%s/api/v1/images/upload?%s',
     <invoke-web.url> // 'http://127.0.0.1:4707',
     'image_category=user&is_intermediate=false';
+## a jpeg reference keeps its own type ##
+my $type    = $name =~ m{\.jpe?g\z}i ? 'image/jpeg' : 'image/png';
 my $request = HTTP::Request::Common::POST(
     $url,
     'Content_Type' => 'form-data',
-    'Content'      =>
-        [ 'file' => [ $path, $name, 'Content-Type' => 'image/png' ], ]
+    'Content'      => [ 'file' => [ $path, $name, 'Content-Type' => $type ], ]
 );
 
 my $timeout = <invoke-web.cfg.api_timeout> // 47;
@@ -55,8 +56,8 @@ return {
     'data'   => $data,
 };
 
-#,,,,,,,,,.,,,,,.,...,.,,,.,.,...,,.,,.,,,...,..,,...,..,,...,,,.,.,,,,,,,...,
-#SW5YSQXZ6THKN2HJ6UVVQKQWDUH4ZDZYIX4UIYRR2SRPCGUMSUNV6UCZKNVHHTC53BMPAUSIDTDSI
-#\\\|REZC5CPALNQAW4BOALELWYGAVYWJCLVN44YVTFQBZ3CANWNJ5VQ \ / AMOS7 \ YOURUM ::
-#\[7]23QQSP3GN5ZANJDOAVZ2PYR5INHWKYFCKTYY52LXJZSG44WZDODQ 7  DATA SIGNATURE ::
+#,,,.,..,,..,,..,,,,.,.,,,,.,,,,.,.,.,,,.,..,,..,,...,...,,.,,..,,..,,,,,,,.,,
+#452PXGD33S4FEBJ3D6MDYLLSG6IOYK3KM7I6FLAQBQUMFNWXZRVDFJIY2OZCE6NFYMS6OKNGCJ5LM
+#\\\|2MECVUGKQYHRRKM7PBSOSOLHEOJUYSLWFCYAJ7DUCP36ZFKTAUO \ / AMOS7 \ YOURUM ::
+#\[7]WF7LUJ776SLRIB27RGDXBDJM2XKNCZE437RK37GM7TXQ4M6KKOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = mpv.grab.render.handler.timeout
+# descr = invoke-web.batch gave no grab-render answer in time : the command fails, the index stays
+
+my $seq    = shift->w->data;
+my $render = <mpv.grab.render>                // return;
+my $job    = delete $render->{'jobs'}->{$seq} // return;
+<[base.logs]>->(
+    0, 'grab-render : no invoke-web.batch answer in time [ %s ]',
+    $job->{'template'}
+);
+<[base.callback.cmd_reply]>->(
+    $job->{'reply_id'},
+    {   'mode' => qw| false |,
+        'data' => 'grab-render : no invoke-web.batch answer in '
+            . 'time, invoke-web.queue shows what was queued'
+    }
+) if defined $job->{'reply_id'};
+0;
+
+#,,.,,.,,,,,,,.,.,...,...,,.,,..,,...,...,.,,,..,,...,..,,...,,..,,..,,,.,,.,,
+#4Q27YHK2JFA2CMC5U776TGS3BHWB6LSQFIJ54KRZGBSCPOAQL63ARVTOGPABJMWSFNVEM2SYVNKD6
+#\\\|QBSOYNNXKWMUQX2QVTSNSMUBLTN55GMXM6BWTSPLKCGJDOIJSEC \ / AMOS7 \ YOURUM ::
+#\[7]VKHLWEB4SF2DBH5K33IQN4LIQQYBLUP4ELNU4FO6XFZURTN4MIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

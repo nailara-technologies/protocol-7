@@ -275,6 +275,11 @@ my $sample = $ENV{'MPV_GRAB_RANK_SAMPLE'}
 if ( not -r "$sample/select.index" ) {
     say "# skip : no sample in $sample";
 } else {
+    my $live_before = do {
+        local $/;
+        open my $s, '<', "$sample/select.index";
+        <$s>;
+    };
     my $copy = "$tmp/var/mpv/grab/33prank0sample00";
     mkdir $copy;
     copy( $ARG, $copy ) foreach glob "$sample/*";
@@ -379,21 +384,20 @@ PY
     );
     ok( $r && $at{"00240_$room"} > 10,
         'sample : the room view leaves the top 10' );
-    ok( !-e "$sample/select.index.x" && (
-            grep {m|rank=|} do {
-                open my $s, '<', "$sample/select.index";
-                <$s>;
-            }
-        ) == 0,
-        'sample : the live dir is never written'
-    );
+    my $live_after = do {
+        local $/;
+        open my $s, '<', "$sample/select.index";
+        <$s>;
+    };
+    ok( !-e "$sample/select.index.x" && $live_after eq $live_before,
+        'sample : the live dir is never written' );
 }
 
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,,.,.,.,,,.,,..,..,,...,.,.,,,.,.,.,,.,,..,,...,...,,..,.,,,...,.,.,...,
-#NZYDYB2PQPUSZYZKEELBKQLMVHR6NLXK5UBE7UYJMKAS6OKDTTQ45ZCCD2NFPMQUKHE3LV3VZSAE6
-#\\\|G4P7KHUHV3HXE3UVXY4HQUD7ZSJWQNAIRVQOQM63JTJADOXS54Q \ / AMOS7 \ YOURUM ::
-#\[7]DFMX77DLFQTH66453K5HO5PT6QKM6JQGIPEROIZBGYDZSALQ3ODQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,.,,,,.,,,.,,..,,.,.,,..,,.,,,,.,..,,...,...,..,,,..,,.,,...,...,
+#GZU2CWKDVV4LB72FR4DZKD4KTZKEQJFJEDWRUM6XW6IMEKNLQ6HEWP5UB7OP6PESWLTZLM6EWOKGK
+#\\\|2SFEI6IMYIR2Z5XLE5PYSQO7BIRFRWKRZJGE27RW6XR64HGV2C3 \ / AMOS7 \ YOURUM ::
+#\[7]OXE3Q3LOVORGT7UO7MT2O4WVVK2MYRWUXKWFYI675ILW6GCQVCAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

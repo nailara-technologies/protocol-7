@@ -1,0 +1,110 @@
+## [:< ##
+
+# name       = mpv.cmd.grab-render
+# param      = <session> [ n=3 ] template=<name>@<rev>
+#              source=<gallery image> [ seed=<n> ]
+# descr      = the best grabs rendered into the style
+#              [ cat crops as the reference image ]
+# route-send = invoke-web.batch
+
+## the n best kept frames by rank that carry a cats crop, one render each. ##
+## the answer comes back deferred, select.index gets render= template= on  ##
+## each frame that was queued                                              ##
+my $usage = 'usage : mpv.grab-render <session> [ n=3 ] '
+    . 'template=<name>@<rev> source=<gallery image> [ seed=<n> ]';
+my ( $sid, @rest ) = split m|\s+|, ( $call->{'args'} // '' ) =~ s|^\s+||r;
+my %opt;
+foreach my $token (@rest) {
+    my ( $key, $value ) = split m|=|, $token, 2;
+    return { 'mode' => qw| false |, 'data' => $usage }
+        if not defined $value
+        or $key !~ m{^(?:n|template|source|seed)$}
+        or exists $opt{$key};
+    $opt{$key} = $value;
+}
+return { 'mode' => qw| false |, 'data' => $usage }
+    if not length( $sid // '' )
+    or not defined $opt{'template'}
+    or not defined $opt{'source'};
+return { 'mode' => qw| false |, 'data' => "n must be 1 to 13\n$usage" }
+    if defined $opt{'n'}
+    and ( $opt{'n'} !~ m|^\d{1,2}$| or $opt{'n'} < 1 or $opt{'n'} > 13 );
+return {
+    'mode' => qw| false |,
+    'data' => "template must be <name>\@<rev>\n$usage"
+    }
+    if $opt{'template'}
+    !~ m|\A[a-z0-9][a-z0-9_.-]{0,119}\@[A-Za-z0-9]{1,80}\z|;
+return {
+    'mode' => qw| false |,
+    'data' => "source must be a gallery image name\n$usage"
+    }
+    if $opt{'source'} !~ m|\A[A-Za-z0-9][A-Za-z0-9_.-]{0,199}\z|;
+return { 'mode' => qw| false |, 'data' => "seed must be a number\n$usage" }
+    if defined $opt{'seed'} and $opt{'seed'} !~ m|\A\d{1,10}\z|;
+my $count = $opt{'n'} // 3;
+
+my $dir = <[mpv.grab.select.session_dir]>->($sid)
+    // return { 'mode' => qw| false |, 'data' => 'no such grab session' };
+my $best = <[mpv.grab.rank.session]>->($dir)
+    // return { 'mode' => qw| false |, 'data' => 'no select index' };
+my @frames = <[mpv.grab.render.pick]>->( $dir, $best, $count );
+return { 'mode' => qw| false |, 'data' => 'no kept frame with a cats crop' }
+    if not @frames;
+
+my $args = sprintf 'images=%s ref_image=%s prompt_template=%s',
+    $opt{'source'}, join( ',', map {"$dir/$ARG->{'crop'}"} @frames ),
+    $opt{'template'};
+$args .= " seed=$opt{'seed'}" if defined $opt{'seed'};
+
+my $render = <mpv.grab.render>;
+if ( not defined $render ) {
+    $render = { 'seq' => 0, 'jobs' => {} };
+    <mpv.grab.render> = $render;
+}
+my $seq = ++$render->{'seq'};
+my $job = {
+    'dir'      => $dir,
+    'frames'   => \@frames,
+    'template' => $opt{'template'},
+    'reply_id' => $call->{'reply_id'},
+};
+$render->{'jobs'}->{$seq} = $job;
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| invoke-web.batch |,
+        'call_args' => { 'args' => $args },
+        'reply'     => {
+            'handler' => qw| mpv.grab.render.handler.reply |,
+            'params'  => { 'seq' => $seq }
+        }
+    }
+);
+if ( not $sent ) {
+    delete $render->{'jobs'}->{$seq};
+    return { 'mode' => qw| false |, 'data' => 'invoke-web not reachable' };
+}
+$job->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-render-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.render.handler.timeout |,
+        'data'    => $seq,
+        'desc'    => 'mpv : grab render reply wait'
+    }
+);
+<[base.logs]>->(
+    1, 'grab-render : %s : %u frame%s sent to invoke-web.batch [ %s ]',
+    $sid,
+    scalar @frames,
+    <[base.cnt_s]>->( scalar @frames ),
+    $opt{'template'}
+);
+return { 'mode' => qw| deferred | };
+0;
+
+#,,.,,,..,...,,..,,,,,.,.,.,,,,,,,,..,.,,,,,,,..,,...,..,,..,,,.,,,,.,...,,.,,
+#INYXFFVYBF4TMI4HKJ7MS2KKT4PD2MDH7PXILV76DR4PAV5OXYLVSYD3AVHGMTFOXLEJAJERBM7IU
+#\\\|7GDNS5F453YDBGRHHTNKJEWSV7UVV3WCH2IEH55ZS5ECYNWDWKY \ / AMOS7 \ YOURUM ::
+#\[7]45N6DQ3VBFDA34O6ZDU6ONLZNWTGEQBBKRMWKPRZDLPFSBOXBQCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
