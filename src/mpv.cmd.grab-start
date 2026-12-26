@@ -44,6 +44,34 @@ my $dir = sprintf qw| %s/%s/grab/%s |,
 return { 'mode' => qw| false |, 'data' => 'no grab directory' }
     if not -d $dir or not -w $dir;
 
+## select : opencv runs as another user. the session dir joins the share ##
+## group [ setgid, group rw ], the parents only let that group pass      ##
+if ( $opt->{'select'} ) {
+    my $group = <mpv.grab.select.share_group> // qw| protocol-7 |;
+    my $gid   = getgrnam $group;
+    return {
+        'mode' => qw| false |,
+        'data' => "select : no group $group for opencv to read the frames"
+        }
+        if not defined $gid;
+    ( my $grab = $dir )  =~ s|/[^/]+$||;
+    ( my $base = $grab ) =~ s|/[^/]+$||;
+    ## the parents : owner bits kept, the group may only pass ##
+    my %mode = ( $base => 00010, $grab => 02010, $dir => 02070 );
+    foreach my $path ( $base, $grab, $dir ) {
+        my @st = CORE::stat $path;
+        next                           if not @st;
+        CORE::chown( -1, $gid, $path ) if $st[5] != $gid;
+        my $want = ( $st[2] & 00700 ) | $mode{$path};
+        CORE::chmod( $want, $path ) if ( $st[2] & 07777 ) != $want;
+    }
+    return {
+        'mode' => qw| false |,
+        'data' => "select : grab directory not in group $group"
+        }
+        if ( ( CORE::stat $dir )[5] // -1 ) != $gid;
+}
+
 my $max_count = <mpv.grab.max_count> // 377;
 $max_count = 377 if $max_count !~ m{^\d+$} or $max_count < 1;
 $max_count = $opt->{'count'}
@@ -110,8 +138,8 @@ return {
     $dir
 };
 
-#,,,.,...,,.,,,,,,.,.,.,.,...,,,,,,.,,..,,..,,..,,...,...,,..,,.,,,..,,,.,,..,
-#7AO6ZKQ5J4CKICLQ26TMAE23KH52DDC47IMIO5L2RP6ECEJZKAA4WYNNQ7XKCQSVK4YVU7JDNDMQA
-#\\\|XXG7UFKDWQO36D7LWOGMBCBIBAQU3INDZ7HDZFISMORUUEYMGKE \ / AMOS7 \ YOURUM ::
-#\[7]SGMCMVHKMHSM6MEGRV3ODMYJPTZWDCFIXLMIEVMOTNNUNMORU6BQ 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,,.,,,,.,...,...,.,.,.,,,,,.,.,,,..,,...,..,,..,,,.,,,,,,,.,,..,,
+#EJAP3PWVFKQWJWASYAWZ4OGCMUDNIDJ7MT4REQUZUNDHLYY42D4XRLYNVTNKUXG42KJQJC3YFDXKS
+#\\\|GD6S5AM5QSFHUIJSQFOFEWH4LDJGDUHSIX3JO6WPJCWFEPOPYQX \ / AMOS7 \ YOURUM ::
+#\[7]YF2AHAXUB5NXQMTYKGAPNUSQZZKQNKUSZST4PBL6IKRSDJL7NIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

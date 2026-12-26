@@ -106,7 +106,7 @@ $code{'event.add_timer'} = sub {
 };
 $code{'base.assert.harmony'} = sub { return 1 };
 $code{'base.reply.mode_text'}
-    = sub { my $r = shift; return ( $r->{'mode'}, $r->{'data'} ) };
+    = sub { my $r = shift; return ( lc $r->{'mode'}, $r->{'data'} ) };
 my $route_ok = 1;
 $code{'protocol-7.route-send'}
     = sub { push @sent, $ARG[0]; return $route_ok };
@@ -230,7 +230,7 @@ my $round    = sub {
         $text =~ s|CROP|$crop|;
         $code{'mpv.grab.select.handler.reply'}->(
             {   %{ $msg->{'reply'} },
-                'mode' => $o{'mode'} // 'true',
+                'mode' => $o{'mode'} // 'size',
                 'data' => $text
             }
         );
@@ -430,8 +430,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,.,.,.,.,.,...,,.,,.,,,,.,,.,.,,,.,,..,..,,...,..,,,.,,.,.,,.,,.,,,.,.,
-#IVLTZBC5U2GF3MEKED2UWUEEIYYMRRMUXAXSFQRVTNCKQH2BLZABGVII3P47BGMIZHDVJ7757NSGY
-#\\\|HYCH4VM4Z5T2OQPIBSCZS6VMFVHMDDGZEVDJXPVOZVG3THMUKVT \ / AMOS7 \ YOURUM ::
-#\[7]KCO6Y7XB7J2VHY7CETM75ANVX4NQWHPWIPUMQG3QNIIIOVFLUAAQ 7  DATA SIGNATURE ::
+#,,.,,,,,,...,,,,,,.,,.,.,,..,.,,,,,,,...,,,.,..,,...,.,.,...,...,,,,,,,,,.,.,
+#X5VQ47LKTLWPJENMT2ZB2DYIKTMV5X5Y2RE3Z4YGWILHJCJ3JMVDLTXU6FC5NBBYVQGMC74EAENAS
+#\\\|VOBCPQGEIJXHDTWDFOOT6GNTTWOFPPN3C57EZDMK2GRG4FUYM4Q \ / AMOS7 \ YOURUM ::
+#\[7]YQIKTKIUNPYQFTGYEUEEZF4SNWJBYM3F5JA7MUWMYYNT7BBTJ6AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
