@@ -97,7 +97,6 @@ devmod.cmd.true
 devmod.cmd.echo
 devmod.cmd.dump
 cube.cmd.select
-crypt.init_code
 base.zenka.push
 base.zenka.loop
 base.str.os_err
@@ -122,9 +121,6 @@ devmod.post_init
 devmod.init_code
 devmod.cmd.sleep
 devmod.cmd.since
-canary.store.dir
-canary.init_code
-canary.held.load
 base.stream.push
 base.stream.open
 base.stream.gate
@@ -158,8 +154,6 @@ jobqueue.exec_job
 cube.cmd.unselect
 cube.cmd.epoch_v7
 cube.cmd.basepath
-canary.store.tail
-canary.store.read
 base.working.list
 base.stream.close
 base.session.user
@@ -199,8 +193,6 @@ cube.cmd.localtime
 cube.cmd.idle-next
 cube.cmd.epoch-num
 cube.cmd.b32-ntime
-canary.store.files
-canary.alarm.retry
 base.reload_values
 base.reload_config
 base.protocol.bind
@@ -235,9 +227,6 @@ cube.cmd.reset-next
 cube.cmd.group-next
 cube.cmd.delta-time
 cube.cmd.clear-cons
-canary.store.append
-canary.frame.encode
-canary.frame.decode
 canary.auth.observe
 canary.auth.forward
 base.validate.raise
@@ -271,8 +260,6 @@ devmod.cmd.dump-keys
 devmod.cmd.core-subs
 cube.presence.notify
 cube.cmd.oldest-next
-canary.presence.seen
-canary.presence.poll
 base.validate.reload
 base.route.init_code
 base.root.drop_privs
@@ -346,10 +333,12 @@ ascii.frame.init_code
 io.ip.tcp.output.close
 format.yaml.write_file
 devmod.cmd.switch-user
+cube.route.caller_line
 cube.display.normalize
 cube.display.init_code
 cube.display.has_grant
 cube.cmd.display-grant
+cube.cmd.display-check
 crypt.C25519.sign_keys
 crypt.C25519.sign_data
 crypt.C25519.post_init
@@ -377,6 +366,7 @@ io.ip.tcp.input.connect
 devmod.cmd.deparse-code
 cube.presence.init_code
 cube.liveness.init_code
+cube.display.invalidate
 cube.cmd.set-capability
 cube.cmd.present-p7-log
 cube.cmd.key-succession
@@ -385,7 +375,6 @@ crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.sig_fnames
 crypt.C25519.key_exists
-canary.util.owner_names
 canary.auth.forward_arm
 base.templates.pre_init
 base.strip_chksum_lines
@@ -461,7 +450,6 @@ cube.cmd.display-register
 cube.cmd.declare-liveness
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
-canary.alarm.deliver_held
 base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
@@ -491,7 +479,6 @@ crypt.C25519.encrypted_key
 crypt.C25519.clear_chksums
 crypt.C25519.cached_chksum
 crypt.C25519.all_key_names
-canary.handler.alarm_reply
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
@@ -535,6 +522,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -573,7 +561,6 @@ crypt.C25519.host_root.create
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.cmd.host-root-id
 crypt.C25519.chksum_cache.add
-canary.presence.owner_present
 base.validate.data_key_syntax
 base.source.collect_file_list
 base.prng.handler.add_entropy
@@ -633,7 +620,6 @@ crypt.C25519.decode_request_file
 crypt.C25519.cmd.get-session-sig
 crypt.C25519.cmd.get-session-key
 crypt.C25519.cmd.clear-zenka-key
-canary.handler.presence_snapshot
 base.perlmod.install_cpan_module
 base.perlmod.get_collision_index
 base.parser.harmonized_reference
@@ -749,13 +735,9 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 plugin.auth.auth-keypair.handler.reload-authorized
-cube.cmd.display-check
-cube.route.caller_line
-cube.display.invalidate
-base.cmd.display-invalidate
 
-#,,,.,...,,..,.,,,,..,,,,,.,.,...,,..,...,,,.,..,,...,...,,..,.,.,..,,,..,,,,,
-#WVJV4JX2JT233R2E5Y4GJS45AEVWETZE4QH6MRKFYZB7RWMAWMCYDETIX2YNBSIRGQYWO4UYY3CQM
-#\\\|MNCXRUFZYV4EGMBFNDN64VUH5ROHBSS3TUWIYIDQJXIIJ3EGX75 \ / AMOS7 \ YOURUM ::
-#\[7]PB62BRX2GLEINAJHVQSI6VOHFCX6VYGTXQBGAZDV5WUUG2DOGKAQ 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,,,,,,.,,,..,.,.,,,.,.,,,.,,,,.,,..,,...,..,,.,,,.,.,..,,..,,,..,
+#SEXANVYYSMLNJNJ464U7AJ75ZQYHOLRQO552OYYH56KCXJ72ZXHHVX7KWE2QC767H4NSNGXUWCHZI
+#\\\|MNPPB5TAV2KUVUOIV5EVLPVNJWMK6PUMWX65GP7GGPFHFSPGZEV \ / AMOS7 \ YOURUM ::
+#\[7]AKCJMVPZAOXZK6VKHZY6KDXEGL7NKDTBDYCJCOZ4AIKR73HKHOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

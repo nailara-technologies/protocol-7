@@ -89,7 +89,6 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
@@ -121,7 +120,6 @@ base.calc_gauss
 ui.estimate.cost
 trust.pin_decide
 stream_child.arm
-set-up.init_code
 plugin.auth.unix
 media.feed.parse
 jobqueue.add_job
@@ -153,7 +151,6 @@ base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 stream_child.stop
 stream_child.step
@@ -169,7 +166,6 @@ jobqueue.exec_job
 content.load_file
 content.init_code
 clients.https.get
-chk-sum.init_code
 base.working.list
 base.stream.close
 base.session.user
@@ -188,6 +184,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -230,6 +227,7 @@ base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
@@ -237,12 +235,13 @@ stream_child.status
 stream_child.signal
 stream_child.disarm
 plugin.auth.twofish
-io.ip.tcp.init_code
 devmod.console-dump
 devmod.cmd.true-int
 devmod.cmd.free-mem
 devmod.cmd.exec-sub
 devmod.cmd.dump-env
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -260,10 +259,10 @@ base.extract_values
 base.event.pre_init
 base.event.add_idle
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 media.quality.format
 io.ip.tcp.input.open
-format.yaml.pre_init
 devmod.cmd.test-strm
 devmod.cmd.list-subs
 devmod.cmd.eval-code
@@ -271,6 +270,7 @@ devmod.cmd.dump-keys
 devmod.cmd.core-subs
 content.cmd.get_list
 content.check_queued
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -324,8 +324,8 @@ content.cmd.add-entry
 content.check_changes
 clients.https.request
 clients.https.cleanup
-clients.http.pre_init
 chk-sum.crc.init_code
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -358,7 +358,6 @@ content.http.init_code
 content.cmd.index-list
 content.cmd.index-drop
 clients.https.pre_init
-clients.http.init_code
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -541,6 +540,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -553,7 +553,6 @@ plugin.media.generic.resolve
 media.transcript.dedup.index
 io.unix.socket.input.connect
 devmod.cmd.receive-multiline
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 content.cmd.entries_withheld
 base.validate.composite_name
@@ -692,6 +691,7 @@ base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -771,8 +771,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,..,,,,.,,,,,..,,..,,,.,,.,,,,,,,,..,,..,..,,...,...,..,,,.,,,,.,...,,.,,
-#SABWPRI3LCQKB57XJH2QM6IW2BPGTSW77O4CSN6G2U5II2FAV56A346TIOBBAMTJPIUCM6RUGJVQ4
-#\\\|WUHY7NW25KSEW3J7CDAMAKQ5FY6G3XFQMBK4R5N5CYOM2F3BGKD \ / AMOS7 \ YOURUM ::
-#\[7]2HWP7N2VTBICL4PW47E2ZOMNVFAMJJL6GFWEBKF6FHCT7B4ZCADQ 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,,..,,..,,.,,...,,,,,..,,,..,,,,,..,,...,...,...,.,,,..,,...,..,,
+#5PSP4VS23RJBN3XWDASZ6TZ2Y6KBWZTK5Y4FGPLGP7LOJM2HAZ6A5HRQYQJ55A7JZSSN7FFDYPPIG
+#\\\|XOZIKGQT362ABU76LNS6O5UFJJUBFVORVRAZQUIRPN3BK7LRZB3 \ / AMOS7 \ YOURUM ::
+#\[7]TFWJ7LBWKPEKQOF2GIH7XRW2JLDMRHESWQ6FYGT4Y5Y4JATDVKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -97,7 +97,6 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 trust.statement
 devmod.pre_init
 base.zenka.push
@@ -165,7 +164,6 @@ base.chk-sum.jha
 base.chk-sum.elf
 base.change_prio
 base.call_filter
-auth.auth_select
 ascii.frame.load
 jobqueue.move_job
 jobqueue.exec_job
@@ -194,6 +192,7 @@ base.event.del_io
 base.event.add_io
 base.curve.cancel
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -237,6 +236,7 @@ base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
 base.center_string
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 base.X-11.get_mode
@@ -245,6 +245,8 @@ devmod.console-dump
 base.working.remove
 base.vax-int.encode
 base.vax-int.decode
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.strm.subscribe
 base.str.is_failure
@@ -257,6 +259,7 @@ base.reload_plugins
 base.prng.init_code
 base.perlmod.loaded
 base.parser.txt_box
+base.net.site_group
 base.loaded_p7_mods
 base.indexcube.push
 base.indexcube.here
@@ -270,16 +273,19 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.event.add_idle
+base.display.caller
 base.diff.hash_keys
 base.dependency.del
 base.dependency.add
 base.curve.register
+base.cmd.load-times
 base.calc_unix_path
 base.X-11.get-layer
 format.yaml.pre_init
 format.yaml.load_str
 format.yaml.dump_str
 base.vec.offset_read
+base.validate.reload
 base.s_write.file_io
 base.route.init_code
 base.root.drop_privs
@@ -312,6 +318,7 @@ base.event.init_code
 base.event.add_timer
 base.eval.get_params
 base.eval.comp_regex
+base.display.allowed
 base.disable_command
 base.devmod.dump_var
 base.cmd.show-buffer
@@ -337,6 +344,7 @@ crypt.C25519.key_path
 crypt.C25519.gen_keys
 base.zenka.on_restart
 base.vec.offset_write
+base.validate.restore
 base.start.prio_child
 base.session.shutdown
 base.reload_whitelist
@@ -397,6 +405,7 @@ base.perlmod.init_code
 base.path.resolved_abs
 base.path.epoch-chksum
 base.parser.prefix_str
+base.net.resolve_async
 base.net.cmd.timestamp
 base.locales.load_file
 base.locales.init_code
@@ -443,6 +452,8 @@ base.parser.human.fsize
 base.parser.access_conf
 base.nfile.resolve_path
 base.net.send_to_socket
+base.net.resolve.lookup
+base.net.resolve.cancel
 base.log.forced_console
 base.local_history.list
 base.language.heuristic
@@ -500,6 +511,7 @@ base.perlmod.name_chksum
 base.path.clear_keywords
 base.parser.command_list
 base.ntime.delta_seconds
+base.net.resolve.deliver
 base.log.console_minimum
 base.local_history.write
 base.local_history.prune
@@ -591,6 +603,7 @@ base.handler.session_error
 base.file.read_timestamped
 base.file.path.chksum.AMOS
 base.event.io_idle_restart
+base.display.handler.check
 base.devmod.process_signal
 base.dependency.ok_resolve
 base.dependency.del_object
@@ -620,6 +633,7 @@ base.path-template.pre_init
 base.parser.splice_out_data
 base.parser.ondemand_status
 base.ntime.harmonized_epoch
+base.net.resolve.is_literal
 base.modules.check_migrated
 base.log.next_buffer_tstamp
 base.handler.whitelist_miss
@@ -635,12 +649,12 @@ base.dependency.get_missing
 base.debian.install_package
 base.data-keys.get_checksum
 base.data-keys.find_perlref
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 base.X-11.handler.geo_reply
 auth.client.zenka.init_code
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 base.validate.composite_name
 base.strm.callback.recv_test
@@ -683,6 +697,7 @@ base.ntime.b32_is_shape_valid
 base.net.client.auth_with_pwd
 base.log.send-buffer.watchers
 base.interval.rhythm.lifetime
+base.interval.rhythm.external
 base.handler.reload_announced
 base.handler.ondemand_timeout
 base.handler.ondemand_startup
@@ -745,6 +760,7 @@ base.perlmods.reload.disk_times
 base.perlmod.convert.name_to_pm
 base.p7refs.gen_template_chksum
 base.number-cache.get-templates
+base.net.resolve.handler.result
 base.log.send-buffer.after-fork
 base.interval.rhythm.non-linear
 base.inotify.install_io_watcher
@@ -765,6 +781,8 @@ base.path-template.zenka-symlink
 base.parser.harmonized_reference
 base.number-cache.delete-content
 base.net.send_to_all_initialized
+base.net.resolve.handler.timeout
+base.net.resolve.handler.literal
 base.load_config_file_if_present
 base.handler.link-upgrade.output
 base.handler.child_output.simple
@@ -889,8 +907,8 @@ base.zenki.ondemand.handler.reconcile_starting
 base.strm.subscribe.reply-handler.notify-online
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,.,,,,,,,.,,,.,.,...,.,,,.,,,,.,,,.,,..,,..,,...,...,..,,.,,,,.,,..,,,,,,
-#HR5PAL2A4EDHTYNJ4DYEG6XO4WELMAMR4HRY3B5ZKYISHBAS34YRZB3M5CV6GN3YF3BFRZKWLAY3E
-#\\\|QSQSYOKPB7DWI4UCHD3TY4VXPINDC3DHSR2SD3GDPVJMSOAMMBI \ / AMOS7 \ YOURUM ::
-#\[7]YAIPM3C2AIFFQ4FSMN422LLQ42XTJXXY2MLR3PM2PWOBYOVASUCA 7  DATA SIGNATURE ::
+#,,,.,...,...,...,,.,,,.,,...,.,,,,,.,,,.,..,,..,,...,...,...,...,..,,...,,.,,
+#KDS4DKLI6S2OQ6VPSW46CJIJW6LFYAWFF3GXZTJIQSOMT6UFJQFPOOXAE5BWEX73UVN2NS3FRHFLA
+#\\\|YHL7OAGRMTUV6GBBMM32EQDRH3PGYARUSCQYY5CZW6H6JJ2TUKN \ / AMOS7 \ YOURUM ::
+#\[7]2ADGMERXOXHPHMV3EEH3OPF56J3W2KEELDYVC4S2R75QT7LEXODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

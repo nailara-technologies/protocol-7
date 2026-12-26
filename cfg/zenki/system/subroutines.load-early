@@ -21,7 +21,6 @@ base.exit
 base.regex
 base.cnt_s
 trust.chain
-events.fire
 base.s_warn
 base.s_read
 base.minmax
@@ -36,14 +35,11 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
 net.init_code
 net.calc_port
-events.recalc
-base.u2n_time
 base.timezone
 base.sprint_t
 base.sort-num
@@ -80,12 +76,10 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 system.pre_init
 plugin.auth.pwd
 net.read_binary
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -106,7 +100,6 @@ system.disk.poll
 stream_child.arm
 plugin.auth.unix
 jobqueue.add_job
-events.init_code
 base.time.steady
 base.stream.push
 base.stream.open
@@ -126,7 +119,6 @@ base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 system.watch.save
 system.watch.path
@@ -145,10 +137,6 @@ plugin.auth.zenka
 net.read_bytewise
 jobqueue.move_job
 jobqueue.exec_job
-events.remote.arm
-events.notify.map
-events.clock.jump
-events.bucket.get
 base.working.list
 base.stream.close
 base.session.user
@@ -179,15 +167,6 @@ stream_child.write
 stream_child.start
 stream_child.flush
 stream_child.alive
-events.remote.poll
-events.remote.line
-events.remote.gone
-events.notify.send
-events.clock.state
-events.clock.start
-events.bucket.save
-events.bucket.path
-events.bucket.load
 base.reload_values
 base.reload_config
 base.parser.config
@@ -200,10 +179,10 @@ base.get_file.aref
 base.file.pre_init
 base.file.line_map
 base.event.add_var
-base.dependency.ok
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 system.disk.statvfs
@@ -214,12 +193,6 @@ stream_child.status
 stream_child.signal
 stream_child.disarm
 plugin.auth.twofish
-io.ip.tcp.init_code
-events.signal.raise
-events.remote.state
-events.remote.start
-events.notify.apply
-events.bucket.start
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -237,23 +210,17 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
-base.dependency.add
+base.cmd.load-times
 base.calc_unix_path
 system.watch.trigger
 system.clock.service
 io.ip.tcp.input.open
 events.signal.encode
 events.signal.decode
-events.set_up_timers
-events.remote.stderr
-events.notify.ticker
-events.jitter_offset
-events.bucket.finish
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -284,9 +251,6 @@ stream_child.close_in
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
-events.source.arm_all
-events.plugin.missing
-events.bucket.journal
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
@@ -297,7 +261,6 @@ base.prng.add_entropy
 base.perlmod.pre_init
 base.perlmod.autoload
 base.parser.timestamp
-base.parser.time_left
 base.ntime.B32_2_unix
 base.log.format_entry
 base.load_host_config
@@ -305,9 +268,7 @@ base.load_config_file
 base.list.element.add
 base.file.match_files
 base.event.add_signal
-base.dependency.setup
 base.console.commands
-base.cfg.profile.list
 base.balanced-average
 system.watch.post_init
 system.watch.init_code
@@ -316,11 +277,6 @@ system.process.cmd.top
 system.clock.post_init
 system.clock.peers.arm
 system.clock.init_code
-events.plugin.registry
-events.parser.next_run
-events.calc_unix_table
-events.bucket.gate.arm
-events.bucket.evaluate
 crypt.C25519.sign_data
 base.session.init_code
 base.required_bin_path
@@ -329,11 +285,9 @@ base.register_bin_deps
 base.prng.entropy_pool
 base.perlmod.init_code
 base.path.resolved_abs
-base.load_section_conf
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 system.watch.unless.get
 system.watch.check.proc
@@ -386,12 +340,9 @@ io.unix.socket.init_code
 events.bucket.parse_args
 events.bucket.gate.parse
 events.bucket.gate.holds
-events.bucket.gate.close
-events.bucket.gate.check
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -400,7 +351,6 @@ base.protocol-7.pre_init
 base.parser.command_list
 base.ntime.delta_seconds
 base.file.zulum_tmp_file
-base.dependency.pre_init
 base.cmd.verify-instance
 base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
@@ -411,7 +361,6 @@ system.clock.handler.poll
 stream_child.handler.reap
 jobqueue.priorities_table
 io.unix.socket.input.open
-events.plugin.check_setup
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 base.stream.advance_drain
@@ -447,7 +396,6 @@ protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
 events.signal.journal_read
-events.clock.handler.jumps
 events.bucket.unless.parse
 events.bucket.unless.check
 crypt.C25519.encrypted_key
@@ -464,7 +412,6 @@ base.max-len.val-hash-keys
 base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
-base.dependency.add_object
 base.check_dependency_dirs
 system.process.log_autokill
 system.process.cmd.cpu-load
@@ -476,9 +423,6 @@ stream_child.handler.stdout
 stream_child.handler.stderr
 net.read_linewise_estimated
 io.unix.socket.output.close
-events.signal.journal_write
-events.clock.handler.online
-events.bucket.handler.start
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
 base.zenki.report_child_pid
@@ -505,9 +449,7 @@ system.clock.cmd.clock-jumps
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -551,8 +493,6 @@ auth.client.unix.authenticate
 ascii.frame.parse.border_line
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
-events.handler.notify_sessions
-events.handler.event_triggered
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 base.zenki.ondemand_registered
@@ -574,9 +514,6 @@ base.handler.link-upgrade.input
 system.xcrash_hostreboot_trigger
 system.process.handler.wait_gone
 system.handler.X-11_driver_reply
-events.bucket.gate.handler.retry
-events.bucket.gate.handler.reply
-events.bucket.gate.handler.guard
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -585,7 +522,6 @@ base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -598,7 +534,6 @@ base.sourcecode.in-mem.sub-source
 base.session.cancel_source_routes
 base.perlmod.init_install_buffers
 base.parser.center_ellipse_string
-base.dependency.install_callbacks
 base.callback.expire_code_version
 protocol.sftp.server.start-process
 protocol.sftp.callback.kill_server
@@ -617,7 +552,6 @@ base.path-set-up.zenka-directories
 base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
 base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
@@ -653,7 +587,6 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -680,7 +613,6 @@ base.agent_code.handler.sig_warn.end_proc
 system.process.handler.pid-lookup_response
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 system.process.handler.pid-instance_response
 plugin.auth.auth-keypair.handler.notice-retry
@@ -691,8 +623,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,..,,,..,,..,.,.,,,,,.,,,,,.,,..,.,,,,,,,..,,...,...,,,.,.,,,...,.,,,,.,,
-#UB77BLTZ6XXXUP4ZI5VLQSYI3FE3MCZLP37HLOQF4C3BOQXGIR6BRT7FVTCEE6MTSI5TH3Q7JTGMM
-#\\\|2AMFBCWBZZVK7UB75KI2UTO7AUP4T6YGBV76KHZZHZBFHN4QLD5 \ / AMOS7 \ YOURUM ::
-#\[7]JNJSXS5CSUEELOHRFICMIDW6TLONFB3RWDR3QRX3CWV5JQMTUKAQ 7  DATA SIGNATURE ::
+#,,,,,..,,...,,..,.,,,,..,,,.,.,,,.,.,.,.,,.,,..,,...,..,,.,.,,,,,,,,,,.,,..,,
+#R6YTVK23YOELPCQGRTYO2VCSKJUVKNHCKA25O4WAZCVKGHBE45NVL2SN2CO3BWIOBW5RGG6YSY55G
+#\\\|OPJAN7DZ7PHQHUEVWABSOZ5RLOUHXCOD5JMCGQXV5J47XX43EXG \ / AMOS7 \ YOURUM ::
+#\[7]QIUTD6VD6BRHMJNJFOMFRA35R3ZYK4LN4OSIZV52YKNMBHG3G2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

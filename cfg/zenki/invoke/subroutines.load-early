@@ -35,7 +35,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -75,11 +74,10 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
-base.zenka.push
+invoke.held.add
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -97,7 +95,11 @@ ui.estimate.cost
 trust.pin_decide
 plugin.auth.unix
 jobqueue.add_job
+invoke.jobs.save
+invoke.jobs.path
+invoke.jobs.load
 invoke.init_code
+clients.http.get
 base.stream.push
 base.stream.open
 base.stream.gate
@@ -105,7 +107,6 @@ base.stream.emit
 base.resolve_key
 base.prng.reseed
 base.path_owners
-base.parser.list
 base.net.connect
 base.log-delayed
 base.load_config
@@ -113,9 +114,7 @@ base.get_homedir
 base.code.exists
 base.cmd.working
 base.chk-sum.elf
-base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
@@ -124,6 +123,7 @@ jobqueue.exec_job
 invoke.cmd.status
 invoke.cmd.health
 invoke.cmd.cancel
+clients.http.post
 base.working.list
 base.stream.close
 base.session.user
@@ -131,7 +131,6 @@ base.session.init
 base.reverse-sort
 base.resolve_hash
 base.perlmod.load
-base.parser.align
 base.load_plugins
 base.load_modules
 base.list_matches
@@ -166,14 +165,9 @@ base.callbacks.run
 base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
-io.ip.tcp.init_code
-invoke.cmd.generate
-invoke.held.add
+invoke.result_image
 invoke.held.release
-invoke.handler.held_poll
-invoke.handler.held_start_reply
-base.validate.raise
-base.validate.match
+invoke.cmd.generate
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -189,15 +183,17 @@ base.file.init_code
 base.file.all_files
 base.extract_values
 base.event.pre_init
+base.event.add_idle
 base.diff.hash_keys
 base.cmd.load-times
 base.calc_unix_path
 io.ip.tcp.input.open
-base.validate.reload
+clients.http.request
+clients.http.cleanup
 base.route.init_code
 base.root.drop_privs
+base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -227,7 +223,7 @@ format.yaml.load_file
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
-base.validate.restore
+clients.http.pre_init
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -242,11 +238,11 @@ base.list.element.add
 base.file.match_files
 base.event.add_signal
 base.console.commands
-base.cfg.profile.list
 base.balanced-average
 invoke.cmd.list-images
 invoke.api.build_graph
 crypt.C25519.sign_data
+clients.http.init_code
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -257,7 +253,6 @@ base.path.resolved_abs
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 protocol.sftp.init_code
 jobqueue.queue_template
@@ -266,6 +261,7 @@ invoke.cmd.queue-status
 crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.key_exists
+clients.http.handler.io
 base.templates.pre_init
 base.strip_chksum_lines
 base.start.unlink_child
@@ -291,13 +287,11 @@ ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
 io.unix.socket.init_code
-invoke.handler.generate_reply
-base.reply.mode_text
 invoke.handler.poll_jobs
+invoke.handler.held_poll
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -313,13 +307,13 @@ base.buffer.erase_secure
 ui.render.tree.invalidate
 jobqueue.priorities_table
 io.unix.socket.input.open
+invoke.handler.poll_reply
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
 base.register_p7_mod_load
-base.parser.list_filtered
 base.parser.element_count
 base.log.send-buffer.init
 base.load_runtime_modules
@@ -339,7 +333,6 @@ crypt.C25519.encrypted_key
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
-base.reverse-sort.key-name
 base.protocol.compile_once
 base.protocol-7.route-send
 base.perlmod.install_cpanm
@@ -354,6 +347,7 @@ net.read_linewise_estimated
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
+clients.http.parse_response
 base.templates.register_add
 base.stream.record_emission
 base.session.calc_cmd_stats
@@ -371,9 +365,8 @@ auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
+clients.http.handler.timeout
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -385,6 +378,7 @@ base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
 auth.client.server_pin.check
 protocol.protocol-7.init_code
+invoke.handler.generate_reply
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
@@ -419,6 +413,7 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+invoke.handler.held_start_reply
 crypt.C25519.decrypt_secret_key
 base.zenki.set_ondemand_timeout
 base.zenki.resolve_routing_sids
@@ -458,6 +453,7 @@ crypt.C25519.get_type_from_key_str
 base.zenki.resume_ondemand_timeout
 base.protocol-7.command.send.local
 base.path-set-up.zenka-directories
+base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
@@ -490,7 +486,6 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -513,7 +508,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -523,8 +517,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,,,,,.,,,.,,,..,,,,,.,.,,.,,,,.,.,,,...,...,...,...,,,.,.,,,,.,,,.,,.,,,
-#FR6SIRUIRLHTJ7FUSS5G5A5Z54AHOY6VBCEG2DSCU35ZGCL72UOWRGV675QX2RCUSCRMTMM3SWN3U
-#\\\|L2VOZVNVQXNNXUVUKMOH3LXYVNSV7T4G7WDWMK7LKMAGGFGK6IA \ / AMOS7 \ YOURUM ::
-#\[7]OE3CKAC6JMRCME76AJWF3WPKJKRLBUB4LWIDZOQ5XKSD5UV6V2CY 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,...,,.,,,,.,.,,,.,,,.,,,,.,,..,,..,,...,...,,..,,,,,.,,,,,.,,..,
+#2JFJZ522OF7E3QPL3Q2CKHSO3DGJOLLECJMX3YZMFRRNY4JOPMGUSEJVTSX74HF7KYCHYOVIVMSRQ
+#\\\|YQLOVBDORQTH6TKGF6ID36Q54PHO7CN7WWV7GFVTATMVOB575TG \ / AMOS7 \ YOURUM ::
+#\[7]KWGGKPQNRSZDGMVKVHDT7YDPJVPDRKI2EJGAQ7YSAPUPZPWMJ4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

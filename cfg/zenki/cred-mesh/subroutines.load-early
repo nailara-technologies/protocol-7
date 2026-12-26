@@ -36,7 +36,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -60,7 +59,6 @@ ui.render.tree
 ui.cmd.ui-show
 proxy.pre_init
 proxy.end_code
-httpd.pre_init
 base.wrap_text
 base.swap_subs
 base.ssl.write
@@ -83,15 +81,12 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 proxy.log.visit
 proxy.init_code
 plugin.auth.pwd
 net.read_binary
-httpd.init_code
 canary.test.hit
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -115,6 +110,7 @@ httpd.new_header
 cred-mesh.rotate
 canary.value.new
 canary.store.dir
+canary.n7fs.test
 canary.login.hit
 canary.init_code
 canary.held.load
@@ -140,7 +136,6 @@ base.cmd.src-age
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 proxy.exit.choose
 proxy.block.write
@@ -158,6 +153,7 @@ canary.util.clean
 canary.store.tail
 canary.store.read
 canary.slot.place
+canary.n7fs.place
 canary.link.place
 canary.http.reply
 canary.hit.record
@@ -178,6 +174,7 @@ base.handler.read
 base.handler.auth
 base.get_warnings
 base.file.content
+base.event.del_io
 base.event.add_io
 base.context.list
 base.cmd.validate
@@ -196,6 +193,11 @@ canary.store.files
 canary.slot.rotate
 canary.slot.retire
 canary.session.ask
+canary.n7fs.window
+canary.n7fs.status
+canary.n7fs.rotate
+canary.n7fs.retire
+canary.n7fs.remove
 canary.login.place
 canary.link.rotate
 canary.link.retire
@@ -224,14 +226,15 @@ proxy.selector.load
 proxy.exit.race.arm
 proxy.block.verdict
 plugin.auth.twofish
-io.ip.tcp.init_code
 httpd.send_raw_html
-httpd.scan_site_dir
 cred-mesh.init_code
 cred-mesh.cmd.grant
 canary.writer.flush
 canary.store.append
 canary.slot.observe
+canary.n7fs.observe
+canary.n7fs.fs.stop
+canary.n7fs.fs.poll
 canary.login.rotate
 canary.login.retire
 canary.login.remove
@@ -268,7 +271,6 @@ proxy.selector.match
 proxy.handler.accept
 proxy.exit.race.live
 io.ip.tcp.input.open
-httpd.classify.match
 format.yaml.pre_init
 format.yaml.load_str
 format.yaml.dump_str
@@ -278,6 +280,9 @@ clients.http.cleanup
 canary.presence.seen
 canary.presence.poll
 canary.placement.get
+canary.n7fs.template
+canary.n7fs.fs.start
+canary.n7fs.coverage
 canary.link.template
 canary.alarm.summary
 base.validate.reload
@@ -285,7 +290,6 @@ base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -304,7 +308,6 @@ base.eval.comp_regex
 base.disable_command
 base.devmod.dump_var
 base.cmd.show-buffer
-base.chk-sum.bmw.ctx
 base.buffer.add_line
 base.base32.pre_init
 auth.binding.message
@@ -315,10 +318,7 @@ proxy.exit.memory.arm
 jobqueue.get_next_job
 jobqueue.get_job_data
 httpd.send_error_page
-httpd.request_handler
-httpd.classify.record
 format.yaml.load_file
-format.json.init_code
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
@@ -331,6 +331,8 @@ cred-mesh.cmd.approve
 clients.https.request
 clients.https.cleanup
 canary.placement.load
+canary.n7fs.init_code
+canary.n7fs.index.arm
 canary.login.template
 canary.http.init_code
 canary.http.index.arm
@@ -352,7 +354,6 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 ascii.frame.slot.bind
 ascii.frame.init_code
@@ -364,7 +365,6 @@ proxy.exit.race.launch
 proxy.exit.race.finish
 proxy.exit.memory.save
 proxy.exit.memory.load
-httpd.signature_policy
 format.yaml.write_file
 format.kv_block.encode
 format.kv_block.decode
@@ -372,6 +372,7 @@ crypt.C25519.sign_data
 cred-mesh.grants.prune
 cred-mesh.grants.check
 cred-mesh.grants.audit
+canary.n7fs.index.load
 canary.http.index.load
 canary.auth.index.load
 base.session.init_code
@@ -381,11 +382,11 @@ base.register_bin_deps
 base.prng.entropy_pool
 base.perlmod.init_code
 base.path.resolved_abs
+base.net.resolve_async
 base.load_section_conf
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 proxy.handler.post_auth
 proxy.exit.memory.start
@@ -402,6 +403,7 @@ cred-mesh.seed_registry
 clients.http.handler.io
 canary.util.owner_names
 canary.registry.persist
+canary.n7fs.index_write
 canary.link.index_write
 canary.lifecycle.append
 canary.auth.forward_arm
@@ -412,6 +414,8 @@ base.session.init_state
 base.perlmods.init_code
 base.parser.access_conf
 base.net.send_to_socket
+base.net.resolve.lookup
+base.net.resolve.cancel
 base.log.forced_console
 base.get_path.zenka_cfg
 base.get_path.perl_exec
@@ -423,7 +427,6 @@ base.convert.hex_to_int
 base.code.call_optional
 base.code.call_expected
 base.chk-sum.elf.inline
-base.chk-sum.bmw.strsum
 base.callback.cmd_reply
 base.auth.set_zenka_key
 ascii.frame.slot.select
@@ -446,7 +449,6 @@ cred-mesh.consumer_check
 cred-mesh.cmd.list-slots
 clients.https.handler.io
 canary.login.index_write
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.white-list.register
 base.templates.init_code
@@ -455,6 +457,7 @@ base.session.check.close
 base.protocol-7.pre_init
 base.parser.command_list
 base.ntime.delta_seconds
+base.net.resolve.deliver
 base.file.zulum_tmp_file
 base.file.zenka_dir.load
 base.cmd.verify-instance
@@ -466,7 +469,6 @@ ascii.frame.render.color
 ui.render.tree.invalidate
 jobqueue.priorities_table
 io.unix.socket.input.open
-httpd.base.size.normalize
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 cred-mesh.util.format_age
@@ -498,8 +500,6 @@ proxy.handler.cred_rotated
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
-httpd.signature_persistent
-httpd.signature_cache_init
 crypt.C25519.encrypted_key
 cred-mesh.key_holder.child
 cred-mesh.handler.sessions
@@ -525,7 +525,6 @@ proxy.selector.zenka_assert
 proxy.handler.connect_ready
 net.read_linewise_estimated
 io.unix.socket.output.close
-httpd.update_download_count
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
 cred-mesh.util.perform_auth
@@ -543,6 +542,7 @@ base.root.check_system_user
 base.perlmods.refresh_stale
 base.perlmod.wipe_file_subs
 base.parser.ondemand_status
+base.net.resolve.is_literal
 base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
@@ -555,7 +555,6 @@ proxy.outbound.watch_connect
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 cred-mesh.util.parse_present
 cred-mesh.ui.render.overview
@@ -563,7 +562,6 @@ cred-mesh.subscribe_rotation
 cred-mesh.grants.scope_match
 cred-mesh.cmd.migrate-sealed
 clients.http.handler.timeout
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -574,6 +572,7 @@ base.event.follow_wall_clock
 base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
 auth.client.server_pin.check
+proxy.outbound.open_addresses
 proxy.outbound.connect_or_use
 proxy.outbound.cancel_connect
 proxy.handler.site_yaml_reply
@@ -650,6 +649,7 @@ clients.https.handler.handshake
 base.zenki.resolve_routing_sids
 base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
+base.net.resolve.handler.result
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
@@ -666,8 +666,9 @@ base.perlmod.install_cpan_module
 base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
+base.net.resolve.handler.timeout
+base.net.resolve.handler.literal
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.format.inline-nested.decode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
@@ -744,7 +745,6 @@ protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
 cred-mesh.util.key_holder.start_child
 cred-mesh.ui.render.key_holder_status
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -771,7 +771,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -780,26 +779,9 @@ plugin.auth.auth-keypair.validate-incoming-tofu
 protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
-canary.n7fs.test
-canary.n7fs.place
-canary.n7fs.window
-canary.n7fs.retire
-canary.n7fs.remove
-canary.n7fs.rotate
-canary.n7fs.status
-canary.n7fs.observe
-canary.n7fs.fs.poll
-canary.n7fs.fs.stop
-canary.n7fs.fs.start
-canary.n7fs.coverage
-canary.n7fs.template
-canary.n7fs.init_code
-canary.n7fs.index.arm
-canary.n7fs.index.load
-canary.n7fs.index_write
 
-#,,..,,,.,,..,.,.,,,,,.,,,.,,,,.,,..,,.,.,,.,,..,,...,...,.,,,,,,,,,,,,,,,,,,,
-#QZ3WTOMZW3UBEMNWNVI4RED3VRKM36GNXTU5DXAPUPOANZEOAE43VFEBEI7C5CKTOS6KVW3GUCWFS
-#\\\|OWFIUBBCWOYI7KAKI7LVXT25Q73IF6Q6UGT7NPFBOECHQKATAQ3 \ / AMOS7 \ YOURUM ::
-#\[7]T4P5HDXSQRURV5LGNWLQFQ7IY5J5U32OBKRVNSO7B7NI5TDXLIAQ 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,..,,.,,,.,.,,.,,..,,,.,,...,...,..,,...,..,,..,,...,,,.,,,.,,,.,
+#JUAVX7HIQQ5Y5RU2GHYKFXLUCUI7EHOAQ67EKKNKLLQCSKB7XLPXKQS3CBLCXQTV5QZEYQE6PT2OM
+#\\\|4H4GWTD5SZGCXZCLTDK242NUAO6HLIYXSU7S5BXZI6OHACQWWSV \ / AMOS7 \ YOURUM ::
+#\[7]KA3MOXWNKBLDEZPTNKULKFS52C5MCWFFITJP3NPRBJT3A76MUMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

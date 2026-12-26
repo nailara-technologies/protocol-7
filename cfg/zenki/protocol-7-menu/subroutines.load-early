@@ -34,7 +34,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -75,13 +74,10 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 park.parse_args
 net.read_binary
-crypt.init_code
-base.zenka.push
 base.str.os_err
 base.prng.bytes
 base.path_perms
@@ -118,7 +114,6 @@ base.cmd.rel-ver
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
@@ -170,10 +165,7 @@ base.base32.encode
 base.base32.decode
 ascii.frame.render
 plugin.auth.twofish
-io.ip.tcp.init_code
 base.vax-int.decode
-base.validate.raise
-base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -196,12 +188,10 @@ io.ip.tcp.input.open
 format.yaml.pre_init
 format.yaml.load_str
 format.yaml.dump_str
-base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -237,7 +227,6 @@ crypt.C25519.key_type
 crypt.C25519.key_path
 crypt.C25519.gen_keys
 base.zenka.on_restart
-base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -253,11 +242,9 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 base.X-11.move-window
 base.X-11.get_display
-window.place.init_code
 format.yaml.write_file
 crypt.C25519.sign_keys
 crypt.C25519.sign_data
@@ -274,7 +261,6 @@ base.path.resolved_abs
 base.host.trusted_file
 base.gtk.list_monitors
 base.comp-int.is_valid
-base.cfg.profile.apply
 base.X-11.raise-window
 base.X-11.lower-window
 auth.client.owner_pins
@@ -315,7 +301,6 @@ crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.get_keyname
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.strm.local.register
@@ -384,6 +369,8 @@ base.devmod.process_signal
 base.check_dependency_dirs
 protocol-7-menu.style.state
 protocol-7-menu.style.apply
+protocol-7-menu.hue-pending
+protocol-7-menu.hue-migrate
 protocol-7-menu.hue-changed
 protocol-7-menu.gkrellm.x11
 protocol-7-menu.cmd.hue-set
@@ -415,14 +402,12 @@ protocol-7-menu.style.update
 protocol-7-menu.pending-save
 protocol-7-menu.pending-load
 protocol-7-menu.hue-settings
-protocol-7-menu.hue-migrate
 protocol-7-menu.hue-provider
 protocol-7-menu.dialog-types
 io.unix.socket.input.connect
 crypt.C25519.keystr_is_valid
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -515,7 +500,6 @@ base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
 base.gtk.attempt_load.glib_event
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -554,7 +538,6 @@ base.path-set-up.zenka-directories
 base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
 base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
@@ -608,7 +591,6 @@ protocol-7-menu.cmd.gtk-focus-recover
 crypt.C25519.list_key_signature_names
 crypt.C25519.generate_session_keypair
 crypt.C25519.create_signature_request
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -634,12 +616,13 @@ base.chk-sum.amos.truth_template_chksum
 protocol.sftp.handler.read_server_output
 protocol-7-menu.pending-indicator-update
 protocol-7-menu.handler.settings-forward
-protocol-7-menu.handler.settings-migrated
 protocol-7-menu.gkrellm.distance-opacity
 protocol-7-menu.cmd.subscribe-hue-change
 protocol-7-menu.cmd.pending-question-add
 plugin.auth.auth-keypair.succession-tell
 protocol.protocol-7.auth.select-size-mode
+protocol-7-menu.handler.settings-migrated
+protocol-7-menu.handler.hue-pending-reply
 protocol-7-menu.cmd.pending-question-open
 protocol-7-menu.cmd.pending-question-list
 plugin.auth.auth-keypair.succession-scope
@@ -651,7 +634,6 @@ protocol-7-menu.graphical-position-changed
 plugin.auth.auth-keypair.tofu-notification
 protocol-7-menu.handler.pointer-stream-path
 protocol-7-menu.cmd.pending-question-answer
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 protocol-7-menu.handler.pointer-stream-start
 protocol-7-menu.handler.decision_signal_reply
@@ -664,8 +646,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,.,,,,,,,...,.,.,.,.,...,,..,...,..,,,,,,..,,...,,.,,...,,..,,,,,,.,,,,.,
-#AIXLBBQ77AP2MUYF7TIXPSYJZKOHL4QIB5H2CB65PN7PXHVMZNSW46UEOO4S7M5HHE5LCFFUR6QVY
-#\\\|6C35AX7GMPDXHYZTHNP3ADQYVOH5U2SOXDEYYZSNK5ETVETPMP7 \ / AMOS7 \ YOURUM ::
-#\[7]TDDB4HAUI7PGW7ML5UBK6PLCN33M3G35VVG3KHZJP6WXZ4KMVMCA 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,..,,,.,,...,,,.,.,,,.,,,,..,,..,..,,...,...,..,,,.,,,.,,,,.,,,,,
+#BZXJCN4TYKTPYJ65NDCIDOT6U3YFQV454QWCE4DEAP3OCZGO5CHIZSIKR4H3KYJMHRF3PQBZAYBW6
+#\\\|7YN5CB3NVBX5E5HJZIMJSM5NDGIAUL6QLFRTKO4UDKTX43F7PZB \ / AMOS7 \ YOURUM ::
+#\[7]ZW4S7LQJU2GCBY4EZ3SDJD3LMS2RURJTGENPBBSAJMZZXHUJSGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

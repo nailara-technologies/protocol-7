@@ -35,7 +35,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -77,13 +76,11 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 notify.cmd.warn
 notify.cmd.info
 net.read_binary
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -111,7 +108,6 @@ base.stream.emit
 base.resolve_key
 base.prng.reseed
 base.path_owners
-base.parser.list
 base.net.connect
 base.log-delayed
 base.load_config
@@ -119,13 +115,12 @@ base.get_homedir
 base.code.exists
 base.cmd.working
 base.chk-sum.elf
-base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 notify.sound.play
 notify.dnd.active
+notify.cmd.avatar
 net.read_bytewise
 jobqueue.move_job
 jobqueue.exec_job
@@ -136,7 +131,6 @@ base.session.init
 base.reverse-sort
 base.resolve_hash
 base.perlmod.load
-base.parser.align
 base.load_plugins
 base.load_modules
 base.list_matches
@@ -153,7 +147,6 @@ ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
 notify.cmd.message
-channels.init_code
 base.strm.pre_init
 base.reload_values
 base.reload_config
@@ -175,10 +168,7 @@ base.base32.encode
 base.base32.decode
 ascii.frame.render
 plugin.auth.twofish
-io.ip.tcp.init_code
 base.vax-int.decode
-base.validate.raise
-base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -198,11 +188,9 @@ base.diff.hash_keys
 base.calc_unix_path
 io.ip.tcp.input.open
 format.yaml.load_str
-base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -235,7 +223,6 @@ crypt.C25519.gen_keys
 channels.lane.receive
 channels.envelope.new
 channels.client.react
-base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -250,13 +237,13 @@ base.list.element.add
 base.file.match_files
 base.event.add_signal
 base.console.commands
-base.cfg.profile.list
 base.balanced-average
 base.X-11.get_display
 notify.channel.receive
 notify.channel.publish
 crypt.C25519.sign_data
 channels.lane.category
+base.strm.local.cancel
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -267,7 +254,6 @@ base.path.resolved_abs
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 protocol.sftp.init_code
 jobqueue.queue_template
@@ -309,7 +295,6 @@ crypt.C25519.chk_key_dir
 channels.envelope.legacy
 channels.envelope.encode
 channels.envelope.decode
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.strm.local.register
@@ -338,7 +323,6 @@ base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
 base.register_p7_mod_load
-base.parser.list_filtered
 base.parser.element_count
 base.log.send-buffer.init
 base.load_runtime_modules
@@ -361,9 +345,7 @@ channels.envelope.validate
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
-base.reverse-sort.key-name
 base.protocol.compile_once
-base.protocol-7.route-send
 base.perlmod.install_cpanm
 base.parser.data_hkey_tree
 base.ntime.epoch_timestamp
@@ -394,9 +376,7 @@ auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -411,7 +391,6 @@ protocol.protocol-7.init_code
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
-channels.forward.cfg_defaults
 channels.client.presence_gone
 base.validate.data_key_syntax
 base.source.collect_file_list
@@ -463,7 +442,6 @@ base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -491,7 +469,6 @@ base.path-set-up.zenka-directories
 base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
 base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
@@ -521,7 +498,6 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -544,7 +520,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -553,11 +528,9 @@ plugin.auth.auth-keypair.validate-incoming-tofu
 protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
-notify.cmd.avatar
-base.strm.local.cancel
 
-#,,.,,..,,,,.,,..,..,,,,.,...,,.,,.,.,...,..,,..,,...,...,,.,,,,.,...,,..,.,.,
-#2A5K34Y3NKUF35IPVFNGCEIKIEB524EZB7ZPWWYNDYNVYGUQHPN3MTH3WH7UPRSKL5SK3QWYOYC5O
-#\\\|E7JLIK2UMCRXCTAAW3PJPKNY66JF4RI3ZNK7HDDEHFHTWMWF6CT \ / AMOS7 \ YOURUM ::
-#\[7]7VMXSEP4GRXNRLW3YNAX6TUWIRPFNQ66QTBKTGSUZX6Y5VZAAWBA 7  DATA SIGNATURE ::
+#,,..,...,,.,,,..,...,.,.,.,.,,..,...,..,,,,,,..,,...,.,,,,,,,,.,,.,.,.,,,.,.,
+#3GIPD3TKXY25TBTAH2VFOXKFGE2QY2QT3LL3DUGN4YOW4O6KECIQKMUGXJHCHBIYJSOW4MHLAOYQO
+#\\\|LK2RYDLLQO4PQUWKLBBBJOLTNI4RVUD4FGXMF25XDRQEKZDN7NE \ / AMOS7 \ YOURUM ::
+#\[7]NNIO7GB2WMYYZV4WWB3WCAO44YD7BQ26BTW7EO3ZIHV2T4TQHSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

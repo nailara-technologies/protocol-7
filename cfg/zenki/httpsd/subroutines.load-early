@@ -88,7 +88,6 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
@@ -99,7 +98,6 @@ httpd.http_post
 httpd.http_head
 httpd.cmd.drain
 devmod.pre_init
-crypt.init_code
 canary.test.hit
 base.zenka.push
 base.zenka.loop
@@ -135,6 +133,7 @@ devmod.post_init
 devmod.init_code
 canary.value.new
 canary.store.dir
+canary.n7fs.test
 canary.login.hit
 canary.init_code
 canary.held.load
@@ -165,7 +164,6 @@ base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
@@ -178,6 +176,7 @@ canary.util.clean
 canary.store.tail
 canary.store.read
 canary.slot.place
+canary.n7fs.place
 canary.link.place
 canary.http.reply
 canary.hit.record
@@ -199,6 +198,7 @@ base.handler.auth
 base.get_warnings
 base.file.put_bin
 base.file.content
+base.event.del_io
 base.event.add_io
 base.context.list
 base.cmd.validate
@@ -220,6 +220,11 @@ canary.store.files
 canary.slot.rotate
 canary.slot.retire
 canary.session.ask
+canary.n7fs.window
+canary.n7fs.status
+canary.n7fs.rotate
+canary.n7fs.retire
+canary.n7fs.remove
 canary.login.place
 canary.link.rotate
 canary.link.retire
@@ -263,6 +268,9 @@ devmod.console-dump
 canary.writer.flush
 canary.store.append
 canary.slot.observe
+canary.n7fs.observe
+canary.n7fs.fs.stop
+canary.n7fs.fs.poll
 canary.login.rotate
 canary.login.retire
 canary.login.remove
@@ -308,6 +316,9 @@ format.yaml.dump_str
 canary.presence.seen
 canary.presence.poll
 canary.placement.get
+canary.n7fs.template
+canary.n7fs.fs.start
+canary.n7fs.coverage
 canary.link.template
 canary.alarm.summary
 base.validate.reload
@@ -368,6 +379,8 @@ crypt.C25519.key_type
 crypt.C25519.key_path
 crypt.C25519.gen_keys
 canary.placement.load
+canary.n7fs.init_code
+canary.n7fs.index.arm
 canary.login.template
 canary.http.init_code
 canary.http.index.arm
@@ -413,6 +426,7 @@ crypt.C25519.sign_keys
 crypt.C25519.sign_data
 crypt.C25519.post_init
 crypt.C25519.init_code
+canary.n7fs.index.load
 canary.http.index.load
 canary.auth.index.load
 base.strm.local.cancel
@@ -452,6 +466,7 @@ crypt.C25519.sig_fnames
 crypt.C25519.key_exists
 canary.util.owner_names
 canary.registry.persist
+canary.n7fs.index_write
 canary.link.index_write
 canary.lifecycle.append
 canary.auth.forward_arm
@@ -624,6 +639,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -951,26 +967,9 @@ source.signature.util.verify_signature_with_data
 protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
-canary.n7fs.test
-canary.n7fs.place
-canary.n7fs.window
-canary.n7fs.retire
-canary.n7fs.remove
-canary.n7fs.rotate
-canary.n7fs.status
-canary.n7fs.observe
-canary.n7fs.fs.poll
-canary.n7fs.fs.stop
-canary.n7fs.fs.start
-canary.n7fs.coverage
-canary.n7fs.template
-canary.n7fs.init_code
-canary.n7fs.index.arm
-canary.n7fs.index.load
-canary.n7fs.index_write
 
-#,,..,,..,.,,,.,,,.,.,.,.,,..,,.,,,.,,.,.,..,,..,,...,...,...,.,.,.,,,...,,,,,
-#XYXRVKGAE22KTJTUJ5YYZ6MXNEGE7LG67IJBZ2DJYCOTIF4AJBK4L7THRWNH24JTBBA3DMARK6WZK
-#\\\|K6U3374KDD34SZEX727EFL3KSAWCOWMCLKPWMUKOPYYVZPK25SN \ / AMOS7 \ YOURUM ::
-#\[7]RYOVDO53MXOSEG2TD7RMIJ4YDGM4MGTVO5QTEKBRLN5ZHABONOAI 7  DATA SIGNATURE ::
+#,,,.,,..,..,,.,,,.,.,,,,,,.,,...,.,.,.,.,...,..,,...,...,.,,,..,,..,,,,.,.,.,
+#GHLYW5THC32EV5AWGFMFAIRTTGSP2RHLYOT4QAD7G7BHR6QHBQCPHZVUVEMVRFUSAG3MYOJ2VX5XO
+#\\\|3ZZ2W3OUCCDTYGD3UQZWDJ4WGGC6FDRYI3PZUFETOI2FKXZHWGL \ / AMOS7 \ YOURUM ::
+#\[7]6P6V4IDYOUKUDJGLLPIH3U3RJFGIYQNASBNGTZGE7W6LNOHMCCAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -81,7 +81,6 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
@@ -133,7 +132,6 @@ base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 povray.cmd.status
 povray.cmd.render
@@ -159,6 +157,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -183,12 +182,14 @@ base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 povray.spawn_render
 plugin.auth.twofish
-io.ip.tcp.init_code
 devmod.console-dump
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -205,6 +206,7 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 povray.icon-set.next
 povray.icon-set.jobs
@@ -212,6 +214,7 @@ io.ip.tcp.input.open
 format.yaml.pre_init
 format.yaml.load_str
 format.yaml.dump_str
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
@@ -246,6 +249,7 @@ format.yaml.load_file
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -393,6 +397,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -401,7 +406,6 @@ protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 povray.handler.render_output
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 base.validate.composite_name
 base.session.check_remaining
@@ -495,6 +499,7 @@ base.path-set-up.zenka-directories
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -557,8 +562,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,,,,,.,,,,,,,,,.,.,,,,,,,...,,..,.,.,.,,,..,,...,...,,,.,.,,,.,,,,,.,...,
-#AKKKRVJ6R6K7ATNPKEHGL5XK4TYYK3XCSDRDLPKYZ3IURF3VWAVU3Y7OBJ2CWPYJMJ62VWTHJPYEC
-#\\\|4WSETX66SOO5WIG2D5O6FLNIGG4JRT6SRSPI2C6VZYGMX4G3CJU \ / AMOS7 \ YOURUM ::
-#\[7]24ENHJ6BJT7A2ZJ64ILTNYSVBS6B7RADSISOFDLL64MJKXBOHKAA 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,,,.,.,.,,.,,,..,.,,,,,,,.,,,.,.,..,,...,...,..,,,,.,,,,,,..,.,.,
+#D7EZWICPZHL37YIDIHFP5TOATC5UYP2QKV4XWIBE2DGWJCVC22T3QURKUTU5RQQ2NB3BUBUJT2AY2
+#\\\|6XDFV5SJKSJE4HQUTLNPEVF26TUI4CWLYE7C2WCOLLHXZLQHTDV \ / AMOS7 \ YOURUM ::
+#\[7]BKPUFHBBLQHTOB744S6Z2VO7XXZE72FZ46E23YULVKWTGXGLFKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

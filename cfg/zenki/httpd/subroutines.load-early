@@ -89,7 +89,6 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
@@ -99,7 +98,6 @@ httpd.http_post
 httpd.http_head
 httpd.cmd.drain
 devmod.pre_init
-crypt.init_code
 canary.test.hit
 base.zenka.push
 base.zenka.loop
@@ -133,9 +131,9 @@ httpd.new_header
 httpd.cmd.vhosts
 devmod.post_init
 devmod.init_code
-clients.http.get
 canary.value.new
 canary.store.dir
+canary.n7fs.test
 canary.login.hit
 canary.init_code
 canary.held.load
@@ -168,25 +166,23 @@ base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
 jobsite.sync.push
 jobsite.job.write
 jobsite.job.trash
-jobsite.init_code
 jobqueue.move_job
 jobqueue.exec_job
 httpd.json.encode
 httpd.json.decode
-clients.https.get
 clients.http.post
 canary.writer.arm
 canary.util.clean
 canary.store.tail
 canary.store.read
 canary.slot.place
+canary.n7fs.place
 canary.link.place
 canary.http.reply
 canary.hit.record
@@ -208,6 +204,7 @@ base.handler.auth
 base.get_warnings
 base.file.put_bin
 base.file.content
+base.event.del_io
 base.event.add_io
 base.context.list
 base.cmd.validate
@@ -219,7 +216,6 @@ base.chk-sum.amos
 ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
-jobsite.state.load
 jobsite.job.rescue
 httpd.status_codes
 httpd.serve_static
@@ -232,6 +228,11 @@ canary.store.files
 canary.slot.rotate
 canary.slot.retire
 canary.session.ask
+canary.n7fs.window
+canary.n7fs.status
+canary.n7fs.rotate
+canary.n7fs.retire
+canary.n7fs.remove
 canary.login.place
 canary.link.rotate
 canary.link.retire
@@ -265,8 +266,6 @@ plugin.auth.twofish
 jobsite.stray.check
 jobsite.store.prune
 jobsite.stage.fetch
-jobsite.lease.start
-jobsite.lease.renew
 jobsite.assert.init
 io.ip.tcp.init_code
 httpd.send_raw_html
@@ -281,6 +280,9 @@ devmod.console-dump
 canary.writer.flush
 canary.store.append
 canary.slot.observe
+canary.n7fs.observe
+canary.n7fs.fs.stop
+canary.n7fs.fs.poll
 canary.login.rotate
 canary.login.retire
 canary.login.remove
@@ -317,9 +319,6 @@ base.cmd.load-times
 base.calc_unix_path
 route.bmw384.svg_pos
 jobsite.working.sync
-jobsite.stage.review
-jobsite.replica.pull
-jobsite.lease.failed
 jobsite.job.load_all
 io.ip.tcp.input.open
 httpd.json.init_code
@@ -335,6 +334,9 @@ clients.http.cleanup
 canary.presence.seen
 canary.presence.poll
 canary.placement.get
+canary.n7fs.template
+canary.n7fs.fs.start
+canary.n7fs.coverage
 canary.link.template
 canary.alarm.summary
 base.validate.reload
@@ -400,6 +402,8 @@ crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
 canary.placement.load
+canary.n7fs.init_code
+canary.n7fs.index.arm
 canary.login.template
 canary.http.init_code
 canary.http.index.arm
@@ -434,7 +438,6 @@ jobsite.util.source-id
 jobsite.sync.push_soon
 jobsite.liveness.start
 jobsite.liveness.apply
-jobsite.lease.schedule
 jobsite.cmd.job-upsert
 jobsite.checksum.index
 io.ip.tcp.output.close
@@ -450,6 +453,7 @@ crypt.C25519.sign_keys
 crypt.C25519.sign_data
 crypt.C25519.post_init
 crypt.C25519.init_code
+canary.n7fs.index.load
 canary.http.index.load
 canary.auth.index.load
 base.strm.local.cancel
@@ -476,7 +480,6 @@ route.bmw384.index.init
 protocol.sftp.init_code
 jobsite.util.block-line
 jobsite.sync.push_chunk
-jobsite.replica.forward
 jobsite.replica.enabled
 jobsite.job.index.build
 jobsite.dispatch.repair
@@ -494,6 +497,7 @@ crypt.C25519.key_exists
 clients.http.handler.io
 canary.util.owner_names
 canary.registry.persist
+canary.n7fs.index_write
 canary.link.index_write
 canary.lifecycle.append
 canary.auth.forward_arm
@@ -528,7 +532,6 @@ route.bmw384.index.stats
 protocol.https.init_code
 plugin.auth.auth-keypair
 jobsite.stray.claim_next
-jobsite.replica.complete
 jobsite.dispatch.give_up
 io.unix.socket.init_code
 httpd.system.memory_free
@@ -577,7 +580,6 @@ plugin.web.auth.admit.cfg
 jobsite.util.fix_encoding
 jobsite.util.build_prompt
 jobsite.sync.role_for_url
-jobsite.replica.pull_soon
 jobsite.removed_log.prune
 jobsite.handler.sync-soon
 jobsite.fetched.subscribe
@@ -622,7 +624,6 @@ plugin.web.auth.admit.gate
 jobsite.sync.token_for_url
 jobsite.sync.apply_reverse
 jobsite.removed_log.append
-jobsite.handler.rewire-all
 jobsite.handler.queue-poll
 jobsite.handler.fetch-done
 jobsite.dispatch.supersede
@@ -671,8 +672,6 @@ plugin.web.auth.admit.check
 net.read_linewise_estimated
 jobsite.validate.assessment
 jobsite.util.description_ok
-jobsite.replica.unsent-save
-jobsite.replica.unsent-load
 jobsite.liveness-sweep.next
 jobsite.handler.repair-done
 jobsite.handler.assess-done
@@ -702,6 +701,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -763,10 +763,7 @@ protocol.protocol-7.init_code
 plugin.web.auth.session.write
 plugin.web.auth.session.prune
 plugin.web.auth.handler.login
-jobsite.replica.pull-response
-jobsite.replica.forward-retry
 jobsite.handler.sync-response
-jobsite.handler.lease-renewed
 jobsite.dispatch.release_slot
 jobsite.dispatch.reassess_now
 jobsite.dispatch.consume_slot
@@ -825,7 +822,6 @@ plugin.web.auth.handler.logout
 plugin.web.auth.create_session
 plugin.web.auth.admit.schedule
 plugin.web.auth.admit.activity
-jobsite.replica.local-response
 jobsite.handler.repair-created
 jobsite.handler.new-job-settle
 jobsite.handler.liveness-reply
@@ -864,10 +860,8 @@ route.bmw384.ledger.warning_map
 route.bmw384.index.query-radius
 plugin.web.auth.ui_session.info
 plugin.web.auth.destroy_session
-jobsite.replica.pull_soon-fired
 jobsite.liveness-sweep.complete
 jobsite.handler.scan-lists-sent
-jobsite.handler.pending-changed
 jobsite.fetched.subscribe-retry
 httpd.signature_memory_pressure
 httpd.route.handler.iris-ledger
@@ -898,7 +892,6 @@ plugin.web.auth.refuse_plaintext
 plugin.web.auth.admit.wait_until
 plugin.web.auth.admit.state_save
 plugin.web.auth.admit.state_load
-jobsite.replica.forward-response
 jobsite.handler.liveness-timeout
 httpd.handler.web_template_reply
 httpd.handler.web-relay.response
@@ -929,7 +922,6 @@ route.bmw384.visual.wheel.density
 protocol.amos-chksum.ext-cmd.exit
 jobsite.handler.stray-jobs-listed
 jobsite.handler.queue-depth-reply
-jobsite.handler.prune-after-start
 httpd.signature_memory_invalidate
 httpd.handler.web-relay.strm_open
 canary.auth.handler.forward_reply
@@ -1027,7 +1019,6 @@ protocol.protocol-7.auth.select-method
 plugin.storage.util.normalize_checksum
 plugin.storage.checksum.cluster.create
 plugin.auth.auth-keypair.accepted-keys
-jobsite.replica.forward-local-response
 io.unix.socket.handler.report-tmp-path
 httpd.route.handler.iris-route-advance
 httpd.handler.download_transfer.broken
@@ -1068,26 +1059,9 @@ source.signature.util.verify_signature_with_data
 protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
-canary.n7fs.test
-canary.n7fs.place
-canary.n7fs.window
-canary.n7fs.retire
-canary.n7fs.remove
-canary.n7fs.rotate
-canary.n7fs.status
-canary.n7fs.observe
-canary.n7fs.fs.poll
-canary.n7fs.fs.stop
-canary.n7fs.fs.start
-canary.n7fs.coverage
-canary.n7fs.template
-canary.n7fs.init_code
-canary.n7fs.index.arm
-canary.n7fs.index.load
-canary.n7fs.index_write
 
-#,,,.,,.,,...,...,,.,,.,,,..,,..,,,,,,,,.,...,..,,...,...,..,,,.,,...,,,.,,,.,
-#6CSQNJJXC6M54ISV2ZYP3DYXSCTWOFTJWNCLU4LCJ54GD4MEOJJ5Y7QIJDUNEKBBS7U5YHSPUPRZE
-#\\\|PXKSQJ3BK6ZHA2EDT7GRUPB3OHJ3LK7C73PNUBVM5GRYGV2IZJP \ / AMOS7 \ YOURUM ::
-#\[7]CJYCN3VXGVID2CBEY4CQEQ7RWHLS7466SUB7XOJU2SWT4I3NF4BI 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,,.,,.,,,,..,,..,,,.,..,,,,.,,,.,..,,...,...,.,,,..,,.,.,,,,,,.,,
+#RXFYCQUKEKXUYM725F2XXZPCE77SCUUK47NXGADA6ZZVS7JIQXGEX2E3RCZWWYVKBLXTL4P4LF7CU
+#\\\|T4FDCDB6TNZ4C62ICI23YX4W6LNL3TMWZDUWQFOIQPG6CDTXHZM \ / AMOS7 \ YOURUM ::
+#\[7]22X5HH2MUTLYJ7RTDWKLQBESPSEW4DLWOISGPWNMWHITQHMGRQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

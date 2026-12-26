@@ -81,7 +81,6 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
@@ -107,6 +106,10 @@ plugin.auth.unix
 jobqueue.add_job
 devmod.post_init
 devmod.init_code
+canary.store.dir
+canary.held.load
+canary.alarm.hit
+canary.alarm.arm
 base.time.steady
 base.stream.push
 base.stream.open
@@ -133,13 +136,18 @@ base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
 jobqueue.move_job
 jobqueue.exec_job
 clients.https.get
+canary.writer.arm
+canary.util.clean
+canary.store.tail
+canary.store.read
+canary.hit.record
+canary.alarm.send
 base.working.list
 base.stream.close
 base.session.user
@@ -168,6 +176,9 @@ ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
 clients.https.post
+canary.store.files
+canary.session.ask
+canary.alarm.retry
 base.reload_values
 base.reload_config
 base.parser.config
@@ -188,8 +199,12 @@ base.callbacks.run
 base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
-io.ip.tcp.init_code
 devmod.console-dump
+canary.writer.flush
+canary.store.append
+canary.slot.observe
+canary.frame.encode
+canary.frame.decode
 base.validate.raise
 base.validate.match
 base.utf8.clean_str
@@ -214,6 +229,8 @@ base.calc_unix_path
 io.ip.tcp.input.open
 format.yaml.load_str
 fetch-files.repo.job
+canary.placement.get
+canary.alarm.summary
 base.validate.reload
 base.route.init_code
 base.root.drop_privs
@@ -255,7 +272,7 @@ crypt.C25519.key_path
 crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
-clients.http.pre_init
+canary.placement.load
 base.validate.restore
 base.session.shutdown
 base.reload_whitelist
@@ -283,7 +300,6 @@ fetch-files.repo.spawn
 fetch-files.repo.error
 crypt.C25519.sign_data
 clients.https.pre_init
-clients.http.init_code
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -311,6 +327,7 @@ crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.key_exists
 clients.https.init_code
+canary.util.owner_names
 base.templates.pre_init
 base.strip_chksum_lines
 base.start.unlink_child
@@ -357,6 +374,7 @@ base.file.zenka_dir.load
 base.cmd.verify-instance
 base.chmod_child.request
 base.chk-sum.bmw.L13-str
+base.chk-sum.bmw.512.B32
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
@@ -371,6 +389,7 @@ crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 clients.https.stall_reset
 clients.https.decode_body
+canary.alarm.deliver_held
 base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
@@ -394,6 +413,7 @@ io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
 clients.https.stream.chunk
+canary.handler.alarm_reply
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
@@ -432,6 +452,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -442,7 +463,6 @@ io.unix.socket.input.connect
 fetch-files.repo.rename_file
 fetch-files.cmd.hf-repo-list
 fetch-files.cmd.hf-lan-check
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 base.validate.composite_name
 base.session.check_remaining
@@ -451,6 +471,7 @@ base.parser.protocol-version
 base.parser.ondemand_session
 base.handler.hooks.has_hooks
 base.handler.heart_ack_reply
+base.file.zenka_dir.run_path
 base.event.follow_wall_clock
 base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
@@ -464,6 +485,7 @@ crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
 clients.https.handler.timeout
 clients.https.h2.send_request
+canary.presence.owner_present
 base.validate.data_key_syntax
 base.source.collect_file_list
 base.prng.handler.add_entropy
@@ -546,6 +568,7 @@ protocol.amos-chksum.ext-cmd.bytes
 fetch.file.huggingface.resume_idle
 crypt.C25519.load_keys_from_secret
 crypt.C25519.get_type_from_key_str
+canary.handler.session_correlation
 base.zenki.resume_ondemand_timeout
 base.protocol-7.command.send.local
 base.path-set-up.zenka-directories
@@ -629,8 +652,8 @@ fetch.file.huggingface.handler.download_progress
 base.log.send-buffer.reply-handler.notify-online
 fetch.file.huggingface.handler.blob_hash_response
 
-#,,,.,,..,..,,..,,.,.,,,.,,,.,,.,,,,.,..,,,..,..,,...,..,,.,,,...,..,,...,,.,,
-#L3C3FX2EDG4KQRWYT2LMMCO4DLSRORYHL52WXB2ZMVCTNQ53B2RLSXPTHN52F2NHPJ4IBITFWRBU6
-#\\\|GGGCF2UJUWYNZ6ZFDJBXZLUPLZZNICUPXDONBNTTR33Z5M5DJAT \ / AMOS7 \ YOURUM ::
-#\[7]B3T4QDMTK2775AXFN24232GXAW72MYT3Q563NOFCFJMHLVUQ4IDY 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,...,.,.,.,,,..,,,.,,..,,.,.,..,,..,,...,...,.,,,.,,,,,.,,,,,..,,
+#YWAGPNGTHZVIMDQ7F7METNYJW4S22TMYO4ZCXELXRK7FL4F62WO2K64OQSXKHK33CYOZW4FGECNGQ
+#\\\|KZKK7EWKM7VDDP7KJWG7RFICAYB5FSPPP536VGBRTCVFHVDHFHG \ / AMOS7 \ YOURUM ::
+#\[7]CSRQW5DAGX7OUQ6II53FJU52BRQZWQJNW6NOMW35X6R3BDWINYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

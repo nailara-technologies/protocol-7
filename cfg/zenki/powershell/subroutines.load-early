@@ -35,7 +35,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -43,7 +42,6 @@ net.init_code
 net.calc_port
 base.timezone
 base.sprint_t
-base.sort-num
 base.sig_term
 base.sig_chld
 base.sig_PIPE
@@ -77,13 +75,10 @@ base.file.copy
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 powershell.exec
 plugin.auth.pwd
 net.read_binary
-crypt.init_code
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -109,7 +104,6 @@ base.stream.emit
 base.resolve_key
 base.prng.reseed
 base.path_owners
-base.parser.list
 base.net.connect
 base.log-delayed
 base.load_config
@@ -117,9 +111,7 @@ base.get_homedir
 base.code.exists
 base.cmd.src-age
 base.chk-sum.elf
-base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 stream_child.stop
 stream_child.step
@@ -132,14 +124,12 @@ net.read_bytewise
 jobqueue.move_job
 jobqueue.exec_job
 base.wsl.system32
-base.working.list
 base.stream.close
 base.session.user
 base.session.init
 base.reverse-sort
 base.resolve_hash
 base.perlmod.load
-base.parser.align
 base.load_plugins
 base.load_modules
 base.list_matches
@@ -174,6 +164,7 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 stream_child.status
@@ -196,12 +187,12 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 powershell.init_code
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -253,7 +244,6 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 powershell.to_unc_path
 powershell.pulse-start
@@ -271,7 +261,6 @@ base.path.resolved_abs
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 powershell.wsl-host-net
 powershell.pulse-status
@@ -311,7 +300,6 @@ crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.get_keyname
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -340,7 +328,6 @@ base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
 base.register_p7_mod_load
-base.parser.list_filtered
 base.parser.element_count
 base.log.send-buffer.init
 base.load_runtime_modules
@@ -368,7 +355,6 @@ crypt.C25519.all_key_names
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
-base.reverse-sort.key-name
 base.protocol-7.route-send
 base.perlmod.install_cpanm
 base.parser.data_hkey_tree
@@ -419,7 +405,6 @@ io.unix.socket.input.connect
 crypt.C25519.keystr_is_valid
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -502,7 +487,6 @@ base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -526,7 +510,7 @@ base.path-set-up.zenka-directories
 base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -555,7 +539,6 @@ protocol.protocol-7.link-upgrade.init
 crypt.C25519.list_key_signature_names
 crypt.C25519.generate_session_keypair
 crypt.C25519.create_signature_request
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -579,7 +562,6 @@ protocol.protocol-7.link-upgrade.handshake
 powershell.plugin.screenshot-capture.parse
 plugin.auth.auth-keypair.tofu-notification
 powershell.plugin.screenshot-capture.invoke
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -589,8 +571,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,,..,,,.,.,,,..,,,,,,..,,...,.,.,,..,..,,..,,...,...,.,,,.,.,,..,,.,,.,.,
-#L3A3TSH2WEGQXZLEAURW5B54X4KG2I3PRQUSBNBBKJ3WRC4FMRPJFYH7S2BTNTSUCAZNEU3VNQW5W
-#\\\|J5H73UINKHS362GFCSQGGRJF7I5OFHZRYIKGHGQKDTP6YGYBZKV \ / AMOS7 \ YOURUM ::
-#\[7]CIYW4ASPV4OKS3XTIVD24GVQSKA47BUKJROS4NDHIQ5VH7WH7YBI 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,..,,,..,,.,,,,.,,,.,,,,,..,,.,.,..,,...,...,,,.,..,,...,,,.,.,,,
+#IQ5Z774BBSICVPHG2HOU3NJKIMRF3SGFMWMT2EUVXYVVYKEYRGP74ZWGSZLIISBPNWVC52HUBHWPU
+#\\\|AYURSXB3TWS5OYJCNPI4WHM2O2MNC5LR3VH43UH3OFO65MRITKE \ / AMOS7 \ YOURUM ::
+#\[7]LJBEAH2A3E3VHCPXR2AVCQ5J7IL6N4PI74TSG22TF6JYG22OZICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

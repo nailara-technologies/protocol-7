@@ -35,7 +35,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -77,13 +76,10 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
 nameserv.answer
-crypt.init_code
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -121,7 +117,6 @@ base.cmd.src-age
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
@@ -178,6 +173,7 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
@@ -207,6 +203,7 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 nameserv.zone.lookup
 nameserv.sync.notify
@@ -223,7 +220,6 @@ format.yaml.dump_str
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -278,7 +274,6 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 nameserv.zone.checksum
 nameserv.sync.peer.arm
@@ -312,7 +307,6 @@ base.net.resolve_async
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 protocol.sftp.init_code
 nameserv.zone.timestamp
@@ -384,7 +378,6 @@ crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.get_keyname
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -516,7 +509,6 @@ io.unix.socket.input.connect
 crypt.C25519.keystr_is_valid
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -657,6 +649,7 @@ base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -695,7 +688,6 @@ protocol.amos-chksum.connect_callback
 crypt.C25519.list_key_signature_names
 crypt.C25519.generate_session_keypair
 crypt.C25519.create_signature_request
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -720,7 +712,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 nameserv.sync.client.handler.connect-timeout
 plugin.auth.auth-keypair.handler.notice-retry
@@ -731,8 +722,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,...,,..,,,.,,..,...,,.,,,,.,...,,.,,...,..,,...,...,..,,...,..,,...,,..,
-#H6ZU5ZQCIOSHEV4AV6FXRP6ZJOMHO5FT7C26SYTUXLVDQDM5SNWJC2NPC5XIDTTP3RTBIASICHXN4
-#\\\|22Z5H3JXWZ6WC3I4TB5RFY4KPCEHVC522HNPELYGP6RLWTDRNL2 \ / AMOS7 \ YOURUM ::
-#\[7]CAEAZPSEGQ2V6TWN4LKIQE77UHKKMP2BFGCYVVLMOGXWCMBWVUBQ 7  DATA SIGNATURE ::
+#,,..,..,,,..,,.,,,..,,,,,,.,,..,,..,,,.,,,.,,..,,...,...,,,.,,..,,.,,..,,,..,
+#DUVAIJ6J5CNDARN6FJ7U4D5NMEJFAFXMJU33CMKFWLPJ2FLU7YLPI6W7HHK3WJDZVIITWQ73KLI76
+#\\\|WPBH3RKROYH7LARAZVSHCX5A3HATEKKJ6YEXXZZRJHYYPLTWQAO \ / AMOS7 \ YOURUM ::
+#\[7]EY4TCMSMO4AP2TGM24UAFVHU45LH7TKPDME2L7PNFLG23EWUNABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

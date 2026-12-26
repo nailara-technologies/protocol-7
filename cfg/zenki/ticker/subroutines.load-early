@@ -84,7 +84,6 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 trust.statement
 ticker.cmd.read
 plugin.auth.pwd
@@ -147,7 +146,6 @@ base.chk-sum.elf
 base.change_prio
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 ticker.parse_text
 ticker.emit_event
@@ -195,7 +193,6 @@ devmod.cmd.eat-mem
 devmod.cmd.del-env
 devmod.cmd.b32-elf
 devmod.cmd.add-env
-channels.init_code
 base.strm.pre_init
 base.reload_values
 base.reload_config
@@ -223,7 +220,6 @@ window.profile.load
 ticker.status.apply
 ticker.calc-col.RGB
 plugin.auth.twofish
-io.ip.tcp.init_code
 devmod.console-dump
 devmod.cmd.true-int
 devmod.cmd.free-mem
@@ -252,7 +248,6 @@ base.calc_unix_path
 window.gtk.is_mapped
 ticker.screen-change
 ticker.hue.subscribe
-ticker.settings.subscribe
 ticker.cmd.slow_down
 ticker.cmd.set_speed
 ticker.cmd.read_file
@@ -336,11 +331,9 @@ base.cfg.profile.list
 base.balanced-average
 base.X-11.move-window
 base.X-11.get_display
-window.place.init_code
 ticker.start_animation
 ticker.move_to_profile
 ticker.hue.resubscribe
-ticker.settings.resubscribe
 ticker.hue.fluorescent
 ticker.handler.fade_in
 ticker.cmd.set-monitor
@@ -364,7 +357,6 @@ base.comp-int.is_valid
 base.cmd.cancel-stream
 base.cfg.profile.apply
 base.call_online_hooks
-base.X-11.lower-window
 base.X-11.raise-window
 base.X-11.get_geometry
 auth.client.owner_pins
@@ -415,7 +407,6 @@ ui.caller.security-level
 ticker.startup.geo_ready
 ticker.load_file_content
 ticker.handler.hue-reply
-ticker.handler.settings-get
 ticker.enable_auto_speed
 ticker.content_substring
 ticker.cmd.reread_config
@@ -456,10 +447,10 @@ window.profile.color.save
 window.profile.color.load
 window.profile.color.list
 ui.render.tree.invalidate
+ticker.settings.subscribe
 ticker.set_default_values
 ticker.request_rss_update
 ticker.handler.hue-online
-ticker.handler.settings-online
 ticker.font.offsets_table
 ticker.cmd.select_monitor
 ticker.cmd.read-file-cont
@@ -519,6 +510,8 @@ base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+ticker.settings.resubscribe
+ticker.handler.settings-get
 ticker.cmd.read-file-notify
 ticker.cmd.presence-present
 net.read_linewise_estimated
@@ -540,12 +533,12 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 ticker.handler.hue-strm-open
-ticker.handler.settings-strm-open
 ticker.handler.check_pointer
 ticker.handler.auto_slowdown
 ticker.cmd.current_substring
@@ -553,9 +546,7 @@ protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
 devmod.cmd.receive-multiline
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-channels.speech.cfg_defaults
 base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
@@ -575,7 +566,6 @@ devmod.cmd.inline-subroutines
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
-channels.forward.cfg_defaults
 channels.client.presence_gone
 base.validate.data_key_syntax
 base.source.collect_file_list
@@ -598,6 +588,7 @@ auth.client.unix.authenticate
 ascii.frame.parse.border_line
 ticker.subscribe-screen-change
 ticker.load_font_offsets_table
+ticker.handler.settings-online
 ticker.handler.get-layer_reply
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
@@ -621,7 +612,6 @@ window.place.find_safe_position
 ticker.callback.request_updates
 devmod.cmd.change-log-verbosity
 crypt.C25519.decrypt_secret_key
-channels.recording.cfg_defaults
 base.zenki.resolve_routing_sids
 base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
@@ -648,6 +638,7 @@ base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
 base.cfg.profile.cmd.set-profile
 ascii.frame.parse.border_segment
+ticker.handler.settings-strm-open
 protocol.amos-chksum.ext-cmd.exit
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
@@ -743,8 +734,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,,.,...,,,.,...,,,,,.,.,,,.,.,.,,.,,.,.,..,,...,.,,,.,.,.,.,,,,,,.,,,,.,
-#RCM2KXKK7EEXY4H3KSL3WMF2GVNYAQLLWZDZKINY5ILNV46OPRC7ZO77COBIH3SHPW3OLYBMT4QKQ
-#\\\|5AALMV6K2YOXLVYF4ZHTTMO2DCEF4MIP244J5CXNURV2TDVNPQ2 \ / AMOS7 \ YOURUM ::
-#\[7]CGZY4BZ6TZKEGTKIOYVTVUMEYSC37ZNBFDAYFQBGFH7VC6UFP2AY 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,,.,,,,.,...,,.,,,..,.,,,.,.,,,.,..,,...,...,,,.,..,,,..,.,,,.,.,
+#JU54KT5YFK75YYEUKEDPSJU3Y6NQAI6F7VCIPFWSQ4BGHJKS65DKIFFF5REJ4VCVRPBIP52SFYN5K
+#\\\|FDAX6PFJSUCFF5VNS3JB6AFPRN636KA27IMIRPJDH3MDUIGSMXK \ / AMOS7 \ YOURUM ::
+#\[7]ME4R3YQEMT4FM3ZUKJSZISV2V45JV4DPFPUJUJZX46ARZJQ65WCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

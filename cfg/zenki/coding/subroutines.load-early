@@ -56,7 +56,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -81,7 +80,6 @@ ui.render.tree
 note.tree.view
 note.summarize
 jobqueue.count
-iteration.loop
 coding.cmd.ask
 base.wrap_text
 base.swap_subs
@@ -108,7 +106,6 @@ base.file.glob
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 thermal.verdict
 storage.9p.walk
@@ -124,18 +121,15 @@ note.trash.list
 note.categorize
 net.read_binary
 ncode.init_code
-models.task.cmd
 llm.panel.start
 llm.panel.event
 git.native.open
-crypt.init_code
 context.compose
 context.compact
 coding.end_code
 coding.cmd.park
 coding.cmd.open
 coding.cmd.bury
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -165,7 +159,6 @@ note.trash.stash
 note.trash.prune
 ncode.regex.save
 ncode.regex.load
-models.init_code
 llm.panel.status
 llm.panel.result
 llm.panel.limits
@@ -174,7 +167,6 @@ llm.panel.expire
 llm.panel.cancel
 llm.panel.answer
 jobqueue.add_job
-iteration.finish
 coding.task.fail
 coding.task.bury
 coding.init_code
@@ -202,7 +194,6 @@ base.cmd.src-age
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 thermal.init_code
 thermal.idle.held
@@ -219,7 +210,6 @@ note.util.safe_id
 note.trash.rescue
 net.read_bytewise
 ncode.regex.apply
-models.task.zenki
 llm.panel.task_id
 llm.panel.actions
 jobqueue.pre_init
@@ -276,8 +266,6 @@ pager.command.demo
 ncode.util.run_cmd
 ncode.regex.expand
 ncode.regex.assess
-models.task.rescan
-models.task.remote
 llm.panel.dispatch
 llm.panel.deadline
 jobqueue.init_code
@@ -285,6 +273,7 @@ jobqueue.find_jobs
 git.parent.get_log
 format.json.encode
 format.json.decode
+desktop.font.scale
 coding.task.status
 coding.task.intake
 coding.remind.tick
@@ -315,6 +304,7 @@ base.dependency.ok
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
@@ -330,9 +320,6 @@ plugin.auth.twofish
 pager.sort.adaptive
 pager.export.binary
 ncode.transform.run
-models.task.startup
-models.task.execute
-models.task.enqueue
 models.conversation
 llm.panel.transport
 jobqueue.remove_job
@@ -384,6 +371,7 @@ base.extract_values
 base.event.pre_init
 base.diff.hash_keys
 base.dependency.add
+base.cmd.load-times
 base.calc_unix_path
 ascii.frame.compose
 thermal.power.levels
@@ -396,9 +384,6 @@ plugin.storage.p7ref
 pager.sort.multi-key
 pager.buffer.virtual
 ncode.transform.wave
-models.task.zenka-of
-models.task.claim-ok
-models.config.loader
 io.ip.tcp.input.open
 git.parent.init_code
 format.yaml.pre_init
@@ -436,7 +421,6 @@ base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -476,8 +460,6 @@ pager.source.register
 pager.editor.get_line
 pager.buffer.prefetch
 pager.buffer.page.get
-models.task.subscribe
-models.parser.size_gb
 model_batch.spec.load
 model_batch.diff.text
 model_batch.blob.read
@@ -546,11 +528,9 @@ base.dependency.setup
 base.console.commands
 base.cmd.buffer-erase
 base.chk-sum.jha.b64u
-base.cfg.profile.list
 base.balanced-average
 ascii.frame.slot.bind
 ascii.frame.init_code
-valued.node.remove_ref
 thermal.window.current
 thermal.gate.k_trusted
 storage.9p.resize-path
@@ -563,15 +543,9 @@ pager.source.file-list
 pager.decode.direction
 pager.command-dispatch
 ncode.util.scope_match
-models.task.peek-claim
-models.task.parse-show
-models.task.drop-claim
-models.registry.lookup
-models.gpu_lease.state
 model_batch.score.task
 model_batch.gate.check
 model_batch.blob.store
-iteration.score_result
 io.ip.tcp.output.close
 format.yaml.write_file
 crypt.C25519.sign_keys
@@ -614,7 +588,6 @@ coding.cmd.clear-cache
 coding.async.fail_task
 coding.analyze.process
 coding.abort.task_bind
-base.strm.local.cancel
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -626,7 +599,6 @@ base.load_section_conf
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 thermal.window.in_range
 thermal.override.active
@@ -642,7 +614,6 @@ plugin.storage.checksum
 park.handler.show-reply
 pager.filter.preference
 ncode.start.chmod_child
-models.task.dispatch-id
 jobqueue.queue_template
 io.unix.socket.end_code
 io.ip.tcp.input.connect
@@ -719,11 +690,6 @@ pager.encode.division-13
 pager.editor.integration
 pager.decode.division-13
 pager.buffer.page.resize
-models.task.pin-accepted
-models.task.claim-record
-models.storage.yaml_load
-models.handler.task-poll
-models.gpu_lease.acquire
 models.conversation.save
 models.conversation.load
 model_batch.verify.clean
@@ -763,10 +729,10 @@ coding.gpu_lease.request
 coding.cmd.session-touch
 coding.cmd.restart-round
 coding.cmd.queue-outcome
+coding.cmd.inference-use
 coding.cmd.clear-applied
 coding.buffer.task_write
 coding.async.http_client
-base.zenka.push.pre_init
 base.zenka.load_sub_list
 base.zenka.is_v7_started
 base.white-list.register
@@ -796,11 +762,7 @@ reasoning.branch.register
 park.handler.repark-reply
 park.handler.remove-reply
 pager.view.true-int-color
-models.task.release-claim
-models.task.do-delegation
 models.invoke_participant
-models.handler.task-touch
-models.checksum.from_path
 models.backend.api.invoke
 model_batch.manifest.diff
 model_batch.baseline.pack
@@ -859,7 +821,6 @@ base.chk-sum.elf.pre_init
 base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
-valued.tree.record_outcome
 thermal.power.update_level
 storage.map-dirs.init_code
 protocol.sftp.read_ssh_env
@@ -868,11 +829,6 @@ plugin.storage.p7ref.index
 pager.view.amos-data-pager
 pager.source.checksum-list
 ncode.chmod_child.readline
-models.parser.ellipse_name
-models.handler.task-stream
-models.handler.task-result
-models.gpu_lease.vram_free
-models.gpu_lease.init_code
 models.conversation.create
 models.callback.send_reply
 model_batch.manifest.build
@@ -949,10 +905,6 @@ reasoning.threshold.crossed
 reasoning.branch.checkpoint
 plugin.storage.p7ref.search
 net.read_linewise_estimated
-models.task.subscribe-retry
-models.task.fallback-direct
-models.task.delegate_bridge
-models.parser.str.is_vision
 models.handler.llm_response
 models.conversation.compact
 models.backend.local.invoke
@@ -1018,8 +970,6 @@ pager.filter.harmonic-random
 pager.buffer.page.invalidate
 ncode.util.file_to_namespace
 ncode.transform.format_reply
-models.task.set-local-models
-models.task.claim-transition
 models.conversation.add_turn
 model_batch.manifest.persist
 io.unix.socket.input.connect
@@ -1053,7 +1003,6 @@ coding.async.compact_context
 coding.async.backend_release
 coding.async.backend_acquire
 coding.analyze.check_history
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -1070,11 +1019,8 @@ reasoning.branch.spawn_rescue
 protocol.protocol-7.init_code
 pager.view.amos-data-pager-56
 pager.util.editor.format_line
-models.handler.task-poll-step
-models.gpu_lease.handler.tick
 models.gguf.file.extract_name
 models.conversation.analytics
-models.checksum.from_metadata
 model_batch.manifest.checksum
 format.yaml.load_keyword_path
 crypt.C25519.validate_keyname
@@ -1143,7 +1089,6 @@ protocol.amos-chksum.init_code
 plugin.storage.inference.store
 plugin.storage.checksum.verify
 plugin.storage.checksum.lookup
-models.handler.delegate_result
 models.gguf.file.name_diverges
 models.conversation.task_chain
 models.conversation.list_saved
@@ -1203,8 +1148,6 @@ plugin.storage.inference.lookup
 pager.util.viewport.format_size
 pager.util.filter.is_true_state
 pager.util.buffer.apply_filters
-models.handler.task-touch-reply
-models.handler.refresh_registry
 models.conversation.get_context
 llm.panel.transport.coding.send
 crypt.C25519.private_key_loaded
@@ -1227,6 +1170,7 @@ coding.parser.dependency_status
 coding.mode.loaded_model_wanted
 coding.image.backend_has_vision
 coding.helper.task_id_generator
+coding.helper.switch_lease_wait
 coding.helper.find_vision_model
 coding.handler.task_buffer_save
 coding.handler.task_buffer_drop
@@ -1314,7 +1258,6 @@ ascii.frame.parse.border_segment
 protocol.amos-chksum.ext-cmd.exit
 pager.util.buffer.load_page_items
 pager.filter.division-13-harmonic
-models.gpu_lease.handler.presence
 models.gguf.file.extract_metadata
 models.conversation.route_by_role
 llm.panel.transport.coding.cancel
@@ -1361,7 +1304,6 @@ plugin.storage.inference.init_code
 pager.util.editor.get_item_at_line
 pager.util.decode.decode_d13_state
 ncode.transform.handler.wave_reply
-models.handler.notify-online-reply
 models.gguf.file.extract_attention
 models.conversation.consensus_vote
 jobqueue.event.register_job_queues
@@ -1395,6 +1337,7 @@ base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -1404,7 +1347,6 @@ protocol.amos-chksum.ext-cmd.select
 plugin.storage.p7ref.nested-resolve
 plugin.storage.checksum.cluster.add
 pager.util.encode.encode_5x7_matrix
-models.gpu_lease.llama_compute_pids
 models.gguf.file.file_type_to_quant
 models.conversation.add_participant
 context.util.template.evaluate_when
@@ -1418,6 +1360,7 @@ coding.self_test.cmd.self-test-stop
 coding.round_chain.resume_from_node
 coding.round_chain.navigate_to_node
 coding.learning.update_success_rate
+coding.helper.switch_lease_wait_end
 coding.helper.get_service_breakdown
 coding.handler.thermal_execute_hold
 base.zenki.resolve_primary_sid.pick
@@ -1432,9 +1375,7 @@ protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
 plugin.storage.visual.proximity-calc
 plugin.storage.visual.extract-floats
-models.handler.delegate-online-reply
 models.gguf.file.extract_layer_count
-models.callback.object_dispatch_slot
 graphics-3d.calc.cursor-translucency
 context.util.tree.resolve_time_range
 context.util.tree.generate_narrative
@@ -1486,7 +1427,6 @@ protocol.amos-chksum.connect_callback
 pager.util.viewport.default_formatter
 pager.util.sort.compute_adaptive_keys
 pager.util.encode.encode_base32_chunk
-models.registry.init_from_definitions
 crypt.C25519.list_key_signature_names
 crypt.C25519.generate_session_keypair
 crypt.C25519.create_signature_request
@@ -1515,7 +1455,6 @@ coding.handler.enqueue_round_deferred
 coding.handler.check-completion-chain
 coding.handler.analyze_image_switched
 coding.cancel_watcher.backend_monitor
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -1530,7 +1469,6 @@ plugin.storage.checksum.cluster.create
 plugin.auth.auth-keypair.accepted-keys
 pager.util.buffer.estimate_total_pages
 ncode.regex.expand.util.find_duplicate
-models.storage.adapter.invoke.discover
 io.unix.socket.handler.report-tmp-path
 context.provider.frame.bottom_sentinel
 context.investigation.user-me-endpoint
@@ -1561,6 +1499,7 @@ coding.model_sweep.cmd.model-sweep-test
 coding.helper.trigger_backend_self_test
 coding.helper.drain_model_pin_deferrals
 coding.handler.verify_inference_startup
+coding.handler.switch_lease_wait_expire
 coding.handler.register_server_children
 coding.handler.model_discovery_complete
 coding.handler.inference_server_sigchld
@@ -1619,7 +1558,6 @@ coding.tools.handler.validate_module_format
 coding.self_test.helper.capture_server_tail
 coding.helper.resume_task_queue_for_backend
 coding.handler.models_recommendations_reply
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.storage.util.visual.temporal_distance
 plugin.storage.util.visual.semantic_distance
@@ -1652,17 +1590,8 @@ llm.service.consensus_vote.encode_harmonic_certainty
 coding.vision-parser.handler.check_vision_completion
 coding.vision-parser.handler.check_extraction_completion
 
-desktop.font.scale
-base.callbacks.run
-base.cmd.load-times
-coding.cmd.inference-use
-coding.helper.switch_lease_wait
-base.event.follow_wall_clock.check
-coding.helper.switch_lease_wait_end
-coding.handler.switch_lease_wait_expire
-
-#,,.,,,.,,,,.,...,,,,,,,.,,,,,.,.,,.,,,.,,,,,,...,...,...,.,.,..,,.,.,,.,,,.,,
-#JKBGEMH3B5J6FIF6ASYKX7LU6VFJJWPR6QZGLAE5FTUJHR3HRDAKXONAUBW5N7BDY6JMUOPGF7SUY
-#\\\|2KX4JAE6MHGUBP2ORVK2KCV4XENO7TF7MGHNUSMUSL2GCDU3RAT \ / AMOS7 \ YOURUM ::
-#\[7]PJUWU3A4VMBQXBFBFG2JRGEQMBUR5Z5KDU4GAVKSGQK3I44ITGBI 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,,..,,.,,,,.,,.,,.,,,.,.,...,..,,..,,...,..,,..,,,..,.,.,,,.,...,
+#FO7WMRGDV2J3Q7QTPFQ2QPJCRJUOR5IX5AFLMJGEH5J2ZA5BHEQHLBOYTQEFWRIDJOEDZ6KOCBBHC
+#\\\|P5ORIPOMJTH3OOG24RUN2HLNLK326THUAMD5M6TQQ76UC7O6MST \ / AMOS7 \ YOURUM ::
+#\[7]NVPKY2VUTCRRUBWCO3CW3ODVKPVRMPGYFFFH64SK2744R64CCSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -95,7 +95,6 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 X-11.reconnect
 X-11.post_init
 X-11.init_code
@@ -161,7 +160,6 @@ base.chk-sum.elf
 base.change_prio
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 X-11.connect_X11
 X-11.cmd.rand-bg
@@ -194,6 +192,7 @@ base.file.put_bin
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -233,11 +232,13 @@ base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
 X-11.update_X11_WM
 X-11.start_gpu_top
+X-11.display.grant
 X-11.cmd.xvfb-stop
 X-11.cmd.xvfb-list
 tags.cmd.rule-clear
@@ -248,6 +249,8 @@ io.ip.tcp.init_code
 devmod.console-dump
 base.vax-int.encode
 base.vax-int.decode
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -263,8 +266,10 @@ base.file.init_code
 base.file.all_files
 base.extract_values
 base.event.pre_init
+base.display.caller
 base.diff.hash_keys
 base.dependency.add
+base.cmd.load-times
 base.calc_unix_path
 X-11.gfx_reload_due
 X-11.get_window_ids
@@ -278,8 +283,10 @@ X-11.cmd.get_driver
 tags.cmd.image-unset
 tags.cmd.descendants
 io.ip.tcp.input.open
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
+base.reply.mode_text
 base.reload.announce
 base.read_proc_times
 base.prng.chars-anum
@@ -297,6 +304,7 @@ base.event.init_code
 base.event.add_timer
 base.eval.get_params
 base.eval.comp_regex
+base.display.allowed
 base.disable_command
 base.devmod.dump_var
 base.cmd.show-buffer
@@ -328,6 +336,7 @@ format.yaml.load_file
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -529,6 +538,7 @@ base.max-len.val-hash-keys
 base.handler.session_error
 base.file.path.chksum.AMOS
 base.event.io_idle_restart
+base.display.handler.check
 base.devmod.process_signal
 base.dependency.ok_resolve
 base.dependency.add_object
@@ -561,6 +571,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -578,7 +589,6 @@ X-11.build_monitor_registry
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 base.validate.composite_name
 base.session.check_remaining
@@ -780,22 +790,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-base.cmd.validate
-base.callbacks.run
-base.validate.raise
-base.validate.match
-base.cmd.load-times
-base.validate.reload
-base.validate.restore
-base.display.caller
-base.display.allowed
-base.display.handler.check
-base.cmd.display-invalidate
-base.reply.mode_text
-X-11.display.grant
-
-#,,,,,.,.,...,.,,,,,,,...,,.,,,,,,,.,,,.,,.,,,..,,...,...,.,,,.,,,,,,,.,.,.,,,
-#F5PG5G5WG7WYSGR65G3XGRH5RACIHJIIOV5WL24F3PONG64HF4KW5CBC5K5IDOVJWY2UNFAQYQZEO
-#\\\|YFUQLA6CJ7QPECV4KPINOPJJTGGF3R7YABLW3JCVJE5QSK3WOBN \ / AMOS7 \ YOURUM ::
-#\[7]QWZQUIYDCV6UHGH4AYMHHTSZ7BQJO6AISRS666GRKAAL233ZTMAY 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,,,.,.,,,.,.,.,.,..,,,..,,,,,,,,,..,,...,...,,,,,...,.,.,,.,,..,,
+#BGNJDYKGQTZMHNTBM23HJO3CC2GBOPELO2AZ65CMGLHGA4CO5XF7XBJOIBO2YS4WO55VSABEOEXRW
+#\\\|TTEZT6WH47JNIQCN5MCMLIVYCUGRG5JVSX7NH4LGH5RQNKE44TH \ / AMOS7 \ YOURUM ::
+#\[7]INV4PTSDNRFDVYW64S4ZVL7BKL5PVRSDQ27K7AWBXH7BBWCIRODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

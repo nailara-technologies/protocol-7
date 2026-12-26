@@ -97,7 +97,6 @@ devmod.cmd.true
 devmod.cmd.echo
 devmod.cmd.dump
 cube.cmd.select
-crypt.init_code
 base.zenka.push
 base.zenka.loop
 base.str.os_err
@@ -174,6 +173,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -212,6 +212,7 @@ base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
@@ -221,10 +222,14 @@ devmod.cmd.true-int
 devmod.cmd.free-mem
 devmod.cmd.exec-sub
 devmod.cmd.dump-env
+cube.presence.match
+cube.display.forget
 cube.cmd.reset-next
 cube.cmd.group-next
 cube.cmd.delta-time
 cube.cmd.clear-cons
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -241,6 +246,7 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 io.ip.tcp.input.open
 devmod.cmd.test-strm
@@ -248,7 +254,9 @@ devmod.cmd.list-subs
 devmod.cmd.eval-code
 devmod.cmd.dump-keys
 devmod.cmd.core-subs
+cube.presence.notify
 cube.cmd.oldest-next
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
@@ -282,7 +290,9 @@ jobqueue.get_job_data
 io.ip.tcp.output.open
 io.ip.tcp.input.close
 format.yaml.load_file
+cube.display.register
 cube.cmd.link-upgrade
+cube.cmd.display-list
 crypt.C25519.role_key
 crypt.C25519.pre_init
 crypt.C25519.keyfiles
@@ -290,6 +300,7 @@ crypt.C25519.key_vars
 crypt.C25519.key_type
 crypt.C25519.key_path
 crypt.C25519.gen_keys
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -312,6 +323,12 @@ base.cfg.profile.list
 base.balanced-average
 io.ip.tcp.output.close
 devmod.cmd.switch-user
+cube.route.caller_line
+cube.display.normalize
+cube.display.init_code
+cube.display.has_grant
+cube.cmd.display-grant
+cube.cmd.display-check
 crypt.C25519.sign_keys
 crypt.C25519.sign_data
 crypt.C25519.post_init
@@ -335,10 +352,13 @@ jobqueue.queue_template
 io.unix.socket.end_code
 io.ip.tcp.input.connect
 devmod.cmd.deparse-code
+cube.presence.init_code
 cube.liveness.init_code
+cube.display.invalidate
 cube.cmd.set-capability
 cube.cmd.present-p7-log
 cube.cmd.key-succession
+cube.cmd.display-revoke
 cube-13.zenka.init_code
 crypt.C25519.write_keys
 crypt.C25519.unload_key
@@ -378,8 +398,11 @@ devmod.cmd.current-umask
 cube.set-up.import_rules
 cube.set-up.export_rules
 cube.liveness.probe_tick
+cube.display.grant_parse
+cube.display.grant_match
 cube.cmd.zenka-heartbeat
 cube.cmd.set-initialized
+cube.cmd.display-release
 crypt.C25519.verify_sign
 crypt.C25519.single_file
 crypt.C25519.load_single
@@ -406,6 +429,7 @@ devmod.cmd.test-strm-size
 cube.routing_override.arm
 cube.cmd.set-routing-mode
 cube.cmd.select-strm-mode
+cube.cmd.display-register
 cube.cmd.declare-liveness
 cube-13.cmd.stream-status
 crypt.C25519.root_key_dir
@@ -432,6 +456,7 @@ auth.client.distrust_list
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
+cube.display.session_close
 cube.cmd.unset-initialized
 crypt.C25519.key_checksums
 crypt.C25519.encrypted_key
@@ -460,6 +485,7 @@ devmod.cmd.utf8-stream-test
 devmod.cmd.permission-setup
 devmod.cmd.extract-line-map
 cube.liveness.handler.reply
+cube.cmd.subscribe-presence
 cube.chksum.bmw.cmd.bmw-L13
 cube.chk-sum.cmd.elf-chksum
 cube-13.cmd.receive-entropy
@@ -480,6 +506,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -507,6 +534,7 @@ protocol.protocol-7.init_code
 devmod.cmd.keep-devmod-loaded
 devmod.cmd.inline-subroutines
 cube.liveness.handler.timeout
+cube.cmd.unsubscribe-presence
 crypt.C25519.validate_keyname
 crypt.C25519.store_remote_key
 crypt.C25519.signature_exists
@@ -607,6 +635,7 @@ base.path-set-up.zenka-directories
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -683,8 +712,8 @@ protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 plugin.auth.auth-keypair.handler.reload-authorized
 
-#,,,,,...,,..,,.,,,.,,,..,.,.,.,,,...,.,.,,,.,..,,...,...,..,,,.,,...,,,.,...,
-#HKTEU5423SMPHFQ77S4GWPM76EYZ6QBE7XUM7KXYYOPXKXZQ4MZHY5KV23NZV3PWRML7SNDMZZDY6
-#\\\|PZZ2N3S5TG7WMVTD27HUVAKBPEMKGG3KFUSVSY7B5YUVE5HOIBM \ / AMOS7 \ YOURUM ::
-#\[7]NVRK2VQGPVP4YSMUCFUR72IVAXXWDCCTRDU7YSSOB2HDEILF5ODQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,.,.,..,,,..,,..,...,,..,.,,,,,.,..,,...,...,...,.,.,.,.,,..,..,,
+#7Y2NCXVU4354ON35WRHI44DS66KZU3XG6KMBNBMUFNSQFQK3BEK6NRQ7OKOQJ5AR6GPKUJYXJZZ52
+#\\\|FGZYBZ6D7UXRO4F4BLRRBJAYZXOV7IQQMP3EE3RVG5SRJTWQK2Z \ / AMOS7 \ YOURUM ::
+#\[7]IXZRE5DR266PI2JLRWV2F76AHXXFF5OA6FEKDHFJU3VST5ZFJMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

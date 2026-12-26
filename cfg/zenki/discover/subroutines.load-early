@@ -92,7 +92,6 @@ devmod.pre_init
 devmod.cmd.true
 devmod.cmd.echo
 devmod.cmd.dump
-crypt.init_code
 base.zenka.push
 base.zenka.loop
 base.str.os_err
@@ -165,6 +164,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -198,15 +198,17 @@ base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
-io.ip.tcp.init_code
 devmod.console-dump
 devmod.cmd.true-int
 devmod.cmd.free-mem
 devmod.cmd.exec-sub
 devmod.cmd.dump-env
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -223,6 +225,7 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 io.ip.tcp.input.open
 discover.send_packet
@@ -231,8 +234,10 @@ devmod.cmd.list-subs
 devmod.cmd.eval-code
 devmod.cmd.dump-keys
 devmod.cmd.core-subs
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
+base.reply.mode_text
 base.reload.announce
 base.read_proc_times
 base.prng.chars-anum
@@ -269,6 +274,7 @@ crypt.C25519.key_vars
 crypt.C25519.key_type
 crypt.C25519.key_path
 crypt.C25519.gen_keys
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -444,6 +450,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -583,6 +590,7 @@ base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -657,10 +665,9 @@ auth.callback.cap-neg.declare-strm-size-support
 protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
-base.reply.mode_text
 
-#,,,,,...,...,,.,,..,,,,,,...,,..,.,.,,,,,,,,,..,,...,...,...,.,,,,.,,.,.,,..,
-#2LAARW72K7NEIDDLDD6QMOPCIHLNOQ6APTL763PHKCDIM3LB7RXNSFH7TIYEBYWLOZJSISZAF5UAW
-#\\\|6C76WM3QSM5RUWL3PUPPPX7XETSVOJZB3YZIGCQEQSF7XBDHOYK \ / AMOS7 \ YOURUM ::
-#\[7]23VMU3VMDPTKUDBLA45KSFAZ7ZNSR56LQTZGGGAFQREOW2K2XIBQ 7  DATA SIGNATURE ::
+#,,,.,.,.,...,,.,,,..,.,.,.,,,.,.,,.,,..,,,..,..,,...,...,...,.,.,...,...,.,,,
+#JWTYD7ID2OI63BCICYKFZEHPIE5RUH6HTCGVALSFFSV3KAINVIGMSZ3WQY6SDXN6SODHY3BXIAHDU
+#\\\|AVIMFPRYF727TRTPC62O7DLISGHKNAESXPDLEMV5X5RIOCIZXHC \ / AMOS7 \ YOURUM ::
+#\[7]KXYXFQFM2G5LFCFRMXKYVEWKGSJFUDQZEATR4WUAX77X2NT7NACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -36,7 +36,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -80,12 +79,10 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 smtpd.init_code
 plugin.auth.pwd
 net.read_binary
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -123,7 +120,6 @@ base.cmd.subname
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
@@ -168,11 +164,11 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 smtpd.cmd.set_route
 plugin.auth.twofish
-io.ip.tcp.init_code
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -189,6 +185,7 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 smtpd.cmd.reclassify
 io.ip.tcp.input.open
@@ -198,7 +195,6 @@ format.yaml.dump_str
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -244,7 +240,6 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 format.yaml.write_file
 crypt.C25519.sign_data
@@ -258,7 +253,6 @@ base.path.resolved_abs
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 protocol.sftp.init_code
 jobqueue.queue_template
@@ -293,7 +287,6 @@ io.unix.socket.init_code
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -372,9 +365,7 @@ auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -438,7 +429,6 @@ base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -464,7 +454,7 @@ base.protocol-7.command.send.local
 base.path-set-up.zenka-directories
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -493,7 +483,6 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -517,7 +506,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -530,8 +518,8 @@ base.log.send-buffer.reply-handler.notify-online
 llm.service.subprocess_wrapper.extract_completion
 llm.service.subprocess_wrapper.estimate_confidence
 
-#,,.,,,.,,,..,,,,,,..,,.,,,,.,...,...,.,,,,,,,..,,...,...,,,.,.,,,,,.,.,,,,,,,
-#VTMWMIXZ3PJ3Z2TUGOSUABG6LLR5VHCD6D2JO5T3MJGEWXDA7AQO7KOGRRXNRQONIYOH42BZF2QLS
-#\\\|XR6ISXJEADBJOTPFWHBFCBPOI6TA2PJ22JBTSCGFABOEOHC26OE \ / AMOS7 \ YOURUM ::
-#\[7]WN4IBIPD3YOYIIEXIJCMOQR3I464UJKDIX5HV6TDAAW3NUHVNWDQ 7  DATA SIGNATURE ::
+#,,..,..,,.,,,,.,,.,,,,,,,,,,,,,,,,,.,,,.,,..,..,,...,...,..,,...,...,,.,,..,,
+#6UA54BT4ATVJJLQ7HB2NR2GY24QSJKF5KGWQWX2RVQYNI6GR7LOVJMVTIM3WQ4HML2MQOSEHLDX6S
+#\\\|K5XO2OJGEWYWVPMSUJJIY3HK7UD7LG257M3UXP477UY47OCU5FE \ / AMOS7 \ YOURUM ::
+#\[7]IAX5E3XRNNCBIYNYH6VT74PIZEOKGWAXT6EXRRA6MPAS4ZVTRGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

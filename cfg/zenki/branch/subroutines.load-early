@@ -36,7 +36,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -81,12 +80,10 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
 branch.dep.mark
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -119,7 +116,6 @@ base.stream.emit
 base.resolve_key
 base.prng.reseed
 base.path_owners
-base.parser.list
 base.net.connect
 base.log-delayed
 base.load_config
@@ -130,9 +126,7 @@ base.cmd.subname
 base.cmd.src-ver
 base.cmd.src-age
 base.chk-sum.elf
-base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
@@ -151,7 +145,6 @@ base.session.init
 base.reverse-sort
 base.resolve_hash
 base.perlmod.load
-base.parser.align
 base.load_plugins
 base.load_modules
 base.list_matches
@@ -189,10 +182,10 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
-io.ip.tcp.init_code
 branch.storage.sync
 branch.storage.list
 branch.session.jump
@@ -215,6 +208,7 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 io.ip.tcp.input.open
 format.yaml.pre_init
@@ -233,7 +227,6 @@ base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -286,7 +279,6 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 format.yaml.write_file
 crypt.C25519.sign_data
@@ -312,7 +304,6 @@ base.path.resolved_abs
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 protocol.sftp.init_code
 jobqueue.queue_template
@@ -360,7 +351,6 @@ branch.route.calc.decode
 branch.discover.register
 branch.discover.announce
 branch.cluster.gate_node
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -382,7 +372,6 @@ base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
 base.register_p7_mod_load
-base.parser.list_filtered
 base.parser.element_count
 base.log.send-buffer.init
 base.load_runtime_modules
@@ -410,7 +399,6 @@ branch.cluster.layers_list
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
-base.reverse-sort.key-name
 base.protocol.compile_once
 base.protocol-7.route-send
 base.perlmod.install_cpanm
@@ -453,12 +441,10 @@ auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 branch.session.dag.open_list
 branch.ntime.tunnel_duration
 branch.cluster.ring_position
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -531,7 +517,6 @@ base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -567,7 +552,7 @@ base.protocol-7.command.send.local
 base.path-set-up.zenka-directories
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -601,7 +586,6 @@ protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
 branch.space.symmetry.random_baseline
 branch.discover.handler.resolve_reply
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -626,7 +610,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -636,8 +619,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,.,,..,,...,...,.,,,.,,,...,..,,.,,,..,,..,,...,...,.,,,,.,,..,,,,.,,,.,
-#NZYXBZSSL3EEEV5VCKLUZRRGNHZKGKNDEISSXDBUVB3IKFXXYXKPHHCCCOA4MAKKCAI4O5JY46QJW
-#\\\|FIWTKUK2QEOWHTQQCNQXFJDVMFASOMC6I2HTXFJO4PZGPXG5EAN \ / AMOS7 \ YOURUM ::
-#\[7]XX6NXKZ7PK7LOBY5GQE3IN5W3DAAO4GM6Y7PW6QGGMLRABJRYOCY 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,,..,...,,.,,,,.,,..,.,,,..,,,,,,..,,...,...,.,,,,..,,,.,,.,,,..,
+#4RKIULTRG7GCXZPLII54DE5FJAJXHZ2VLKHLG7ER2MB7LWQBLFM637EPDSGPN4Z5FPWESQIHANTTG
+#\\\|3OVQC4ERWASBJNLLFP5NSIVRIXCBYHNQW7NLCBMZCT72TAMDCCG \ / AMOS7 \ YOURUM ::
+#\[7]3CAAPV5SCHPH7YHUMKOVONT477VWQNWTPGVJLYIO2D33PKIA2KCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

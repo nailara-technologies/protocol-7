@@ -181,12 +181,14 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
 base.cmd.commands
 base.chk-sum.amos
 ascii.frame.parse
+acquire.watch.ask
 acquire.init_code
 acquire.cmd.visit
 ui.render.fallback
@@ -220,6 +222,8 @@ base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
+acquire.watch.tick
+acquire.watch.stop
 acquire.embed.pick
 acquire.embed.next
 stream_child.status
@@ -228,6 +232,8 @@ stream_child.disarm
 plugin.auth.twofish
 io.ip.tcp.init_code
 devmod.console-dump
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -245,7 +251,10 @@ base.extract_values
 base.event.pre_init
 base.event.add_idle
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
+acquire.watch.start
+acquire.watch.reply
 acquire.visit.reply
 acquire.ticker.text
 acquire.embed.start
@@ -260,6 +269,7 @@ format.yaml.load_str
 format.yaml.dump_str
 clients.http.request
 clients.http.cleanup
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -292,9 +302,13 @@ auth.binding.message
 ascii.frame.validate
 acquire.ticker.infer
 acquire.ticker.flush
+acquire.respoken.end
 acquire.records.save
 acquire.records.load
+acquire.position.get
 acquire.embed.finish
+acquire.cmd.segments
+acquire.cmd.respoken
 acquire.cmd.page-url
 acquire.cmd.channels
 acquire.cmd.backfill
@@ -319,6 +333,7 @@ crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
 clients.http.pre_init
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -342,10 +357,13 @@ base.balanced-average
 acquire.visit.request
 acquire.visit.channel
 acquire.ticker.update
+acquire.segments.load
 acquire.sections.pick
 acquire.sections.next
+acquire.respoken.pump
 acquire.record.encode
 acquire.record.decode
+acquire.position.save
 acquire.episodes.fill
 acquire.embed.request
 acquire.embed.granted
@@ -363,6 +381,7 @@ format.yaml.write_file
 crypt.C25519.sign_data
 clients.https.pre_init
 clients.http.init_code
+channels.segments.seek
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -377,6 +396,7 @@ base.comp-int.is_valid
 base.cmd.cancel-stream
 base.cfg.profile.apply
 auth.client.owner_pins
+acquire.watch.schedule
 acquire.sections.start
 acquire.episodes.notes
 acquire.embed.response
@@ -431,6 +451,7 @@ base.callback.cmd_reply
 base.auth.set_zenka_key
 acquire.transcript.pump
 acquire.transcript.find
+acquire.respoken.voices
 acquire.episodes.update
 acquire.cmd.channel-add
 acquire.backfill.finish
@@ -443,6 +464,9 @@ crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
 clients.https.handler.io
+channels.segments.encode
+channels.segments.detect
+channels.segments.decode
 base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
@@ -454,10 +478,12 @@ base.ntime.delta_seconds
 base.file.zulum_tmp_file
 base.cmd.verify-instance
 base.chk-sum.bmw.L13-str
+base.chk-sum.bmw.224.B32
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 acquire.transcript.state
 acquire.transcript.queue
+acquire.respoken.recheck
 acquire.episodes.resolve
 acquire.embed.path_reply
 acquire.backfill.collect
@@ -495,6 +521,7 @@ acquire.embed.server_line
 acquire.embed.server_gone
 acquire.embed.retry_timer
 acquire.embed.lease_reply
+acquire.cmd.respoken-stop
 acquire.cmd.embed-windows
 stream_child.handler.timer
 stream_child.handler.stdin
@@ -506,6 +533,8 @@ io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
 clients.https.stream.chunk
+channels.segments.position
+channels.segments.manifest
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
@@ -553,12 +582,15 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 acquire.transcript.prefetch
 acquire.transcript.complete
+acquire.segments.write_file
+acquire.respoken.audio_path
 acquire.dates-backfill.next
 acquire.cmd.transcript-text
 acquire.cmd.transcript-done
@@ -599,6 +631,8 @@ crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
 clients.https.handler.timeout
 clients.https.h2.send_request
+channels.segments.speaker_map
+channels.segments.skip_ranges
 base.validate.data_key_syntax
 base.source.collect_file_list
 base.prng.handler.add_entropy
@@ -635,6 +669,9 @@ media.transcript.captions.line
 media.transcript.captions.gone
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
+channels.segments.speech_parts
+channels.segments.skip_classes
+channels.segments.cfg_defaults
 base.zenki.ondemand_registered
 base.session.send_init_reports
 base.p7refs.get_refaddr_prefix
@@ -647,6 +684,8 @@ acquire.transcript.lease.timer
 acquire.transcript.lease.retry
 acquire.transcript.lease.reply
 acquire.transcript.ffmpeg.line
+acquire.respoken.recheck_later
+acquire.respoken.prepare_reply
 acquire.cmd.transcripts-rollup
 acquire.cmd.migrate-native-ids
 plugin.media.house-mixes.result
@@ -813,47 +852,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-acquire.cmd.respoken
-acquire.cmd.respoken-stop
-acquire.cmd.segments
-acquire.position.get
-acquire.position.save
-acquire.respoken.audio_path
-acquire.respoken.prepare_reply
-acquire.respoken.end
-acquire.respoken.pump
-acquire.respoken.recheck
-acquire.respoken.recheck_later
-acquire.respoken.voices
-acquire.segments.load
-acquire.segments.write_file
-acquire.watch.ask
-acquire.watch.reply
-acquire.watch.schedule
-acquire.watch.start
-acquire.watch.stop
-acquire.watch.tick
-channels.segments.cfg_defaults
-channels.segments.decode
-channels.segments.detect
-channels.segments.encode
-channels.segments.manifest
-channels.segments.position
-channels.segments.seek
-channels.segments.skip_classes
-channels.segments.skip_ranges
-channels.segments.speaker_map
-channels.segments.speech_parts
-base.cmd.validate
-base.validate.raise
-base.validate.match
-base.cmd.load-times
-base.validate.reload
-base.validate.restore
-base.chk-sum.bmw.224.B32
-
-#,,,,,,..,.,,,...,...,...,..,,,.,,,,,,,.,,.,.,...,...,...,...,,.,,.,.,,..,...,
-#OHNQ5VLL3TMWMNECSMULMVJHB7WELT5BMNG6WEZVARKUTKNJ3X7X2K42OXFQCDTFRDMD6T7R3J43C
-#\\\|VVVXK53ADZI3KANPOQ2NB3H45KZO4G2CSUUYTWKWLDDN6MSTNQU \ / AMOS7 \ YOURUM ::
-#\[7]T2XICYFE2BPH34NIYHRDEEV7T3K55H7LQEO7KAQKA6UIGFFHS6AI 7  DATA SIGNATURE ::
+#,,..,...,,..,,,,,.,.,.,,,,,,,,,.,.,.,,.,,...,..,,...,...,,..,.,,,.,,,,,.,,,.,
+#J4PKOFDCIA4XUYRWZP6IKGGZXXNFBMQ3GABIOY2IO2TPHFO5IVZXKLZVU2PNRMZDKBFJBK5EF2HZA
+#\\\|RRIHCR3EBQJZC4J5HVV52CFN3P6D24YJZDZDJNJZEDRAXFLTHFI \ / AMOS7 \ YOURUM ::
+#\[7]MUTLSFHY3EUMEH2UPYXIPR3GI53Y7FK5PWNH4F7BJFS5TLQIR4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

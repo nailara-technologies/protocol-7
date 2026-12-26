@@ -35,7 +35,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -76,12 +75,9 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
-crypt.init_code
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -122,7 +118,6 @@ base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 plugin.auth.zenka
 net.read_bytewise
@@ -172,6 +167,7 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
@@ -192,14 +188,14 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 io.ip.tcp.input.open
-format.yaml.pre_init
 external.cmd.connect
 base.route.init_code
 base.root.drop_privs
+base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -224,6 +220,7 @@ auth.binding.message
 ascii.frame.validate
 link.supervisor.start
 link.supervisor.retry
+link.session.activate
 link.record.cube_port
 jobqueue.get_next_job
 jobqueue.get_job_data
@@ -253,8 +250,8 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
+link.session.handshake
 io.ip.tcp.output.close
 crypt.C25519.sign_keys
 crypt.C25519.sign_data
@@ -271,9 +268,9 @@ base.net.resolve_async
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 protocol.sftp.init_code
+link.transport.tcp.open
 link.supervisor.connect
 jobqueue.queue_template
 io.unix.socket.end_code
@@ -316,7 +313,6 @@ crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.get_keyname
 crypt.C25519.chk_key_dir
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -332,6 +328,7 @@ base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
+link.transport.tcp.lookup
 link.transport.ssh-w.open
 link.supervisor.link_down
 jobqueue.priorities_table
@@ -357,6 +354,7 @@ base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
 protocol.sftp.read_ssh_env
+link.supervisor.child_reap
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.key_checksums
@@ -379,6 +377,9 @@ base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
 net.read_linewise_estimated
+link.supervisor.wait_cancel
+link.session.handshake_fork
+link.handler.resolve_result
 io.unix.socket.output.close
 external.orbital.connect_ip
 external.cmd.authorize-link
@@ -405,14 +406,15 @@ base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
+link.supervisor.cycle_failed
 link.session.handshake_class
 link.handler.heartbeat_reply
+link.handler.handshake_ready
 io.unix.socket.input.connect
 external.orbital.push_update
 crypt.C25519.keystr_is_valid
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -424,6 +426,8 @@ base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
 auth.client.server_pin.check
 protocol.protocol-7.init_code
+link.transport.tcp.is_literal
+link.handler.handshake_result
 external.cmd.list-connections
 crypt.C25519.validate_keyname
 crypt.C25519.store_remote_key
@@ -454,9 +458,12 @@ auth.client.unix.authenticate
 ascii.frame.parse.border_line
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
+link.supervisor.transport_next
 link.supervisor.kill_transport
 link.supervisor.heartbeat_send
+link.supervisor.handshake_done
 link.handler.heartbeat_timeout
+link.handler.handshake_timeout
 crypt.C25519.keys.version_info
 crypt.C25519.key_name_and_type
 crypt.C25519.key_bin_checksums
@@ -469,6 +476,7 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+link.transport.tcp.resolve_fork
 external.orbital.schedule_retry
 crypt.C25519.private_key_loaded
 crypt.C25519.keys.annotate_type
@@ -479,6 +487,7 @@ base.p7refs.gen_template_chksum
 base.net.resolve.handler.result
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
+link.supervisor.transport_failed
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -490,7 +499,6 @@ base.net.send_to_all_initialized
 base.net.resolve.handler.timeout
 base.net.resolve.handler.literal
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -517,7 +525,7 @@ base.protocol-7.command.send.local
 base.path-set-up.zenka-directories
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -550,7 +558,6 @@ protocol.amos-chksum.connect_callback
 crypt.C25519.list_key_signature_names
 crypt.C25519.generate_session_keypair
 crypt.C25519.create_signature_request
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -575,7 +582,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -584,10 +590,9 @@ plugin.auth.auth-keypair.validate-incoming-tofu
 protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
-base.reply.mode_text
 
-#,,,,,,..,.,.,,,.,,,,,..,,,.,,..,,,,.,,,.,.,,,..,,...,...,.,,,,.,,,.,,.,.,,.,,
-#DR74BQI3ZP3LB4NVOUSYWH6WFQGMVWQ6OCMD6ITVUE3ZW6ECGNPOZAYUC2AIS4TQFFHBQYM7PGHC4
-#\\\|2A2WBXP24SBF72ZWKJXX727RGOAETFGIDSP6WTIJARKWZOU4UQL \ / AMOS7 \ YOURUM ::
-#\[7]UOQCAUBSLHZYR6J4VP5DWEIYZ4KWNNF2C4WLVTTAIXOVAOS2ZGCA 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,.,.,.,,,...,,.,,..,,,,.,.,,,...,..,,...,...,..,,..,,...,,,,,,.,,
+#WYPW74RDH73ZJZ3CL4GFVC2M5MHAE5UUDXNWCKTJQRNFQMS7TVUIS7AT6SZVS3AHCNOMJUUUYD5F6
+#\\\|2DZSR3TVFUJAZ46XMX5AZZFS5NM6Z5UMEHMBIJXAV2AMMAL3H55 \ / AMOS7 \ YOURUM ::
+#\[7]FM46TE4FWFZB4ANSONUKEVV5SC5ODUC7SUEAO25DJCGBF4WXDYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

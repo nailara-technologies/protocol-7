@@ -45,7 +45,6 @@ ui.layout.fit
 ui.budget.tty
 net.init_code
 net.calc_port
-index.restore
 base.timezone
 base.sprint_t
 base.sort-num
@@ -91,12 +90,10 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 base.cmd.clear
-auth.auth_list
 web.cmd.content
 trust.statement
 plugin.auth.pwd
 net.read_binary
-index.init_code
 devmod.pre_init
 base.zenka.push
 base.zenka.loop
@@ -120,7 +117,6 @@ jobsite.job.read
 jobqueue.add_job
 devmod.post_init
 devmod.init_code
-clients.http.get
 base.working.add
 base.stream.push
 base.stream.open
@@ -147,7 +143,6 @@ base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 web.skin_resolver
 web.cmd.jobs-sync
@@ -157,10 +152,8 @@ net.read_bytewise
 jobsite.sync.push
 jobsite.job.write
 jobsite.job.trash
-jobsite.init_code
 jobqueue.move_job
 jobqueue.exec_job
-clients.https.get
 clients.http.post
 base.working.list
 base.stream.close
@@ -180,6 +173,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -193,9 +187,7 @@ web.cmd.auth-login
 web.cmd.auth-issue
 ui.render.fallback
 ui.fields.fallback
-jobsite.state.load
 jobsite.job.rescue
-index.restore.cube
 clients.https.post
 base.strm.pre_init
 base.reload_values
@@ -209,12 +201,12 @@ base.handler.heart
 base.get_file.aref
 base.file.pre_init
 base.file.line_map
-base.file.basename
 base.event.add_var
 base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
@@ -230,13 +222,12 @@ plugin.auth.twofish
 jobsite.stray.check
 jobsite.store.prune
 jobsite.stage.fetch
-jobsite.lease.start
-jobsite.lease.renew
 jobsite.assert.init
-io.ip.tcp.init_code
 devmod.console-dump
 base.working.remove
 base.vax-int.encode
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -254,6 +245,7 @@ base.extract_values
 base.event.pre_init
 base.event.add_idle
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 web.assets.by_status
 plugin.web.menu.tree
@@ -261,9 +253,6 @@ plugin.web.jobs.sync
 plugin.web.jobs.list
 plugin.web.jobs.data
 jobsite.working.sync
-jobsite.stage.review
-jobsite.replica.pull
-jobsite.lease.failed
 jobsite.job.load_all
 io.ip.tcp.input.open
 format.yaml.pre_init
@@ -271,6 +260,7 @@ format.yaml.load_str
 format.yaml.dump_str
 clients.http.request
 clients.http.cleanup
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -317,6 +307,7 @@ crypt.C25519.key_path
 crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -348,7 +339,6 @@ jobsite.util.source-id
 jobsite.sync.push_soon
 jobsite.liveness.start
 jobsite.liveness.apply
-jobsite.lease.schedule
 jobsite.cmd.job-upsert
 jobsite.checksum.index
 format.yaml.write_file
@@ -373,7 +363,6 @@ web.cmd.render-template
 protocol.sftp.init_code
 jobsite.util.block-line
 jobsite.sync.push_chunk
-jobsite.replica.forward
 jobsite.replica.enabled
 jobsite.job.index.build
 jobsite.dispatch.repair
@@ -416,7 +405,6 @@ ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
 jobsite.stray.claim_next
-jobsite.replica.complete
 jobsite.dispatch.give_up
 io.unix.socket.init_code
 crypt.C25519.single_file
@@ -449,7 +437,6 @@ plugin.web.attention.json
 jobsite.util.fix_encoding
 jobsite.util.build_prompt
 jobsite.sync.role_for_url
-jobsite.replica.pull_soon
 jobsite.removed_log.prune
 jobsite.handler.sync-soon
 jobsite.fetched.subscribe
@@ -472,7 +459,6 @@ base.log.send-buffer.init
 base.load_runtime_modules
 base.is_defined_recursive
 base.handler.link-upgrade
-base.handler.inotify_poll
 base.file.zenka_dir.write
 base.erase_buffer_content
 base.devmod.unload_unsafe
@@ -496,7 +482,6 @@ plugin.web.attention.blend
 jobsite.sync.token_for_url
 jobsite.sync.apply_reverse
 jobsite.removed_log.append
-jobsite.handler.rewire-all
 jobsite.handler.queue-poll
 jobsite.handler.fetch-done
 jobsite.dispatch.supersede
@@ -536,13 +521,10 @@ plugin.web.attention.states
 net.read_linewise_estimated
 jobsite.validate.assessment
 jobsite.util.description_ok
-jobsite.replica.unsent-save
-jobsite.replica.unsent-load
 jobsite.liveness-sweep.next
 jobsite.handler.repair-done
 jobsite.handler.assess-done
 io.unix.socket.output.close
-index.cube.load_compartment
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
 clients.https.stream.finish
@@ -559,6 +541,7 @@ base.modules.check_migrated
 base.handler.whitelist_miss
 base.devmod.unsafe_commands
 base.debian.install_package
+base.cmd.display-invalidate
 base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
@@ -585,8 +568,6 @@ jobsite.handler.task-created
 jobsite.handler.rescan-timer
 jobsite.dispatch.assessments
 io.unix.socket.input.connect
-index.cube.format.dir_offset
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 clients.http.handler.timeout
 base.validate.composite_name
@@ -608,10 +589,7 @@ plugin.web.jobs.events.notify
 plugin.web.auth.session.write
 plugin.web.auth.session.prune
 plugin.web.auth.handler.login
-jobsite.replica.pull-response
-jobsite.replica.forward-retry
 jobsite.handler.sync-response
-jobsite.handler.lease-renewed
 jobsite.dispatch.release_slot
 jobsite.dispatch.reassess_now
 jobsite.dispatch.consume_slot
@@ -659,7 +637,6 @@ plugin.web.auth.admit.schedule
 plugin.web.auth.admit.activity
 plugin.web.attention.pop_state
 plugin.web.attention.init_code
-jobsite.replica.local-response
 jobsite.handler.repair-created
 jobsite.handler.new-job-settle
 jobsite.handler.liveness-reply
@@ -680,10 +657,8 @@ plugin.web.jobs.events.trailing
 plugin.web.auth.ui_session.info
 plugin.web.auth.destroy_session
 plugin.web.attention.push_state
-jobsite.replica.pull_soon-fired
 jobsite.liveness-sweep.complete
 jobsite.handler.scan-lists-sent
-jobsite.handler.pending-changed
 jobsite.fetched.subscribe-retry
 crypt.C25519.decrypt_secret_key
 clients.https.handler.handshake
@@ -691,7 +666,6 @@ base.zenki.resolve_routing_sids
 base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
-base.inotify.install_io_watcher
 base.handler.link-upgrade.input
 plugin.web.space.index.init_code
 plugin.web.jobs.events.heartbeat
@@ -701,7 +675,6 @@ plugin.web.auth.refuse_plaintext
 plugin.web.auth.admit.wait_until
 plugin.web.auth.admit.state_save
 plugin.web.auth.admit.state_load
-jobsite.replica.forward-response
 jobsite.handler.liveness-timeout
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
@@ -722,7 +695,6 @@ plugin.web.space.orbital.to_cells
 plugin.web.space.orbital.activate
 plugin.web.attention.switch_state
 plugin.web.attention.blend_states
-plugin.auth.zenka.no-keys-defined
 jobsite.handler.stray-jobs-listed
 jobsite.handler.queue-depth-reply
 base.zenki.pause_ondemand_timeout
@@ -743,7 +715,6 @@ plugin.web.space.index.cmd.rebuild
 plugin.web.jobs.removed_log.append
 plugin.web.auth.admit.envelope_429
 plugin.web.attention.cmd.set-state
-plugin.auth.auth-keypair.init_code
 jobsite.handler.stray-job-exported
 jobsite.handler.assess-watch-reply
 crypt.C25519.load_keys_from_secret
@@ -755,6 +726,7 @@ base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -798,7 +770,6 @@ protocol.protocol-7.auth.select-method
 plugin.web.space.orbital.handler.reply
 plugin.web.space.handler.cursor_update
 plugin.auth.auth-keypair.accepted-keys
-jobsite.replica.forward-local-response
 io.unix.socket.handler.report-tmp-path
 base.log.send-buffer.idle-callback-set
 plugin.web.space.template-resolver.json
@@ -814,7 +785,6 @@ plugin.web.content.util.generate_submenu
 plugin.auth.auth-keypair.succession-tell
 jobsite.util.fix_encoding.mojibake-table
 protocol.protocol-7.auth.select-size-mode
-plugin.auth.auth-keypair.watch-authorized
 plugin.auth.auth-keypair.succession-scope
 jobsite.util.fix_encoding.score-candidate
 base.zenki.ondemand.handler.startup_reply
@@ -833,8 +803,6 @@ plugin.web.space.orbital.synthetic-zenka-node
 plugin.web.space.orbital.schedule_nodes_retry
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
-plugin.auth.auth-keypair.load-authorized-users
-plugin.auth.auth-keypair.cleanup-incoming-keys
 base.zenki.ondemand.handler.reconcile_starting
 plugin.auth.auth-keypair.validate-incoming-tofu
 protocol.protocol-7.protocol-version-path-set-up
@@ -846,13 +814,12 @@ plugin.web.space.orbital.handler.nodes_strm_open
 base.log.send-buffer.reply-handler.notify-online
 plugin.web.space.template-resolver.update_context
 plugin.web.space.template-resolver.available_data
-plugin.auth.auth-keypair.handler.reload-authorized
 plugin.web.space.orbital.handler.gm_state_strm_open
 plugin.web.space.orbital.handler.external_strm_open
 plugin.web.space.orbital.handler.discover_strm_open
 
-#,,,,,.,,,..,,,..,,.,,,.,,.,.,.,.,..,,,,,,,,,,..,,...,...,...,...,..,,.,.,...,
-#BREV2AM7PA3UU347QJ5LSD4T3BM6LBOOZHYVLQAVJWYKXAS5CAEEW3XXAJTTTMRQJ5MJAAKXCM4SM
-#\\\|IJY5GIN7KDMIFACKULLTAHR2GFUYIS5C6AY5O5RJHRVP4SL5NTL \ / AMOS7 \ YOURUM ::
-#\[7]FA4PX3XFE26ZVGEO3MQ26ZW2LF6GD7YT5VMMHAEJDGKS6HZDN6DI 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,..,,.,.,,..,,.,,,,,,,.,,.,,,..,,..,,...,...,.,.,,,.,,,.,..,,,..,
+#EG22KPDBLHFQFP6SNOXT2UHFR7QQNUZ5D2ZOTXLACFLOZTQTF7Y674QGEHYNFDF5NGAXMDUM6JHNW
+#\\\|6OTOBWUIGYEF5R4MEIDVGI2H25HOORCXY4PCMI67E4JT54UOWWY \ / AMOS7 \ YOURUM ::
+#\[7]5JKSDNVACWSVC5T62IOVTQ34XVJ47ZLQV2NDE4ATRAMZW7IWV6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

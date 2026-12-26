@@ -48,7 +48,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
@@ -91,19 +90,6 @@ tts.state.load
 tts.route_send
 tts.quiet.wake
 tts.player.env
-tts.player.runtime_dir
-tts.player.audio_device
-tts.player.profile
-tts.player.started
-tts.player.noise
-tts.player.disarm
-tts.player.stream_arm
-tts.player.stream_tick
-tts.player.hold_arm
-tts.player.hold
-tts.player.held_start
-tts.player.held_feed
-tts.player.held_gone
 tts.play.reply
 tts.play.flush
 tts.event.trim
@@ -140,7 +126,6 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
 tts.target.sync
 tts.target.stop
 tts.target.pump
@@ -156,6 +141,7 @@ tts.render.fail
 tts.quiet.hours
 tts.player.stop
 tts.player.note
+tts.player.hold
 tts.player.gone
 tts.play.submit
 tts.notice.send
@@ -171,7 +157,6 @@ tts.avatar.list
 trust.statement
 plugin.auth.pwd
 net.read_binary
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -194,6 +179,7 @@ tts.render.chunk
 tts.quiet.allows
 tts.quiet.active
 tts.player.start
+tts.player.noise
 tts.play.command
 tts.mediate.hold
 tts.mediate.gate
@@ -217,7 +203,6 @@ base.stream.emit
 base.resolve_key
 base.prng.reseed
 base.path_owners
-base.parser.list
 base.net.connect
 base.log-delayed
 base.load_config
@@ -225,9 +210,7 @@ base.get_homedir
 base.code.exists
 base.cmd.working
 base.chk-sum.elf
-base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
 tts.voice.resolve
 tts.voice.profile
@@ -236,15 +219,13 @@ tts.voice.allowed
 tts.text.sanitize
 tts.text.patterns
 tts.target.submit
-tts.target.liveness
-tts.target.liveness_reply
-tts.target.unreachable_sweep
 tts.target.status
 tts.target.expire
 tts.target.caller
 tts.stats.latency
 tts.render.finish
 tts.player.stderr
+tts.player.disarm
 tts.mediate.close
 tts.mediate.claim
 tts.event.restore
@@ -271,7 +252,6 @@ base.session.init
 base.reverse-sort
 base.resolve_hash
 base.perlmod.load
-base.parser.align
 base.load_plugins
 base.load_modules
 base.list_matches
@@ -293,6 +273,8 @@ tts.target.contend
 tts.speech.receive
 tts.request.submit
 tts.prerender.seed
+tts.player.started
+tts.player.profile
 tts.mediate.decide
 tts.mediate.caller
 tts.cmd.avatar-pin
@@ -305,7 +287,6 @@ stream_child.alive
 channels.lane.send
 channels.lane.pick
 channels.lane.open
-channels.init_code
 base.strm.pre_init
 base.reload_values
 base.reload_config
@@ -327,9 +308,11 @@ base.base32.encode
 ascii.frame.render
 tts.voice.for_zenka
 tts.target.register
+tts.target.liveness
 tts.target.interact
 tts.target.announce
 tts.prerender.vocab
+tts.player.hold_arm
 tts.play.ref_failed
 tts.notice.overflow
 tts.mediate.release
@@ -357,15 +340,15 @@ tts.avatar.for_play
 stream_child.status
 stream_child.signal
 stream_child.disarm
+prompt-template.rev
+prompt-template.dir
 plugin.auth.twofish
-io.ip.tcp.init_code
 channels.state.save
 channels.state.load
 channels.speech.log
+channels.lane.count
 channels.lane.close
 channels.lane.chunk
-base.validate.raise
-base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -390,6 +373,8 @@ tts.render.chunk_end
 tts.render.busy_host
 tts.quiet.notify_dnd
 tts.priority.allowed
+tts.player.held_gone
+tts.player.held_feed
 tts.backend.s2.start
 tts.backend.s2.spawn
 tts.backend.s2.renew
@@ -400,16 +385,19 @@ tts.backend.s2.chunk
 tts.backend.cpu.stop
 tts.backend.cpu.read
 tts.backend.cpu.gone
+tts.avatar.stale_arm
+prompt-template.save
+prompt-template.path
+prompt-template.load
+prompt-template.list
 io.ip.tcp.input.open
 format.yaml.load_str
 channels.speech.trim
 channels.forward.run
-base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -438,6 +426,8 @@ tts.target.stop_local
 tts.target.local_play
 tts.render.cancel_for
 tts.prerender.summary
+tts.player.stream_arm
+tts.player.held_start
 tts.mediate.claimable
 tts.handler.stub_step
 tts.handler.idle_tick
@@ -461,18 +451,17 @@ tts.avatar.generation
 stream_child.user_env
 stream_child.end_code
 stream_child.close_in
+prompt-template.parse
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
-channels.speech.react
 channels.lane.receive
 channels.lane.enqueue
 channels.envelope.new
 channels.client.react
-base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -488,12 +477,13 @@ base.gpu.query_memory
 base.file.match_files
 base.event.add_signal
 base.console.commands
-base.cfg.profile.list
 base.balanced-average
 tts.target.player_note
 tts.target.play_submit
 tts.render.chunk_start
 tts.prerender.schedule
+tts.player.stream_tick
+tts.player.runtime_dir
 tts.handler.quiet_wake
 tts.cmd.target-receive
 tts.cmd.speech-publish
@@ -510,6 +500,7 @@ tts.avatar.vision_copy
 tts.avatar.render.send
 tts.avatar.record.save
 tts.avatar.record.load
+prompt-template.delete
 crypt.C25519.sign_data
 channels.speech.target
 channels.speech.cancel
@@ -526,8 +517,8 @@ base.path.resolved_abs
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
+tts.player.audio_device
 tts.handler.target_tick
 tts.handler.render_pump
 tts.handler.avatar_tick
@@ -540,6 +531,7 @@ tts.cmd.avatar-rendered
 tts.backend.stub.resume
 tts.backend.s2.pid_file
 protocol.sftp.init_code
+prompt-template.resolve
 jobqueue.queue_template
 io.unix.socket.end_code
 crypt.C25519.write_keys
@@ -577,6 +569,7 @@ tts.handler.target_retry
 tts.handler.speaker_wait
 tts.handler.render_drain
 tts.handler.notice_reply
+tts.handler.avatar_stale
 tts.cmd.presence-present
 tts.backend.s2.exit_wait
 tts.backend.s2.available
@@ -592,7 +585,6 @@ channels.forward.deliver
 channels.envelope.legacy
 channels.envelope.encode
 channels.envelope.decode
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.strm.local.register
@@ -609,6 +601,7 @@ base.chk-sum.bmw.512.B32
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
+tts.target.liveness_reply
 tts.target.delivery_reply
 tts.notice.to_notify_list
 tts.handler.avatar_expire
@@ -617,6 +610,8 @@ tts.backend.s2.probe_note
 tts.backend.s2.probe_gone
 tts.backend.s2.idle_check
 stream_child.handler.reap
+prompt-template.referrers
+prompt-template.init_code
 jobqueue.priorities_table
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
@@ -631,7 +626,6 @@ base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
 base.register_p7_mod_load
-base.parser.list_filtered
 base.parser.element_count
 base.log.send-buffer.init
 base.load_runtime_modules
@@ -655,6 +649,8 @@ tts.backend.s2.lease_reply
 stream_child.handler.timer
 stream_child.handler.stdin
 protocol.sftp.read_ssh_env
+prompt-template.write_file
+prompt-template.valid_name
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
@@ -667,7 +663,6 @@ channels.envelope.validate
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
-base.reverse-sort.key-name
 base.protocol.compile_once
 base.protocol-7.route-send
 base.perlmod.install_cpanm
@@ -706,6 +701,7 @@ base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 tts.text.sensitive_requester
+tts.target.unreachable_sweep
 tts.backend.s2.share_timeout
 tts.backend.s2.share_refused
 tts.backend.s2.poll_schedule
@@ -714,11 +710,10 @@ tts.backend.s2.lease_refused
 tts.backend.s2.idle_schedule
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
+prompt-template.chain_record
 io.unix.socket.input.connect
-crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 channels.speech.cfg_defaults
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -730,6 +725,7 @@ base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
 auth.client.server_pin.check
 protocol.protocol-7.init_code
+prompt-template.keep_revision
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
@@ -792,7 +788,6 @@ base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -820,7 +815,6 @@ base.path-set-up.zenka-directories
 base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
 base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
@@ -851,7 +845,6 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -874,7 +867,6 @@ base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -884,24 +876,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-prompt-template.rev
-prompt-template.dir
-prompt-template.save
-prompt-template.path
-prompt-template.load
-prompt-template.list
-prompt-template.parse
-prompt-template.delete
-prompt-template.resolve
-prompt-template.referrers
-prompt-template.init_code
-prompt-template.write_file
-prompt-template.valid_name
-prompt-template.chain_record
-prompt-template.keep_revision
-
-#,,,,,..,,...,...,...,,,.,,,.,,,.,,,,,,,.,,,.,...,...,...,.,,,,..,.,,,,.,,...,
-#DG2ZZULM4UZ3ZCKOF6NSCS4FHQFLGTDQ22KNSACXEPU4V2ZOBCHJEKSLZTZBRKKJ7KMT5FTWZU4TK
-#\\\|IJJ5ELTO232ISOD2KLLOEYUNALJGRSIUSKP7KAZY7L3TRCTEDH6 \ / AMOS7 \ YOURUM ::
-#\[7]2PCDHSGCP2ULK3QRT24EF6MFJNCAF7JHAV2X7V2QRGTMH5HEWOBQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,.,,.,,,,,,,,.,,,,.,,,,,,.,,.,,,.,.,..,,...,...,.,.,,,.,..,,.,.,.,.,
+#ELWDA5NATKISQMD33MDOQGO2WE6DSXCMI2AXAC43TZGGOXE5O6RQPTCDNUTZ5GXDCA33I2PVC33QQ
+#\\\|EPUIBX6MLDOIX6C3UCJDSNJDKGDYO55NWVDO7DIKP3I6UZNVVAC \ / AMOS7 \ YOURUM ::
+#\[7]Q4DLK7P5IYOIQQG5GK6IA3FQUFTOHFEAPF6KHEB6UW7ZQTMAXOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -21,21 +21,6 @@ base.fork
 base.exit
 base.regex
 base.cnt_s
-usage.cmd.reference
-usage.anomaly.recent
-usage.anomaly.drift
-usage.anomaly.observe
-usage.anomaly.raise
-usage.anomaly.save
-usage.anomaly.state
-usage.anomaly.cfg
-usage.week.mode
-usage.week.save
-usage.week.state
-usage.week.apply
-usage.week.record
-usage.week.derive
-usage.anomaly.seen
 usage.query
 trust.chain
 base.s_warn
@@ -52,7 +37,6 @@ base.sig_int
 base.sig_hup
 base.set_key
 base.s_write
-base.max-len
 base.del_key
 usage.startup
 ui.layout.fit
@@ -62,7 +46,6 @@ net.init_code
 net.calc_port
 base.timezone
 base.sprint_t
-base.sort-num
 base.sig_term
 base.sig_chld
 base.sig_PIPE
@@ -99,14 +82,13 @@ base.file.open
 base.dump_data
 base.conf-wrap
 base.cmd.heart
-auth.auth_list
+usage.week.save
+usage.week.mode
 usage.watch.arm
 usage.init_code
 trust.statement
 plugin.auth.pwd
 net.read_binary
-crypt.init_code
-base.zenka.push
 base.zenka.loop
 base.str.os_err
 base.prng.bytes
@@ -119,6 +101,8 @@ base.file.slurp
 base.event.once
 base.event.loop
 base.cmd.reload
+usage.week.state
+usage.week.apply
 usage.pace.state
 usage.cmd.status
 usage.cmd.claude
@@ -147,9 +131,11 @@ base.cmd.src-age
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
-auth.auth_select
 ascii.frame.load
+usage.week.record
+usage.week.derive
 usage.format.plan
+usage.anomaly.cfg
 stream_child.stop
 stream_child.step
 stream_child.reap
@@ -184,6 +170,8 @@ base.chk-sum.amos
 ascii.frame.parse
 usage.signal.raise
 usage.pace.observe
+usage.anomaly.seen
+usage.anomaly.save
 ui.render.fallback
 ui.fields.fallback
 stream_child.write
@@ -208,11 +196,16 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 usage.watch.observe
 usage.provider_list
 usage.format.report
+usage.cmd.reference
+usage.anomaly.state
+usage.anomaly.raise
+usage.anomaly.drift
 stream_child.status
 stream_child.signal
 stream_child.disarm
@@ -235,13 +228,13 @@ base.extract_values
 base.event.pre_init
 base.event.add_idle
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 usage.complete_query
-format.yaml.pre_init
+usage.anomaly.recent
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
-base.read_proc_times
 base.prng.chars-anum
 base.prng.characters
 base.perlmod.install
@@ -268,6 +261,7 @@ usage.leak_check.line
 usage.leak_check.gone
 usage.format.duration
 usage.credential_load
+usage.anomaly.observe
 stream_child.user_env
 stream_child.end_code
 stream_child.close_in
@@ -284,7 +278,6 @@ crypt.C25519.key_path
 crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
-clients.http.pre_init
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -300,7 +293,6 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.cmd.buffer-erase
-base.cfg.profile.list
 base.balanced-average
 usage.watch.thresholds
 crypt.C25519.sign_keys
@@ -308,7 +300,6 @@ crypt.C25519.sign_data
 crypt.C25519.post_init
 crypt.C25519.init_code
 clients.https.pre_init
-clients.http.init_code
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -319,7 +310,6 @@ base.path.resolved_abs
 base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
-base.cfg.profile.apply
 auth.client.owner_pins
 usage.leak_check.report
 plugin.usage.kimi.fetch
@@ -359,7 +349,6 @@ crypt.C25519.load_single
 crypt.C25519.get_keyname
 crypt.C25519.chk_key_dir
 clients.https.handler.io
-base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
 base.session.set_subname
@@ -419,7 +408,6 @@ base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
 base.reverse-sort.key-name
-base.protocol-7.route-send
 base.perlmod.install_cpanm
 base.parser.data_hkey_tree
 base.ntime.epoch_timestamp
@@ -465,7 +453,6 @@ io.unix.socket.input.connect
 crypt.C25519.keystr_is_valid
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
-base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
 base.parser.protocol-version
@@ -547,7 +534,6 @@ base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
-base.format.inline-nested.encode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -575,7 +561,7 @@ base.path-set-up.zenka-directories
 base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
-base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -605,7 +591,6 @@ protocol.protocol-7.link-upgrade.init
 crypt.C25519.list_key_signature_names
 crypt.C25519.generate_session_keypair
 crypt.C25519.create_signature_request
-base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
@@ -629,7 +614,6 @@ base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
 plugin.usage.claude.refresh_watchdog_rearm
 plugin.auth.auth-keypair.tofu-notification
-base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
 plugin.auth.auth-keypair.handler.notice-retry
 base.log.send-buffer.reply-handler.send-reply
@@ -639,8 +623,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,,,,,..,.,,,...,..,,..,,...,,,.,...,.,,,..,,...,...,..,,,..,.,.,...,,.,,
-#A7NYTXONKU7JSQUFC5TW37D2PXG3OG5M5Q43DZNMX63BRODFWE2M62GBIME4JPCZW6XJMZLOV5HSU
-#\\\|TDR7GZWB22J2AEELT5TY7FGKQE3CFMV4QYBBZPQFBVXUHGGXFMA \ / AMOS7 \ YOURUM ::
-#\[7]O2LRMAV3UNZ24JFLCXULT2QHFR32H2NG6INABPZS5LGBIVTWGUDQ 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,,,,.,,,...,.,,,..,,..,,...,.,,,..,,...,...,,..,,.,,.,.,,.,,..,,
+#B7SVDESUVKECYNNLYE75ASJAFJVJXHSU5TRW7U7NZB4GODXMIG5DETZWGYMKUBKOFYDP7C6W3IFYW
+#\\\|4UQRL5E3T2ZRCXCX4ND53L7COXQYMA4QJL242NOQY5ASJQ6ZTX4 \ / AMOS7 \ YOURUM ::
+#\[7]34ZWZIOVPN3D3BGDVO6J7VK4LR2423BPTCDMYSQZ64ASVYKH4IBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
