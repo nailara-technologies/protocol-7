@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = mpv.grab.watch.handler.timeout
+# descr = opencv or vision missed its watch deadline [ event data, no params ]
+
+my ( $id, $seq ) = split m| |, shift->w->data;
+my $watch  = ( <mpv.grab.watches> // {} )->{$id} // return;
+my $flight = $watch->{'in_flight'}               // return;
+return if $flight->{'seq'} != ( $seq // -1 );
+my $why
+    = $flight->{'stage'} eq qw| detect |
+    ? 'opencv-timeout'
+    : 'vision-timeout';
+<[mpv.grab.watch.decision]>->( $id, undef, $why );
+
+0;
+
+#,,.,,,,,,..,,.,.,,,.,,,.,,.,,,,.,,..,.,.,.,.,..,,...,...,.,.,...,,,.,,,,,.,.,
+#AYX6J67QA7LDBZ4OMPSJEXZ4TJODZN3TQQQUSCNQWPBZFDI47VJNQOVDTH3F6AFJYFSYRN5O5OWUQ
+#\\\|AY6CRXUN5OL47NOUEJAWEELWHJQFV635UUATIN4OUSNQQMQ6SEK \ / AMOS7 \ YOURUM ::
+#\[7]GQ5IV4I3ONUX674MFG2XRCBUX5L2FEUPQLESEVOWO7GS5W2R3KAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

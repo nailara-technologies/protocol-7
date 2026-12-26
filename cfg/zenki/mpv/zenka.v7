@@ -29,7 +29,8 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       clear-profile reposition snapshot-save snapshot-restore \
                       src-ver src-age quality screenshot \
                       grab-start grab-stop grab-list grab-now \
-                      grab-vision grab-best grab-rank grab-render grab-overlay
+                      grab-vision grab-best grab-rank grab-render grab-overlay \
+                      grab-watch-add grab-watch-list grab-watch-remove
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka   ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant        ##
@@ -178,6 +179,18 @@ base.interval.cfg.type.mpv-grab-overlay-wait.start      = 144
 base.interval.cfg.type.mpv-grab-overlay-wait.factor     = 1.2
 base.interval.cfg.type.mpv-grab-overlay-wait.cap        = 233
 base.interval.cfg.type.mpv-grab-overlay-wait.cap_jitter = 13
+## automatic stream captures : one headless probe, opencv before vision, ##
+## then the best 3 frames of the last select sessions as assertion refs  ##
+base.interval.cfg.type.mpv-grab-watch.minutes = 13
+base.interval.cfg.type.mpv-grab-watch.jitter  = 0.13
+base.interval.cfg.type.mpv-grab-watch-wait.start      = 144
+base.interval.cfg.type.mpv-grab-watch-wait.factor     = 1.2
+base.interval.cfg.type.mpv-grab-watch-wait.cap        = 233
+base.interval.cfg.type.mpv-grab-watch-wait.cap_jitter = 13
+mpv.grab.watch.threshold          = 8    # assertion score 0..13
+mpv.grab.watch.cooldown_minutes   = 55
+mpv.grab.watch.daily_cap          = 5    # started captures per watch and day
+mpv.grab.watch.reference_sessions = 3
 ## opencv reads the frames as another user : this group shares the session ##
 ## dir                                                                     ##
 mpv.grab.select.share_group  = protocol-7
@@ -224,6 +237,8 @@ mpv.fade_start_geom = 31x31--0--0 ## opening window size to hide X11-flickering 
 [init_modules]
 
 [root.drop_privs:<system.AMOS-user>]
+
+[mpv.grab.watch.init]
 
 mpv.loop_plist_param = ''    ## empty init ##
 mpv.loop_plist_param = [mpv.loop_plist_param]
@@ -338,8 +353,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,..,.,.,,,.,,.,,,,.,,,.,,.,,..,,.,.,.,.,,,.,..,,...,..,,..,,..,,,..,..,,.,.,
-#XXTT5U4RWIQFNIFA52O5UXUYVDXBJGDJJPLH6RANSREYDBX47UISHFYB2DFA25LBX5PBZMSCTOTJM
-#\\\|CLMV7PMRBIF5VH5ORCZ5QZFUASEFKZOK5C2HZJRD6VPPJ4PMUWC \ / AMOS7 \ YOURUM ::
-#\[7]UJWLVOHYUTSALZB45ASNTGTKQNK3C7UNDLHYHCWNDSXFILU2VCBI 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,,,.,..,,,..,,,.,,..,.,.,.,,,,,,,..,,...,...,,..,,..,,,,,..,,..,,
+#L37LGFESZ5RKU3TQT5XVPCF5SMPOQSVRIXBZ55MUHO554UM5MGYDPDBUSSEIKHEQ25DB466FS6JJC
+#\\\|RQOFQNRCCEXWXGY7NXD5RA5PEJGSAGBIKGKH5IGX4U47YQQTLLW \ / AMOS7 \ YOURUM ::
+#\[7]3XIRAZX33D5ZJC6HIZDUA673SEERLLIVS3D5XYX3KX6YLJD6U4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -39,10 +39,10 @@ my $count = $job->{'recropped'};
 push @lines,
     defined $count
     ? sprintf(
-    're-crop : %u frame%s : clear %u cut %u paint %u error %u',
+    're-crop : %u frame%s : clear %u cut %u paint %u skip %u error %u',
     $job->{'recrop_count'},
     <[base.cnt_s]>->( $job->{'recrop_count'} ),
-    @{$count}{qw| none cut paint error |}
+    @{$count}{qw| none cut paint skip error |}
     )
     : sprintf(
     're-crop : %u frame%s',
@@ -55,8 +55,8 @@ push @lines,
 );
 return TRUE;
 
-#,,,,,,.,,,,,,,..,,..,,..,..,,,..,.,,,.,.,,..,..,,...,...,...,,,.,,.,,,,,,,,.,
-#TC7O24HSZ3N3YYAZQA32QKX2SLXVDUQ5TCWSWXKBXMWADVL66BMPZELOWOULRTJ27LAUVGYN5N5EG
-#\\\|TNN25X5KDMPFDWQ2VNIDQ2ZXHIZBL4A7YEEN2D46IM3LDJJIYFJ \ / AMOS7 \ YOURUM ::
-#\[7]ZZPIU4PLJEOFHZNOHFI73FSNTKVAUHTIZKB6USQ26Z7E6RAPE2CA 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,..,,.,,.,,,,,,,.,,,.,,,,..,,.,,..,,...,...,.,.,,,.,,,.,...,,..,
+#JJ5QTMSZGH5C5NMKF4WCHJQ6BFJREETQPHMZSJ5AJW7EFHDM5R4KLT3IFPENT2LYYM42NIKTDMACA
+#\\\|D57VSN64UOZESL5ABDHQB7QAZMFEO5Y3K5OYW6B7ZQ4T4FQXKND \ / AMOS7 \ YOURUM ::
+#\[7]Y3LNFHJJT2UOVU7NBOZXFWFY466VZEDNHPIOYBS4KBNUNU7UG6BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

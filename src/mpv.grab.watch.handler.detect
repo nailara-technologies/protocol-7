@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = mpv.grab.watch.handler.detect
+# descr = opencv answered a watch probe : parse cats before any vision call
+
+my $response = shift                 // {};
+my $params   = $response->{'params'} // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+my $parsed
+    = ( $mode eq qw| true | or $mode eq qw| size | )
+    ? <[mpv.grab.select.parse_reply]>->($text)
+    : undef;
+<[mpv.grab.watch.detected]>->(
+    $params->{'id'}, $parsed, defined $parsed ? undef : 'opencv-reply',
+    $params->{'seq'}
+);
+0;
+
+#,,..,...,,.,,...,..,,,,.,.,.,.,,,...,...,.,.,..,,...,...,.,,,,,,,,..,.,.,,.,,
+#VJWWKFY4SRND4LTDOKEBG7F7N2EYSTOPFULM7WIA3TJ23BG6WPHPIOPO5VL2AF2E4YFOZQHSPRQWQ
+#\\\|WBDGXWCUWWVEHG5QAGHJISJT36SV4PYUKAQPJONANOHE66442NP \ / AMOS7 \ YOURUM ::
+#\[7]3KBH5E5DYZGJIQTZ6MC73WSVDACJTTEQNPR7VORS6QQDKIKYYQAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

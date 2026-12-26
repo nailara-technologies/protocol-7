@@ -18,7 +18,7 @@ if ( $mode ne qw| true | and $mode ne qw| size | ) {
     return <[mpv.grab.overlay.finish]>->( $job, "re-crop : opencv : $why" );
 }
 my %tokens;
-my %count = map { $ARG => 0 } qw| none cut paint error |;
+my %count = map { $ARG => 0 } qw| none cut paint skip error |;
 foreach my $block ( split m{\n\n(?=frame )}, $text ) {
     my ( $head, $body ) = split m|\n|, $block, 2;
     my ($path) = ( $head // '' ) =~ m{^frame (/\S+)$} or next;
@@ -26,6 +26,17 @@ foreach my $block ( split m{\n\n(?=frame )}, $text ) {
     $name =~ s{\.[a-z]+$}{};
     my $set   = $job->{'assign'}->{$name} // next;
     my $reply = <[mpv.grab.select.parse_reply]>->( $body // '' );
+    if ( defined $reply and ( $body // '' ) =~ m{^clear skip$}m ) {
+        $count{'skip'}++;
+        $tokens{$name} = {
+            'crop'     => '',
+            'croprect' => '',
+            'clear'    => qw| skip |,
+            'overlay'  => $set->{'avoided'} // $set->{'boxes'},
+            'reason'   => qw| overlay-cat |,
+        };
+        next;
+    }
     if ( not defined $reply or not defined $reply->{'crop'} ) {
         $count{'error'}++;
         next;
@@ -46,14 +57,14 @@ my $written = <[mpv.grab.select.index_tokens]>->( $job->{'dir'}, \%tokens );
 $job->{'recropped'} = \%count;
 <[base.logs]>->(
     1,
-    'grab overlay : re-crop %s : clear %u cut %u paint %u error %u',
+    'grab overlay : re-crop %s : clear %u cut %u paint %u skip %u error %u',
     $job->{'dir'} =~ s{^.*/}{}r,
-    @count{qw| none cut paint error |}
+    @count{qw| none cut paint skip error |}
 );
 return <[mpv.grab.overlay.finish]>->($job);
 
-#,,,.,,..,,.,,.,,,,..,.,,,,,.,,.,,.,,,,,.,,,,,..,,...,...,..,,.,,,.,.,,..,.,.,
-#5DH7RRNHPZEJ3QPNYVC35V2MBMPWGTGVMPP2BJKS5VMNKDCK6QZXYMV6OPGMDQOC2NL4D3U4T77TA
-#\\\|JOCWQQTKJRH6PKQBUOV734CJGNT2FVLDJWOR6X6L72G2XXECLO2 \ / AMOS7 \ YOURUM ::
-#\[7]J3BF6EFLKNKKGFHM6KL7ZDJ6FZKSFYL3GDLEDZIGW5GKO425RCCA 7  DATA SIGNATURE ::
+#,,,,,...,,.,,,.,,.,,,.,,,.,.,,,,,,.,,...,..,,..,,...,...,,.,,...,.,,,.,.,,.,,
+#YPLWRFMR6YMUKL3EXXCGM3Q2M67G45WXQ7NXIWPUP2G7VBBOTPO25YME4VRKBL3MCNLTTMA5OORS4
+#\\\|JNA62QWFZW2UPL4NFHEHE6LEF4QHD72CBE5Q76724WD3AZTETAO \ / AMOS7 \ YOURUM ::
+#\[7]LJHLFGKSHZPK43HKRUEN4GFC34EAJSBDXE67U6YQD6LDNQYMWOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -28,6 +28,10 @@ foreach my $pending ( values $open->%* ) {
 delete $sessions->{$sid};
 delete $data{'base'}{'interval'}{'cfg'}{'type'}{ $session->{'interval_type'} }
     if $session->{'own_interval_type'};
+<[mpv.grab.watch.probe_frame]>->(
+    $session->{'watch_probe'},
+    $session->{'watch_probe_path'}, $reason
+) if defined $session->{'watch_probe'};
 
 <[base.logs]>->(
     1,
@@ -40,8 +44,8 @@ delete $data{'base'}{'interval'}{'cfg'}{'type'}{ $session->{'interval_type'} }
     $session->{'dir'}
 );
 
-#,,,.,,,,,,,,,,,.,,,.,,..,..,,,,.,.,,,,..,,,,,..,,...,...,..,,,..,...,.,,,,,,,
-#KCWIFI6BW3AFMSKA473QQHLV3JHKR2ZQ2VZZIZA3TXSZI2OMJ3N6PDCE2XWMLPXVTO2CUF45LH7KY
-#\\\|GGUMCONXXQ5KNOKHFUVXXGLKAHZHDSOORWPX3YYB7YHW4UW2IX5 \ / AMOS7 \ YOURUM ::
-#\[7]O2IZA5O23JMN2TR34UWC5XYYXIY66XLL6LNTNTGGLSK3CO5UJIBY 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,...,,,,,,,,,...,,,.,..,,..,,,,.,..,,...,...,,..,...,,..,,.,,,,,,
+#CI2IOHI7VAAKEPKVFTXJISTRC7VR57NQ67GVBARNILEYZ2OQOYW4ZC66BVIUTIGFI6MSGBKIUX2EG
+#\\\|USXODFETI3WTYIQJTAYEWOSXL4PVTTQJJIBLYBZFI3WQEASHHII \ / AMOS7 \ YOURUM ::
+#\[7]WBAVJLWVHCB6A5L3XR2R2WEPDP4UH2AFJPTQ4I2HK232YOOCU6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

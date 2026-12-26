@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-watch-list
+# descr = list watched streams, their limits and latest decision
+
+my $watches = <[mpv.grab.watch.state]>->(qw| load |);
+return { 'mode' => qw| true |, 'data' => 'no watched streams' }
+    if not keys %{$watches};
+my $cap = <mpv.grab.watch.daily_cap> // 5;
+$cap = 5 if $cap !~ m{^\d+$};
+my @rows;
+foreach my $id ( sort keys %{$watches} ) {
+    my $watch = $watches->{$id};
+    push @rows, sprintf "%s\t%s\tcount %s\tmask %s\tstarts %u/%u\tlast %s %s",
+        $id, $watch->{'url'}, $watch->{'count'} // '-',
+        $watch->{'mask'} // '-', $watch->{'day_starts'} // 0, $cap,
+        $watch->{'last_score'} // '-', $watch->{'last_decision'} // '-';
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) };
+
+0;
+
+#,,..,,,,,.,.,,,.,,.,,...,...,,,.,...,.,,,,,.,..,,...,..,,..,,,,.,..,,.,,,...,
+#7WEBC4M4WQS2A7NRU5CO36AJZYUKGBTCLQ5AHRJNPQWPCFJG6OQ4FTJP5NYI7BFARJSPKYLSQHCEY
+#\\\|GGZTTXCW7ZOWVBTYCJHEBKELA5KZRDKLRJIKMOFTNR4FO6TTHSD \ / AMOS7 \ YOURUM ::
+#\[7]MFBHD2B4AOFEYM7QZ7MRNNY6NQALEEY3OJJ6AGDN677X4EJ4T4DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

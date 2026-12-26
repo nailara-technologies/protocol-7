@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = mpv.grab.watch.handler.vision
+# descr = lm-vision answered a watch assertion : pass its score to the decision
+
+my $response = shift                               // {};
+my $params   = $response->{'params'}               // {};
+my $id       = $params->{'id'}                     // '';
+my $watch    = ( <mpv.grab.watches> // {} )->{$id} // return;
+my $flight   = $watch->{'in_flight'}               // return;
+return if $flight->{'stage'} ne qw| vision |;
+return if $flight->{'seq'} != ( $params->{'seq'} // -1 );
+my $question = $flight->{'question'} // '';
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$text = '' if not defined $text or ref $text;
+$text =~ s{\Q$question\E}{}g if length $question;
+my $score
+    = ( $mode eq qw| true | or $mode eq qw| size | )
+    ? <[mpv.grab.watch.parse_reply]>->($text)
+    : undef;
+## an unusable reply names its mode and first words in the decision line ##
+my $why;
+
+if ( not defined $score ) {
+    my $head = substr $text, 0, 55;
+    $head =~ s{\s+}{ }g;
+    $why = sprintf 'vision-reply [ %s : %s ]', $mode // '-',
+        length $head ? $head : 'empty';
+}
+<[mpv.grab.watch.decision]>->( $id, $score, $why );
+0;
+
+#,,,,,,.,,,..,,.,,..,,,..,.,.,..,,,,.,,..,.,,,..,,...,...,,,.,,.,,..,,,,,,,,,,
+#NVEEAVQA2YWMJPNQXDASZIWN6QJOUMWXJDCCNFXUNLUOLGEGYI2Z3SAXGTOSB5GFQIJ7DKD6C4VQ6
+#\\\|MME7HD25XNPCQZ6DRLJWJBR53HGJBMXGXYFAHFZVAXTAA4727P6 \ / AMOS7 \ YOURUM ::
+#\[7]YWVFRYKV523T5CPHURGMNQ775JFXJNKQGIGJVORRMT6UQOMTFKCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

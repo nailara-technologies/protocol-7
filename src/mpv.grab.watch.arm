@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = mpv.grab.watch.arm
+# descr = arm the next jittered human-scale check of one watched stream
+# param = <watch id> -> timer | undef
+
+my $id     = shift                               // '';
+my $watch  = ( <mpv.grab.watches> // {} )->{$id} // return undef;
+my $rhythm = $watch->{'rhythm'} //= {};
+my $after
+    = <[base.interval.next]>
+    ->( { 'type' => qw| mpv-grab-watch |, 'state' => $rhythm } )
+    // return undef;
+
+$watch->{'check_timer'}->cancel if defined $watch->{'check_timer'};
+$watch->{'check_timer'} = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| mpv.grab.watch.handler.check |,
+        'data'    => $id,
+        'desc'    => "mpv : grab watch $id"
+    }
+);
+return $watch->{'check_timer'};
+
+0;
+
+#,,,.,,,.,...,..,,,,,,...,..,,,,,,.,.,,,.,,..,..,,...,.,.,..,,,,,,,.,,.,.,..,,
+#36GLRZAMDEXYIKJG3L4HO3HPGUCQTHQCQSV7RY7B7EV2KVYDS4ZYGS2U64G3RZIKKSZOF3OSC6TPG
+#\\\|BHBT6GVSQ2SZIIZV4T2GX7IMM6PX6K5UX43DX3DWGU63XLKPI6D \ / AMOS7 \ YOURUM ::
+#\[7]SJJ4CPSI4VBXV2B7ZENGRPJKXQ4EJYMIBGS4KFIOKEQE4NYYWODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

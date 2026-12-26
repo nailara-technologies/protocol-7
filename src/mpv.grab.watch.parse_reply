@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = mpv.grab.watch.parse_reply
+# descr = parse the watch assertion score [ score <0..13>, nothing else ]
+# param = <reply text> -> integer | undef
+
+my $text = shift // '';
+$text =~ s{\A\s*\[loves_it:[^\]\n]*\]\s*}{};
+$text =~ s|^\s+||;
+$text =~ s|\s+$||;
+## 'score 8' as asked, or a bare leading number [ a model replied '8 8' ] ##
+return $1 + 0
+    if $text
+    =~ m{\A(?:score\s*:?\s*)?([0-9]|1[0-3])(?:\s+(?:[0-9]|1[0-3]))?\z}i;
+return undef;
+
+0;
+
+#,,..,.,.,,.,,..,,...,.,,,.,,,..,,...,...,...,..,,...,...,...,.,,,,,.,,.,,,,,,
+#CH72RQXEFSR3AXTRL2TKDJMGRVPWUQIOGUWEFIXMUCTZMJ7PSR64TTDHV4YY6WVEEIMAS3A5SQYYQ
+#\\\|JGMXZGGFPF5Z2TMUMZQVTZLC2DEXNF6SMF2BSPDSN4N3WGURWWH \ / AMOS7 \ YOURUM ::
+#\[7]SGSG7TABCJVG5Z5F64GFR2WXVJPWDVNDBVNOMFCS3D6JNTKQZWCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

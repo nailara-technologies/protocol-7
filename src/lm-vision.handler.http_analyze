@@ -2,19 +2,26 @@
 
 # name  = lm-vision.handler.http_analyze
 # descr = HTTP backend for vision analysis via llama-server with LOVES_IT allocation
-# param = image_path, prompt, reply_id, requester, amos_tokens
+# param = image_path, reference_paths, prompt, reply_id, requester, amos_tokens
 
-my $params      = shift                    // {};
-my $image_path  = $params->{'image_path'}  // '';
-my $prompt      = $params->{'prompt'}      // 'describe this image';
-my $reply_id    = $params->{'reply_id'}    // '';
-my $requester   = $params->{'requester'}   // 'anonymous';
-my $amos_tokens = $params->{'amos_tokens'} // 0;
+my $params          = shift                        // {};
+my $image_path      = $params->{'image_path'}      // '';
+my $reference_paths = $params->{'reference_paths'} // [];
+my $prompt          = $params->{'prompt'}          // 'describe this image';
+my $reply_id        = $params->{'reply_id'}        // '';
+my $requester       = $params->{'requester'}       // 'anonymous';
+my $amos_tokens     = $params->{'amos_tokens'}     // 0;
 
 return { 'mode' => qw| false |, 'data' => 'image_path required' }
     unless length($image_path);
 return { 'mode' => qw| false |, 'data' => 'image not found' }
     unless -f $image_path;
+return { 'mode' => qw| false |, 'data' => 'reference_paths must be a list' }
+    if ref $reference_paths ne qw| ARRAY |;
+foreach my $reference_path ( $reference_paths->@* ) {
+    return { 'mode' => qw| false |, 'data' => 'reference image not found' }
+        if ref $reference_path or not -f $reference_path;
+}
 
 ##[ LOVES_IT RESOURCE ALLOCATION ]############################################
 
@@ -73,43 +80,38 @@ my $model_name = $server_info->{'model_id'} // 'vision-model';
     $image_path, $server_url, $priority_weight
 );
 
-## Load and base64-encode image ##
-open my $img_fh, '<:raw',
-    $image_path
-    or return {
-    'mode' => qw| false |,
-    'data' => "failed to open image: $!"
-    };
-local $/;
-my $img_data = <$img_fh>;
-close $img_fh;
-
-my $b64_image = encode_base64( $img_data, '' );
-
-## Determine MIME type from extension ##
-my $mime_type = 'image/jpeg';
-if ( $image_path =~ m{\.(png|gif|webp)$}i ) {
-    $mime_type
-        = lc($1) eq 'png'  ? 'image/png'
-        : lc($1) eq 'gif'  ? 'image/gif'
-        : lc($1) eq 'webp' ? 'image/webp'
-        :                    'image/jpeg';
+## the probe first, then its references, in the order the prompt describes ##
+my @content = { 'type' => 'text', 'text' => $prompt };
+foreach my $path ( $image_path, $reference_paths->@* ) {
+    open my $img_fh, '<:raw',
+        $path
+        or return {
+        'mode' => qw| false |,
+        'data' => "failed to open image: $!"
+        };
+    local $/;
+    my $img_data = <$img_fh>;
+    close $img_fh;
+    my $b64_image = encode_base64( $img_data, '' );
+    my $mime_type = 'image/jpeg';
+    if ( $path =~ m{\.(png|gif|webp)$}i ) {
+        $mime_type
+            = lc($1) eq 'png'  ? 'image/png'
+            : lc($1) eq 'gif'  ? 'image/gif'
+            : lc($1) eq 'webp' ? 'image/webp'
+            :                    'image/jpeg';
+    }
+    push @content,
+        {
+        'type'      => 'image_url',
+        'image_url' => { 'url' => "data:$mime_type;base64,$b64_image" }
+        };
 }
 
 ## Build OpenAI-compatible request with LOVES_IT headers ##
 my $request = {
-    'model'    => $model_name,
-    'messages' => [
-        {   'role'    => 'user',
-            'content' => [
-                { 'type' => 'text', 'text' => $prompt },
-                {   'type'      => 'image_url',
-                    'image_url' =>
-                        { 'url' => "data:$mime_type;base64,$b64_image" }
-                }
-            ]
-        }
-    ],
+    'model'      => $model_name,
+    'messages'   => [ { 'role' => 'user', 'content' => \@content } ],
     'max_tokens' => 4096,
 };
 
@@ -203,6 +205,7 @@ my $finish_reason  = $result->{'choices'}[0]{'finish_reason'}      // 'stop';
     'job_id'          => $job_id,
     'reply_id'        => $reply_id,
     'image_path'      => $image_path,
+    'reference_paths' => $reference_paths,
     'prompt'          => $prompt,
     'status'          => 'complete',
     'output'          => $generated_text,
@@ -239,8 +242,8 @@ return {
     }
 };
 
-#,,.,,.,,,..,,,,,,,,,,,.,,...,,,,,...,..,,..,,.,.,...,...,,,.,..,,,,,,,.,,.,,,
-#2ED73H2VIUSDYKUF4WSHC36KMBPLHH6DKIV3BZTRLRD5U6DO3O3XRDBRTMGBZJUOLZAWR5WUIKQZC
-#\\\|CXKOQQQL6UYHLYQJ24OM2RQQ4CHC7XFGLUJK7X5ZFWEQVETT3XI \ / AMOS7 \ YOURUM ::
-#\[7]DO4M2BQM7MK5GEP3Q2PBXA55BD7UOZPDKKGMGALI3KCSY4OF6QBA 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,..,.,.,.,.,,,,,...,.,.,.,.,,..,.,.,...,..,,,,,,,,,,,,.,,.,,,,.,
+#VZYYYJ3CL2HN742IDO6XCGFL3RH34BFXISHVRI5LDJ57Y2GWWAQHDM7DJ6JZBN7RYKWIYHEQDF7PI
+#\\\|H7RP6GQ7MWLD4UAGNLYVBTBRCIDDDQR6D2A4BMBPGDD3SSQNGTM \ / AMOS7 \ YOURUM ::
+#\[7]NRPQ7TM7HNQQK236NCHFSVM3C4LBVQFU6TQ22FYFJIQZ72EW6ADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

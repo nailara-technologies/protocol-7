@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = mpv.grab.watch.probe_frame
+# descr = a one-frame grab ended : send a good probe for opencv cat detection
+# param = <watch id> <frame path | undef> <grab end reason>
+
+my ( $id, $path, $reason ) = @ARG;
+my $watch  = ( <mpv.grab.watches> // {} )->{ $id // '' } // return;
+my $flight = $watch->{'in_flight'}                       // return;
+return if $flight->{'stage'} ne qw| probe |;
+return <[mpv.grab.watch.decision]>->( $id, undef, "probe $reason" )
+    if not defined $path or not -s $path;
+$flight->{'path'}  = $path;
+$flight->{'stage'} = qw| detect |;
+
+my $args = "$path lift=1";
+$args .= " mask=$watch->{'mask'}" if defined $watch->{'mask'};
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| opencv.grab-select |,
+        'call_args' => { 'args' => $args },
+        'reply'     => {
+            'handler' => qw| mpv.grab.watch.handler.detect |,
+            'params'  => { 'id' => $id, 'seq' => $flight->{'seq'} }
+        }
+    }
+);
+return <[mpv.grab.watch.decision]>->( $id, undef, 'opencv-unreachable' )
+    if not $sent;
+$flight->{'wait_timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-watch-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.watch.handler.timeout |,
+        'data'    => "$id $flight->{'seq'}",
+        'desc'    => "mpv : grab watch opencv wait $id"
+    }
+);
+return;
+
+0;
+
+#,,.,,.,,,.,.,,,.,,.,,,,.,,,,,..,,.,.,,,.,..,,..,,...,...,...,,..,,..,...,.,.,
+#CGKIBPJIYEEDH6RS6WZ3GWHGX7SOAKPNZGD4XM4Y2THEEEXPEX2RE3UH7YCBSJWATNUG2EYSXPKIM
+#\\\|VCPNQV36DFJ4FQW3QWWKVCVIVVH5GHUJA2XJACSWI4KEYTBYVRV \ / AMOS7 \ YOURUM ::
+#\[7]F2EM6DOIKYHEZS7NS4LJ2CTPN4O2DJ34RZU334YE6BS2BMZMMMAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

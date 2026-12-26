@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = mpv.grab.watch.detected
+# descr = no cats ends a probe, otherwise ask vision against ranked references
+# param = <watch id> <parsed opencv reply | undef> <error | undef>
+
+my ( $id, $reply, $error, $seq ) = @ARG;
+my $watch  = ( <mpv.grab.watches> // {} )->{ $id // '' } // return;
+my $flight = $watch->{'in_flight'}                       // return;
+return if $flight->{'stage'} ne qw| detect |;
+return if defined $seq and $flight->{'seq'} != $seq;
+return <[mpv.grab.watch.decision]>->( $id, undef, $error // 'opencv-reply' )
+    if not defined $reply;
+$flight->{'crop'} = $reply->{'crop'}->{'path'}
+    if defined $reply->{'crop'};
+return <[mpv.grab.watch.decision]>->( $id, 0, 'no-cats' )
+    if not $reply->{'cats'}->@*;
+
+my $references = <[mpv.grab.watch.references]>->( $watch->{'url'} );
+my $question   = <[mpv.grab.watch.question]>;
+$flight->{'stage'}      = qw| vision |;
+$flight->{'references'} = $references;
+$flight->{'question'}   = $question;
+$flight->{'wait_timer'}->cancel if defined $flight->{'wait_timer'};
+delete $flight->{'wait_timer'};
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| lm-vision.analyze_image |,
+        'call_args' => {
+            'args'            => "$flight->{'path'} $question",
+            'reference_paths' => $references
+        },
+        'reply' => {
+            'handler' => qw| mpv.grab.watch.handler.vision |,
+            'params'  => { 'id' => $id, 'seq' => $flight->{'seq'} }
+        }
+    }
+);
+return <[mpv.grab.watch.decision]>->( $id, undef, 'vision-unreachable' )
+    if not $sent;
+$flight->{'wait_timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-watch-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.watch.handler.timeout |,
+        'data'    => "$id $flight->{'seq'}",
+        'desc'    => "mpv : grab watch vision wait $id"
+    }
+);
+return;
+
+0;
+
+#,,,,,,.,,..,,,,,,..,,,,,,.,,,...,,,.,..,,.,,,..,,...,...,..,,.,.,,,.,,..,.,,,
+#5QX3W6BIMKUHOTLWCQOGKOZ6ALY57J4WLQURFP6JZWLNHRBWPJ62Q44VJOLQVHEPTY2MHMY4BRC2I
+#\\\|2CV32EAHNQICUYLJ5TMMSLLO3IWKCIIHKJHSJZKOUFJQVSMQNIK \ / AMOS7 \ YOURUM ::
+#\[7]7KUFHHZHCU6F2WXDUAG2G6GZL6BYNPH4AVACB47GWXYHJVO27YBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

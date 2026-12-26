@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-watch-add
+# param = <url> [ mask=.. count=.. ]
+# descr = watch a stream, capture when a scene earns it
+
+my $opt = <[mpv.grab.parse_args]>->( $call->{'args'} );
+return { 'mode' => qw| false |, 'data' => $opt->{'error'} }
+    if defined $opt->{'error'};
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : mpv.grab-watch-add <url> [ mask=.. count=.. ]'
+    }
+    if exists $opt->{'every'}
+    or exists $opt->{'display'}
+    or exists $opt->{'select'}
+    or $opt->{'source'} !~ m{^[a-z][a-z0-9+.-]*://}i;
+
+my $watches = <[mpv.grab.watch.state]>->(qw| load |);
+foreach my $id ( keys %{$watches} ) {
+    return {
+        'mode' => qw| false |,
+        'data' => "url already watched [ $id ]"
+        }
+        if $watches->{$id}{'url'} eq $opt->{'source'};
+}
+
+my $id;
+do {
+    $id = lc <[base.ntime.b32]>->( 5, TRUE );
+    $id =~ s|[^a-z0-9]||g;
+} while not length $id or exists $watches->{$id};
+$watches->{$id} = {
+    'url'        => $opt->{'source'},
+    'mask'       => $opt->{'mask'},
+    'count'      => $opt->{'count'},
+    'created'    => time,
+    'last_start' => 0,
+    'day'        => '',
+    'day_starts' => 0,
+    'last_check' => 0
+};
+if ( not <[mpv.grab.watch.state]>->(qw| save |) ) {
+    delete $watches->{$id};
+    return { 'mode' => qw| false |, 'data' => 'watch state not writable' };
+}
+<[mpv.grab.watch.arm]>->($id)
+    // return { 'mode' => qw| false |, 'data' => 'watch timer not armed' };
+return {
+    'mode' => qw| true |,
+    'data' => "watch $id added : $opt->{'source'}"
+};
+
+0;
+
+#,,..,...,,,.,.,.,,..,...,,,.,.,.,,,.,,.,,,,.,..,,...,...,.,.,,..,.,,,,,,,.,,,
+#45VOYZA7RMKRJNPVTQ6XONIFWRACBH3JT52WKW25VHIHNN27CIU4C2D7GIERXZUZ5TI5KVN7HMCCG
+#\\\|7NUCZSOHFYRODS3RLEYEOTR733Y7PNVVFWMVYDSXJCAVF5WXO2X \ / AMOS7 \ YOURUM ::
+#\[7]CTVDUUIAEG4ZBNABKPNCZWZSWBLPZFFCCKOHKDAEBXI75UR6YGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

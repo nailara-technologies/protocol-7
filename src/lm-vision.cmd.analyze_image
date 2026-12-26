@@ -5,6 +5,13 @@
 
 my ( $image_path, $prompt ) = split( m| +|, $call->{'args'}, 2 );
 $prompt //= 'describe this image';
+my $reference_paths = $call->{'reference_paths'} // [];
+return { 'mode' => qw| false |, 'data' => 'reference_paths must be a list' }
+    if ref $reference_paths ne qw| ARRAY |;
+foreach my $reference_path ( $reference_paths->@* ) {
+    return { 'mode' => qw| false |, 'data' => 'reference image not found' }
+        if ref $reference_path or not -f $reference_path;
+}
 
 unless ( defined $image_path && length $image_path ) {
     return { 'mode' => 'false', 'data' => 'image_path required' };
@@ -193,9 +200,10 @@ my ( $backend, $backend_reason ) = <[lm-vision.select_backend]>;
 if ( $backend eq qw| http | ) {
     <[base.logs]>->( 1, "[analyze_image] routing to HTTP backend" );
     return <[lm-vision.handler.http_analyze]>->(
-        {   'image_path' => $working_image_path,
-            'prompt'     => $prompt,
-            'reply_id'   => $call->{'reply_id'}
+        {   'image_path'      => $working_image_path,
+            'reference_paths' => $reference_paths,
+            'prompt'          => $prompt,
+            'reply_id'        => $call->{'reply_id'}
         }
     );
 }
@@ -213,11 +221,12 @@ if ( $backend eq qw| loading | || $backend eq qw| unavailable | ) {
         ## a re-run of a queued request keeps its place and its age ##
         push(
             <lm-vision.pending_requests>->@*,
-            {   'image_path' => $working_image_path,
-                'prompt'     => $prompt,
-                'reply_id'   => $call->{'reply_id'},
-                'timeout'    => $call->{'timeout'},
-                'queued_at'  => $call->{'queued_at'} // <[base.time]>->(3)
+            {   'image_path'      => $working_image_path,
+                'reference_paths' => $reference_paths,
+                'prompt'          => $prompt,
+                'reply_id'        => $call->{'reply_id'},
+                'timeout'         => $call->{'timeout'},
+                'queued_at' => $call->{'queued_at'} // <[base.time]>->(3)
             }
         );
         ## next step at once                                             ##
@@ -245,17 +254,17 @@ if ( $backend eq qw| loading | || $backend eq qw| unavailable | ) {
 <[base.logs]>->( 1, "[analyze_image] routing to CLI backend" );
 
 # Build portable log file path using system.root_path
-my $log_file_path = <system.root_path> . '/llama';
+my $log_file_path  = <system.root_path> . '/llama';
+my $context_tokens = 4096 + 1024 * scalar $reference_paths->@*;
 
 my @cmd = (
     $binary,
-    '-m',       $model_path,
-    '--mmproj', $mmproj_path,
-    '-ngl',     99,
-    '-c',       4096,           # Context: image tokens + prompt + response
-    '-t',       4,
-    '--image',  $working_image_path,
-    '--image-min-tokens', 1024,    # Minimum image tokens for Qwen3-VL
+    '-m',                 $model_path,
+    '--mmproj',           $mmproj_path,
+    '-ngl',               99,
+    '-c',                 $context_tokens, # image tokens + prompt + response
+    '-t',                 4,
+    '--image-min-tokens', 1024,            # Minimum image tokens for Qwen3-VL
     '-n', -2,    # Generate until context size full (better streaming than -1)
     '--no-warmup',    # Skip warmup to reduce initialization output
     '--log-file', $log_file_path,    # Log via symlink to /dev/null
@@ -272,6 +281,8 @@ my @cmd = (
     '--repeat-penalty',   1.0,    # Repetition penalty (default)
     '--presence-penalty', 1.5,    # Presence penalty to reduce repetition
 );
+push @cmd, map { ( '--image', $ARG ) } $working_image_path,
+    $reference_paths->@*;
 
 # Set up environment for vision model
 local $ENV{'LD_LIBRARY_PATH'}
@@ -326,6 +337,7 @@ my $job = {
     'reply_id'            => $call->{'reply_id'},
     'image_path'          => $image_path,
     'scaled_path'         => $working_image_path,
+    'reference_paths'     => $reference_paths,
     'prompt'              => $prompt,
     'status'              => qw| running |,
     'pid'                 => $pid,
@@ -374,8 +386,8 @@ $job->{'err_io'} = <[event.add_io]>->(
 );
 return { 'mode' => 'deferred' };
 
-#,,..,,,.,,,.,,..,.,.,,,,,,.,,,,,,,..,,.,,,..,..,,...,...,,..,.,,,...,.,.,.,.,
-#KV2L4WWLLHYEPA3MB7GIQUNTS4SJBMM6N47KKFXOWW4RPZTMKK7V3ZDB2TU6OJUGUL5EHPNFCBU7W
-#\\\|Z7U4OTKFFVRLA4QQ7QFQE3NP42ENYIIFBREKUIVKXWWLDLESKDE \ / AMOS7 \ YOURUM ::
-#\[7]ADVRGA23K7HRARWQDQL6I4F2HTOV4P6DKH7UETAKETP24WRS5ADY 7  DATA SIGNATURE ::
+#,,..,..,,..,,...,,,,,.,.,.,,,,,.,..,,.,.,..,,..,,...,...,.,.,..,,.,.,.,.,,,.,
+#AR7IO2IHCNS6OZMT3MJXGBAVYOLLURXJYZULK7D72J5BQFSDJFTRZKVZ6U6TDTYLHSWID5SNG65W4
+#\\\|3UNDHXV4WD62WM4L6KUJFXOK3MBRYCAO3DYPJFMTYH3ZXSOJDLL \ / AMOS7 \ YOURUM ::
+#\[7]QVPJVARJU6NJ6M6SURO4ZAFO6CCLGRQRP4HKKCSRG5W25OKXJIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

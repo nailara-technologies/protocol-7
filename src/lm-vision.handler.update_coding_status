@@ -78,10 +78,11 @@ if ( $gpu_status eq qw| ready | and $has_mmproj and @{$pending} ) {
         ## a reply returned at once [ http error, unavailable ] goes to the ##
         ## caller here, a deferred one is sent by the backend itself        ##
         my $r = <[lm-vision.cmd.analyze_image]>->(
-            {   'args'      => $req->{'image_path'} . ' ' . $req->{'prompt'},
-                'reply_id'  => $req->{'reply_id'},
-                'timeout'   => $req->{'timeout'},
-                'queued_at' => $req->{'queued_at'},
+            {   'args' => $req->{'image_path'} . ' ' . $req->{'prompt'},
+                'reference_paths' => $req->{'reference_paths'} // [],
+                'reply_id'        => $req->{'reply_id'},
+                'timeout'         => $req->{'timeout'},
+                'queued_at'       => $req->{'queued_at'},
             }
         );
         next if ref $r ne 'HASH' or ( $r->{'mode'} // '' ) eq 'deferred';
@@ -106,8 +107,8 @@ if ( $gpu_status eq qw| ready | and $has_mmproj and @{$pending} ) {
 
 return;
 
-#,,,.,,,,,..,,...,.,.,,,,,.,.,,,,,..,,..,,,.,,..,,...,...,.,,,,.,,.,,,,,.,...,
-#XALWHPDANM4FDC5MQSDS5ELNZWECM6JQFP6TXY3VXF6DLROZDI54LKPIT6QUJEDKZ2G3JWMYNNXQI
-#\\\|UUHF4J76NGNDCWDXZ6IJKGPOVUOESIKM6TUYTUQZCQRHHRVNIIQ \ / AMOS7 \ YOURUM ::
-#\[7]XW7ZMA6O2Z7KX225JQD5GJLARGCFUOWJIWIRQVDBVZD5DZDLYYDY 7  DATA SIGNATURE ::
+#,,.,,,,,,,..,,,,,...,,.,,...,,..,,..,.,,,,.,,..,,...,...,,..,..,,,,.,.,,,.,.,
+#S4XU2CLO56RR6JKZS62E52JJ5IKMO2LHTZQSNCPRYEXDR4PWD3D63B7M2WELZR4YL4NJXM7V3CCRQ
+#\\\|XEGPWWSH5WZYIRZC7S7HMLRA3SXGVQTATPXSJBOD42STSXUVU47 \ / AMOS7 \ YOURUM ::
+#\[7]33FB3PO2UBGHWKDDAGHVB3YJ7FPJKC25QYAHYEAHC25RPXXZCKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

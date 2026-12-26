@@ -1,0 +1,88 @@
+## [:< ##
+
+# name  = mpv.grab.watch.decision
+# descr = log one watch decision, start its capture when score and limits pass
+# param = <watch id> <score | undef> [ skip reason ]
+
+my ( $id, $score, $why ) = @ARG;
+my $watch  = ( <mpv.grab.watches> // {} )->{ $id // '' } // return;
+my $flight = delete $watch->{'in_flight'};
+if ( defined $flight ) {
+    $flight->{'wait_timer'}->cancel if defined $flight->{'wait_timer'};
+    unlink $flight->{'path'}        if defined $flight->{'path'};
+    unlink $flight->{'crop'}        if defined $flight->{'crop'};
+}
+
+my @now = localtime;
+my $day = sprintf '%04d-%02d-%02d', $now[5] + 1900, $now[4] + 1, $now[3];
+if ( $watch->{'day'} ne $day ) {
+    $watch->{'day'}        = $day;
+    $watch->{'day_starts'} = 0;
+}
+my $cap = <mpv.grab.watch.daily_cap> // 5;
+$cap = 5 if $cap !~ m{^\d+$};
+my $cooldown = <mpv.grab.watch.cooldown_minutes> // 55;
+$cooldown = 55 if $cooldown !~ m{^\d+(?:\.\d+)?$};
+my $threshold = <mpv.grab.watch.threshold> // 8;
+$threshold = 8
+    if $threshold !~ m{^\d+(?:\.\d+)?$}
+    or $threshold < 0
+    or $threshold > 13;
+
+if ( not defined $why ) {
+    if ( not defined $score ) {
+        $why = 'no-score';
+    } elsif ( $score < $threshold ) {
+        $why = 'below-threshold';
+    } elsif ( $watch->{'day_starts'} >= $cap ) {
+        $why = 'daily-cap';
+    } elsif ( $watch->{'last_start'}
+        and time - $watch->{'last_start'} < $cooldown * 60 ) {
+        $why = 'cooldown';
+    } else {
+        my $sessions = <mpv.grab.sessions> // {};
+        foreach my $session ( values %{$sessions} ) {
+            next if defined $session->{'watch_probe'};
+            if ( ( $session->{'source'} // '' ) eq $watch->{'url'} ) {
+                $why = 'capture-running';
+                last;
+            }
+        }
+    }
+}
+
+my $action;
+if ( not defined $why ) {
+    my $args = "$watch->{'url'} select=1";
+    $args .= " count=$watch->{'count'}" if defined $watch->{'count'};
+    $args .= " mask=$watch->{'mask'}"   if defined $watch->{'mask'};
+    my $result
+        = <[mpv.cmd.grab-start]>->( { 'args' => $args, 'watch_id' => $id } );
+    if ( ( $result->{'mode'} // '' ) eq qw| true | ) {
+        $watch->{'last_start'} = time;
+        $watch->{'day_starts'}++;
+        $action = qw| start |;
+    } else {
+        $why = 'start-failed';
+    }
+}
+$action //= "skip $why";
+$action =~ s|\s*;\s*|, |g;
+$action =~ s|\s+| |g;
+$watch->{'last_check'}    = time;
+$watch->{'last_score'}    = defined $score ? $score + 0 : '-';
+$watch->{'last_decision'} = $action;
+<[base.logs]>->(
+    1,   ': watch %s :. score %s :. %s .:',
+    $id, $watch->{'last_score'}, $action
+);
+<[mpv.grab.watch.state]>->(qw| save |);
+return $action;
+
+0;
+
+#,,,.,.,,,..,,,.,,,.,,,.,,.,.,...,...,,,.,.,,,..,,...,...,..,,,..,...,,,.,,..,
+#2P5OD4S7XJKFJ6XEAQFICJ6E6YHVLD6CJ6A4MSGEKSEY7APGENZNC64ISLFXF7I4Q4WYBU6MS6T2S
+#\\\|6MT5U2XXGOHQPOODQ4G4CQELXYMSFZDQRERWYDZQJ5IC2W7HMRR \ / AMOS7 \ YOURUM ::
+#\[7]2SUGS6Q2TGTIJFQJQ6LEVWXDDZZIPYBMYL7YVCL6II4XPHIF4YDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

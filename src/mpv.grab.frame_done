@@ -53,6 +53,12 @@ $session->{'last_path'} = $path;
     $ARG, { 'mode' => qw| true |, 'data' => $path }
 ) foreach $pending->{'reply_ids'}->@*;
 
+if ( defined $session->{'watch_probe'} ) {
+    $session->{'watch_probe_path'} = $path;
+    <[mpv.grab.finish]>->( $sid, 'watch probe frame' );
+    return;
+}
+
 ## select mode : cap \ next round wait for the opencv answer ##
 if ( defined $session->{'select'} ) {
     $session->{'select'}->{'handed_out'}->{$path} = TRUE
@@ -63,8 +69,8 @@ if ( defined $session->{'select'} ) {
 
 <[mpv.grab.next_round]>->($sid);
 
-#,,,.,,,.,.,,,..,,.,,,...,.,.,,.,,...,,,.,,.,,..,,...,...,...,...,,..,,,.,.,.,
-#RDUSRKMKEO5AUEKYWIK5ASX5DJ3XX2XMTGNYMGEYSPI7M3TPEHC3D6ZTRF2SC23LRE5XF2GPFLF3Y
-#\\\|M6VKRLGXEAG6N44KNOW5WL2BYUHC4IVFI3BKZAT42VQ6DWDHE5I \ / AMOS7 \ YOURUM ::
-#\[7]T42C63QKFELIJU6YAXRR4UB45U6TK7ECVQHY77GG57XI2GD7AQBI 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,.,.,,,.,..,,.,,,...,.,.,..,,.,.,..,,...,...,,,.,,.,,.,.,...,,..,
+#AUZHAQLIFZ5RW4ELPWUXEW7FV6DIX3QT45EQ6N7TXY4GYKE3WN3K6T62GWOA4YDXB47WRS5HYDC3U
+#\\\|XBCOQWJU23TWADZG44I6ZMR7EL2PF3FJBCJ64J6VZUBSAMPNAAB \ / AMOS7 \ YOURUM ::
+#\[7]SIVN2GWKFYN4CGLX42UOFCTNXJDN46HSU7XFVW2K432LZUW5EYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

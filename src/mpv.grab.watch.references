@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = mpv.grab.watch.references
+# descr = the best 3 frames across the last select sessions of one stream
+# param = <url> -> [ absolute frame paths ]
+
+my $url  = shift // return [];
+my $base = sprintf qw| %s/%s/grab |,
+    <system.path.zenka-dirs.var_P7>, <system.zenka.name>;
+opendir( my $dh, $base ) or return [];
+my @dirs;
+foreach my $sid ( readdir $dh ) {
+    next if $sid !~ m|^[a-z0-9]{8,23}$|;
+    my $dir = "$base/$sid";
+    next
+        if not -f "$dir/select.index"
+        or not open my $fh, '<', "$dir/session.source";
+    my $source = readline $fh // '';
+    close $fh;
+    chomp $source;
+    next if $source ne $url;
+    push @dirs, [ ( CORE::stat($dir) )[9] // 0, $dir ];
+}
+closedir $dh;
+@dirs = sort { $b->[0] <=> $a->[0] } @dirs;
+my $last = <mpv.grab.watch.reference_sessions> // 3;
+$last = 3 if $last !~ m{^\d+$} or $last < 1;
+splice @dirs, $last if @dirs > $last;
+
+my @ranked;
+foreach my $entry (@dirs) {
+    my $dir    = $entry->[1];
+    my $frames = <[mpv.grab.rank.session]>->($dir) // next;
+    foreach my $frame ( $frames->@* ) {
+        next if ( $frame->{'ranked'}->{'by'} // '' ) eq qw| floor |;
+        my $path = "$dir/$frame->{'name'}.png";
+        next if not -f $path;
+        push @ranked,
+            [
+            $frame->{'ranked'}->{'rank'} // 0,
+            $frame->{'sharp'} // 0,
+            $path
+            ];
+    }
+}
+@ranked = sort { $b->[0] <=> $a->[0] or $b->[1] <=> $a->[1] } @ranked;
+splice @ranked, 3 if @ranked > 3;
+return [ map { $ARG->[2] } @ranked ];
+
+0;
+
+#,,..,,,.,,.,,,.,,,,,,..,,,,.,,,,,..,,..,,...,..,,...,...,.,,,..,,,.,,,,,,...,
+#TOROU4ROEZW3LTRPUJKHJKOK65UNQXDGYU6QMLDR6OF5QAH2LK4XGGVTXDVLVJ53GID5KG7RP5BWU
+#\\\|4ZD5Z7RX7GHOUWIL46QHDV7MUZIEGPODTJ24QEHTBHFC6HZARLK \ / AMOS7 \ YOURUM ::
+#\[7]N5WG5SW6PR5ZYWOIWY7L3DD52UXS3QJM3LMEAYZOJGHZQF2XUCCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

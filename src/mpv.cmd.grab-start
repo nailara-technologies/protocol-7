@@ -43,10 +43,14 @@ my $dir = sprintf qw| %s/%s/grab/%s |,
 <[file.make_path]>->($dir) if not -d $dir;
 return { 'mode' => qw| false |, 'data' => 'no grab directory' }
     if not -d $dir or not -w $dir;
+if ( open my $source_fh, '>:encoding(UTF-8)', "$dir/session.source" ) {
+    print {$source_fh} "$source\n";
+    close $source_fh;
+}
 
 ## select : opencv runs as another user. the session dir joins the share ##
 ## group [ setgid, group rw ], the parents only let that group pass      ##
-if ( $opt->{'select'} ) {
+if ( $opt->{'select'} or defined $call->{'watch_probe'} ) {
     my $group = <mpv.grab.select.share_group> // qw| protocol-7 |;
     my $gid   = getgrnam $group;
     return {
@@ -124,6 +128,10 @@ $sessions->{$sid} = {
         }
     : undef,
 };
+$sessions->{$sid}{'watch_probe'} = $call->{'watch_probe'}
+    if defined $call->{'watch_probe'};
+$sessions->{$sid}{'watch_id'} = $call->{'watch_id'}
+    if defined $call->{'watch_id'};
 
 return { 'mode' => qw| false |, 'data' => 'grab player start failed' }
     if not <[mpv.grab.start_output]>->($sid);
@@ -139,8 +147,8 @@ return {
     $dir
 };
 
-#,,.,,.,,,,,.,.,.,.,,,,,,,,,.,.,,,,.,,,,.,,,.,..,,...,...,,.,,,,,,,..,.,,,,,.,
-#YKFENO44X766AWPTKQJ7VOBZDSVACD23QYO2SKBFBIMVPDFUPIST2ZUUYWYONTEAIEJRY6NNB4XPK
-#\\\|QKW5TR43Z3WA4RR5JROFGB3I5XGLMRWTX6HR3UWEXA6WZCS2VOO \ / AMOS7 \ YOURUM ::
-#\[7]FSDCU2FLIONKBFPI7KHOPGUEFO44QTCNMVNHSZJBI4MAVM6N7UDQ 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,.,.,,,.,,..,.,.,,..,.,.,,,.,.,,,..,,...,..,,,,.,.,.,,,,,...,,..,
+#2CZ4R5DZ6IA35PJEUHRF4EJ4MBLXWPNLS7LPR5LQ4A7NJ3MMX6D46MYW5BZPLJXXJAJR4HJPGPQYA
+#\\\|7IDZKF6KWXYBWL2AOX4QBSO3XEG73JBGATCNK5EB4BUZDJ536G3 \ / AMOS7 \ YOURUM ::
+#\[7]QMG3S4PBVW6X6GN6O3WZ5MMBNI3343VEAEUBEJ7M3ZTH3G4P4YDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

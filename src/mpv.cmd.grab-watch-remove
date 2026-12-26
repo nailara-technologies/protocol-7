@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-watch-remove
+# param = <watch id>
+# descr = remove a watched stream and stop its unfinished probe
+
+my $id = $call->{'args'} // '';
+$id =~ s|^\s+||;
+$id =~ s|\s+$||;
+my $watches = <[mpv.grab.watch.state]>->(qw| load |);
+my $watch   = $watches->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'no such grab watch' };
+
+$watch->{'check_timer'}->cancel if defined $watch->{'check_timer'};
+my $flight = $watch->{'in_flight'};
+if ( defined $flight ) {
+    $flight->{'wait_timer'}->cancel if defined $flight->{'wait_timer'};
+    unlink $flight->{'path'}        if defined $flight->{'path'};
+    unlink $flight->{'crop'}        if defined $flight->{'crop'};
+}
+delete $watches->{$id};
+return { 'mode' => qw| false |, 'data' => 'watch state not writable' }
+    if not <[mpv.grab.watch.state]>->(qw| save |);
+
+my $sessions = <mpv.grab.sessions> // {};
+foreach my $sid ( keys %{$sessions} ) {
+    my $probe = $sessions->{$sid}{'watch_probe'} // next;
+    <[mpv.grab.finish]>->( $sid, 'watch removed' ) if $probe eq $id;
+}
+return { 'mode' => qw| true |, 'data' => "watch $id removed" };
+
+0;
+
+#,,.,,,..,.,.,.,,,,..,,,.,.,,,.,.,.,.,.,,,,..,..,,...,...,..,,,..,..,,..,,.,,,
+#GINUXXHU5MJQDTP4GWHYSPZWDEJSSVHAHFDIVCVE3KBYGKTS4ZSUZD4BBEMIPG2TLWFN6GCW4UL4K
+#\\\|3KDMGTSZB6DG3S6ICOP74ANDJ42AVKSDFPJAIUUEE4FFKJYEX3O \ / AMOS7 \ YOURUM ::
+#\[7]VYWFYBEBAQDCAV7RWTKRPJ5ETCSDKU5YGOMSK2ZEKCNFF37LNECI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

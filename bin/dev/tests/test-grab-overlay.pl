@@ -86,6 +86,16 @@ my $tmp = tempdir( CLEANUP => 1 );
         or die $OS_ERROR;
     print {$out} $python;
     close $out;
+    open $fh, '<:encoding(UTF-8)', "$root/src/opencv.grab-overlay.run"
+        or die $OS_ERROR;
+    my $overlay = do { local $INPUT_RECORD_SEPARATOR = undef; <$fh> };
+    close $fh;
+    my ($crop)
+        = $overlay =~ m{<<'PYTHON_CROP_END', 1 \);\n(.*?)\nPYTHON_CROP_END}s
+        or die 'no overlay crop source in opencv.grab-overlay.run';
+    open $out, '>>:encoding(UTF-8)', "$tmp/opencv_source.py" or die $OS_ERROR;
+    print {$out} "\n$crop\n_install_overlay_crop({})\n";
+    close $out;
 }
 open my $driver, '>:encoding(UTF-8)', "$tmp/driver.py" or die $OS_ERROR;
 print {$driver} <<'DRIVER_END';
@@ -185,7 +195,7 @@ result = grab_overlay(paths, {})
 say(result['unread'] == 1 and sum(s['count'] for s in result['segments']) == len(paths),
     'gap : an unread frame stays inside its segment')
 
-# crops : a cut away from the box, a cat under it painted, cats on both sides
+# crops : a cut away from the box, a cat under it skipped, texture inpainted
 image = np.full((600, 1000, 3), 100, np.uint8)
 cv2.putText(image, 'kittenz', (810, 570), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (255, 255, 255), 3)
 overlay = [[0.8, 0.85, 0.2, 0.15]]
@@ -195,15 +205,32 @@ say(cleared['clear'] == 'cut' and (x + w <= 800 or y + h <= 510),
     'crop : a cat away from the logo -> the crop is cut clear %s' % cleared['rect'])
 say(x <= 650 and y <= 350 and x + w >= 770 and y + h >= 470, 'crop : the cut keeps the whole cat')
 cleared = _clear_overlays(image, [700, 400, 300, 200], [[820, 520, 150, 70]], overlay, 2.0)
-part = cleared['part']
-say(cleared['clear'] == 'paint', 'crop : a cat under the logo -> painted, not cut')
-say(cleared['rect'] == [700, 400, 300, 200], 'crop : the painted crop keeps its rect')
-say(part is not None and int(part[150:200, 100:300].max()) <= 110,
-    'crop : the logo pixels are gone from the painted crop')
+say(cleared['clear'] == 'skip' and cleared['part'].size == 0,
+    'crop : a cat under the logo -> the crop is skipped')
+cleared = _clear_overlays(image, [500, 200, 500, 400], [[560, 260, 260, 270]], overlay, 2.0)
+say(cleared['clear'] in ('paint', 'cut') and cleared['part'].size > 0,
+    'crop : a logo clipping a cat box edge [ < cat_overlap ] -> painted, not skipped [ %s ]' % cleared['clear'])
 say(int(image[520:580, 810:990].max()) == 255, 'crop : the frame itself stays untouched')
+texture = rng.randint(20, 220, (600, 1000, 3)).astype(np.uint8)
 middle = [[0.45, 0.85, 0.1, 0.15]]
-cleared = _clear_overlays(image, [300, 300, 400, 300], [[320, 450, 120, 140], [560, 450, 120, 140]], middle, 2.0)
-say(cleared['clear'] == 'paint', 'crop : cats on both sides of the box -> painted')
+inpaint_calls = []
+plain_inpaint = cv2.inpaint
+def checked_inpaint(*args):
+    inpaint_calls.append(args[3])
+    return plain_inpaint(*args)
+cv2.inpaint = checked_inpaint
+cleared = _clear_overlays(texture, [300, 300, 400, 300], [[320, 450, 120, 140], [560, 450, 120, 140]], middle, 2.0)
+cv2.inpaint = plain_inpaint
+part = cleared['part']
+say(inpaint_calls == [cv2.INPAINT_TELEA], 'crop : cv2.inpaint uses TELEA')
+say(cleared['clear'] == 'paint', 'crop : cats on both sides of the box -> inpainted')
+say(part is not None and len(np.unique(part[210:300, 150:250].reshape(-1, 3), axis=0)) > 10,
+    'crop : inpaint keeps varying pixels, never a flat fill')
+small = _clear_overlays(image, [600, 300, 400, 300], [[650, 350, 120, 120]], overlay, 2.0)
+_install_overlay_crop({'crop_min_width': 500, 'crop_min_height': 500})
+small = _clear_overlays(image, [600, 300, 400, 300], [[650, 350, 120, 120]], overlay, 2.0)
+say(small['clear'] == 'paint', 'crop : a cut below the configured usable size is refused')
+_install_overlay_crop({})
 cleared = _clear_overlays(image, [100, 100, 300, 200], [[150, 150, 100, 100]], overlay, 2.0)
 say(cleared['clear'] == 'none' and cleared['part'] is None, 'crop : no box in the crop -> none')
 
@@ -218,8 +245,8 @@ plain = grab_select(path, '/nonexistent', {'rects': rect, 'crop_path': os.path.j
 masked = grab_select(path, '/nonexistent', {'rects': rect, 'overlay': fractions,
                                            'crop_path': os.path.join(tmp, 'masked.png')})
 say(plain['detector'] == 'given' and len(plain['cats']) == 1, 'select : rects given skip the detection')
-say(masked['clear'] in ('cut', 'paint') and plain['clear'] == 'none',
-    'select : the overlay changes the crop [ %s ]' % masked['clear'])
+say(masked['clear'] == 'skip' and masked['crop'] is None and plain['clear'] == 'none',
+    'select : cat overlap skips the crop [ %s ]' % masked['clear'])
 say(masked['sharpness'] < plain['sharpness'],
     'select : the overlay leaves the sharpness mask [ %.1f < %.1f ]' % (masked['sharpness'], plain['sharpness']))
 say(len(masked['scene']) == 16, 'select : a 4x4 scene grid')
@@ -479,7 +506,7 @@ my $done = $replies[-1];
 ok( $done->[0] eq 'r1'
         && $done->[1]{'mode'} eq 'size'
         && $done->[1]{'data'}
-        =~ m{re-crop : 5 frames : clear 1 cut 2 paint 1 error 1},
+        =~ m{re-crop : 5 frames : clear 1 cut 2 paint 1 skip 0 error 1},
     'cmd : the answer counts the re-crops'
 );
 ok( $done->[1]{'data'} =~ m{segment a_1 : 3 frames : found : 0\.8000},
@@ -518,7 +545,7 @@ $code{'mpv.grab.overlay.handler.recrop'}->(
     }
 );
 ok( $replies[-1][1]{'data'}
-        =~ m{re-crop : 1 frame : clear 1 cut 0 paint 0 error 0},
+        =~ m{re-crop : 1 frame : clear 1 cut 0 paint 0 skip 0 error 0},
     'cmd : the second answer counts one re-crop'
 );
 @sent = ();
@@ -627,7 +654,9 @@ $code{'mpv.grab.overlay.handler.recrop'}->(
         'data' => "frame $mdir/m_1.png\nsize 1000 600\nplain 1\nlift "
             . "0\nsharpness 9.000\ncrop $mdir/m_1.cats.png "
             . "300,200,400,300\nclear cut\ncat 600,300,200,150 0.0 "
-            . "plain\n",
+            . "plain\n\nframe $mdir/m_2.png\nsize 1000 600\nplain "
+            . "1\nlift 0\nsharpness 9.000\nclear skip\ncat "
+            . "600,300,200,150 0.0 plain\n",
         'params' => $sent[-1]{'reply'}{'params'}
     }
 );
@@ -636,6 +665,16 @@ my ($m1)
     @{ $code{'mpv.grab.select.read_index'}->($mdir) };
 ok( $m1->{'overlay'} eq '0,0.78,0.22,0.22;0.8000,0.8000,0.2000,0.2000',
     'mask : the overlay token records the mask and the found boxes'
+);
+my ($m2)
+    = grep { $ARG->{'name'} eq 'm_2' }
+    @{ $code{'mpv.grab.select.read_index'}->($mdir) };
+ok( $m2->{'reason'} eq 'overlay-cat' && $m2->{'clear'} eq 'skip',
+    'recrop : cat overlap leaves the frame out of kept crops [ '
+        . join( ',',
+        map { "$ARG=" . ( $m2->{$ARG} // '-' ) }
+            qw| verdict reason clear crop croprect | )
+        . ' ]'
 );
 ok( $code{'mpv.grab.overlay.avoided'}->( '0,0.8,0.2,' . '0.2', '-' ) eq
         '0,0.8,0.2,0.2'
@@ -647,8 +686,8 @@ ok( $code{'mpv.grab.overlay.avoided'}->( '0,0.8,0.2,' . '0.2', '-' ) eq
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,..,,.,.,,,,,.,.,.,,,,,.,.,.,,.,,..,,,.,,..,,...,..,,,..,,..,..,,.,,,,.,,
-#AT2ADXVBFRYJFZILNNC4KBOCAOACPP5FOKDY3LBTTA7VPDDG6SWKT5QK5IOWDJ3MLCFH2YXOSGXCA
-#\\\|KMHSFXP2NDXFIOTM43GHPFFBKTJATRYV2IXS5BDVIH3UUPU3NDV \ / AMOS7 \ YOURUM ::
-#\[7]CMFOXKBWJ4TYVCAIJ7JSV2IXO4LKS7VO4HLBIHVNQMLNAJIPRMDI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,...,.,,,,..,.,.,,,.,.,.,.,.,.,.,..,,...,...,,..,..,,.,,,,.,,..,,
+#DWNZUTLUBKLZG3ZLDNA2F6WOFKCA3X4M647QG5SIPBGJ6JX57KYP65SEJKVQ6ORWGINN362M66OTS
+#\\\|7N5HQ3IVL6KXNA4SEOKOF7KZGWO5VDW6UADIQSMIH35RPESBV6Q \ / AMOS7 \ YOURUM ::
+#\[7]VPQ372HWN25SOFBXKCI7P23GZDKXWOFQ64EPNCQB67RUJRMXHWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

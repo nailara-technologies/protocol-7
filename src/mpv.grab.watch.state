@@ -1,0 +1,92 @@
+## [:< ##
+
+# name  = mpv.grab.watch.state
+# descr = load or save watched streams in native inline-nested p7 format
+# param = load | save -> watches | TRUE | FALSE
+
+my $op   = shift // qw| load |;
+my $file = qw| grab-watch.p7 |;
+
+if ( $op eq qw| save | ) {
+    my $watches = <mpv.grab.watches> // {};
+    my @pairs   = [ 'state.version', 1 ];
+    my @fields  = qw| url mask count created last_start day day_starts
+        last_check last_score last_decision |;
+    foreach my $id ( sort keys %{$watches} ) {
+        my $watch = $watches->{$id};
+        foreach my $field (@fields) {
+            next if not defined $watch->{$field} or ref $watch->{$field};
+            my $value = "$watch->{$field}";
+            $value =~ s{[\r\n]+}{ }g;
+            push @pairs, [ "watch.$id.$field", $value ];
+        }
+    }
+    my $text = <[format.inline-nested.encode]>->(
+        \@pairs, { 'compact_plain' => TRUE }
+    );
+    my $bmw = <[chk-sum.bmw.L13-str]>->($text) // return FALSE;
+    push @pairs, [ 'state.bmw', $bmw ];
+    $text = <[format.inline-nested.encode]>->(
+        \@pairs, { 'compact_plain' => TRUE }
+    );
+    my $written = <[file.zenka_dir.write]>->(
+        $file, \$text, qw| > |, 0600, qw| :encoding(UTF-8) |
+    );
+    return defined $written ? TRUE : FALSE;
+}
+
+return FALSE if $op ne qw| load |;
+my $loaded = <mpv.grab.watch.loaded> // FALSE;
+return <mpv.grab.watches> // {} if $loaded;
+<mpv.grab.watch.loaded> = TRUE;
+my $watches = {};
+<mpv.grab.watches> = $watches;
+
+my $sref = <[file.zenka_dir.load]>->( $file, qw| :encoding(UTF-8) | )
+    // return $watches;
+my $decoded = <[format.inline-nested.decode]>->( $sref->$* );
+return $watches if ref $decoded ne qw| ARRAY |;
+my @stored = grep { ref $ARG eq qw| ARRAY | and $ARG->[0] ne 'state.bmw' }
+    $decoded->@*;
+my ($sum_pair)
+    = grep { ref $ARG eq qw| ARRAY | and $ARG->[0] eq 'state.bmw' }
+    $decoded->@*;
+return $watches if ref $sum_pair ne qw| ARRAY |;
+my $text = <[format.inline-nested.encode]>
+    ->( \@stored, { 'compact_plain' => TRUE } );
+
+if ( ( <[chk-sum.bmw.L13-str]>->($text) // '' ) ne $sum_pair->[1] ) {
+    <[base.logs]>->( 0, 'grab watch state checksum mismatch' );
+    return $watches;
+}
+
+my %values = map { $ARG->[0] => $ARG->[1] } @stored;
+foreach my $key ( keys %values ) {
+    next if $key !~ m|\Awatch\.([a-z0-9]{8,23})\.([a-z_]+)\z|;
+    my ( $id, $field ) = ( $1, $2 );
+    next if $field !~ m{\A(?:url|mask|count|created|last_start|day|
+        day_starts|last_check|last_score|last_decision)\z}x;
+    $watches->{$id}{$field} = $values{$key};
+}
+foreach my $id ( keys %{$watches} ) {
+    my $watch = $watches->{$id};
+    if ( ( $watch->{'url'} // '' ) !~ m{^[a-z][a-z0-9+.-]*://\S+$}i ) {
+        delete $watches->{$id};
+        next;
+    }
+    $watch->{'count'} = undef
+        if defined $watch->{'count'}
+        and $watch->{'count'} !~ m{^\d+$};
+    $watch->{$_} += 0
+        foreach grep { defined $watch->{$_} and $watch->{$_} =~ m{^\d+$} }
+        qw| created last_start day_starts last_check |;
+}
+return $watches;
+
+0;
+
+#,,,.,,,.,.,,,.,,,.,.,,,.,,.,,.,,,,..,,,.,.,,,..,,...,...,,..,...,...,..,,,..,
+#DB4AIYQQMPZLDEK7YJSR3TEOPRWQ5MSWYKMSEMQTXWJUAKDZ2UYSQRQXBO4XCJ2R6MK4XJV4M7LHY
+#\\\|QMQOKCA7X6NC3XSAJI3ITZ7ZFWEB7LSLK7HLYFSKFTAMULTMMA5 \ / AMOS7 \ YOURUM ::
+#\[7]XIDLQ5ZXWLUXKPUPXN4DMVMQXMFFW6MDK7U6B6KM6EKG2IGRPCBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = mpv.grab.watch.check
+# descr = begin one watch probe unless a capture or a limit says skip
+# param = <watch id>
+
+my $id      = shift // '';
+my $watches = <[mpv.grab.watch.state]>->(qw| load |);
+my $watch   = $watches->{$id} // return;
+delete $watch->{'check_timer'};
+<[mpv.grab.watch.arm]>->($id);
+
+return <[mpv.grab.watch.decision]>->( $id, undef, 'busy' )
+    if defined $watch->{'in_flight'};
+my $sessions = <mpv.grab.sessions> // {};
+foreach my $session ( values %{$sessions} ) {
+    next if defined $session->{'watch_probe'};
+    return <[mpv.grab.watch.decision]>->( $id, undef, 'capture-running' )
+        if ( $session->{'source'} // '' ) eq $watch->{'url'};
+}
+
+my @now = localtime;
+my $day = sprintf '%04d-%02d-%02d', $now[5] + 1900, $now[4] + 1, $now[3];
+if ( $watch->{'day'} ne $day ) {
+    $watch->{'day'}        = $day;
+    $watch->{'day_starts'} = 0;
+}
+my $cap = <mpv.grab.watch.daily_cap> // 5;
+$cap = 5 if $cap !~ m{^\d+$};
+return <[mpv.grab.watch.decision]>->( $id, undef, 'daily-cap' )
+    if $watch->{'day_starts'} >= $cap;
+my $cooldown = <mpv.grab.watch.cooldown_minutes> // 55;
+$cooldown = 55 if $cooldown !~ m{^\d+(?:\.\d+)?$};
+return <[mpv.grab.watch.decision]>->( $id, undef, 'cooldown' )
+    if $watch->{'last_start'}
+    and time - $watch->{'last_start'} < $cooldown * 60;
+
+$watch->{'in_flight'} = {
+    'stage'   => qw| probe |,
+    'started' => time,
+    'seq'     => ++$watch->{'seq'}
+};
+my $result = <[mpv.cmd.grab-start]>->(
+    {   'args'        => "$watch->{'url'} count=1",
+        'watch_probe' => $id
+    }
+);
+
+if ( ( $result->{'mode'} // '' ) ne qw| true |
+    and defined $watch->{'in_flight'} ) {
+    return <[mpv.grab.watch.decision]>->( $id, undef, 'probe-start' );
+}
+return;
+
+0;
+
+#,,..,,.,,..,,.,,,,..,.,.,.,,,.,.,.,,,,.,,,,,,..,,...,..,,,.,,,,,,.,,,,.,,..,,
+#CP54USUQHDENTSA4EX2E3NJYIRPYWVU2655I4YIVNYZC5SGI5FFCFMJJSWIYUX33HBSDN5W32GJXK
+#\\\|QVMKUCO26NMIJENCSV6AIA24G76ZU6ZJZNCSUW7CO27EYV3QE3K \ / AMOS7 \ YOURUM ::
+#\[7]SLRK4XUH5CVZKFB44FUDKGAYVDU2DTKW5FVQGFXEMTRCIUDX7IDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
