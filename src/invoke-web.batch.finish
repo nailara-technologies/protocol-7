@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name   = invoke-web.batch.finish
-# descr  = all batch items queued : log, resume the processor when asked
+# descr  = all batch items queued : log, wake the processor and gpu lease
 #          [ non-blocking ], answer the deferred batch reply
 
 my $chain     = shift // return FALSE;
@@ -18,25 +18,24 @@ push @$output, sprintf "%d item%s queued\nseries : %s\n",
     scalar @$submitted, @$submitted == 1 ? '' : 's',
     $chain->{'series'} // '-';
 
-if ( $chain->{'resume'} ) {
-    my $sent = <[invoke-web.api_async]>->(
-        'PUT', '/api/v1/queue/defau' . 'lt/processor/resume',
-        undef,
-        qw| invoke-web.handler.batch_resumed |,
-        { 'chain' => $chain }
-    );
-    if ($sent) {
-        $chain->{'async'} = TRUE;
-        return { mode => qw| deferred | };
-    }
-    push @$output, "queue NOT resumed [ request not sent ]\n";
+<[invoke-web.gpu_lease.queue_changed]>->(TRUE);
+my $sent = <[invoke-web.api_async]>->(
+    'PUT', '/api/v1/queue/defau' . 'lt/processor/resume',
+    undef,
+    qw| invoke-web.handler.batch_resumed |,
+    { 'chain' => $chain }
+);
+if ($sent) {
+    $chain->{'async'} = TRUE;
+    return { mode => qw| deferred | };
 }
+push @$output, "queue NOT resumed [ request not sent ]\n";
 return <[invoke-web.batch.reply]>->(
     $chain, { mode => qw| size |, data => join '', @$output }
 );
 
-#,,,,,,,.,,,.,,,.,.,.,...,.,,,..,,,,.,..,,,..,..,,...,...,.,,,...,.,,,.,.,.,,,
-#GE5Z5V5HHCURN7BD5YJEW74V2J6YHD5IUHC2VWBUTFVQXRYP7WLGJI6O5FOHQB3RDDE6RQY76O5GK
-#\\\|DVQCPN4OB7QTTNS4Y4VMPXBNR3AZQKDDPVVSCEFWLR7QHARUBMZ \ / AMOS7 \ YOURUM ::
-#\[7]TALBSVJM6CW2V6UCDTS4MSYGB5GHTXWEVRGYDVBVS2EREWBDHEBQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,,..,,,,,,.,,,..,,,,,,.,,.,,,..,,..,,...,...,...,,,.,..,,.,,,,.,,
+#ZSOISPKINSTK543BLX2DODRMSVS5ZMZTYWVV5PVCMIG5Z6GWK522DOXSQKX5V6DZNPDRL6IMOGVG2
+#\\\|3SSZ4DSY5I2NASRYNILO35IEFOQPBQ4UHW3PPTJ6NIY3NL4HAOD \ / AMOS7 \ YOURUM ::
+#\[7]ZS24YKMGYU53PZ3WOGZLSYVOVZZTDYRCWLMGYEQP7LASPBYKX4DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

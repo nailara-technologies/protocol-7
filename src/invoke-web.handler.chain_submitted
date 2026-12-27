@@ -1,0 +1,45 @@
+## [:< ##
+
+# name   = invoke-web.handler.chain_submitted
+# descr  = register one queued pass for its result and wake the processor
+
+my ( $result, $params ) = @ARG;
+$result //= {};
+my $chain = ( $params // {} )->{'chain'} // return FALSE;
+my $plan  = $chain->{'current'}          // {};
+my @ids   = ( $result->{'item_ids'} // [] )->@*;
+if ( not $result->{'ok'} or not @ids ) {
+    push $chain->{'output'}->@*, sprintf "pass %d submit failed : %s\n",
+        $plan->{'index'} // 0, $result->{'status'} // 'no item id';
+    return <[invoke-web.batch.chain_reply]>->(
+        $chain,
+        { 'mode' => qw| false |, 'data' => join '', $chain->{'output'}->@* }
+    );
+}
+my $item = $ids[0];
+$plan->{'item'} = $item;
+my $registry = <invoke-web.batch.chain_items>;
+$registry = <invoke-web.batch.chain_items> = {}
+    if ref $registry ne qw| HASH |;
+$registry->{$item} = $chain;
+<[invoke-web.prompt_record.add]>->(
+    {   'item'     => $item,
+        'seed'     => $plan->{'seed'},
+        'template' => $plan->{'prompt_template'},
+        'base'     => $plan->{'base'},
+    }
+);
+
+## new work resumes an idle pause and takes the gpu lease ##
+<[invoke-web.gpu_lease.queue_changed]>->(TRUE);
+<[invoke-web.api_async]>->(
+    'PUT', '/api/v1/queue/default/processor/resume',
+    undef, qw| invoke-web.gpu_lease.handler.queue_resume_reply |, {}
+);
+return { 'mode' => qw| deferred | };
+
+#,,.,,...,..,,..,,,,.,,.,,,..,,,,,,,,,...,,..,.,.,...,...,,..,..,,,,.,,,.,.,.,
+#BHUEQTUKC2CHQAZ6M7HN6J3IRNZYON6DZLURCQMXTWH4I66A5ZW2FGR55DCNB57VRU746GRUWNJG4
+#\\\|LWDUWSS5YZDMYINERCGN32OI3P6TKZBEGUWX662PU6ELAFR42HD \ / AMOS7 \ YOURUM ::
+#\[7]FVAZYPI6NCITEVBRHNO3H7ABEEPDXTI3QMEYQANPEMSJOKCJ7ICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

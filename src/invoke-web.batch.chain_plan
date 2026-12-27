@@ -1,0 +1,155 @@
+## [:< ##
+
+# name   = invoke-web.batch.chain_plan
+# descr  = resolve and clone every pass of one sequential render chain
+# param  = { session, params, uploads, board_id, series, source_image }
+# return = { plans, output } | { error }
+
+my $param   = shift // return { 'error' => 'chain parameters missing' };
+my $params  = $param->{'params'}  // {};
+my $session = $param->{'session'} // {};
+my $nodes   = $session->{'graph'}->{'nodes'};
+return { 'error' => 'chain source graph not readable' }
+    if ref $nodes ne qw| HASH |;
+my @source_refs = sort grep {
+            $ARG =~ m{^(?:qwen_ref_img:|qwen21_ref_img_)}
+        and ( $nodes->{$ARG}->{'type'} // '' ) eq qw| image |
+        and defined $nodes->{$ARG}->{'image'}->{'image_name'}
+} keys %$nodes;
+@source_refs = sort grep {
+    $ARG =~ m{^qwen_ref_img_for_vae:}
+        and defined $nodes->{$ARG}->{'image'}->{'image_name'}
+} keys %$nodes if not @source_refs;
+return { 'error' => 'chain source has no qwen reference images' }
+    if not @source_refs;
+
+my ($ref_path) = ( $params->{'ref_image'} // [] )->@*;
+my $uploads = $param->{'uploads'} // {};
+my %transformed;
+if ( defined $ref_path ) {
+    my $upload = $uploads->{$ref_path}
+        // return { 'error' => 'chain reference upload missing' };
+    $transformed{ $nodes->{$ARG}->{'image'}->{'image_name'} } = $upload
+        for @source_refs;
+}
+
+my $seed = $params->{'assign'}->{'seed'};
+if ( not defined $seed ) {
+    foreach my $id ( sort keys %$nodes ) {
+        next
+            if $id !~ m{^seed}
+            or ( $nodes->{$id}->{'type'}  // '' ) ne qw| integer |
+            or ( $nodes->{$id}->{'value'} // '' ) !~ m|\A\d+\z|;
+        $seed = $nodes->{$id}->{'value'} + 0;
+        last;
+    }
+}
+$seed = <[base.prng.harmonic_seed]> if not defined $seed;
+
+my ( @plans,          @output );
+my ( $previous_width, $previous_height );
+my $total = scalar $params->{'chain'}->@*;
+foreach my $index ( 1 .. $total ) {
+    my $template_ref = $params->{'chain'}->[ $index - 1 ];
+    my $resolved     = <[prompt-template.resolve]>->(
+        $template_ref, $params->{'vars'} // {}
+    );
+    return { 'error' => "$template_ref : "
+            . ( $resolved->{'error'} // 'no prompt text' ) }
+        if defined $resolved->{'error'}
+        or not length( $resolved->{'text'} // '' );
+    if ( $index > 1 and defined $previous_width ) {
+        my %assign = $params->{'assign'}->%*;
+        $seed = <[invoke-web.batch.chain_seed]>->($seed)
+            if ( $assign{'width'} // $previous_width ) == $previous_width
+            and ( $assign{'height'} // $previous_height ) == $previous_height;
+    }
+    my %assign = ( $params->{'assign'}->%*, 'seed' => $seed );
+    my %pass   = ( $params->{'pass'}->{$index} // {} )->%*;
+    $assign{$ARG} = $pass{$ARG}
+        for grep { $ARG ne qw| negative | } keys %pass;
+    my $negative
+        = exists $pass{'negative'}
+        ? $pass{'negative'}
+        : $params->{'negative'};
+    my $name = sprintf 'pass%d-%s', $index, $template_ref;
+    $name =~ s{[^A-Za-z0-9_.=-]+}{_}g;
+    my $made = <[invoke-web.batch.session]>->(
+        {   'session'      => $session,
+            'template'     => $resolved->{'text'},
+            'values'       => {},
+            'transformed'  => \%transformed,
+            'source_image' => defined $ref_path
+            ? undef
+            : $param->{'source_image'},
+            'refs'     => qw| all |,
+            'assign'   => \%assign,
+            'negative' => $negative,
+            'board_id' => $param->{'board_id'},
+            'series'   => $param->{'series'},
+            'name'     => $name,
+            'index'    => $index,
+            'total'    => $total,
+        }
+    );
+    return { 'error' => "pass $index : " . ( $made->{'error'} // '-' ) }
+        if exists $made->{'error'};
+    my $planned = $made->{'session'};
+    $planned->{'graph'}->{'id'} = sprintf 'chain_%s_%d',
+        $param->{'series'} // <[base.ntime]>, $index;
+    $planned->{'graph'}->{'id'} =~ s{[^A-Za-z0-9_.-]+}{_}g;
+    my $planned_nodes = $planned->{'graph'}->{'nodes'};
+    my @ref_ids       = sort grep {
+                $ARG =~ m{^(?:qwen_ref_img:|qwen21_ref_img_)}
+            and ( $planned_nodes->{$ARG}->{'type'} // '' ) eq qw| image |
+            and defined $planned_nodes->{$ARG}->{'image'}->{'image_name'}
+    } keys %$planned_nodes;
+    @ref_ids = sort grep {
+        $ARG =~ m{^qwen_ref_img_for_vae:}
+            and defined $planned_nodes->{$ARG}->{'image'}->{'image_name'}
+    } keys %$planned_nodes if not @ref_ids;
+
+    my $anchor;
+    if ( defined $params->{'anchor'}
+        and $index % ( $params->{'anchor_every'} // 1 ) == 0 ) {
+        my $upload = $uploads->{ $params->{'anchor'} }
+            // return { 'error' => 'chain anchor upload missing' };
+        $anchor = <[invoke-web.batch.chain_anchor]>->(
+            $planned, $upload->{'image_name'}
+        );
+        return { 'error' => "pass $index : no qwen reference collect node" }
+            if not defined $anchor;
+    }
+
+    my ($denoise)
+        = grep { ( $ARG->{'type'} // '' ) =~ m{denoise} }
+        values %$planned_nodes;
+    $previous_width  = $denoise->{'width'}  // $previous_width;
+    $previous_height = $denoise->{'height'} // $previous_height;
+    my $reference
+        = $index == 1
+        ? join ',',
+        map { $planned_nodes->{$ARG}->{'image'}->{'image_name'} } @ref_ids
+        : "previous-result[pass " . ( $index - 1 ) . ']';
+    push @output, sprintf "pass %d : seed %d : template %s : ref %s%s\n",
+        $index, $seed, $template_ref, $reference,
+        defined $anchor ? ' : anchor ' . $params->{'anchor'} : '';
+    push @plans,
+        {
+        'session'         => $planned,
+        'name'            => $name,
+        'index'           => $index,
+        'seed'            => $seed,
+        'template'        => $template_ref,
+        'prompt_template' => $template_ref,
+        'ref_ids'         => \@ref_ids,
+        'base' => <[invoke-web.plan_template.base]>->( $planned->{'graph'} ),
+        };
+}
+return { 'plans' => \@plans, 'output' => \@output };
+
+#,,,.,..,,,..,,..,,,,,.,,,..,,,.,,,.,,,.,,,,.,.,.,...,...,.,,,..,,,..,,.,,..,,
+#JJWZHGHTXJYXZF2HMSGXDFS4QHYQV337A4BFEGL2EDTYRQKJ6ZPUAT3QFOTGZJ5GT4KW3R2UOKPUC
+#\\\|3M6KOLUI6INTHK5GCP3SLMBPDYPSQQTDNZDSHZRYBZDUMOC5ECY \ / AMOS7 \ YOURUM ::
+#\[7]7337RHX6U4DDECSXHVL4DS4QPL5TV3EOMLWO2NP4XB7BRZQPKGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

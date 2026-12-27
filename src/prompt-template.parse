@@ -47,6 +47,11 @@ foreach my $line ( split m{\r?\n}, $text ) {
             if not <[prompt-template.valid_name]>->($name)
             or ( defined $section and $section !~ m{\A[a-z][a-z0-9_-]*\z} );
         push $t{'include'}->@*, [ $name, $section ];
+    } elsif ( $key eq qw| layout | ) {
+        ## labelled : 'name : text' blocks, joined : comma list [ default ] ##
+        return { 'error' => "line $line_no layout is labelled or joined" }
+            if $value !~ m{\A(?:labelled|joined)\z};
+        $t{'layout'} = $value;
     } elsif ( $key eq qw| order | ) {
         my @order = split m{\s+}, $value;
         return { 'error' => "line $line_no order section name invalid" }
@@ -64,8 +69,8 @@ foreach my $line ( split m{\r?\n}, $text ) {
 
 return \%t;
 
-#,,,.,.,,,.,,,,,,,..,,...,,,,,,..,,..,,..,.,,,..,,...,...,.,.,,..,.,,,.,.,..,,
-#KOLXEY2MMKYIJRTZE5VRKEO4LESYCE4NWFBIPINRAXDF7IAYY33372WEVKPQPCSIU6CDH5JJN4476
-#\\\|4BVYOAPUG5DHZQEEKXNWJEWFVUI3A57SRGIXGID5HNK4GQYTR3H \ / AMOS7 \ YOURUM ::
-#\[7]V464PM6ZQJBEWFRECVZZEPHJM2CYP4UDDI5265ES2YJ54KBAJOAA 7  DATA SIGNATURE ::
+#,,..,...,...,...,.,.,.,,,.,.,...,,,,,..,,.,.,..,,...,...,.,.,.,,,,.,,.,.,,,,,
+#4IFYJZODUT6FU2RDFTOTYDS6SV4QPTXLC5P4LRVFWJJDOCN5DPETOJDL7C6GY5G34PMVEP4CQKQAM
+#\\\|XS3N6GRFAQMSF4NFP7PO6ZBIIRZJRG3FQPVGRI7IHFNAYORSFWP \ / AMOS7 \ YOURUM ::
+#\[7]KAUL2V4LL2JJBIWEKYYE4UPWCNEAR4YVYMBCOFWNFC7NMFFW5ABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = invoke-web.batch.chain_next
+# descr  = submit the next pass after its reference result exists
+
+my $chain = shift // return FALSE;
+my $plan  = shift $chain->{'queue'}->@*;
+if ( not defined $plan ) {
+    push $chain->{'output'}->@*,
+        sprintf "chain complete : %d passes\nseries : %s\n",
+        scalar $chain->{'results'}->@*, $chain->{'series'} // '-';
+    return <[invoke-web.batch.chain_reply]>->(
+        $chain,
+        { 'mode' => qw| size |, 'data' => join '', $chain->{'output'}->@* }
+    );
+}
+$chain->{'current'} = $plan;
+my $sent = <[invoke-web.batch.submit]>->(
+    $plan->{'session'},
+    qw| invoke-web.handler.chain_submitted |,
+    { 'chain' => $chain }
+);
+return
+    <[invoke-web.handler.chain_submitted]>->( $sent, { 'chain' => $chain } )
+    if ref $sent eq qw| HASH |;
+return { 'mode' => qw| deferred | };
+
+#,,..,.,.,,,,,.,.,,,,,,,.,,..,,.,,.,.,.,,,,,,,.,.,...,...,..,,,.,,.,.,..,,.,.,
+#DHQ5X7TJWPOCQSM7LSRLQFIGUF73U4562AITOFWIOMSGIZKEGCE3JWKJYL7YWJTC7F5K5FN2RII7C
+#\\\|Y5JRD3XVY3KTLI6N4H2MLP3SV2GFVESJOCHZTMYUXXJ4KFS7RMB \ / AMOS7 \ YOURUM ::
+#\[7]DABAW55GDXOYFLQVNI34DZTML6GUJMWFU4BHDEPG5SFJZXLKEGAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

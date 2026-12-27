@@ -15,8 +15,13 @@ my $usage
     . 'template optional with prompt_template ] [ '
     . 'mode=grid|zip ] [ refs=<n,..|image_name|all> ] [ flip=h|v|hv ] [ '
     . 'rotate=<degrees|[VAR]> ] [ ref_scale=<factor|[VAR]> | ref_max=<px|'
-    . '[VAR]> ] [ steps=<n> ] [ cfg_scale=<n> ] [ prompt_template=<name>@'
-    . '<revision> ] [ seed=<n> ] [ :dry-run: ] [ :resume: ]';
+    . '[VAR]> ] [ steps=<n> ] [ cfg_scale=<n> ] [ '
+    . 'width=<n> height=<n> ] [ prompt_template=<name>@'
+    . '<revision> ] [ var.<name>=<text> ] [ base=<name> ] [ '
+    . 'chain=<template@rev,..> ] [ pass<n>.negative=<text> ] [ '
+    . 'pass<n>.cfg_scale=<n> ] [ pass<n>.steps=<n> ] [ anchor=<path> ] [ '
+    . 'anchor_every=<n> ] [ seed=<n> ] [ negative=<text> ] [ '
+    . 'to_board=<id|name> ] [ :dry-run: ] [ :resume: ]';
 
 my @tokens = eval { shellwords($args) };
 return { 'error' => "could not parse arguments [ $EVAL_ERROR ]$usage" }
@@ -28,6 +33,9 @@ my %params = (
     'mode'      => qw| grid |,
     'transform' => {},
     'assign'    => {},
+    'vars'      => {},
+    'pass'      => {},
+    'chain'     => [],
     'refs'      => qw| all |,
     'dry'       => FALSE,
     'resume'    => FALSE,
@@ -41,6 +49,50 @@ while (@tokens) {
         $params{'dry'} = TRUE;
     } elsif ( $token eq qw| :resume: | ) {
         $params{'resume'} = TRUE;
+    } elsif ( $token =~ m|^base=([a-z0-9][a-z0-9_.-]{0,60})$| ) {
+        return { 'error' => "duplicate base graph selection\n$usage" }
+            if exists $params{'select'}->{'base'};
+        $params{'select'}->{'base'} = $1;
+    } elsif ( $token =~ m{^base=} ) {
+        return { 'error' => "invalid base graph name\n$usage" };
+    } elsif ( $token =~ m{^chain=(.*)$} ) {
+        my @chain = split m{,}, $1, -1;
+        return { 'error' => "invalid chain template\n$usage" }
+            if not @chain
+            or grep {
+            $ARG !~ m|\A[a-z0-9][a-z0-9_.-]{0,119}\@[A-Za-z0-9]{1,80}\z|
+            } @chain;
+        $params{'chain'} = \@chain;
+    } elsif ( $token =~ m{^var\.([a-z][a-z0-9_-]*)=(.*)$}s ) {
+        $params{'vars'}->{$1} = $2;
+    } elsif (
+        $token =~ m{^pass([1-9]\d*)\.(negative|steps|cfg_scale)=(.*)$}s ) {
+        my ( $pass, $key, $value ) = ( $1, $2, $3 );
+        if ( $key eq qw| negative | ) {
+            $params{'pass'}->{$pass}->{$key} = length $value ? $value : ' ';
+        } else {
+            return { 'error' => "invalid pass$pass.$key\n$usage" }
+                if $value !~ m{^(?:$number)$};
+            return {  'error' => "pass steps must be "
+                    . "positive integers\n$usage" }
+                if $key eq qw| steps |
+                and ( $value !~ m|^\d+$| or $value < 1 );
+            return {  'error' => "pass cfg_scale must "
+                    . "be non-negative\n$usage" }
+                if $key eq qw| cfg_scale | and $value < 0;
+            $params{'pass'}->{$pass}->{$key} = $value + 0;
+        }
+    } elsif ( $token =~ m{^anchor=(.*)$} ) {
+        my $path = $1;
+        return { 'error' => "invalid anchor path [ $path ]\n$usage" }
+            if $path !~ m{\A/} or $path =~ m{(?:^|/)\.\.(?:/|\z)};
+        $params{'anchor'} = $path;
+    } elsif ( $token =~ m{^anchor_every=(.*)$} ) {
+        my $every = $1;
+        return {  'error' => "anchor_every must be a "
+                . "positive integer\n$usage" }
+            if $every !~ m|\A[1-9]\d{0,4}\z|;
+        $params{'anchor_every'} = $every + 0;
     } elsif ( $token =~ m{^prompt_template=(.*)$}s ) {
         my $prompt_template = $1;
         return { 'error' => "invalid prompt_template\n$usage" }
@@ -83,6 +135,12 @@ while (@tokens) {
         return { 'error' => "seed must be a non-negative integer\n$usage" }
             if $seed !~ m|\A\d{1,10}\z|;
         $params{'assign'}->{'seed'} = $seed + 0;
+    } elsif ( $token =~ m{^negative=(.*)$}s ) {
+        ## the negative prompt string node [ ' ' clears it ] ##
+        $params{'negative'} = length $1 ? $1 : ' ';
+    } elsif ( $token =~ m{^to_board=(.+)$} ) {
+        ## the board the result images go to [ id or name ] ##
+        $params{'to_board'} = $1;
     } elsif ( $token =~ m{^refs=(.+)$} ) {
         $params{'refs'} = $1;
     } elsif ( $token =~ m{^(flip|rotate|ref_scale|ref_max)=(.*)$} ) {
@@ -98,6 +156,12 @@ while (@tokens) {
             if $key eq qw| steps | and ( $value !~ m|^\d+$| or $value < 1 );
         return { 'error' => "cfg_scale must be non-negative\n$usage" }
             if $key eq qw| cfg_scale | and $value < 0;
+        $params{'assign'}->{$key} = $value + 0;
+    } elsif ( $token =~ m{^(width|height)=(.*)$} ) {
+        ## output size of the denoise node : a multiple of 16 ##
+        my ( $key, $value ) = ( $1, $2 );
+        return { 'error' => "$key must be a multiple of 16\n$usage" }
+            if $value !~ m|\A\d{2,5}\z| or $value % 16;
         $params{'assign'}->{$key} = $value + 0;
     } elsif ( $token =~ m{^([A-Z][A-Z0-9_]*)=(.*)$}s ) {
         my ( $name, $spec ) = ( $1, $2 );
@@ -138,18 +202,44 @@ if (@images) {
 }
 my $select  = $params{'select'};
 my @sources = grep { exists $select->{ $ARG eq qw| item | ? 'items' : $ARG } }
-    qw| item batch board date images |;
+    qw| item batch board date images base |;
 return { 'error' => "choose exactly one batch source\n$usage" }
     if scalar(@sources) > 1
     or ( scalar(@sources) == 0 and not exists $select->{'last'} )
     or ( exists $select->{'batch'} and exists $select->{'last'} );
-## a reference swap may take its prompt from prompt_template alone ##
+## reference swaps and stored bases may take prompt_template alone ##
 my $swap = exists $params{'ref_image'} ? TRUE : FALSE;
+my $template_source
+    = ( $swap or exists $select->{'base'} or $params{'chain'}->@* );
 return { 'error' => "a quoted template is required\n$usage" }
     if not exists $params{'template'}
-    and not( $swap and exists $params{'prompt_template'} );
+    and not( $template_source and exists $params{'prompt_template'} )
+    and not $params{'chain'}->@*;
 return { 'error' => "at least one template variable is required\n$usage" }
-    if not $params{'ranges'}->@* and not $swap;
+    if not $params{'ranges'}->@* and not $template_source;
+return {  'error' => "chain takes one ref_image or "
+        . "a stored base reference\n$usage" }
+    if $params{'chain'}->@*
+    and ( ( $params{'ref_image'} // [] )->@* != 1
+    and not exists $select->{'base'} );
+return { 'error' => "chain takes exactly one ref_image\n$usage" }
+    if $params{'chain'}->@* and ( $params{'ref_image'} // [] )->@* > 1;
+return {  'error' => "chain does not combine with "
+        . "template or prompt_template\n$usage" }
+    if $params{'chain'}->@*
+    and ( exists $params{'template'} or exists $params{'prompt_template'} );
+return { 'error' => "chain pass override beyond the last pass\n$usage" }
+    if grep { $ARG > scalar $params{'chain'}->@* } keys $params{'pass'}->%*;
+return { 'error' => "anchor_every needs anchor\n$usage" }
+    if defined $params{'anchor_every'} and not defined $params{'anchor'};
+return { 'error' => "anchor needs chain\n$usage" }
+    if defined $params{'anchor'} and not $params{'chain'}->@*;
+return { 'error' => "chain needs refs=all\n$usage" }
+    if $params{'chain'}->@* and $params{'refs'} ne qw| all |;
+return {  'error' => "chain does not combine with ranges "
+        . "or reference transforms\n$usage" }
+    if $params{'chain'}->@*
+    and ( $params{'ranges'}->@* or keys $params{'transform'}->%* );
 return {  'error' => "ref_image does not combine with flip, "
         . "rotate, ref_scale, ref_max\n$usage" }
     if $swap and keys $params{'transform'}->%*;
@@ -177,8 +267,8 @@ return { 'error' => "template variables are not used\n$usage" }
     if not $used and $params{'ranges'}->@*;
 return { 'ok' => TRUE, 'params' => \%params };
 
-#,,,.,.,.,,,,,,,.,,,,,,,,,,,,,.,.,.,.,...,.,.,..,,...,...,.,.,.,,,.,,,..,,,,,,
-#ADDJ7A77LJMZIJ5R2H3HCBX35NE2B7ISJNQOWTNE3KQL54YXMOBSIZZ43FSGTRH3Z3TD6XPUXI34M
-#\\\|KZCTPXEXKPPW74EQFEH4LZFYAL5PCELLAC575VR4M3ABBBZAXN5 \ / AMOS7 \ YOURUM ::
-#\[7]OC4S7BIAIDSPPH7PAYX3DDTQGEOCOF355BDNTPUTCHXRBFHMK2AY 7  DATA SIGNATURE ::
+#,,..,,,.,...,,..,..,,..,,,..,,..,,,,,.,,,,..,..,,...,...,...,..,,..,,,..,,,,,
+#STISWQ6ISPTX2FVB4JEHMPYLKSLJXNTM7AILEU5Z64NGNDDAWSA3O3HPVQKK3DRAX5UM6572OD4M6
+#\\\|VI4KTGDQ4OSEQWTWICFW4GMKK5WNAQGZBJYCB4O4XM5UET6WY7N \ / AMOS7 \ YOURUM ::
+#\[7]ZOIY4DIUQC7GNNUS5A6PWURJZOL54H72KQIZ3PHW3GDQL4XXGIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

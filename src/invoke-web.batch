@@ -12,11 +12,15 @@ my $parsed   = <[invoke-web.batch.parse]>->($args);
 return { mode => qw| false |, data => $parsed->{'error'} }
     if exists $parsed->{'error'};
 my $params = $parsed->{'params'};
+return <[invoke-web.batch.chain]>->( $params, $reply_id, $args )
+    if $params->{'chain'}->@*;
 
 ## a reference swap without template= : the prompt of prompt_template ##
 if ( not defined $params->{'template'} ) {
-    my $resolved
-        = <[prompt-template.resolve]>->( $params->{'prompt_template'} );
+    my $resolved = <[prompt-template.resolve]>->(
+        $params->{'prompt_template'},
+        $params->{'vars'}
+    );
     return {
         mode => qw| false |,
         data => 'prompt_template : ' . ( $resolved->{'error'} // 'no text' )
@@ -38,7 +42,34 @@ if ( $params->{'ranges'}->@* ) {
 
 my $dbh = <[invoke-web.queue.db]>
     // return { mode => qw| false |, data => 'queue db not available' };
-my $selected = <[invoke-web.batch.select]>->( $dbh, $params->{'select'} );
+## to_board= : resolve a board name to its id once ##
+my $board_id;
+if ( defined $params->{'to_board'} ) {
+    ($board_id)
+        = $dbh->selectrow_array(
+        'SELECT board_id FROM boards WHERE board_id = ? OR board_name = ?',
+        undef, $params->{'to_board'}, $params->{'to_board'} );
+    return {
+        mode => qw| false |,
+        data => "no board '$params->{'to_board'}'"
+        }
+        if not defined $board_id;
+}
+my $selected;
+if ( defined $params->{'select'}->{'base'} ) {
+    my $base = <[invoke-web.base.load]>->( $params->{'select'}->{'base'} );
+    return { mode => qw| false |, data => $base->{'error'} }
+        if exists $base->{'error'};
+    $selected = {
+        'rows' => [
+            {   'item_id'         => "base:$params->{'select'}->{'base'}",
+                'decoded_session' => $base->{'session'},
+            }
+        ]
+    };
+} else {
+    $selected = <[invoke-web.batch.select]>->( $dbh, $params->{'select'} );
+}
 return { mode => qw| false |, data => $selected->{'error'} }
     if exists $selected->{'error'};
 my $rows = $selected->{'rows'};
@@ -196,6 +227,8 @@ foreach my $plan (@plans) {
             'source_image' => $row->{'source_image'},
             'refs'         => $params->{'refs'},
             'assign'       => $params->{'assign'},
+            'negative'     => $params->{'negative'},
+            'board_id'     => $board_id,
             'series'       => $series,
             'name'         => $name,
             'index'        => $index,
@@ -277,8 +310,8 @@ return <[invoke-web.batch.submit_next]>->(
     }
 );
 
-#,,,,,...,,..,..,,.,,,.,.,.,.,,,.,,.,,,,.,...,..,,...,...,...,..,,,,,,,..,.,.,
-#E3M6KHFV7566JQ3QY5CNEN4JSB3E4FGNK2HEZKAQQPF2OKS6NPJ3X5BYZWTBT3SQ4GBS4C5UKMNI6
-#\\\|W5LLU3NWEVZT7W3IEWBDTZZJX4VPVOCWGE7AXKNPM6QWAXOFOW5 \ / AMOS7 \ YOURUM ::
-#\[7]2GYVQSBWZLVCCXH544RFIH34B5IQX7ZXMBDTMTC5SIRERZJKTMDQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,...,,.,,.,,,.,,,,..,...,.,,,.,.,..,,...,...,...,...,,,,,,..,..,,
+#P5MBMEDXPKD3RQHPZKKR6QYNOSBHLYB5PMRWYIRD6PH7VQLLW4LQ62I3PCDPPTAA6TRO5FWERNPZY
+#\\\|5BITHHHCB627GUPPYME44QBQISA57ED3GMDLSZMJX7R56LC3LBJ \ / AMOS7 \ YOURUM ::
+#\[7]AZBIVH3TI7IUASGQZPRCEOJKXYWHQMQV6IHPUV54JCFXKRGR3AAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

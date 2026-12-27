@@ -1,0 +1,55 @@
+## [:< ##
+
+# name   = invoke-web.batch.chain_result
+# descr  = record a finished pass and submit the next from its result image
+# param  = finished render hashref [ invoke-web.render.report ]
+
+my $render   = shift             // return FALSE;
+my $item     = $render->{'item'} // return FALSE;
+my $registry = <invoke-web.batch.chain_items>;
+return FALSE if ref $registry ne qw| HASH |;
+my $chain = $registry->{$item} // return FALSE;
+delete $registry->{$item};
+my $plan = $chain->{'current'} // return FALSE;
+
+my @images = map { $ARG->{'name'} }
+    grep { defined $ARG->{'name'} } ( $render->{'images'} // [] )->@*;
+my $image  = $images[0];
+my $result = {
+    'pass'     => $plan->{'index'},
+    'seed'     => $plan->{'seed'},
+    'template' => $plan->{'template'},
+    'item'     => $item,
+    'image'    => $image,
+};
+push $chain->{'results'}->@*, $result;
+
+if ( ( $render->{'result'} // '' ) ne qw| done | or not defined $image ) {
+    push $chain->{'output'}->@*,
+        sprintf "pass %d : seed %d : template %s : %s [item:%s]\n",
+        $plan->{'index'}, $plan->{'seed'}, $plan->{'template'},
+        $render->{'result'} // 'no result image', $item;
+    return <[invoke-web.batch.chain_reply]>->(
+        $chain,
+        { 'mode' => qw| false |, 'data' => join '', $chain->{'output'}->@* }
+    );
+}
+push $chain->{'output'}->@*,
+    sprintf "pass %d : seed %d : template %s : result %s [item:%s]\n",
+    $plan->{'index'}, $plan->{'seed'}, $plan->{'template'}, $image, $item;
+
+my $next = $chain->{'queue'}->[0]
+    // return <[invoke-web.batch.chain_next]>->($chain);
+my $nodes = $next->{'session'}->{'graph'}->{'nodes'};
+foreach my $id ( $next->{'ref_ids'}->@* ) {
+    my $reference = $nodes->{$id}->{'image'};
+    $reference->{'image_name'} = $image;
+    delete $reference->@{qw| width height |};
+}
+return <[invoke-web.batch.chain_next]>->($chain);
+
+#,,,.,,,.,.,.,..,,.,.,,,,,..,,.,.,..,,..,,,.,,.,.,...,..,,..,,,..,.,.,.,.,,,.,
+#NZAO2SX6PB7ZRNGD2USGR5OBFSOPT5OIV2KEH6XMJPZUWYGHU5AYA3HVRU7L3JJGVQVJVQ54EXW2O
+#\\\|S3WRVD3UNVNEJ53GYIH5WJVWEXTD3C4WQ3VQR5KZKZLHWG6PLXD \ / AMOS7 \ YOURUM ::
+#\[7]OOFHVUOFTQJXLVEMQ7C3XV6GDC4PSGEWVRC2Y72DRRYVGMDRQIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

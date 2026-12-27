@@ -1,0 +1,98 @@
+## [:< ##
+
+# name   = invoke-web.batch.chain
+# descr  = plan one template chain and start its first pass
+# param  = parsed batch params, reply id, original arguments
+
+my $params = shift
+    // return { 'mode' => qw| false |, 'data' => 'params missing' };
+my $reply_id = shift;
+my $args     = shift // '';
+my $dbh      = <[invoke-web.queue.db]>
+    // return { 'mode' => qw| false |, 'data' => 'queue db not available' };
+
+my $board_id;
+if ( defined $params->{'to_board'} ) {
+    ($board_id)
+        = $dbh->selectrow_array(
+        'SELECT board_id FROM boards WHERE board_id = ? OR board_name = ?',
+        undef, $params->{'to_board'}, $params->{'to_board'} );
+    return {
+        'mode' => qw| false |,
+        'data' => "no board '$params->{'to_board'}'"
+        }
+        if not defined $board_id;
+}
+
+my $row;
+if ( defined $params->{'select'}->{'base'} ) {
+    my $base = <[invoke-web.base.load]>->( $params->{'select'}->{'base'} );
+    return { 'mode' => qw| false |, 'data' => $base->{'error'} }
+        if exists $base->{'error'};
+    $row = {
+        'item_id'         => "base:$params->{'select'}->{'base'}",
+        'decoded_session' => $base->{'session'},
+    };
+} else {
+    my $selected = <[invoke-web.batch.select]>->( $dbh, $params->{'select'} );
+    return { 'mode' => qw| false |, 'data' => $selected->{'error'} }
+        if exists $selected->{'error'};
+    return {
+        'mode' => qw| false |,
+        'data' => 'chain needs exactly one source'
+        }
+        if scalar $selected->{'rows'}->@* != 1;
+    $row = $selected->{'rows'}->[0];
+}
+
+my @paths = ( $params->{'ref_image'} // [] )->@*;
+push @paths, $params->{'anchor'}
+    if defined $params->{'anchor'}
+    and not grep { $ARG eq $params->{'anchor'} } @paths;
+my $uploads = {};
+if (@paths) {
+    my $swap = <[invoke-web.ref.swap]>
+        ->( { 'paths' => \@paths, 'dry_run' => $params->{'dry'} } );
+    return { 'mode' => qw| false |, 'data' => $swap->{'error'} }
+        if not $swap->{'ok'};
+    $uploads = $swap->{'uploads'};
+}
+my $identity = join "\n", <[base.ntime]>, $args;
+my $series   = 'chain-' . <[chk-sum.amos]>->( \$identity );
+my $planned  = <[invoke-web.batch.chain_plan]>->(
+    {   'session'      => $row->{'decoded_session'},
+        'source_image' => $row->{'source_image'},
+        'params'       => $params,
+        'uploads'      => $uploads,
+        'board_id'     => $board_id,
+        'series'       => $series,
+    }
+);
+return { 'mode' => qw| false |, 'data' => $planned->{'error'} }
+    if exists $planned->{'error'};
+if ( $params->{'dry'} ) {
+    return {
+        'mode' => qw| size |,
+        'data' => join( '', $planned->{'output'}->@* )
+            . sprintf "[ dry run : %d passes, no uploads or submissions ]\n",
+        scalar $planned->{'plans'}->@*
+    };
+}
+return { 'mode' => qw| false |, 'data' => 'chain needs a reply route' }
+    if not length( $reply_id // '' );
+return <[invoke-web.batch.chain_next]>->(
+    {   'queue'    => $planned->{'plans'},
+        'results'  => [],
+        'output'   => [],
+        'total'    => scalar $planned->{'plans'}->@*,
+        'series'   => $series,
+        'reply_id' => $reply_id,
+        'async'    => TRUE,
+    }
+);
+
+#,,.,,.,,,,..,.,,,,.,,.,,,.,.,.,,,..,,,..,,.,,.,.,...,...,.,,,,.,,..,,..,,...,
+#GA5S5GZB5FNVJKKUGFFJNBMFQTFSYY7W4BKCILNBGE74VZL4WKU2AZGIJHSBU4AEG2HHXDQRWGIHU
+#\\\|Q62BUTXBVLVCX4BEWA2ABNB4623EU2RGAJEIEK3C2PIHS3ENKRR \ / AMOS7 \ YOURUM ::
+#\[7]LTA7ZR25QJ3FT5Y5TSSXJ4A43LXQQFOKHSEE2VVTKGNW3OKYCKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,50 @@
+## [:< ##
+
+# name   = invoke-web.batch.chain_anchor
+# descr  = add the original anchor image to a qwen reference collect node
+# param  = session, uploaded anchor image name
+# return = anchor node id | undef
+
+my $session = shift;
+my $image   = shift // return undef;
+my $nodes   = $session->{'graph'}->{'nodes'};
+my $edges   = $session->{'graph'}->{'edges'};
+return undef if ref $nodes ne qw| HASH | or ref $edges ne qw| ARRAY|;
+
+my %ref = map { $ARG => TRUE } grep {
+    $ARG =~ m{^(?:qwen_ref_img:|qwen21_ref_img_)}
+        and ( $nodes->{$ARG}->{'type'} // '' ) eq qw| image |
+} keys %$nodes;
+my ($collect) = grep {
+    my $edge = $ARG;
+    ( $nodes->{ $edge->{'destination'}->{'node_id'} // '' }->{'type'} // '' )
+        eq qw| collect |
+        and $ref{ $edge->{'source'}->{'node_id'} // '' }
+        and ( $edge->{'destination'}->{'field'}  // '' ) eq qw| item |
+} @$edges;
+return undef if not defined $collect;
+my $target = $collect->{'destination'}->{'node_id'};
+
+my $id     = qw| qwen21_ref_img_anchor |;
+my $suffix = 0;
+$id = 'qwen21_ref_img_anchor_' . ++$suffix while exists $nodes->{$id};
+$nodes->{$id} = {
+    'id'              => $id,
+    'type'            => qw| image |,
+    'is_intermediate' => TRUE,
+    'use_cache'       => TRUE,
+    'image'           => { 'image_name' => $image },
+};
+push @$edges,
+    {
+    'type'        => qw| default |,
+    'source'      => { 'node_id' => $id,     'field' => qw| image | },
+    'destination' => { 'node_id' => $target, 'field' => qw| item | },
+    };
+return $id;
+
+#,,,.,..,,.,.,,.,,,.,,,..,..,,..,,,,.,,.,,,.,,.,.,...,...,.,,,.,,,..,,...,.,.,
+#UD7ZB3NT2QECTTHUOFUYGQDBCEL2AAZB6VJDO7U5FBZLS3OYT4ECRBVCRWHTG7N2OL5HKIM25IYZG
+#\\\|ADNCDYH2WZJT6YBNIJVAKVEKHZ6NKGE2Q3DPCIHNCCTI6FWQKL3 \ / AMOS7 \ YOURUM ::
+#\[7]DSRZMGQG3OBGEITUCK5CEDBLAQJAAR4UYOJB27SF25BYWNSLZEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,9 @@
+## 2026-12-27 : qwen 2.1 isolation into a real rgba png [ job 17767 ] -- naming the alpha ##
+## channel explicitly made it consistent. negative : background, room, furniture, extras ##
+layout = labelled
+descr = isolate one subject of the reference into a transparent png, soft alpha edge
+var.subject = the kitten in the center
+var.edge_px = 8
+var.edge_on = the fur
+section.task = isolate {subject} of the reference image, keep it exactly unchanged, render every other part of the image fully transparent using the alpha channel, output a transparent png with a soft feathered alpha edge about {edge_px} pixels wide along {edge_on}
+## edge widths measured on seed 225885992 : asked hard 2.3 px, 8 -> 9.4 px, 40 -> 30.2 px [ body turns translucent past ~16 ] ##

@@ -1,0 +1,22 @@
+## [:< ##
+
+# name   = invoke-web.batch.chain_reply
+# descr  = answer a completed or stopped render chain through its reply route
+
+my $chain    = shift // return FALSE;
+my $reply    = shift // {};
+my $registry = <invoke-web.batch.chain_items>;
+if ( ref $registry eq qw| HASH | ) {
+    foreach my $item ( keys %$registry ) {
+        delete $registry->{$item} if $registry->{$item} == $chain;
+    }
+}
+<[base.callback.cmd_reply]>->( $chain->{'reply_id'}, $reply )
+    if $chain->{'async'};
+return $reply;
+
+#,,,.,,.,,.,,,,,.,,..,,..,,.,,..,,,,,,..,,,,,,.,.,...,...,,,.,.,,,,,.,...,,,,,
+#ZCP3VHYOQA25MTOIW5UQ42H2H47M5AFG7PYF6Y3SUJK7XY3M5CSATPQOZLKYIAD5LAGIHEWTMGAGO
+#\\\|GCEGPGIKB66C7NB2VVA7XCTMB2S6GAITHGLVMYWEANHWNRQRRTG \ / AMOS7 \ YOURUM ::
+#\[7]LCEQ3T45XC3NZO2JT5XMQ5TOGKV4G2G4XP26DWHPYU7DZRIGVEAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

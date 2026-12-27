@@ -21,10 +21,11 @@ return FALSE if not defined $in_progress or not defined $pending;
 
 my $holder = ( <invoke-web.gpu_lease.holder> // '' ) eq qw| invoke-web |;
 
-## a hand pause keeps the lease only until its release grace expires ##
+## a hand pause keeps the lease until grace, unless new work resumes it ##
 if (    defined <invoke-web.gpu_lease.processor_paused>
     and <invoke-web.gpu_lease.processor_paused>
-    and not <invoke-web.gpu_lease.auto_paused> ) {
+    and not <invoke-web.gpu_lease.auto_paused>
+    and not $resume_observed ) {
     return TRUE if not $holder;
     if ( defined <invoke-web.gpu_lease.grace_timer>
         and not <invoke-web.gpu_lease.grace_user_pause> ) {
@@ -89,8 +90,8 @@ $grace = 120 if $grace !~ m|^\d+$|;
 );
 return TRUE;
 
-#,,.,,,,,,,..,.,,,...,,..,.,.,.,.,..,,,..,,,,,..,,...,..,,...,,..,..,,,..,,,.,
-#B5QWMFKRVSU4DG7QN56Z2WHHOAD5FJ6RATJVC2EJUJCZQK2FKGISPSA6IU5TOLCVF3OFAJJVQ3FPS
-#\\\|KSZ4BU5DDSY5F33OQ6TZF23F4CTLVFK4YJP3F7GUQYV2STQF2C2 \ / AMOS7 \ YOURUM ::
-#\[7]TDJFKJBV3PCPJJ7JWOEDSYUFHSSZNF73FZOJVTVPE6U4LX4YPGBY 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,,,.,,.,,,.,,..,,,,.,.,.,.,.,,,,,..,,...,...,...,,,,,...,,,,,.,.,
+#KCBPOADMZSAAOUFY42VNLVHEX6MP6526ZUXC5J2MZO4OXHHB3S4AQCE4FS6X6A2SG2EWNO3BESGYC
+#\\\|DXINMMTQPQVBXPYVCXKXQD64UNVF54A3U2ACV5AXDGBBSKN2IPV \ / AMOS7 \ YOURUM ::
+#\[7]7MAQ62YT7XNDHH2BRI2JACWRR3M5YLS4FFXDJLOCFWOFLFZJLCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

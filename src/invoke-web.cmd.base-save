@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = invoke-web.cmd.base-save
+# descr = save a queue item or gallery graph as a named base
+
+my ( $name, $source ) = split m{\s+}, $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : base-save <name> <queue item id | image name>'
+    }
+    if not defined $source
+    or $name   !~ m|\A[a-z0-9][a-z0-9_.-]{0,60}\z|
+    or $source !~ m{\A(?:\d{1,12}|[^/\\]+)\z};
+my $dbh = <[invoke-web.queue.db]>
+    // return { 'mode' => qw| false |, 'data' => 'queue db not available' };
+
+my $encoded;
+if ( $source =~ m|\A\d+\z| ) {
+    ($encoded)
+        = $dbh->selectrow_array(
+        'SELECT session FROM session_queue WHERE item_id = ?',
+        undef, $source );
+} else {
+    ($encoded) = $dbh->selectrow_array(
+        'SELECT q.session FROM images i JOIN session_queue q ON q.session_id '
+            . '= i.session_id WHERE i.image_name = ? AND i.is_intermediate = '
+            . '0 AND i.deleted_at IS NULL ORDER BY q.item_id DESC LIMIT 1',
+        undef, $source
+    );
+    if ( not defined $encoded ) {
+        my ($session_id) = $dbh->selectrow_array(
+            'SELECT session_id FROM images WHERE image_name = '
+                . '? AND is_intermediate = 0 AND deleted_at IS NULL',
+            undef, $source
+        );
+        ($encoded)
+            = $dbh->selectrow_array(
+            'SELECT session FROM sessions WHERE session_id = ?',
+            undef, $session_id )
+            if defined $session_id;
+    }
+}
+return {
+    'mode' => qw| false |,
+    'data' => "source session missing [ $source ]"
+    }
+    if not defined $encoded;
+my $session = eval { <[format.json.decode]>->($encoded) };
+return { 'mode' => qw| false |, 'data' => 'source graph not readable' }
+    if $EVAL_ERROR
+    or ref $session->{'graph'}->{'nodes'} ne qw| HASH |;
+my $saved = <[invoke-web.base.save]>->( $name, $session, $source );
+return { 'mode' => qw| false |, 'data' => $saved->{'error'} }
+    if exists $saved->{'error'};
+return {
+    'mode' => qw| size |,
+    'data' => "base $name saved from $source\n"
+};
+
+#,,.,,..,,..,,..,,.,,,,..,.,.,,,.,,,,,,,.,.,.,.,.,...,...,,..,,,,,..,,.,.,.,,,
+#QRENQL2KFVCWQXDFAKHXSIJXU4LGP6365T4OBQXNWK4YEXLG7RJFU3XPP7LQBTQXZQGKYCMJFGDPQ
+#\\\|GP7MAY5PS7MKW663WVZQ2GXEL5CI62BNDTGRAHZX7YBB74EC7TM \ / AMOS7 \ YOURUM ::
+#\[7]HBI2A2LYQJHGTAOBK3Q2T7TI2NA3JK4NQYV7QOIK5LPV6VYDUCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

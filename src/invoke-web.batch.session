@@ -164,6 +164,26 @@ if ( defined $param->{'assign'}->{'seed'} ) {
             and ( $nodes->{$id}->{'type'} // '' ) eq qw| integer |;
     }
 }
+## negative= : the negative prompt string node and its metadata copy ##
+if ( defined $param->{'negative'} ) {
+    foreach my $id ( keys %$nodes ) {
+        my $node = $nodes->{$id};
+        $node->{'value'} = $param->{'negative'}
+            if $id =~ m{^negative_prompt}
+            and ( $node->{'type'} // '' ) eq qw| string |;
+        $node->{'negative_prompt'} = $param->{'negative'}
+            if ( $node->{'type'} // '' ) eq qw| core_metadata |
+            and exists $node->{'negative_prompt'};
+    }
+}
+## to_board= : the visible output nodes save into that board ##
+if ( defined $param->{'board_id'} ) {
+    foreach my $node ( values %$nodes ) {
+        $node->{'board'} = { 'board_id' => $param->{'board_id'} }
+            if ( $node->{'type'} // '' ) =~ m{l2i\z}
+            and not $node->{'is_intermediate'};
+    }
+}
 foreach my $node ( values %$nodes ) {
     my $type = $node->{'type'} // '';
     if ( $type =~ m{denoise} or $type eq qw| core_metadata | ) {
@@ -181,8 +201,8 @@ foreach my $node ( values %$nodes ) {
 }
 return { 'session' => $session };
 
-#,,,.,..,,.,,,...,,.,,,.,,,..,,,.,..,,,,,,,.,,..,,...,...,.,.,,..,,,,,...,,,.,
-#EIHYFK3ODQOK3IKKMTS4QEX6QPZBJJNY4HRWQUAHUR3LGQYP3HE56CCB5TGS2WPWX7DUHFVMFULTG
-#\\\|SK6MBYTMX3AVD4L6J6FWY2LWRHM44XCRC4OXMUK4UVK4X6IO77U \ / AMOS7 \ YOURUM ::
-#\[7]FKSWFDXX5K3HHIJMLMOTUNBI4NDTRW3ZKPO56QUFE2SDPWPUTKDY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,,,,,,.,,.,,,,,,,..,,.,,,.,,.,.,..,,...,...,..,,,,.,,,,,,,,,..,,
+#2WBR5OC555Q63U4ROYQQRXTFM7AYT7JLOEULOMDKET6U2K63TR5BFX2YOVSQAPSH5Y3DFXLK6K7B2
+#\\\|6LQEF5652DWBYQJEJK5LYT2WQWVY3XKVB5IUJ7AOZ3SNVQAM2ZD \ / AMOS7 \ YOURUM ::
+#\[7]3CFHOYQ5GPL5UKRJDPAA7ZTJWAVHBNN5CCUX2J3MIMUKBMHXU2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

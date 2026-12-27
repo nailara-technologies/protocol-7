@@ -79,6 +79,7 @@ $walk = sub {
         my $parent = $walk->( $p->{'parent'}, \@next ) // return undef;
         $merge->($parent);
         $out{'order_line'} = $parent->{'order_line'};
+        $out{'layout'}     = $parent->{'layout'};
     }
     foreach my $inc ( $p->{'include'}->@* ) {
         my $got = $walk->( $inc->[0], \@next ) // return undef;
@@ -104,7 +105,8 @@ $walk = sub {
         ]
         if $p->{'order'}->@*;
     $merge->( \%own );
-    $out{'order_line'} = $p->{'order'} if $p->{'order'}->@*;
+    $out{'order_line'} = $p->{'order'}  if $p->{'order'}->@*;
+    $out{'layout'}     = $p->{'layout'} if defined $p->{'layout'};
     return \%out;
 };
 my $merged = $walk->( $name, [] );
@@ -138,7 +140,11 @@ foreach my $s (@order) {
     $part =~ s{\{([a-z][a-z0-9_-]*)\}}{
         exists $value{$1} ? $value{$1} : do { push @missing, $1 ; "{$1}" }
     }ge;
-    push @parts, $part if length $part;
+    next if not length $part;
+    push @parts,
+        ( $merged->{'layout'} // '' ) eq qw| labelled |
+        ? "$s : $part"
+        : $part;
 }
 if (@missing) {
     my %seen;
@@ -155,8 +161,11 @@ if (@missing) {
     if not defined $pin;
 
 return {
-    'name'     => $name,
-    'text'     => join( ', ', @parts ),
+    'name' => $name,
+    'text' => join(
+        ( $merged->{'layout'} // '' ) eq qw| labelled | ? "\n\n" : ', ',
+        @parts
+    ),
     'revision' => $revision,
     'chain'    => \@chain,
     'sections' => \%section,
@@ -165,8 +174,8 @@ return {
     'vars' => { $merged->{'var'}->%* },
 };
 
-#,,,.,..,,..,,,,,,,.,,,,,,..,,.,,,..,,,.,,.,,,..,,...,...,...,...,..,,,..,,,.,
-#GO6BOYUOTUS4W6QL773OFL5UHOA33BRBIBOBW3SS72WFMXOPKKVE2ML7UCJOMV3BISZTSBKJM4SUS
-#\\\|ATMVKDV2ZGVWCHJPT3UA6NHNTWO2TGOIUJDISQMORKTM3THCTIH \ / AMOS7 \ YOURUM ::
-#\[7]XVTFODBVAFBWCWS3RWS4HZHIYKPIO4NVYNWNDQRYXDLXGL4TJYBQ 7  DATA SIGNATURE ::
+#,,,.,,,,,...,..,,,,,,...,..,,.,,,,,.,.,.,.,,,..,,...,...,...,...,,..,.,,,...,
+#RJE7SL6M5FBL7AAXGJYY6O2CV2NUVLCSEPHAON76CIGUBASEUIDFHXYHHIHL7R2V3JCF7QDZIBL4K
+#\\\|R6P3E4N36RPI7OXMP3QP352BZJUTSW7MSZD55P6B4U4EOUXYOSE \ / AMOS7 \ YOURUM ::
+#\[7]K27Y7I2PCPB3BLY6MKOHX4QMOB724WHHNCVXACYNU4X7R3FMIOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

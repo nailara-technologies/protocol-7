@@ -1,0 +1,47 @@
+## [:< ##
+
+# name   = invoke-web.base.save
+# descr  = keep one decoded invoke graph as a named native p7 base
+# param  = name, session hashref, source label
+# return = { ok => TRUE, name } | { error }
+
+my $name    = shift // '';
+my $session = shift;
+my $source  = shift // '';
+return { 'error' => 'invalid base graph name' }
+    if $name !~ m|\A[a-z0-9][a-z0-9_.-]{0,60}\z|;
+return { 'error' => 'base session graph not readable' }
+    if ref $session ne qw| HASH |
+    or ref $session->{'graph'}->{'nodes'} ne qw| HASH|;
+
+my $native;
+$native = sub {
+    my ($value) = @ARG;
+    return { 'p7.invoke_bool' => $$value ? TRUE : FALSE }
+        if ( ref $value ) =~ m{Boolean\z};
+    return { map { $ARG => $native->( $value->{$ARG} ) } keys %$value }
+        if ref $value eq qw| HASH |;
+    return [ map { $native->($ARG) } @$value ]
+        if ref $value eq qw| ARRAY |;
+    return $value;
+};
+my $record = {
+    'name'    => $name,
+    'source'  => $source,
+    'saved'   => <[base.ntime]>,
+    'session' => $native->($session),
+};
+my $yaml = <[format.yaml.dump_str]>->($record);
+return { 'error' => 'base graph encoding failed' } if not length $yaml;
+my $path = <[invoke-web.state_name]>->("base-graph.$name");
+return { 'error' => "base graph write failed [ $name ]" }
+    if not <[file.zenka_dir.write]>->(
+    $path, \$yaml, qw| > |, 0640, ':encoding(UTF-8)'
+    );
+return { 'ok' => TRUE, 'name' => $name, 'path' => $path };
+
+#,,.,,.,,,,..,...,...,.,,,.,.,,.,,,,,,.,,,,..,.,.,...,...,..,,,..,...,,,.,.,.,
+#RVWDJSRYGJH7F7GKXUZD336TEFC4MLLMQPMIWFDHEG522QMH2FO6MZSNMIWHC34ZVLNFSXD35ZBMS
+#\\\|WYF2YNC46XAWZOHST3HJE2VAUOY7KBYV3N4FBUB7E3NE2Y4KYTX \ / AMOS7 \ YOURUM ::
+#\[7]5T3ISRYZC3RXAMA2Y33Q6F7TEOBFWWKKCUEL3QB2NUE7ES6K2UCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

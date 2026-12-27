@@ -1,0 +1,20 @@
+## [:< ##
+
+# name   = invoke-web.batch.chain_seed
+# descr  = the next harmonically true seed after the previous pass
+# param  = previous non-negative integer seed
+# return = deterministic seed in the signed 31 bit positive range
+
+my $seed = shift // 0;
+$seed = 0 if $seed !~ m|\A\d+\z|;
+$seed %= 2**31;
+do {
+    $seed = ( $seed + 1 ) % 2**31;
+} until AMOS7::Assert::Truth::is_true($seed);
+return $seed;
+
+#,,,.,...,,,.,.,.,.,.,...,,,,,.,.,...,.,,,,,,,.,.,...,...,..,,.,.,,,.,,..,,..,
+#C6BMD4TIORVB33OWMXIB7WQ7JMKMZ3L56KH3WCU7UOJCQAEY3DKKVO3P2G5RM7WL2FFKMNFOPF46M
+#\\\|NGVFLIBXMQKDSTCSK5MIAFCQMXIJ6QWNVKXAA5HUOE7IQ7QMLKG \ / AMOS7 \ YOURUM ::
+#\[7]CTMM4QRDFEAAZM4ABWBAOHG4EIZPNXUO2KUQRASHI5EKA2CNKGBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

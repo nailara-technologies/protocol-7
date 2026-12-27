@@ -1,0 +1,41 @@
+## [:< ##
+
+# name   = invoke-web.base.load
+# descr  = load a named native p7 base graph
+# param  = name
+# return = { session, name, source, saved } | { error }
+
+my $name = shift // '';
+return { 'error' => 'invalid base graph name' }
+    if $name !~ m|\A[a-z0-9][a-z0-9_.-]{0,60}\z|;
+my $path = <[invoke-web.state_name]>->("base-graph.$name");
+my $text = <[file.zenka_dir.load]>->( $path, ':encoding(UTF-8)' )
+    // return { 'error' => "stored base not found [ $name ]" };
+my $record = eval { <[format.yaml.load_str]>->( $text->$* ) };
+return { 'error' => "stored base not readable [ $name ]" }
+    if $EVAL_ERROR
+    or ref $record ne qw| HASH |
+    or ( $record->{'name'} // '' ) ne $name
+    or ref $record->{'session'}->{'graph'}->{'nodes'} ne qw| HASH |;
+my $wire;
+$wire = sub {
+    my ($value) = @ARG;
+    if ( ref $value eq qw| HASH | ) {
+        ## \1 \ \0 : every perl json encoder writes them as true \ false ##
+        return $value->{'p7.invoke_bool'}
+            ? \1
+            : \0
+            if keys %$value == 1 and exists $value->{'p7.invoke_bool'};
+        return { map { $ARG => $wire->( $value->{$ARG} ) } keys %$value };
+    }
+    return [ map { $wire->($ARG) } @$value ] if ref $value eq qw| ARRAY |;
+    return $value;
+};
+$record->{'session'} = $wire->( $record->{'session'} );
+return $record;
+
+#,,.,,...,.,.,,,,,,.,,.,,,,,.,,,,,.,.,,..,,,,,.,.,...,..,,.,.,..,,,,,,..,,..,,
+#TNW5YMWHLDKESLAYRGNKWT2FXGX2IIIVV7CG3RZPL5CKJI6UN3WPLQJDFPLML7TTD247CBLFROCO6
+#\\\|W54TUI7UDAO2B6YXAWMJTOYDEATOXRXMP2WEUHVUDEOJ7NPZ2VZ \ / AMOS7 \ YOURUM ::
+#\[7]UQU4P2ACWG26L2KXA5CZF7OVAU55DAVBZ4CGA7K6VWD27KGFTYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
