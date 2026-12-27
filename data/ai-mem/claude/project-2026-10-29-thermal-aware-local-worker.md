@@ -16,12 +16,12 @@ design : `data/md/design/THERMAL-AWARE-LOCAL-WORKER.md` [ not built yet ].
 - reuse the cold-queue gate [ task.handler.cold-queue-sweep ] + coding
   stretch curve ; the two gpu_temp_update handlers are near-copies ->
   one shared `thermal.*` module first.
-- owner : configurable ranges = the flexibility wanted ; profiles optional.
+- Taeki : configurable ranges = the flexibility wanted ; profiles optional.
 
 related : [[project-2026-10-29-session-handover-jobsite-live-updates]]
 
-#,,,,,,,,,,.,,,,.,...,...,,..,.,.,,,,,.,,,,,.,..,,...,...,.,.,,.,,,,,,.,.,,,,,
-#7SB35OD7B4PVSYRYR6CG4GG74KYURQBBY4KZ3CJDI6ANXGUYVO44VZFSEWL2ANCBKXWFZYAHTO5VE
-#\\\|FPZUJAPZKBJK7YJZTFQNBXNIHT6R3HA4DHP3IL5GWZ4VHV3PTQX \ / AMOS7 \ YOURUM ::
-#\[7]F5RRPWRUO3MBM3PZSJGSLEQ2P3IDT3X3ESRP7TAFNBL6UNWTWSAQ 7  DATA SIGNATURE ::
+#,,.,,...,.,,,,,,,,,,,..,,..,,,..,,,,,,,.,,,.,..,,...,...,...,,,.,,.,,,.,,,,,,
+#WQSKE4MZMGYNBZA2XNDNOQFSY2PKXX2PTBVX3M7GDRKC4TK3E2ULMX7ZHANTGWAU3ABTMEW6LZ5TC
+#\\\|VHGKAGWOQP3DLESYQBEEGRUREDGPNRDWQXUW2RFONCKHBVX47JQ \ / AMOS7 \ YOURUM ::
+#\[7]FCL4WVGAY27BC7KTY35FGVOLCQRHJ4KHIPIUQMSCR3SVRPW6DABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

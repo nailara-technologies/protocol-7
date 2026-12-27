@@ -1,14 +1,14 @@
 ---
 name: session-handover-n7fs-fable-design-built
-description: 2026-11-13..14 : Fable N7FS design findings 5 7 8 9 10 FULLY BUILT [ stages 1-12 + review R1-R17 ], pushed ; nothing live yet ; next = owner all-clear, live upgrade, first n7fs cycle ; Fable window plan ; the substrate notes thread
+description: 2026-11-13..14 : Fable N7FS design findings 5 7 8 9 10 FULLY BUILT [ stages 1-12 + review R1-R17 ], pushed ; nothing live yet ; next = Taeki all-clear, live upgrade, first n7fs cycle ; Fable window plan ; the substrate notes thread
 metadata:
   type: project
 ---
 
-**state, all pushed up to dddc01c35** [ owner pushed ] :
+**state, all pushed up to dddc01c35** [ Taeki pushed ] :
 - finding 5 [ Y-level ages, sharded map, chunked manifests, retain ladders + repack ] and all
   17 review findings of the second Fable run [ ~/.n/private-notes/fable-n7fs-review-finding5-2026-11-13.md ]
-- Fable design stages 1-12 [ ~/.n/private-notes/fable-n7fs-design-7-8-9-2026-11-13.md, owner
+- Fable design stages 1-12 [ ~/.n/private-notes/fable-n7fs-design-7-8-9-2026-11-13.md, Taeki
   decisions 1-15 at its end ] : root-signed receipts + clock floor, head v2 [ SIV plaintext-keyed
   nonces, subkey ], peers + stale refusal + anchors, partial trees, registry middle way [ vault
   note for vault roots, `<root-key>.state/registry` p7 config style for file roots, sealed copy on
@@ -19,7 +19,7 @@ metadata:
   [ a dying script hid once : the epoch-boundary bug, fixed with N7FS_TEST_NTIME ]
 
 **nothing live** : all hosts have the code [ pulled with the needrestart exemption ] but NO n7fs
-command runs until the owner's all-clear. then : upgrade all hosts together, holder-migrate flat
+command runs until Taeki's all-clear. then : upgrade all hosts together, holder-migrate flat
 holders, switch to ssh-receiver:, first `n7fs cycle` with -dry-run first. timer example only :
 read-me/md/N7FS-CYCLE-TIMER.md [ nothing installed ].
 
@@ -33,15 +33,15 @@ window ; topics : add-only log mount, hyperspace viz [ grid-v14-layered.refactor
 economics + resource pool ledger, synthesis of the substrate thread, 3D tests [ BCC\FCC claim,
 povray shell, printable shell ].
 
-**the substrate thread** [ owner riff 2026-11-14, design notes only ] :
+**the substrate thread** [ Taeki riff 2026-11-14, design notes only ] :
 topic-network-as-computer.md "space as a generic computation substrate" ; topic-checksum-
 parenting-namespace-trees.md "implicit anchors" ; N7FS-SEALED-REPLICAS.md open list [ derived
 placement, home zenki ring, graphical views, curves, phase, recipe copies via P7REFS, image paths ].
 p7 config style for hand-editable files, never json, aligned separators [[p7-config-style-not-json]].
 [[session-handover-n7fs-review-findings]] [[n7fs-host-migration-goal]]
 
-#,,,.,,..,.,,,,,.,,,.,.,,,,,,,.,.,,.,,.,.,..,,..,,...,.,.,.,,,,..,,,.,..,,,,.,
-#DSEGADHTJHNIJP63YA2AHV6ZQFUNENXN65KIAS2R3XR47MF4T2DSJWAAPFKWTPZZCF6LUX4QSP2KK
-#\\\|KZNI45UW4VUYQG536IU3EKMYRZAOVVONX74QIO6D5MKZE7UFWD2 \ / AMOS7 \ YOURUM ::
-#\[7]OOCM4NOZ4XBP24VC7JJQKIT7QD3OGU3PFP4X3ZRVZJKSE7GDZ2DY 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,.,.,,.,,.,.,..,,..,,,,,,...,.,,,..,,...,...,..,,,..,,..,,.,,,..,
+#JBLZ652VND3I37TXFT6TOO3VKEVEFVMNJRNIC5P4M7FCS3YGMA2QERH4W73XDFLOMLYGZZULH3RTG
+#\\\|A6K7TKI4NAA2G57QY6FDCGA6XMZLCG32ACTQ66PPSHJZDCARBT7 \ / AMOS7 \ YOURUM ::
+#\[7]UPAY2XY2M4SALTAXE6CA5C3MRLAL54IYAAZPJTEWAYHRWJDQK6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

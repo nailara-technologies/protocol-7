@@ -37,7 +37,7 @@ disproven by direct test (see below).
   (uncommitted) — `<system.zenka-user.current>` was never set when
   drop_privs no-ops (already running as the target user), causing
   `base.file.zenka_dir.write` to try (and fail) to chown to the wrong
-  expected owner, deleting the just-written file on failure.
+  expected Taeki, deleting the just-written file on failure.
 - `v7-zenki.zenka.start`'s own `GDK_BACKEND` line (inside the `exec-external`
   branch) was found to be **dead code** — no `start.cfg` in the repo
   uses `start_mode = exec-external` (all use `stdin-zenka`), and even if one
@@ -158,8 +158,8 @@ about focus/stacking, not position, and contains no `move()`.
 [[feedback-source-identity-spoofing]] · [[topic-mpv-jobqueue-startup]] ·
 [[topic-zenka-naming-cleanup]] (select-region clone landed this session)
 
-#,,,.,.,.,,.,,,.,,..,,.,.,..,,.,,,.,.,,..,...,..,,...,...,.,.,...,.,.,..,,.,.,
-#IXJNKPHLCUAMBWZCGXB2EVKXDHVFEOTLOCY6YV4BQJ5D3SE3ACSORCTAIDBBROCDLNDIZTOY4Z72A
-#\\\|CLZPXZVQFVAJLOKULLXXUIYDZ2IOTY4NJYAVZ2BZUEBXVDLL6PD \ / AMOS7 \ YOURUM ::
-#\[7]EXZ7X5FRWPPQSWKUHPRUVQIRLHIFZKSB47Q5MSYPLNBYTP7T7YAY 7  DATA SIGNATURE ::
+#,,..,..,,,,,,.,,,.,.,,,,,,,,,.,.,..,,,,,,.,,,..,,...,...,.,.,,.,,..,,.,.,,..,
+#XGE6JNDVQNEYLJL3A2QBZVOMUA7ZG4UQZYLS4FMT6PFM5IQAJKHIOMNMEO4RJC5LT6VA3M4RF67OE
+#\\\|ROREATS5TEWVLNHGB6VKTHEGUWQGSKLUOJFDNQVCB3CKI3KWVRA \ / AMOS7 \ YOURUM ::
+#\[7]3A5JXAF26OQZEK3ANC4OJSES3LP47526UBQZO7AXHOEEOTGBYAAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

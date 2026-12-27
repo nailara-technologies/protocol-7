@@ -1,6 +1,6 @@
 ---
 name: project-2026-10-22-session-handover-j5f-multiline-files
-description: START HERE -- session 2026-10-22 [ evening ] handover [ last 2fccf8973, all pushed, history REWRITTEN ] : J5F multi-line args in p7c \ p-7-r + coding.input.decode, multi-line parser fixes, message templates ; designs FILES-ZENKA [ files \ file-view, N7FS ] and SIGNED-STATEMENTS [ v1 signed lists ] in base, owner answers recorded ; todos FKS VWF ; cpu-only assessment stall fixed [ enqueue + spawn verify ] ; commit messages relabelled srv-<x> [ force-pushed, remotes reset ] ; todos T3I C6U 4WM
+description: START HERE -- session 2026-10-22 [ evening ] handover [ last 2fccf8973, all pushed, history REWRITTEN ] : J5F multi-line args in p7c \ p-7-r + coding.input.decode, multi-line parser fixes, message templates ; designs FILES-ZENKA [ files \ file-view, N7FS ] and SIGNED-STATEMENTS [ v1 signed lists ] in base, Taeki answers recorded ; todos FKS VWF ; cpu-only assessment stall fixed [ enqueue + spawn verify ] ; commit messages relabelled srv-<x> [ force-pushed, remotes reset ] ; todos T3I C6U 4WM
 metadata:
   type: project
 ---
@@ -16,7 +16,7 @@ the regular session budget ].
 - b7a1594d4 J5F : p7c \ p-7-r send an argument with a linebreak in
   MULTI-LINE mode [ '<cmd>+', empty header, args as body, '.' -- the mode
   existed, B32 was not needed ] ; dot-stuffing ONLY for lines of dots
-  alone [ hand-typed '.foo' passes ; owner : compat with old remotes is
+  alone [ hand-typed '.foo' passes ; Taeki : compat with old remotes is
   no issue, update them in a loop -- pick the best form ]
 - b7a1594d4 base.handler.command : capture NON-GREEDY [ a pipelined 2nd
   packet was swallowed ] ; inner strip + incomplete check take the
@@ -57,7 +57,7 @@ the regular session budget ].
   nodes, heads index outside the disk [ rebuilt at start ] ; gaps marked :
   node release + tombstones, references/, stream writes, assimilate meta
   override entry, shared read across uids
-- owner ANSWERED : 14 [ unreferenced -> garbage, reclaim on space need \
+- Taeki ANSWERED : 14 [ unreferenced -> garbage, reclaim on space need \
   max age, instant purge ; never-recoverable = crypto-shredding, protected
   content never deduplicated ], 18 [ security levels : keys follow the
   group tree, envelope encryption so layers never break chains, end to end
@@ -78,7 +78,7 @@ the regular session budget ].
   [ content-addressed, index lookup ] ; footer TYPES full \ form and KINDS
   CODE \ DATA [ def 1 signs the slots, 258 bytes ] ; signers via trust.*
   as discover does ; first adopter : the module set
-- owner answered : 1 [ sourcecode key \ temp key ; session keys later ],
+- Taeki answered : 1 [ sourcecode key \ temp key ; session keys later ],
   8 [ size + checksum signed : one signature, then size compare +
   BMW-384 per loaded module ; v1 member kind `file <name> <size> <bmw>` ],
   11 [ p7 lib set v1 ], 12 [ zenka.v7 = CODE ]
@@ -170,7 +170,7 @@ the regular session budget ].
   from task.execute, not send_request ] ; the task tag goes last [ prompt
   cache ]. srv-U : prompt 24.6K -> 12.6K chars, first token 200 s -> 52 s
   from the 2nd assessment on, ~6 min per assessment [ was 8-10 ]. next
-  lever : output length [ ~800 tokens at 3.5 t\s ], owner's call
+  lever : output length [ ~800 tokens at 3.5 t\s ], Taeki's call
 - srv-A resolv.conf 'search .' [ backup .bak-2026-10-23 ] : its host name
   domain's wildcard caught github.com [ no AAAA ] ; todo 5W7
 - labels are ssh aliases [ a second name on each Host line ] -- p-7-r
@@ -183,7 +183,7 @@ the regular session budget ].
   login works end to end [ 1.4 MB jobs.json over https ]
 - NEXT : todo 6CJ \ data/md/design/LOGIN-ADMISSION.md, step 0 first :
   login + token requests answer over plain http today. tokens are 7 char
-  AMOS [ 2^35 ] -> L13. no shared budget anywhere [ owner : no dos lever ]
+  AMOS [ 2^35 ] -> L13. no shared budget anywhere [ Taeki : no dos lever ]
 - base.list.subroutines still lacks plugin.web.auth.admin_caller +
   web.cmd.auth-revoke [ the loader does not read it ]
 - LATER 2026-10-23 : 4b950a030 steps 0+1 live [ 403 on plain http, L13
@@ -198,12 +198,12 @@ the regular session budget ].
   /auth/logout and every protected route [ Bearer ] still test tokens
   freely -> extension asked [ per-source gate + failure records on all
   four paths, queue login-only ] ; kimi hit its 5h limit before starting.
-  then : entry_ttl 120 -> 124 [ owner ]
-- signing : the owner signs WITHOUT auto-staging now -- stage each commit
+  then : entry_ttl 120 -> 124 [ Taeki ]
+- signing : Taeki signs WITHOUT auto-staging now -- stage each commit
   myself ; never stage kimi files before review. restart httpd \ httpsd \
   web \ site-yaml with :twin: [ site-yaml lacks drain : todo ]
 - local coding still runs pre-aea07bc87 code [ base.base32.decode error ]
-  -- restart when the owner says [ reloads the gpu model ]
+  -- restart when Taeki says [ reloads the gpu model ]
 - NEXT SESSION, in order : ZYH [ local gpu models claims from srv-U's task
   queue : models.cfg.task_zenka, link local -> srv-U, grants ; restart
   local coding first ], 5M3 stock repair [ ssh ], QLK [ export date is
@@ -214,12 +214,12 @@ the regular session budget ].
 
 ## later the same day : history relabelled
 
-- owner : no server names in code comments or commit messages [ they go
+- Taeki : no server names in code comments or commit messages [ they go
   stale and serve as examples ] -> 8 src comments made generic, and 78
   commit messages rewritten to srv-<x> labels, rule in
   [[reference-host-and-domain-labels]] [ no map stored ]
-- done : backup branch backup/pre-host-labels [ keep until the owner says ]
-  + owner bundle ; filter-branch msg-filter with the scratch filter +
+- done : backup branch backup/pre-host-labels [ keep until Taeki says ]
+  + Taeki bundle ; filter-branch msg-filter with the scratch filter +
   rewrite-hash-refs -m ; tags rewritten [ --tag-name-filter cat ] ;
   24218 in-file ids remapped [ rewrite-hash-refs -f ] + 94 digit-only ids
   by hand [ the tool skips them by design ] ; 5734 files re-signed ;
@@ -235,13 +235,13 @@ the regular session budget ].
 ## lessons
 
 - kimi read the multi-line mode as absent and built B32 : brief with the
-  protocol section's line numbers ; the owner knew the '+' mode
+  protocol section's line numbers ; Taeki knew the '+' mode
 - follow-ups into a completed cloud session are cheap [ see
   [[reference-cloud-sessions-first-run]] ]
 - logt \ sprint_t templates : one location per protocol message, id =
   amos-chksum of the LITERAL source text [ '\n' as two chars ]
 - a design brief must name the existing neighbours [ files missed data,
-  storage, plan-9 until the owner pointed ] ; verify a design doc's claims
+  storage, plan-9 until Taeki pointed ] ; verify a design doc's claims
   about code before relying on them [ the pre-commit claim was wrong ]
 - prompt tests on llama-server : pass a seed per request [ the server's
   fixed --seed gave 8 identical answers ] and take 60 samples, 24 swung
@@ -250,8 +250,8 @@ the regular session budget ].
 - any 'deep recursion' warning ends a zenka [ exit 110 ] -- a synchronous
   handoff chain over a queue must be a loop
 
-#,,,.,.,,,,,,,.,,,,.,,.,,,,..,,.,,..,,,.,,,,,,..,,...,...,.,,,...,,..,.,.,.,,,
-#YRABEPBP3YPPJGHM3XYZ36ZXV3V7S3SA2GKDLGSOLO4QZNAP3AW6FUSSCYWFKCDN6XERPU2PZI67M
-#\\\|TX3ZY64JHOTECFJ7LOMI65U6CFYEOAZ6Q4OOVOJYRI7VWFGXNJJ \ / AMOS7 \ YOURUM ::
-#\[7]GJRTOY53JDSXRIX76EU7L2ZN4GDYZGISIO3SJJJ4QCSILPC7CIAA 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,,.,,...,..,,,.,,..,,...,,,,,,..,..,,...,...,,..,.,,,,,.,,..,,..,
+#IBMNGIP5YYNPRQSYDUTTHKDFIOG3UZ4Q3DBOKXC7AS53436WVR5ZZ6HBUMFTEH5ECLXSUCFEMPKTM
+#\\\|R6BHT5APQQSU5UB4IZJRO3S2XI56OZIQBUGIQFG6CBOHR2VQMK6 \ / AMOS7 \ YOURUM ::
+#\[7]WELRLELVZEWPUZMA6WEHTA4VMTSNCZXKYTNWANZ6FRW3XLWGNQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

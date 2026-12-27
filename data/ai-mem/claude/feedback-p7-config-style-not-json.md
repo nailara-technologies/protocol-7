@@ -1,21 +1,21 @@
 ---
 name: p7-config-style-not-json
-description: hand-editable data files use protocol-7 config style [ key = value \ key : value ], never json -- owner 2026-11-13 for the n7fs registry
+description: hand-editable data files use protocol-7 config style [ key = value \ key : value ], never json -- Taeki 2026-11-13 for the n7fs registry
 metadata:
   type: feedback
 ---
 
-owner 2026-11-13, on the n7fs holder registry : "no json however.. i would not be happy at
+Taeki 2026-11-13, on the n7fs holder registry : "no json however.. i would not be happy at
 all with that". hand-editable state uses protocol-7 config style [ like start.cfg, zenka.v7 ],
 dotted keys, one per line. `=` and `:` are equivalent separators : choose whichever reads
 better in the context [ e.g. aligned `=` for settings, `:` for descriptive fields ].
 
-separators are ALWAYS vertically aligned within a block [ owner : unaligned looks chaotic ] -- writers pad keys to the longest key of the block.
+separators are ALWAYS vertically aligned within a block [ Taeki : unaligned looks chaotic ] -- writers pad keys to the longest key of the block.
 
-**Why:** the owner reads and edits these files ; json is noise for that and foreign to the
+**Why:** Taeki reads and edits these files ; json is noise for that and foreign to the
 project style.
 
-owner 2026-11-25 [ the principle, crystallised ] : NATIVE IS THE HUB. format, ids and
+Taeki 2026-11-25 [ the principle, crystallised ] : NATIVE IS THE HUB. format, ids and
 timestamps are native [ p7 config style, native short ids, ntime ]. when native cannot express
 something yet [ lists, nesting, multi-line, typed values, references ], the native format is
 EXTENDED [ AMOS7::Config + the shared native writer, documented, tested ] -- never a classic
@@ -37,8 +37,8 @@ machine-only data inside sealed blobs [ map, receipts ] is a separate question -
 changing those.
 [[session-handover-n7fs-review-findings]]
 
-#,,,,,.,,,..,,.,.,,,,,.,,,...,...,.,.,,.,,,..,..,,...,...,..,,.,.,...,,,,,..,,
-#NNABMNTRJHQUZQWJKN5IRGEDQQ7HJ6HU5URV42F3HHAKU2QFFDSJZYP2CZHPSWNBCE5RHATP6DBBY
-#\\\|6I4BN4QNWSTE4K66URLXUTALSC2IWZEUH7N4MWYJTHJDIJKD4E2 \ / AMOS7 \ YOURUM ::
-#\[7]OGWWMNOZFQ3LWCEVQDFFOUCUWPEDZ4ZXQIQZL6S3QHIVB2U5FADA 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,,.,,..,,,..,,.,,.,.,...,,.,,,..,..,,...,...,..,,.,.,..,,,..,,,,,
+#LY4IOPXTT3VQQO535VH3JIQJLR736RNZ7E7W7CN7ZA5J334W67QT2QFX236H4XCORAZZIJUJRU2NY
+#\\\|GIPP7UDFAM37JSRNEWR6N6RCMFXLOD74VD6DLPLEDM6A7UXIRKH \ / AMOS7 \ YOURUM ::
+#\[7]QCNRURM6YLVHVKR7FMGQQ6X22FCXEUSP6EZEXZRDZF5EL2O2OGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

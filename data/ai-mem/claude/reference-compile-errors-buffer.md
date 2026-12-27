@@ -5,7 +5,7 @@ metadata:
   type: reference
 ---
 
-owner 2026-11-20 : the `compile-errors` buffer is created on demand and captures
+Taeki 2026-11-20 : the `compile-errors` buffer is created on demand and captures
 compilation errors \ warnings separately, in parallel to the `zenka` buffer. it is
 reliable : when `reload source` shows warnings or errors, they are in it.
 
@@ -15,8 +15,8 @@ instead of digging through the zenka log. a clean reload leaves it empty \ absen
 example : the remote perl 5.36 warned on `qw| \ |` [ fixed c3b65295f ] -- the local
 5.42 and the 5.32 floor check did not show it, the buffer did.
 
-#,,..,,,.,,..,...,,.,,..,,,.,,,.,,,,,,,,.,,..,..,,...,..,,,,.,,.,,.,,,,,,,,,,,
-#6E3ZXEYSB6I3FKVYHTRE4FCUBAULH25JXRDUZOX4GHJJBUFU5BZZ4GHU6RXLELJPSAAFDHAM56H5E
-#\\\|QS3HGBZ3UEWCBVOZYYEIJ772XD76MQ2WACGLHBS5CJPNFEA4EF5 \ / AMOS7 \ YOURUM ::
-#\[7]RKXUYHQ5XDBDNLVVBAWPG6S3BPBQZTKQS3N7IAOCGZCLGGGE2EAA 7  DATA SIGNATURE ::
+#,,..,.,,,...,.,,,,..,...,..,,.,.,...,,,,,.,,,..,,...,...,...,.,.,..,,..,,,,.,
+#I4X437YFIGAQELMUZV7ZK6MQ7LDIG4VI4XB2VQEQXXVGSJCHCCHG6O5QS6YTJZ4EOTMSQKU6JGZPO
+#\\\|RSPOVY3KSL6GZP2FTBRVPMKSW6QLTEONV56L47KUKURQWBESAM3 \ / AMOS7 \ YOURUM ::
+#\[7]4SBOAH23IB5BJVUW67J6XMOGTNVDBNV43KPADVYP37QA3JHE2UBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

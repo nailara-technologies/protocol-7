@@ -1,6 +1,6 @@
 ---
 name: bug-inline-elf-perl-version-infinite-loop
-description: "FULLY RESOLVED across srv-F+srv-U, both clean-started 2026-07-26: inline_elf's dangling-if (missing braces) let a malformed-UTF-8 decode with u8_len==0 spin while(len>0) forever at 100% CPU on Perl 5.42.2; unpacked into 4 more independent bugs found chasing the full boot end-to-end (ptd's P7-macro false-positive gap, .deps/profiles.yaml gaps for graphics-matrix/opencv, an httpsd ownership-sweep race clobbering web zenka's skins dir, a stale web.cmd.skin path). gdb backtrace on the hung process was the decisive diagnostic for bug #1; live -vvvq tracing + stat timing tests for #3."
+description: "FULLY RESOLVED across srv-F+srv-U, both clean-started 2026-07-26: inline_elf's dangling-if (missing braces) let a malformed-UTF-8 decode with u8_len==0 spin while(len>0) forever at 100% CPU on Perl 5.42.2; unpacked into 4 more independent bugs found chasing the full boot end-to-end (ptd's P7-macro false-positive gap, .deps/profiles.yaml gaps for graphics-matrix/opencv, an httpsd Taekiship-sweep race clobbering web zenka's skins dir, a stale web.cmd.skin path). gdb backtrace on the hung process was the decisive diagnostic for bug #1; live -vvvq tracing + stat timing tests for #3."
 metadata:
   type: feedback
 ---
@@ -110,9 +110,9 @@ locally), in commit order:
   profile to `basic-remote-server` in the same pass.
 - `ec8f8f6de` — a second, independent bug found only by testing the real
   multi-zenka boot sequence end-to-end: `httpsd.init_code`'s vhost
-  ownership-normalization sweep was blindly `glob()`-ing every entry
+  Taekiship-normalization sweep was blindly `glob()`-ing every entry
   under `/var/httpd`, including `web` zenka's own `skins` dir (not a
-  vhost), reverting its ownership on every `httpsd` (re)start. Found via
+  vhost), reverting its Taekiship on every `httpsd` (re)start. Found via
   live `-vvvq` tracing and a `stat`-before/after-stop timing test — no
   static grep alone would have surfaced this, since `web` was the only
   zenka with `skins` in its own source, but `httpsd` was the one actually
@@ -142,8 +142,8 @@ whole tree before declaring it fixed — near-identical logic gets
 hand-copied into a second module in this codebase, not always something a
 plain "who calls this function" search would surface.
 
-#,,,.,,,,,...,,..,...,,,,,,,.,.,.,.,.,.,,,,,,,..,,...,..,,...,,..,.,.,.,.,...,
-#DSWED4XWWPEPZLCQ2LYWAX7DYD72N5TZHJHJAU7UBFA34NCFKZURYNUTTCECGCYGIC7WVV34BPDUQ
-#\\\|SWXBM54J2IPLXC3QY7VBI7DU6GKSWN34D7C7SGB4LTNSAJHL6RI \ / AMOS7 \ YOURUM ::
-#\[7]BV46JNMLF222SJTH5DDP7JWQTBBKYAJR4YWDCFE7K4L4LVKIKYAA 7  DATA SIGNATURE ::
+#,,.,,...,,.,,,,,,...,.,,,...,...,,.,,..,,,,,,..,,...,...,,..,,,,,..,,...,,..,
+#E7Q4JAZF4QP7T7QLHJZHSX3OWPZC6ZERD4ZQ5TZR64SOIKOD3XJEVEBKV2IGGA2E7JSTJXTOPIMNG
+#\\\|5H6OZL5W3LNUBIQ7LPQGAPCUJQIAJF6KSDAQRZECLLBJXMSSAMK \ / AMOS7 \ YOURUM ::
+#\[7]STGO3R6CFQLDKH2L7PIDPIBZN2B64CWTFWJTSIIKHRVQAVHSDQBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

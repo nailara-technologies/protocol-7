@@ -13,26 +13,26 @@ four servers on srv-16 for its user [ names resolve, logins from there untested 
 
 **letsencr fix** : a06852e99 wrote join( qw| |, .. ) -- an empty list, so NO separator : domain lists, alt_names and
 pinned addresses ran together. same in v7-zenki.cmd.jobsite-sync-token. all 6 now q{ }. the stale enroll test hid it
-by dying early. **deployed 2026-11-06 on all four servers** [ 3d24d6056, letsencr + v7-zenki reloaded ; owner : no multi-name certificates yet ]. was : renewals of multi-name certificates affected until a host has
+by dying early. **deployed 2026-11-06 on all four servers** [ 3d24d6056, letsencr + v7-zenki reloaded ; Taeki : no multi-name certificates yet ]. was : renewals of multi-name certificates affected until a host has
 the fix. full restart on all four the same day, base on-demand log dedup active. checked [ journal since 2026-10-31 ] :
 no certificate request or renewal logged on srv-V \ srv-A ; srv-U \ srv-F logs show none either but lack the 10-31 pull
 lines, so may not reach back that far.
 
 **lesson** : qw| | is never a space. a test exiting non-zero with no summary line is a crash, read its tail.
 
-**no history rewrite [ owner 2026-11-06 ]** : the labels went in as forward commits, hub history keeps the old names
+**no history rewrite [ Taeki 2026-11-06 ]** : the labels went in as forward commits, hub history keeps the old names
 on purpose -- no force push was forgotten. they are public infrastructure [ dns, mx ] ; the local desktop host was
 scanned, its commit messages reworded, long names are in the pii patterns, ip addresses not yet.
 
 **open** : bare short server names in memory [ word-by-word ] ; exfiltration filter in /etc/protocol-7/ has the
-long host names [ owner ] : addresses later, check that it sees commit messages ; todo R6D p7_sign says started for a
+long host names [ Taeki ] : addresses later, check that it sees commit messages ; todo R6D p7_sign says started for a
 job that died at startup ; todo PCJ ned paste modes, design recorded ; unsigned top-level files are staged by hand.
 
 **next** : N7FS, from [[project-2026-11-05-n7fs-current-state]] [ binary byte form first ]. labels later : automatic
 ones in [[reference-host-and-domain-labels]], may follow from the N7FS namespace.
 
-#,,,.,,.,,,,,,.,,,...,,,,,.,,,..,,..,,,.,,..,,..,,...,...,.,,,.,.,,..,.,.,.,,,
-#GBPNCA62QY3KB45VPT7XOVHKVQGV7WVPS2OC6DMBFGFIGHBDC6PGSFIMVZEC2KTZZYQUHF2SDGKK4
-#\\\|SGQT56GNL6CHN366667TICHP2EFKGWVVR36TS6QVX3B3REOSPWA \ / AMOS7 \ YOURUM ::
-#\[7]U5HMKSEHKB5RR6GKGDGS6SDB5SV4DUSPONHPAYQD5MQYKANWKGAA 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,,..,,..,,,.,.,,,.,.,,,,,,,.,.,.,..,,...,..,,...,.,.,.,,,.,.,.,.,
+#KHLOC4PRQNCK5TTPUWFABGFBWTBF2Z353I6VBOOHSJK7XOPLHWZCKQXQ5ZZWX65MKSGNMK7PFLFJU
+#\\\|LVYTNA75ZVLCCRFYUBBQJ5Q5IRSQWPIUC76L3D35ZGSTBSGB67X \ / AMOS7 \ YOURUM ::
+#\[7]E673WAUAUPR44MUT6S4CBJWMLYLJJNIAJP4PKWERBE4QVXSWLOAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

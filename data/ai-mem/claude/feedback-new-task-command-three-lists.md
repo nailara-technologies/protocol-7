@@ -28,10 +28,10 @@ type :zenka:" ], cfg/zenki/cube/access.zenki [ both directions ], its own
 subroutines.load-early [ gen-sub-whitelist ], and the v7-zenki setup [ live : `v7-zenki.reload
 init` -- "no such zenka in setup" otherwise ]. command modules are `<zenka>.cmd.<command>` -- a
 kimi run named callbacks `acquire.transcript-done` and they compiled as plain subs [ $call
-undefined ]. owner idea : a generic manager that writes this disk state itself.
+undefined ]. Taeki idea : a generic manager that writes this disk state itself.
 
-#,,..,,.,,...,.,.,..,,...,..,,.,.,...,,,.,.,.,..,,...,...,..,,.,.,,,,,,,.,.,.,
-#K5WY2FSSAO3GUU7IDGZKYPH3VSNQH6S4OOGT6KWJ26IZMVHEYSMXCKZB4DCR2CYXZ4JCQGGOV3WLS
-#\\\|UIQHHJRG6YYU7OTFE3OUH6NXOMFZZVV2N7FGIX32JU6J6VPM36Y \ / AMOS7 \ YOURUM ::
-#\[7]GKY3S4SQCJZ7W7A4VRAIZJU22WGWG34OFQFZRTORDYEJPEVWQEDY 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,,,,,,,.,,..,...,,,.,,,.,,..,,.,,..,,...,..,,,.,,,,.,.,,,..,,,,.,
+#KEQJOPTRS6HGZOILQNF7MUW2O26LGHE44PJKVGNIK5AKJ47FNUF3BTLX7ZIA4O5Z5A4RDKKPLSUMI
+#\\\|DKPB57CE64TLALEJUG3ST4MLD4K62D24U33CI7HMN6GNPNFF7YP \ / AMOS7 \ YOURUM ::
+#\[7]5ADNKZWINLQXTM6YHVKK27ELD6J4IGVNNUVEHCUS46HVLP3KC6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

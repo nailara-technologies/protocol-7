@@ -117,7 +117,7 @@ since the session never self-reported):
   (the bug class just fixed is NOT reintroduced), bridge correctly to
   hashref-based internal subs, no fake signature stubs, perl -c clean
 - `list-slots` avoids the `base.cmd.list` collision; formats a slot
-  table (name/owner/type/sensitivity/storage/rotated) without leaking
+  table (name/Taeki/type/sensitivity/storage/rotated) without leaking
   secret material
 - `cube/access.zenki` grants `credential_fabric.resolve`/`.rotate`/
   `.approve`/`.list-slots` to the admin wildcard using the *stripped*
@@ -340,8 +340,8 @@ cred-mesh a legitimate `clients.https` consumer — don't rely on the F13
 framing if this area comes up again; verify current `subroutines.load-early`
 contents directly rather than trusting this note's old claim.
 
-#,,..,.,,,,..,..,,,..,...,,,,,,,,,,..,...,,..,..,,...,...,.,,,,.,,.,.,...,,.,,
-#J4KUF7OCG2KF26U7JZ5WQ7VUORJJKX6B4VAQESVB6IJJJFRAA3L6RJXLXISIQX6U5FD3FROIFWQBQ
-#\\\|VCFMUL4UOTUX3INYBZ4JGO5HP6BWIUU3BOWIMEKFE5MT2ZJ2PQC \ / AMOS7 \ YOURUM ::
-#\[7]WQWSWI4CSY5MLC3B6YO5B6GFMTRKINZT6RCIZK27DIQKVMOBW4AY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,.,,.,.,.,.,..,,,,,,...,.,.,,,.,..,,...,..,,.,.,,..,,,,,,,.,,.,,
+#XR5UZRVAL4LIXLA4WTKWPGGMUAHKSKBV5PHBI7XLXE7DYYBX6KFYX6JZIGE42OWT5X3F3XTZOTQBU
+#\\\|E5RZY5MCAGLRFEVIJYVLFYAI4GHJ7GOJA5CG5IULVZBTNEBQBOD \ / AMOS7 \ YOURUM ::
+#\[7]YCRUWLP25OLKKCDFOFIN4GLBIXSIJNIAH36F5SFLJYKKRA2AOKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

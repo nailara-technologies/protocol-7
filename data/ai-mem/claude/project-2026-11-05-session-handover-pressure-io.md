@@ -55,9 +55,9 @@ to `hub` ; srv-U F V A and srv-16 on ae861cdf3, v7-zenki `reload all` success ev
 - derive_pubkey is a placeholder too [ first 32 chars of the private key ] ; protocol-7-menu passes its
   PUBLIC key as the private one. B [ refuse grants ] would break the pointer stream -> do A.
 - A [ kimi next ] : real Ed25519 derive + grant signatures over a labelled message bound to the segment
-  owner key ; menu passes its private key ; tests for forged \ replayed grants.
+  Taeki key ; menu passes its private key ; tests for forged \ replayed grants.
 - then : seal \ open moved from AMOS7::Vault into AMOS7::Twofish [ vault format byte-identical, vault
-  tests prove it ] ; then encrypted shm pages [ per-segment keys, nonce per write, ad = owner key + page
+  tests prove it ] ; then encrypted shm pages [ per-segment keys, nonce per write, ad = Taeki key + page
   + write counter ; default only once readers can get the key ].
 
 **lessons**
@@ -74,8 +74,8 @@ to `hub` ; srv-U F V A and srv-16 on ae861cdf3, v7-zenki `reload all` success ev
 5. login-screen image mode : unlock clears at once ; real-display check open.
 - servers : motd \ console plan apply ; watch delta link heartbeat timeouts, srv-A 'subscribe refused'.
 
-#,,.,,,.,,...,.,,,.,.,,..,.,,,...,..,,,.,,,,,,..,,...,...,..,,...,.,.,,,,,..,,
-#3JACJF346YDSNOZ3OAHPPRS5AWQI5ZZU6QVPEKAAIHN5IY3Q3OGWMVCUR2CA2KZ7UJK4Q7HBAK5VU
-#\\\|CJWYZZOLYRELFBNY4U2WSMKYMLR3DBWLL74OLSGJMCUJBTPJMP7 \ / AMOS7 \ YOURUM ::
-#\[7]HEW2XTZ2QOSU6SWDTUP54WYKH254FZV2O5U2BLFI6MMGD76AHMAY 7  DATA SIGNATURE ::
+#,,.,,..,,,..,.,.,.,,,,..,,,,,.,,,..,,.,.,,..,..,,...,...,.,,,,..,,.,,,,.,...,
+#3AGR3FKYKAPA6ILBEUOTLB74JA4B3CW47ZECQI4FQYTROC55TR4ZVKC2VOIBCKPJQUYQCSJ7QQY5E
+#\\\|P3W54YZOTZGAIDA4QTYYOKQUKHVQXZMQRNXN77H65GXW56DE3VZ \ / AMOS7 \ YOURUM ::
+#\[7]SADEFHL4YWBUQNCYJ5IBWB3U2MALVFYPKRTE2PS2DRUGRXO6EKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

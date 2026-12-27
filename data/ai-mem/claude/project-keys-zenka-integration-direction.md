@@ -115,7 +115,7 @@ owns each kind of secret, and which are merely front-ended by others**.
 **How to apply:** do NOT start moving key material between these. The
 sequencing that makes sense is to let `user-edit` become the shared
 front-end first (it already talks to `users` and already loads
-`crypt.C25519`), and only then decide ownership per material type. The
+`crypt.C25519`), and only then decide Taekiship per material type. The
 strongest early candidates for reconciliation, because they are already
 duplicated rather than merely adjacent:
 
@@ -287,8 +287,8 @@ both up and down, not just a single strict parent-chain per key the way
 `key_signed_by`'s current attached-signature-file scan implicitly assumes.
 Still exploratory — no file format/syntax decided yet as of this message.
 
-#,,..,.,.,,,.,..,,,.,,.,,,,..,,,,,,,.,.,.,,..,..,,...,...,,..,,,.,.,.,...,,,,,
-#A2OIRYU52WJHDBWY2R6HPIMRBQRLETBKSMYOHJGMQTZ52IQBHP5KJOIN2LOCHTYSJASSH5N36XU7W
-#\\\|GAUM2BRS5GEISDHFKQHDO6UHMTGXGVWJ2UHBVCEDKK2B3IE76MD \ / AMOS7 \ YOURUM ::
-#\[7]KPVISLNPBDT75B4BLK5JHHLB7TRZY52IOEQ7WZAMUGNNJRCE64DQ 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,...,.,,,,,.,.,,,,..,,..,,..,.,.,..,,...,...,,,.,.,,,,,.,...,...,
+#3ATTMMTM6LLDDZ2UFYGXF3B6VFUT2BX4WUVPIZOKWR47NJC3PSZ6WFFCCA4COLHKMOIUKY6EFAWQE
+#\\\|FLQ7YO74HGK3TOPPWUXCF2RJOBFUUE5C4BE2VZVAOSSWLU52GMC \ / AMOS7 \ YOURUM ::
+#\[7]FD6HOQNABC2ATBCDZMLGMZOVFGHMZEU4ZBM2NSYLYZOCS3ZQLMAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

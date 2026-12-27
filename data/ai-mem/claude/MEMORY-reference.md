@@ -113,7 +113,7 @@ vs base., timer/config gotchas, file-io API, deferred-init callbacks, C25519 con
 - [invokeai-model-install-quirks](reference-invokeai-model-install-quirks.md) — install api calls ; downloader ignores env proxy [ INVOKEAI_DOWNLOAD_PROXY ] ; never pause+resume local installs ; encoders found BY NAME ; qwen lora rekey ; complete broken installs via fetch-files
 - [invoke-web-run-user-and-invokeai-facts](reference-invoke-web-run-user-and-invokeai-facts.md) — zenka-as-other-user pattern [ zenka-user.current + check-zenka-paths ], InvokeAI port 4707 / databases/ / queue resumes on start, never cancel the running item
 - [image-surface-rooms-spec](reference-image-surface-rooms-spec.md) — in-image screens as addressable surfaces live in design-specs/fractal-data-architecture-holographic-tty.md under keyword 'room' [ blank display templates, rooms-within-rooms ] ; geometry step = data/tasks/image-surface-addressing.md
-- [twin-restart-and-local-proxy](reference-twin-restart-and-local-proxy.md) — `v7-zenki.restart :twin: <zenka>` restarts without a gap ; a 502 from this shell can be the owner's local proxy, not the server
+- [twin-restart-and-local-proxy](reference-twin-restart-and-local-proxy.md) — `v7-zenki.restart :twin: <zenka>` restarts without a gap ; a 502 from this shell can be Taeki's local proxy, not the server
 - [os-err-for-console-logs](feedback-os-err-for-console-logs.md) — src/* log lines : <[base.str.os_err]> instead of raw $OS_ERROR [ cleaned up for the console ]
 
 #,,,,,,..,,,,,,.,,.,.,,,.,,,,,,.,,,.,,,,.,,,.,..,,...,...,,..,...,...,,.,,,.,,
@@ -152,8 +152,8 @@ vs base., timer/config gotchas, file-io API, deferred-init callbacks, C25519 con
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [v7-zenki-log-buffer-and-console](reference-v7-zenki-log-buffer-and-console.md) — v7-zenki live log : /dev/shm/.7/STDOUT/NIW7OAQ or `p7c v7-zenki.show-buffer zenka` ; /var/log split darksun-11 \ DESKTOP-FP4OP26 by hostname
 
-#,,,.,,.,,.,.,...,,,.,..,,,,,,.,,,.,.,,,.,,,,,..,,...,...,..,,...,,,,,,.,,,.,,
-#27ZJHGJJI3MQBFKSS4T35BQDOKDVY3NFLCTL2RZ5SQRQBEYQ52LYKEMIXBLTN77DMMEXIVJM27HIO
-#\\\|OWW7ICQUIF4G3CITVNSJ6CVIK54SE44IXX72QJBTFMGPHIIBMBF \ / AMOS7 \ YOURUM ::
-#\[7]4V2FHDYTQAOHOFDL2AL5GTQNZGRJTWRJBKDITHHR47DCZHOYAOCY 7  DATA SIGNATURE ::
+#,,..,,..,.,.,..,,,..,,,.,...,...,.,.,..,,,..,..,,...,...,,,.,...,..,,...,...,
+#OJMINEEZ2VASEHZSNDT4GC62SIHNZDOZXE5XH7BF2ARNUF3BJTGHI72RRKXLCIJOW2F62NRI7RNYE
+#\\\|WLAJ3ENXSIUQZ2OOG7SOWAUGSACC3LQPXV67PSZJO2HMCH7MIGW \ / AMOS7 \ YOURUM ::
+#\[7]WD65ZR2K77UAUYUJECTNO3T3IVWEVR6WVYQGHJTGNT5XAAWHB4DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

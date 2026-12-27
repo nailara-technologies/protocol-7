@@ -5,8 +5,28 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
+- [amiga-layers-depth-upgrade](project-2026-12-27-amiga-layers-depth-upgrade.md) — vision : Amiga sprite \ BOB \ collision layering as layered 3D in-place network ui, alpha = 5th sub-bit
+- [kitten-relight-renders](project-2026-12-27-kitten-relight-renders.md) — NEWEST : kitten style transfer, 24 steps cfg 6, template kitten.relight-goa, batch dry-run ready
+- [create-litter-growth-ui](project-2026-12-27-create-litter-growth-ui.md) — create litter : kittens grow in stages, attributes defined at pauses, then depart into the network as agents
+- [speech-announcement-order](feedback-speech-announcement-order.md) — spoken phrases : detail first, the outcome word last [ "22 files committed" ]
+- [channel-roles-no-owner](project-2026-12-27-channel-roles-no-owner.md) — channels : members + operators [ IRC sense, passed on ], no owner field, creator is history only
+- [login-screen-audio-profiles](project-2026-12-27-login-screen-audio-profiles.md) — audio profile control on the login-screen zenka [ laptops, not WSL ] : voice, quiet hours, speech classes
+- [voice-ducking-crossfade](project-2026-12-27-voice-ducking-crossfade.md) — duck the mix, the elf announces, slow fade-out overlapping the next media : default handover
+- [character-zenka-idea](project-2026-12-27-character-zenka-idea.md) — elf avatar answers "what are the kittens doing?" : omnipresent character zenka, design first
+- [voice-test-phrase](project-2026-12-27-voice-test-phrase.md) — ui voice test text : "the kittens are asleep in the gift box... and the ginger one is dreaming."
+- [wslg-silence-sleeps-audio](feedback-wslg-silence-sleeps-audio.md) — wslg sleeps on faint noise [ clipped starts ] : 13 Hz keepalive tone, bounded 400 ms lead
+- [no-owner-term](feedback-no-owner-term.md) — the user is Taeki in project \ network context, never "owner" : owners = all users, public domain ; code says AMOS user
+- [floor-space-mapping](project-2026-12-26-floor-space-mapping.md) — grabs projected onto our blue floor, translucent kittens, perspective waypoint map [ brief 90 idea ]
+- [handover-2026-12-26-rescue-kittens](project-2026-12-26-handover-rescue-kittens.md) — NEWEST : rescue-kittens live, brief 86 overlay detect to review \ test \ sign
+- [cube-x11-display-registry](project-2026-12-25-cube-x11-display-registry.md) — X-11 displays per zenka session in a cube sub-hash, viewer stays X-11-only until then
+- [prompt-template-trees](project-2026-12-25-prompt-template-trees.md) — image prompts as dotted template trees, shared by zenki + gtk editor [ briefs 54 56 55 ]
+- [ready-task-stack-for-early-resets](feedback-ready-task-stack-for-early-resets.md) — keep ready-tasks/ stocked, dispatch at once on an early-reset notice
+- [sign-batch-file-isolation](feedback-sign-batch-file-isolation.md) — never hand a run files that wait in a signed, uncommitted batch
+- [fluorescent-overlay-slider](project-2026-12-22-fluorescent-overlay-slider.md) — one global slider fades a fluorescent overlay into the dark blue base, with the login-screen scale slider
+- [cli-usage-flag-options](feedback-cli-usage-flag-options.md) — cli usage under -options, -h \ -help silent aliases only
+- [handover-evening-tts-channels-canary](project-2026-12-22-handover-evening-tts-channels-canary.md) — NEWEST 2026-12-22 evening : n7fs + canary 4 to sign, avatars + channels 6 running
 - [public-profiles-private-deployments](feedback-public-profiles-private-deployments.md) — public = reusable profiles \ templates with placeholders : real hosts, serials, roles, layouts of what exists go to ~/.n/private-notes/
-- [priority-generic-reproducible](project-2026-12-22-priority-generic-reproducible.md) — owner order 2026-12-22 : cred-mesh, proxy, remote desktop, redundancy groups, raspberry pi always-on host first
+- [priority-generic-reproducible](project-2026-12-22-priority-generic-reproducible.md) — Taeki order 2026-12-22 : cred-mesh, proxy, remote desktop, redundancy groups, raspberry pi always-on host first
 - [session-handover-jobsite-root-writes-kimi-waves](project-2026-12-22-handover-jobsite-root-writes-kimi-waves.md) — NEWEST 2026-12-22 : jobsite root writes fixed, log containment, viewer, history, logo -- all pushed ; open list inside
 - [session-handover-viewer-notify-orphans](project-2026-12-21-handover-viewer-notify-orphans.md) — 2026-12-21 : viewer as image viewer, notify icons, v7-zenki orphan fix, blue-doc sizes -- all pushed ; open list inside
 - [deploy-hosts-via-p7c](feedback-deploy-hosts-via-p7c.md) — laptops deploy without root : p7c start_once :wait-down: pull-git, then reload only running changed zenki
@@ -27,7 +47,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [names-pass-is-true-harmony](feedback-names-pass-is-true-harmony.md) — new names [ hosts, vgs ] pass bin/is-true + bin/harmony [ rc 0 ] : check candidates before offering
 - [fix-small-bugs-freely-ntime-internal](feedback-fix-small-bugs-freely-ntime-internal.md) — fix small bugs met on the way, name them ; internal time = ntime, never mixed with unix time
 - [notify-online-before-asking](feedback-notify-online-before-asking-a-zenka.md) — a question to an on-demand zenka starts it : at a zenka's own start use v7-zenki.notify_online \ present first
-- [test-a-login-in-a-throwaway-vm](feedback-test-a-login-in-a-throwaway-vm.md) — real login tests without the owner's password : qemu -snapshot + a test user inside the VM, full journal per boot
+- [test-a-login-in-a-throwaway-vm](feedback-test-a-login-in-a-throwaway-vm.md) — real login tests without Taeki's password : qemu -snapshot + a test user inside the VM, full journal per boot
 - [slow-answer-is-not-absence](feedback-slow-answer-is-not-absence.md) — a timeout declares a peer absent only after a long silence, never on one slow answer [ resumed a paused queue ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; ..
 - [kimi-effort-and-stale-task-briefs](feedback-kimi-effort-and-stale-task-briefs.md) — k3.1 high beat k3 on design ; check a brief is not already built before dispatch [ config reader ..
@@ -38,7 +58,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [text-separators-no-semicolon](feedback-text-separators-no-semicolon.md) — log \ reply text : no ' ; ' separators, use ':' '-' or ': x :. a .:. b .:' framing ; informational reports one line
 - [status-lines-fast-reading](feedback-status-lines-fast-reading.md) — shared reply \ status lines keep a fixed shape : detail only when it carries signal [ reload counts only on new \ ..
 - memory entries : `p7c memory.write 'kind=.. agent=claude <title>'` + body stores and routes public \ private by itself, `memory.move \ close \ prio`, `memory.classify` : a provider \ location fact is not recognized, move it private by hand
-- private notes : ~/.n/private-notes/ -- owner-private context lives there, outside the repo ; check it before asking
+- private notes : ~/.n/private-notes/ -- Taeki-private context lives there, outside the repo ; check it before asking
 - [unanchored-cli-flag-backgrounds-commands](feedback-unanchored-cli-flag-backgrounds-commands.md) — silent sign abort, empty report = a console command backgrounded itself [ -B inside a ..
 - [timer-intervals-non-linear](feedback-timer-intervals-non-linear.md) — new timers : no round \ linear intervals ; start short, x1.2, jittered cap, 13\15 min not 10, blink near golden ..
 - [p7-namespace-subs-not-in-src](feedback-p7-namespace-subs-not-in-src.md) — a base.x.y with no src file may be bin/Protocol-7 sub p7_x__y : grep that before calling it missing [ ..
@@ -73,7 +93,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [inline-code-security-graceful](feedback-inline-code-security-graceful.md) — RCM \ NCW : inline C stays user-workable, security layers graceful + always functional, strict only for key holders
 - [remote-root-ssh-restart-authorized](feedback-remote-root-ssh-restart-authorized.md) — 2026-10-21 : root@ ssh to the four servers [ srv-U F V A : Host aliases in ~/.ssh/config, label = ..
 - [token-budget-pacing-early-week](feedback-token-budget-pacing-early-week.md) — pace token use from the START of the 7-day window ; delegate low-risk work, never leave a real defect ..
-- [infrastructure-improvements-early](feedback-infrastructure-improvements-early.md) — owner 2026-11-23 : workflow \ substrate improvements [ async runs, wake-ups, event paths ] pay off ..
+- [infrastructure-improvements-early](feedback-infrastructure-improvements-early.md) — Taeki 2026-11-23 : workflow \ substrate improvements [ async runs, wake-ups, event paths ] pay off ..
 - [init-code-runs-before-drop-privs](feedback-init-code-runs-before-drop-privs.md) — init_code runs BEFORE root.drop_privs : $ENV{HOME} \ getpwuid resolve as the launching user ; use a ..
 - [kimi-dispatch-model-verify-before-send](feedback-kimi-dispatch-model-verify-before-send.md) — kimi models : default K3.1 low [ ~1 %\7d per task ] ; k3 = 256k, k3-1m only for context > ..
 - [format-code-exit-zero-on-warnings](feedback-format-code-exit-zero-on-warnings.md) — format-code -c exits 0 on warnings : read the `::[` lines, never only the exit code
@@ -166,4 +186,14 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 #7NYSBZUHI5CVWOJGJJ7IMGTEIXEB53VQXQBO7R6MU2D27ZC3MOT3G5SZSJMQQGYZSGQOLFHQEFIM4
 #\\\|OL2ZKMOLAJEFUSY44EZNVE3ISO2F4RZCYKNZJWDB7XMIPAN2RSZ \ / AMOS7 \ YOURUM ::
 #\[7]CGFMUKDMMROOMMLW5PYDZ33BMUGMYXYMIFSZG72AKDQBDRIOJICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [origin-honeypot-1999](user-origin-honeypot-1999.md) — nailara \ damnet began 1999 as a perl honey-pot at an ISP, later a POS terminal : canary \ forensics work is core lineage
+- [wsl-reload-running-zenka-for-fix](feedback-wsl-reload-running-zenka-for-fix.md) — reload a running WSL zenka for a committed fix without asking ; restarts still ask
+- [kitten-auto-grab-pipeline](project-2026-12-25-kitten-auto-grab-pipeline.md) — activity aware stream grabs -> cat crops -> vision prefilter -> style transfer -> auto best-of before human review
+- [xvfb-explicit-display-number](feedback-xvfb-explicit-display-number.md) — never Xvfb without an explicit checked number : -displayfd took :0, unlinked WSLg X0 ; never umount /tmp/.X11-unix on WSLg
+
+#,,,.,.,,,,..,...,,..,.,.,,..,,,.,,..,,..,,,.,..,,...,...,.,,,,,,,..,,,.,,.,,,
+#5Y7A2FBZ2QF2MYYTFHC3XLEN2M2DM6B4QG5WLTRJIWGL7MSTMIQPOFLJE5WRHBC4UPVVSKRHZ6SBA
+#\\\|DOR6S5QUQADMDXJJHXE6ZZ3FEUVRHDZ7K3G7WRNS2LNOSQ4AECL \ / AMOS7 \ YOURUM ::
+#\[7]KUISLY74X22QUCZYZX3CENJTHSQQ42LVEETZNC7NZL5G3OSBWODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

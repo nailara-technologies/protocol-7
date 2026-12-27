@@ -15,7 +15,7 @@ mainframe posting recurring with errors.
 works NUMERIC in memory [ site-yaml sends the listing number, load_all decodes file names ] -- each round trip guesses.
 
 **How to apply:** encode once where the listing number comes from the site, pass ids
-through everywhere else [ jobsite \ site-yaml \ plugin.web.jobs.* ]. the owner rejected
+through everywhere else [ jobsite \ site-yaml \ plugin.web.jobs.* ]. Taeki rejected
 a length rule in base.vax-int \ bin/vax-int : generic tools [ `vax-int 42` = FI ].
 check a digit-only id by hand with `bin/vax-int -dq <id>`. moves jobsite toward generic.
 
@@ -23,8 +23,8 @@ deploy lesson [ e841150e6 on pri ] : `jobsite.reload source` does NOT rerun init
 store \ index \ tasks kept numeric keys and the new code wrote `trash/.../14589202.yxz.B32`.
 a change to the form of in-memory keys needs a RESTART of the zenka, not a source reload.
 
-#,,.,,..,,..,,,.,,,..,,,.,,,,,.,,,,..,,.,,.,,,..,,...,...,.,,,.,,,.,.,,,.,.,,,
-#WOLQHEOM4QBDAONAKL36DQOZCS47TTQPA772BQKGDP5KRJXEFNZ722NJSVPZ3FXYD2WJVEL7G5N5I
-#\\\|HBBAJ6X7TYZE4G63OZ7NOMY36TALACAL3GTXXPSSBXP72FURH35 \ / AMOS7 \ YOURUM ::
-#\[7]GEKYOBOJEKOQEYHY67SYFLB3PJLPMLNCNBQZGWZMVBOK3GPHOKCI 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,.,.,,,,,,,,,..,,.,,,,,,,,,,,,..,..,,...,...,...,.,,,.,.,.,.,...,
+#IFH7X6ZKTZTKNWKRYB7FDDHR5KGSDL33P7DJGDWNYCHF3RNBAQ5D7BRLEP4TFOHZPICPCGIME4E6O
+#\\\|3HSLPPVO6XTIN7MZXSBY7GOLIECSUYXCOVTLZIXL5DXPA6W4KHU \ / AMOS7 \ YOURUM ::
+#\[7]T7GIDQAN5EUXY3SELGFF65AH3D6SAE3H4PIX5QD33E2ZXDJ33ADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

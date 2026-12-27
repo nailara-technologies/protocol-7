@@ -10,7 +10,7 @@ metadata:
 
 Commit `0bd1f6679`. Dispatched to kimi (K3-256k) via
 `data/tasks/crypt-c25519-key-vars-identity-split.md`, then two more real
-bugs found live by the project owner and fixed directly in-session on top
+bugs found live by Taeki and fixed directly in-session on top
 of kimi's landing — see full account below and
 [[project-keys-zenka-integration-direction]] for the scoping/advisor
 context. The priming-call workaround described further down in this file
@@ -28,7 +28,7 @@ this specific key") never mutates `base_key_name` as a side effect again.
 *relying* on the old hijack: the FIRST explicit `key_vars('proto-7.sourcecode')`
 call used to accidentally claim `base_key_name` for it, which is exactly
 what made the later bare sign call resolve correctly. Root-fixing key_vars
-broke sourcecode signing outright, caught live by the project owner running
+broke sourcecode signing outright, caught live by Taeki running
 the real signing command (not by the dispatch's own testing, which never
 hit this path since it never has the passphrase to actually sign).
 Fixed by making `source.load_signature_key` **deliberately** set the
@@ -66,7 +66,7 @@ this instead of `base_key_name` directly.
 `git commit` succeeded through the real pre-commit signature hook
 (`sourcecode verify-p7-signatures` passed against the whole tree); the
 sourcecode zenka's real `update-signatures` command — the actual repro the
-project owner used to catch both follow-up bugs — signed cleanly after the
+Taeki used to catch both follow-up bugs — signed cleanly after the
 second fix.
 
 Read [[bug-auth-keypair-client-composition-gotchas]] item #2 first for the
@@ -214,8 +214,8 @@ enforces or checks.
 
 [[topic-user-edit-console-zenka-status]]
 
-#,,,.,,,.,,.,,,..,..,,..,,...,..,,.,.,.,,,.,.,..,,...,...,..,,,,.,,,.,...,,..,
-#6DL7N2FIFF3L2FCF2MRVTFFF255GCI6Z4PWFPRFVOZ2WGJ3Y2NYWCRSZRQK6322XZQANKJBMW3ZK4
-#\\\|HHWTK4G6IL644AU2AKZ4EZTQG47RTPQPX2CPCOHRSJXAY5CPANN \ / AMOS7 \ YOURUM ::
-#\[7]OGBW35G6MQQTYFTNFXMRDTVRG7AKNXXZJF6BVHLAJSGTBQ67QABA 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,,,,,,,.,,.,,,,,,,,.,..,,.,,,,.,,..,,...,...,,,.,..,,.,.,..,,...,
+#RYFKABIUSAKYKZUOWXGAHBQJJPFDZQYNXBK66C4W4262S6YA7ZUIVY3X4BV5M72S3BBODFMQIFCFC
+#\\\|MOTOWELCFVK5CMQQKBU2MM22O56JJQHWDMV3MC3U63FSB3EOUKL \ / AMOS7 \ YOURUM ::
+#\[7]DGGFVTJ2C5DQ2NO3FYEUP47763J3KVBGDOSDZGQ3AISONHN4SIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

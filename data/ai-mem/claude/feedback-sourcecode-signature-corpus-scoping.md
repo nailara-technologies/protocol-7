@@ -80,11 +80,11 @@ directory-matching behavior again, or before running a broad signing
 pass, use the `/** + :inlist:` combination above rather than a bare
 directory name — and if a shallow-vs-deep default genuinely needs
 changing, that's a considered API/behavior-change decision for the
-project owner, not a "fix" to apply confidently mid-session on a first
+Taeki, not a "fix" to apply confidently mid-session on a first
 read of the code.
 
-#,,.,,...,.,.,..,,..,,.,.,,.,,,,,,..,,,,.,,,.,..,,...,...,,,.,,..,...,.,,,..,,
-#CDXMEE4HZHLW333JURLP3OG7GMNVVZRIPPT5USSP3ZBD7SDHWM7IAGB53WOQB4HEQCT4NUQXI4QJG
-#\\\|KV7HIC6UPZWWXNM5TWCJ7XI3TL3XGUGP6W6IMQZ26PEWCRGR27B \ / AMOS7 \ YOURUM ::
-#\[7]2NS2TFZGWJYD4AWTAWZTEUWY5S36ELNPTJIGMLERN6DB2LDDWADI 7  DATA SIGNATURE ::
+#,,.,,,..,..,,,..,.,,,,,.,..,,,,,,,,.,,.,,.,,,..,,...,...,,,.,,.,,...,...,..,,
+#3NHMMZW62OBYMLDPLW3ZNY5HZD2Y4CYOIS2Z733DG2XIG7HBXDGBJBL3PAQ25R23ZMVIC3FSD5WKW
+#\\\|UGR2ZQMOUM5YTRXTILAD2UW2EJPJMAP46RE3KN7E3A7JVTSIYPE \ / AMOS7 \ YOURUM ::
+#\[7]QWXYENAAPPO2BB3EM63I46UPNGDNDOA2PHKKML7IVXDXOFK264CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

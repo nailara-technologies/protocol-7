@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-owner 2026-11-18 : interval patterns are felt [ leds, radio, screen, attention ] -- linear \ round ones interrupt creative thought, non-linear ones calm. llm code kept choosing its own numbers faster than the owner could convert them.
+Taeki 2026-11-18 : interval patterns are felt [ leds, radio, screen, attention ] -- linear \ round ones interrupt creative thought, non-linear ones calm. llm code kept choosing its own numbers faster than Taeki could convert them.
 
 **Why:** any non-round, non-linear value beats a linear default ; an effect consistent on repetition is good enough to keep.
 
@@ -15,8 +15,8 @@ owner 2026-11-18 : interval patterns are felt [ leds, radio, screen, attention ]
 - blink : on longer than off, near golden ratio [ terminal cursor 1274 \ 769 ms ]
 - keep existing hand-tuned values ; todo WEQ plans one shared helper [ use it once it exists ], 5UR the udt link
 
-#,,,.,,,,,,..,,.,,,.,,.,.,.,.,.,.,...,.,.,..,,..,,...,..,,..,,,,,,..,,.,.,,,.,
-#ZT4L4J5KLE7ZEROZWS7OUCWQT7S7AP6AO6TIIUIKPEQ3OBOYMCZBG4SSDE2JLW72ECHMWZC6JUIKG
-#\\\|Q63NGGXAHGZNJNWE6BHKJIGL43W7DCOP7HVFRALASLO4NE576YY \ / AMOS7 \ YOURUM ::
-#\[7]OJSVTBW4OOTD4Q47J33I4UB7H2U467XOELX6MGBUTTJH5U7CPEDA 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,,,.,,.,,,..,.,,,.,.,,..,,,.,.,,,..,,...,...,...,.,,,.,.,.,.,..,,
+#43LIAU2GGFBZVN7N2L3NPLTLPKNWYZ4MMHUGGDWHNTMEO6I7MBCJM3K2E4TAEFB7QK6BOQFVEHS54
+#\\\|PHUHHTPZTP6VWM3RPFPA567L4TBOKQNOMMHTQ5SG23M6NMH2DZU \ / AMOS7 \ YOURUM ::
+#\[7]IBVOR7OGHQVG2EG2PYHYRHP743INUEPTIU5LFJ4YJQBGPN2RNGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

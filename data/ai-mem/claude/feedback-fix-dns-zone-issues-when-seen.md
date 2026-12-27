@@ -1,11 +1,11 @@
 ---
 name: feedback-fix-dns-zone-issues-when-seen
-description: owner 2026-10-30 : fix dns zone issues [ invalid \ duplicate \ stale records ] when seen, no per-item ask ; mail paths verified with dig before + after
+description: Taeki 2026-10-30 : fix dns zone issues [ invalid \ duplicate \ stale records ] when seen, no per-item ask ; mail paths verified with dig before + after
 metadata:
   type: feedback
 ---
 
-owner, 2026-10-30 : "you can of course fix such issues when you see them"
+Taeki, 2026-10-30 : "you can of course fix such issues when you see them"
 -- about dns zone defects found while reconciling [ CNAME next to MX,
 duplicate NS, MX on a stray name, old host names ].
 
@@ -17,11 +17,11 @@ only carry over.
 name each fix in the report. anything on a MAIL path [ MX, the CNAME
 chain behind it -- see /data/backup/mail/atom/MAIL-CHAIN-NOTES.md ] : `dig MX` against the
 serving nameservers before and after, keep the served answer identical
-unless the owner asked to change it. registrar [ inwx ] edits : only
-through access the owner set up, never with credentials found elsewhere.
+unless Taeki asked to change it. registrar [ inwx ] edits : only
+through access Taeki set up, never with credentials found elsewhere.
 
-#,,..,...,,,.,.,.,.,.,...,,,,,,.,,..,,,,.,,..,..,,...,...,,,,,,..,,,,,,,.,..,,
-#C46UVYIGRZVRL2ATGZYSWJH3BG3VO7FXREULZ7FRFL5E35KUKFYDU77XSDAD5TZXF4UTQIULXQF36
-#\\\|2FDFSCQPPNBYD3W6IIM76VB5KXZFQ7WKAP4L6HL552ZMOXDJMPP \ / AMOS7 \ YOURUM ::
-#\[7]SOYJNO32CMJYR6BBCNYCZDRJQTJUZAT65LUOC34K6X6SMGGJ3MDQ 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,.,,,,,,..,,,..,,,,,,,,,,,,,,,,,..,,...,...,..,,,..,...,.,,,,,,,
+#Y355IEWGWMINJFPGX25JVVTLFDFNZVRXTZS6CEZ67KMAQ3AMRJBKBLG4M6M4MVCOPID46XLAEIAAE
+#\\\|2F4X43BPFJMJTKCHR7PSL45TTDSGW2GQKMTWMC4BHTRQPJXPQAZ \ / AMOS7 \ YOURUM ::
+#\[7]KFHPV4ZOWNPIQT2LPI4NCP3T4MNS7XTFTVUWGIHIYNVJJX46PMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

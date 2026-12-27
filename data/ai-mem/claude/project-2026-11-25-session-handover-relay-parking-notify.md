@@ -12,7 +12,7 @@ data/ai-mem/claude/handover-live.md first [ `p7c coding.handover write` refreshe
 
 - parking : task.park \ coding.park [ at \ after \ on \ depends \ budget=<p>:<w><op><pct> ],
   woken once through the events buckets ; events always-on in base \ desktop-login \ local-models
-- claude zenka [ owner mode : admin user ] + kimi acp adapter, shared stream_child.* ; resume
+- claude zenka [ Taeki mode : admin user ] + kimi acp adapter, shared stream_child.* ; resume
   works live for both ; run.done \ run.start signals granted [ access.signals : keys are
   `events.signal.<zenka> = names` ]
 - chat relay : `chat -m claude` into the LIVE session [ inbox socket registered by the mcp
@@ -32,7 +32,7 @@ data/ai-mem/claude/handover-live.md first [ `p7c coding.handover write` refreshe
 - commits since : 2beb90a03c memory, 9ef8dbca36 session continuity stage 1 [ claude \ kimi
   session-export \ -import \ -lease ] + n7fs profile, 9ddbc51d1b usage.plan [ nearer reset as
   horizon, fixed window budget, stable 5h \ 7d ratio ]
-- the real tier A place was STOPPED by the owner during its planning phase [ nothing written ] :
+- the real tier A place was STOPPED by Taeki during its planning phase [ nothing written ] :
   data/tasks/n7fs-place-parallel.md -- the holder map shard cache thrashes [ 16 of up to 1024
   shards cached, random order ; 10.8 s -> 1.4 s with no eviction ] ; holder_check and
   _tree_inventory share the pattern. FIRST in the new week : the shard fix, then the place again
@@ -42,7 +42,7 @@ data/ai-mem/claude/handover-live.md first [ `p7c coding.handover write` refreshe
   suspect : its timer is cancelled when other entries of the coding bucket are re-armed
   [ coding.handover re-arms its 3 watch entries after every event ] or long `at` timers are
   lost. check plugin.events.source.timetable arm \ events.cmd.bucket-add re-arm scope first
-- list [ owner 2026-11-25 ] : event buckets store `at` \ `added` as unix time
+- list [ Taeki 2026-11-25 ] : event buckets store `at` \ `added` as unix time
   [ entry.<id>.at = 1795581000 ] -- switch to ntime, at least numerical ntime, in the bucket
   files and journals ; with the reminder bug above, same code paths
 - shard fix run cr-1125-052842-1568-7 [ opus ] started 05:28 -- resume it if the 7d limit stopped it
@@ -63,7 +63,7 @@ data/ai-mem/claude/handover-live.md first [ `p7c coding.handover write` refreshe
 - briefs : data/tasks/claude-zenka.md [ coding zenka stages, relay, run-as modes, n7fs session
   continuity ], session-archive.md, notifications.md [ alarm loop on X hosts next ],
   display-hosts.md [ azurum beamer, rpi touch panel, portrait dashboards ]
-- small open : format-code-cmd test fixture ; stray ./ound in the repo root [ owner to look at ] ;
+- small open : format-code-cmd test fixture ; stray ./ound in the repo root [ Taeki to look at ] ;
   n7fs place planning single-threaded
 
 ## how this session worked [ keep ]
@@ -73,8 +73,8 @@ data/ai-mem/claude/handover-live.md first [ `p7c coding.handover write` refreshe
 - one sign at a time ; changed AMOS modules must join the sign set or the sign aborts
 - the usage.plan pace line decides how much runs in parallel
 
-#,,..,,,.,,,,,,.,,,.,,,.,,,,,,,,.,.,,,,.,,..,,..,,...,...,,..,.,.,.,.,...,,,,,
-#7Z6YOGSZMOABDEE4JYURNYZYXQWI4446FFVHGKX3XY6KO2LH6WDGCAD6FDAAX3ZM4U2XFOLPHTF2S
-#\\\|XJIGZ5QAJPYE34HC6CLOCDC2JV5JD6G6W7BTMU3LWBU67ZWPI2W \ / AMOS7 \ YOURUM ::
-#\[7]EXWF5JGQ452SYLWPTIPLRYKH6VHJTYGAL3JPTR2NFLPYREE4LKAI 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,,,.,,,.,.,,,,,.,.,.,..,,,,.,...,..,,...,...,.,,,,..,,..,..,,,,,,
+#KFZBBFZUMMFVXD5HKBUIWCOBW6VTEDCPDTTGO3MZSHODH4GSG3VYIJGK7M7C4W6LSZVCRZS3ZWOO2
+#\\\|GPDP7A25H6K3JK527UVPVA4ZL4SL5VBC74TSIXH3REVO7ZWHQOF \ / AMOS7 \ YOURUM ::
+#\[7]RUIYUD323QOLN7ZFUBSBHZSDHBGCRERXVZZOHGREOVFWIGTPWOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

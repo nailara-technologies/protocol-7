@@ -28,7 +28,7 @@ the migration ].
 named tree from only the key and an owned ssh holder.
 
 **rules learned :** sealing over a weak wireless link at full rate took the
-host down twice : use `-bwlimit` or a cable. never put the owner's setup,
+host down twice : use `-bwlimit` or a cable. never put Taeki's setup,
 layout, hosts or history in repo files [ [[no-personal-data-in-repo-tree]] ].
 validate yaml after editing the todo file [ an unquoted ' : ' broke it ].
 editing a file while its signature waits for approval aborts the sign run.
@@ -38,15 +38,15 @@ editing a file while its signature waits for approval aborts the sign run.
   in the todo ] ; jobsite.scan now resets such a cycle, the status shows it
 - second root, never in the vault, before any foreign holder ; foreign holders
   by provider \\ region as failure domains
-- stage 5 rest : home-signed deletes on holders the owner does not control,
+- stage 5 rest : home-signed deletes on holders Taeki does not control,
   holder-to-holder relays, intake eviction ; laptops, working copies, chat log
   index [ ideas in [[vision-2026-11-09-n7fs-mapping-features-from-layout-thread]] ]
 - `claude_dispatch` defaults to opus, `fable5.2` alias id unverified
 
 continues [[n7fs-host-migration-goal]].
 
-#,,,,,.,.,...,.,.,..,,.,.,...,,,,,..,,,,.,,,,,..,,...,..,,..,,...,,.,,,,,,,,.,
-#ZISZ4SIZC6BOU6MCTEKH4I46QQOVU7ZDKEXS3CPOIZ5RLRSB5RBZQ4AL5S7INWP7MEISQ5DD3426K
-#\\\|UNVEUPWDQETZZDIBSZLBCJOPVZLRHHOHB4BPDY6CXLZXKKMKJ6X \ / AMOS7 \ YOURUM ::
-#\[7]2NKSBJV7PMB5KQ7UGQ3P7NKAE6WMHF3M76UCNSLX2Q2GWHAZICDI 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,..,,...,,.,,,,,,,,.,,..,,,,,.,,,..,,...,..,,,,,,..,,.,.,.,.,.,,,
+#I3PHNBXL3PHKPRUWJNRBHS2FEXQWJRW4EOKDL4MGOGFUC5IDTE45OTITGSDT7LSL4OXJMJIUFNFN2
+#\\\|KWAILW63F75PO5H24JLBTSGVDHAS5F6DHPRA5MT6PHQHIAFPELH \ / AMOS7 \ YOURUM ::
+#\[7]T5OADHPBRA4O2FHHG6JTFIGT3HXUXE5LRJNWUKHFCRFVMMMIPOBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

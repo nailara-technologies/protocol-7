@@ -1,6 +1,6 @@
 ---
 name: project-2026-09-20-unix-auth-identity-bypass-fixed
-description: "CRITICAL, FIXED - plugin.auth.unix's unix-socket identity claim never actually verified the claimed alias against the real kernel-verified peer user, letting any local unix account impersonate any configured auth.setup.usr alias (including the admin/owner) just by setting $USER before invoking p7c"
+description: "CRITICAL, FIXED - plugin.auth.unix's unix-socket identity claim never actually verified the claimed alias against the real kernel-verified peer user, letting any local unix account impersonate any configured auth.setup.usr alias (including the admin/Taeki) just by setting $USER before invoking p7c"
 metadata: 
   node_type: memory
   type: project
@@ -76,8 +76,8 @@ separate `auth.users` config file (`cfg/zenki/cube-13/auth.users`) --
 not independently re-verified live this session, but the code fix
 applies to it identically once cube-13 reloads its plugins.
 
-#,,.,,...,...,...,,,.,.,.,,.,,.,.,,..,.,.,...,..,,...,.,.,.,.,.,,,,..,,,.,.,.,
-#725SKLNIBXLFBBFTHVT73WMGJ7P6QQSJEOGB2DERXTVPR4WVWJKJ66N6D2ECS23WYF4XELARNVNE2
-#\\\|FFC7WHDPUPXZQIKBDLPZEATGA2256JPLQHRFJJBDO6R73OW4RXD \ / AMOS7 \ YOURUM ::
-#\[7]H3PDNZ7QPU6HR5WQNQXKG3PQJRXL7PUMHP7GCSGNOTTEQ4GLGYDA 7  DATA SIGNATURE ::
+#,,..,...,,,,,,.,,,.,,...,,,,,,.,,,..,,,,,..,,..,,...,...,.,.,,,,,.,.,,..,,..,
+#VDYKB523G2ADQGTROZ5TQPBGF5HKRAI6QELNCBCSXHP5AMJ6USKV5RHHLQWJRFECQBFFNZN4BEQUS
+#\\\|FTUXOPPVCPOLS2TF4Y3FCFDH5C2TERVWY2S752O3EYMQZEJKTPE \ / AMOS7 \ YOURUM ::
+#\[7]GKTNHE53IALOCAQED7OZ72YYXSFKSJYA45DKE7YZKXVEHIG7HEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

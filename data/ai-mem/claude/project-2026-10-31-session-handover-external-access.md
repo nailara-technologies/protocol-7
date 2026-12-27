@@ -7,7 +7,7 @@ metadata:
 
 **landed 2026-10-31** [ pushed hub, pulled srv-U F V A ]
 
-- eeb194db1 discover backs off x1.2 to 780 s while nodes is absent [ owner : no
+- eeb194db1 discover backs off x1.2 to 780 s while nodes is absent [ Taeki : no
   10-min windows, 13 min ] ; models ':<content>' = exactly one install path ;
   p7-deps help ' \ '
 - a06852e99 letsencr param-only sends [ stash dropped ] -- no renewal due on
@@ -31,10 +31,10 @@ metadata:
   standing root authorization, ask ] ; `ssh <alias> :: ..` works as taeki
 
 **corrections** : local httpd log was never stuck [ quiet traffic ] ;
-VSHN4 \ VKMN6 owner re-trashed [ no interest ] ; night-brake slices 3 + 4
+VSHN4 \ VKMN6 Taeki re-trashed [ no interest ] ; night-brake slices 3 + 4
 were already in 82c6bc5c8
 
-**devmod signal set** [ owner 2026-10-31, kimi slice ] : signals stay
+**devmod signal set** [ Taeki 2026-10-31, kimi slice ] : signals stay
 ACTIONS [ standalone cube \ unconnected zenka have no other lever ] :
 numbers climb with the resulting state : NUM50 unload-all [ off ], NUM51
 load-safe [ safe, from below ], NUM52 unload-unsafe [ safe, from above ],
@@ -69,14 +69,14 @@ devmod-enable-rw retains the old full behavior [ NUM53 ]
   [ 12 GB card ]. a :review: model slot idea waits for a good model
 - devmod on coding : unload-unsafe + devmod-clear done
 - open : PATH-ROLES steps [ role helper first ], bin-links list [ root
-  PATH case unclear -- owner : /usr/local/bin links do not work for root ]
+  PATH case unclear -- Taeki : /usr/local/bin links do not work for root ]
 
 **next** : thermal k offline fit ; srv-16 to full desktop set [ root ] ;
 slice 1 of external access ; N7FS [ binary byte form NOT decided -- not
 used yet ]
 
-#,,.,,,.,,...,,,.,,.,,.,.,...,,..,,..,.,.,.,.,..,,...,..,,...,,..,,,,,.,.,,,.,
-#JJ5BPD3LOHISAA744YCK6OVCMRMJST7SFLLXHOMCEJTMLZKY34WRVMIC5T6FPOTIZ74PUH2SCH64E
-#\\\|VM3YVCR2KK6KMABAJ67AXBEGOOB4DDGXFHSNVKNCJ23M75FLIXS \ / AMOS7 \ YOURUM ::
-#\[7]KXJPXG46XYUT4YEVO5P6SB6E67ZZ34IKWDHCHVPCYTBGHASSL2CQ 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,.,,,,..,.,.,,..,,,,,,,,,.,,,..,,..,,...,...,..,,..,,,.,,.,,,.,,,
+#XTVYXETZQOLOPBYQWTCHUN3AJNQZ4S2KTTMQFWZLEH3WXYMFC4QJJ2CWZTAFPAWEND7K2OKJAJ7RU
+#\\\|2RJD22XAHEY5S3YJ7HB4YUBRG6VHHGKIK5XCT4FK7BZM6UBNMU6 \ / AMOS7 \ YOURUM ::
+#\[7]6DHECMIH5X2TRDZ7D5UILU2PIBRNMNDIZHUYROGXUOPG7IOFC4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

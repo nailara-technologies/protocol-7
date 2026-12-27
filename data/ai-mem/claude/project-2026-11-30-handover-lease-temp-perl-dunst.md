@@ -44,11 +44,11 @@ continues [[session-handover-invoke-reclaim-yield-resume]]. commits, none pushed
   [ linux side, no .exe fallback ] and dunst on the widest screen
 - design only : data/tasks/p7-deps-host-conditions.md [ host facts, conditional
   profile entries ; after the laptops, before raspberry ]
-- git.native.open : keep for native reads in the git zenka [ owner ], unused today
+- git.native.open : keep for native reads in the git zenka [ Taeki ], unused today
 - ssd [ kompaktbrief ] stuck after logistikzentrum offenburg 26.11. -- seller claim if not here midweek
 
-#,,.,,..,,,.,,,.,,..,,..,,...,..,,..,,...,,.,,..,,...,...,...,..,,..,,,,.,,,.,
-#23DYC3OMW4WTJP7DUPH47HELWZLO47QCQTB4S4U7WYFK3E6AN3Z5F4KFQLTDYL3OAKQD7OBXTXD5K
-#\\\|PMJ4WOMYZCXGCGD3PPU43OADL46QRDO4LBLZ2BYNWJJAGGZXWBA \ / AMOS7 \ YOURUM ::
-#\[7]RJ6DH6ZSYIWL5KDPHSBO6EV6ZNR6RNUPQI4SZKXGTJLRC7D2TUCA 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,,,.,..,,,,,,.,,,,.,,.,,,.,,,.,.,..,,...,...,..,,.,,,..,,,,,,.,.,
+#HDQHP5TQFWMCP673MSCDNFZEEWWXYDUXDSXW4EB6DHU6HCOQB2VN4PO462KI4YCY4AZ6UB75444YS
+#\\\|HSE5WKQ4RHGRAPQ2QU6M6DEFR5Q2IEAW7BPSQIPFUDMCA6SG2XU \ / AMOS7 \ YOURUM ::
+#\[7]24QSOELY23B6TFM6QKK5BQZ2JAJ2ECGHYLSB6P35SP57RMQWMQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

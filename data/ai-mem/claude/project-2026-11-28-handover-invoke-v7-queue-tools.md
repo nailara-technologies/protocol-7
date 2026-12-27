@@ -31,7 +31,7 @@ continues [[session-handover-hotspot-keepalive-drills]] [ 2026-11-27 ].
   [ 55,566 images from ~/.invokeai + ~/.invokeai-qwen21, both originals untouched ],
   outputs/images -> the shared folder on the external disk, models/ = 240 links into both
   old roots, 208 model entries [ dup by hash, stale dropped ]. 5b641fd066 variant v7.
-  config : host 127.0.0.1, multiuser false [ owner : no account now ], image_index_enabled
+  config : host 127.0.0.1, multiuser false [ Taeki : no account now ], image_index_enabled
   false, keep_ram_copy_of_weights true, partial loading, ram cache 12, vram 5.5, working 4.5
 - v7 models : qwen 2.1 mains re-registered in place [ base qwen-image-2-1 ], encoder
   Qwen3VL-8B-Instruct-Q4_K_M.gguf [ 5 GB, curl -C - download, the installer broke at 2.8 GB ]
@@ -61,7 +61,7 @@ continues [[session-handover-hotspot-keepalive-drills]] [ 2026-11-27 ].
   large node read whole ; find the node, give kimi a 4-8 GB single-file reproduction.
   yourum + zulum still miss tier A nodes [ drills fail : address not in sealed map ]
 - the hugging face token was printed into the 2026-11-28 transcript [ invokeai.yaml ] :
-  owner to renew ; v7's yaml has no token yet
+  Taeki to renew ; v7's yaml has no token yet
 - ref-scale \ prompt-replace node names for v7 [ qwen21_ref_img_*, qwen_image_2_1_i2l,
   qwen_image_2_1_model_loader ] ; queue-set already matches /denoise/
 - lease guard : renewals stopped once while invoke-web ran normally [ cause unknown ]
@@ -70,8 +70,8 @@ continues [[session-handover-hotspot-keepalive-drills]] [ 2026-11-27 ].
   codes [ missing vault = rc 0 ] ; drill \ place notices carry no user \ dry_run
 - v7 multiuser : an account later, invoke-web then needs api auth
 
-#,,,,,.,,,,,,,,,,,.,,,..,,.,,,.,.,...,,,,,.,,,..,,...,...,...,,,,,,.,,,,.,..,,
-#6LH4M2YPE3K4BJICPL7D7TSAEYBI6SXVASSNOK426BWBH2UK5RSCWGT6FOLAZ3J6YAC3WFQL77DII
-#\\\|MCK2VFJXKUJSUS4ZLJ3RO6WSA7WCKWTI4L445FOHLX4YJJ2ZQUO \ / AMOS7 \ YOURUM ::
-#\[7]DIBEMEDJHMSLWRCVIOP6FBJIR2JJQJQDTN6QSDAOYH4WIAIGTOCA 7  DATA SIGNATURE ::
+#,,,,,...,,,.,,.,,..,,..,,.,.,,,,,.,.,.,.,.,.,..,,...,...,.,.,,,.,,.,,.,.,.,,,
+#QDS7TTISZDXMEVS6J3N2GACIRUO2NPJUXX5LDRURWYRTKQLOP65P7MLMATMJKB3UAU7PGY2WW5F74
+#\\\|FDGXFLWGUB67WX2TVP54ZUUT2JJ43T57TZNM35KJ5DYTTWYUHCL \ / AMOS7 \ YOURUM ::
+#\[7]WDX6YSZXT5VJLQA3QP5CEMZZHK7GOFY5JLYHE2DV5L3OL5FJ3WDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

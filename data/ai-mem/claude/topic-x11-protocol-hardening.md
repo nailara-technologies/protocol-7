@@ -144,7 +144,7 @@ Design, in the order it was derived:
   events and hotkey grabs — pre-existing bug, independent of the pool.
   Fixing this means factoring a `X-11.reconnect.replay_registrations`
   (name TBD) that re-issues every per-connection registration (event
-  masks, key grabs, any future selection ownership) — needed regardless
+  masks, key grabs, any future selection Taekiship) — needed regardless
   of whether the target is a freshly-dialed connection or a pre-warmed
   standby, so build it once and call it from both paths.
 - **pool is not new complexity, just earlier timing**: a pool connection
@@ -214,8 +214,8 @@ note for a future pass, not touched.
 
 [[topic-gtk-wsl-window-positioning]] · [[feedback-weston-move-unreliable-use-compositor-grab]] · [[feedback-wslg-deiconify-limitation]]
 
-#,,..,,,.,..,,..,,,,,,..,,,..,,..,,,.,.,.,,.,,..,,...,...,...,,.,,.,,,,.,,,.,,
-#SZAQU5LNL4Q6JDB4MECQKNMPIEKR53HQ57IKL2UCZLYNY3DULBLVYRK7NM6XFEPBX3C73T556BBVQ
-#\\\|PIN6ZGHLTKXRE62L2T663EFH7P4WD5UEX5RWFFLAW6EYTJCFKJW \ / AMOS7 \ YOURUM ::
-#\[7]ODUXNV3ZM2J7NZJY6OU3UQC72GK54STHAADFXPXGQSKEKKXAL6AA 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,,..,,.,,..,,,.,,,.,,,,.,.,,,,,.,..,,...,...,...,,.,,,,,,..,,,..,
+#T4H3VY5P5QIP3FOBFBCM726B3A6LE5PV5CXYMW6BQY5F4GIVC43654CLZ5JE4E7U36WWAXYSOCTL6
+#\\\|S7JU4Y73YEFYF7VHHVGM5XDOTCALVAKU4SXNVH7GBWGHPSQVN4S \ / AMOS7 \ YOURUM ::
+#\[7]FOEBFV5GOAJGK3S2XIHIGEC6OSKZACLD22QDQWD5YOWG7M4P4KCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -32,7 +32,7 @@ first real runs through bin/mcp-server-p7 [ claude_cloud_dispatch ] :
 - the user's rule : cloud sessions push to 'dev/<topic>' branches.
 - WHY the snapshot : the cli decides clone vs upload by `git remote
   get-url origin` [ found in its own bundle ] ; this checkout has no
-  origin ON PURPOSE [ owner : never add one ]. fix : claude_cloud_dispatch
+  origin ON PURPOSE [ Taeki : never add one ]. fix : claude_cloud_dispatch
   starts claude from a blobless LAUNCH CLONE [ data/state/cloud-launch/
   protocol-7, origin = the hub url, HEAD = the dispatched commit, sparse
   CLAUDE.md-only worktree ; PROTOCOL_7_MCP_CLOUD_LAUNCH_DIR moves it ].
@@ -41,7 +41,7 @@ first real runs through bin/mcp-server-p7 [ claude_cloud_dispatch ] :
   workspace-transfer [ not DATA yet ].
 - ONE-TIME per launch dir : claude shows a workspace trust dialog [ the
   pty makes it interactive ; with stdin /dev/null it waits forever ] --
-  the owner ran `claude` there once : trust YES, the project mcp server
+  Taeki ran `claude` there once : trust YES, the project mcp server
   NO [ the launch claude only creates the session ].
 - cost : ~$6 per session for both runs [ installer at effort high, the
   p7-deps restyle at medium ] -- with a test requirement the session sets
@@ -57,7 +57,7 @@ first real runs through bin/mcp-server-p7 [ claude_cloud_dispatch ] :
 - results come back reviewed like kimi's : a worktree of the branch in
   the scratchpad, tests there [ a worktree path makes check-service's
   install-link check differ -- base fails the same way there ], then a
-  squash merge into the main checkout and the owner signs.
+  squash merge into the main checkout and Taeki signs.
 
 see [[reference-usage-pools-fast-mode]] [ cloud credits, effort low by
 default ].
@@ -70,7 +70,7 @@ default ].
 
 2026-10-22 [ files zenka design, session_0144nuTG4WnXPyGWjw9tL3cB ] :
 follow-ups into a running OR completed session are cheap and effective
-[ owner : "those continued cloud sessions are quite efficient" ] --
+[ Taeki : "those continued cloud sessions are quite efficient" ] --
 `claude -p "<message>" --cloud <session-id> --output-format json` run
 from the launch clone data/state/cloud-launch/protocol-7 queues one
 message and returns at once [ {"ok":true} ] ; the session keeps its read
@@ -86,12 +86,12 @@ N7FS added as three follow-ups ]
 - a design brief must name the EXISTING neighbours to read : the files
   design [ 2026-10-22 ] missed the data zenka [ shm mmap, lock_memory,
   signed permissions, fuse ], storage [ P7REF, checksum plugins, 9P
-  client, map-dirs ] and plan-9 [ 9P server ] -- the owner pointed at
+  client, map-dirs ] and plan-9 [ 9P server ] -- Taeki pointed at
   them afterwards. before briefing : ls src | cut -d. -f1 | uniq for
   zenki whose names touch the topic, and list their design docs
 
-#,,.,,,..,...,,,.,,,,,.,.,,..,,,.,...,..,,...,..,,...,...,...,.,.,...,.,,,..,,
-#LVCQ4IW3KITT5TDUTVYVQNHNR4NNRPY4FN7P4JUJ52KT74XAGC7N5Q7XWNVHB4OVQOAVYUIKP66JY
-#\\\|FPWNSAHDERUSX6AXILDPRUZAPOGXNM54WRSP6CKB5VII7OYTTVE \ / AMOS7 \ YOURUM ::
-#\[7]2KPEDY5L4ZOIPSH4K6IWG3VLSVTNPU4KVJPRKITXOJGXMTNO4YDQ 7  DATA SIGNATURE ::
+#,,..,,..,,,,,...,,..,.,.,,..,,,.,,.,,,..,.,.,..,,...,...,...,...,,,.,..,,,,.,
+#53HMEN3EHFXTZL3F47LVVISZW7BT6BTGJ3HXPJ7UWE5MRNO35T27JKPCRYXF2MNEO6M5CJNNKZHL4
+#\\\|JUBVYAYDNRVWU2DBMNMKNK4DW2LYKBXPFONCHNT65W6VC47562E \ / AMOS7 \ YOURUM ::
+#\[7]G75CP2F2QUBW7YYE76SJ5EAL6FS76N6F6J5EB7VYWRHB24UJ7CCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

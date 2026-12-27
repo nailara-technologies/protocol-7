@@ -39,15 +39,15 @@ and fixed by claude. NOT started or reloaded anywhere -- every item below needs 
   claim-lease-design-k3.1-high.md
 - contextual background continuation [ hub ping-pong, pendulum ease, tiny hub edits,
   a \ b reversed blend, FLF2V later ] -- data/tasks/contextual-background-continuation.md
-- kimi dispatch : a `medium` thinking option in the tool [ owner : low-run misses likely go
+- kimi dispatch : a `medium` thinking option in the tool [ Taeki : low-run misses likely go
   away with it ] -- see [[kimi-effort-and-stale-task-briefs]]
 
 **Why:** a large batch landed in one evening without any live run ; the next session must
 start with the checks, not new features.
 **How to apply:** read this first, run the checks in order, fix before building on it.
 
-#,,,,,..,,.,.,,.,,.,.,,,.,..,,..,,...,,,.,,..,..,,...,..,,,..,...,,,.,,.,,..,,
-#A2OEWOYCCBJ3CZMPY4KLGEST3SZF3W4SEOU4FE7PHGYAH5CO2GRQL7DBMV3DZAGOPAT662WQJOS2K
-#\\\|PYJUTB6QCTDABVZIC5HAV3UXI6R32ZWSDOZDJ6ZEZZPIA2UH72X \ / AMOS7 \ YOURUM ::
-#\[7]A62DXGQWK5LPRIOWINJEUMVZ43BVVWQATW7E4V77NRUS7KGQEMDA 7  DATA SIGNATURE ::
+#,,..,.,,,...,.,.,,,.,..,,,.,,.,,,.,.,,,.,.,,,..,,...,...,.,,,,.,,.,,,.,.,.,,,
+#K234Z4CFYDP7FE3BOYV3XS4HGEVBG2R2EDCQBV5UH73F4TFD65NQJP4AKPF2JHU2UA6OKXYHGYZIK
+#\\\|775CYLDSHZR355K7U75PYB6J2KTXGJTO5PXZSP7AE7KN6CVVFT7 \ / AMOS7 \ YOURUM ::
+#\[7]ZMFXRRPDI7WXOATQXRR3YXZZ2YOBFZPRYDCHDH74TUVWTGAA7WAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

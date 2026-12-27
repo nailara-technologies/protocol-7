@@ -7,7 +7,7 @@ metadata:
 
 Directly editing a data file owned by `protocol-7:protocol-7` (e.g. a `users.*` record
 under `/etc/protocol-7/users/host-system/<name>/details.yaml`) via the Edit/Write tool
-silently reassigns its ownership to whatever unix user the tool runs as (`taeki` in this
+silently reassigns its Taekiship to whatever unix user the tool runs as (`taeki` in this
 environment), because the edit is a real filesystem write, not a zenka-mediated one. The
 file's *contents* come out correct, but the owning zenka (here, `users`) can then lose read
 access to it entirely — and the failure mode is not a permission error, it's the zenka
@@ -31,18 +31,18 @@ handing the user the exact `chown protocol-7:protocol-7 <path>` command (see
 `p7c`/zenka command that performs the write through the owning zenka itself, or (b) if no
 such command exists and a direct edit is genuinely the only path, warn the user up front
 that the file's ownership will need restoring afterward via `chown`, so it's expected rather
-than alarming. Check ownership with `ls -la` on the target (or a sibling file in the same
+than alarming. Check Taekiship with `ls -la` on the target (or a sibling file in the same
 directory) BEFORE editing, not after something breaks.
 
 **Same trap as root over ssh [ 2026-10-16 ]**: a hand-written root block `install -d -o
-protocol-7 .../remote-keys/incoming` set the owner on the LAST directory only -- the missing
+protocol-7 .../remote-keys/incoming` set Taeki on the LAST directory only -- the missing
 parent `remote-keys/` was created root:root, `p7-keys authorize` then failed and cube could
 not read the registry [ all four servers, a night of 'not authorized' ]. prefer the zenka's
 own command [ now `USER=protocol-7 p7-keys add-incoming`, which hands every directory to
 the zenka user ] ; in a hand block, create each level explicitly or run it as the zenka user.
 
-#,,,,,..,,,..,.,.,,.,,,.,,.,,,.,.,.,.,,.,,,.,,..,,...,..,,...,.,.,..,,,,.,,.,,
-#AXU5BEKYSSLCOH4JJ44QOMX65UKST3AZSRCYAVJT7RW4SQ74PI72Y24XRT2GRSCHDMG6ZATUZDKAQ
-#\\\|IOBSUVER46SGKHPAVOCN2DHYY6D3Z5EQQKYPAAB3P34UMUGZFQO \ / AMOS7 \ YOURUM ::
-#\[7]YEZAGNGUU5LKUAZBFMWSE47LX6A4D6SORSJNEQHZUYDLBTLA7SAQ 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,.,,,,,,..,,.,.,,,,,,,.,,..,...,..,,...,...,,,,,,.,,,,,,,,,,..,,
+#B7QPOXP7YQR3EX624BD4LWBQP5BJVEP4USCNURULQDLVGBM53WP6KAJU2JFBFWTDXTTLS6766YOMA
+#\\\|QDKBSAUBDL7A6L3Q7WHCSDMC2H6ANOMTLUPF6ADGDZY5Z7WQDJK \ / AMOS7 \ YOURUM ::
+#\[7]T6T2QTTKYX6CKUMCVJRQPAMN7T3U3VH7C3MW5RUFGIYJ53P2BWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

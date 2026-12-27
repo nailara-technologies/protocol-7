@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-**UPDATE 2026-12-13 [ owner ] :** no need to ask first -- request a new version per commit directly with p7_sign op new + version true ; the approval in the p7-sign-agent terminal is the owner's gate. the rest below is history.
+**UPDATE 2026-12-13 [ Taeki ] :** no need to ask first -- request a new version per commit directly with p7_sign op new + version true ; the approval in the p7-sign-agent terminal is Taeki's gate. the rest below is history.
 
 When more than one commit is wanted in a session (batch commits), explicitly
 request a new signed version number from the user **before each individual
@@ -35,8 +35,8 @@ change [ ` M` or `MM` ] means signing is still in progress -> wait and
 re-check instead of committing. one commit [ `d623bf0bb` ] went through
 mid-signing and only came out complete because the zenka finished first.
 
-#,,,,,.,.,,..,..,,,,,,.,.,,.,,..,,...,,..,,,,,.,.,...,...,.,,,...,.,,,.,.,,,.,
-#DL44E2U4EQ6ETDUR5XFHUYHMKLLKIO5ZZGZ2VDHA47MVRIUZRMUQAIUA5YCZO6EI2MR5UED73A37S
-#\\\|VPGC5MPM46KWQCG45GYDKEXTHU3VFZ7N4F22T6ESXBI26VBRI7P \ / AMOS7 \ YOURUM ::
-#\[7]CA5WRAPN7XB3LY5EBG755GGDMNV7MAU3YK6I2JRWJA7XMEEFR2AQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,,.,,,,,,.,,,,..,...,.,.,,.,,,,,,.,.,...,...,..,,,,.,,,,,,.,,.,.,
+#PN3VSOSE6HNW3YBCKC3BLBCFYQ2LXLSYC62KNJVUNLOYWKNMLDN74IF7MM7VLGBGAJL53GV6Z37CA
+#\\\|QJLLJGKJXIHMEKGOCFICMZQIVSM2B5OWQO34GGF4EEDTLXYX2OJ \ / AMOS7 \ YOURUM ::
+#\[7]GKVNAY2IAS27KIY6EEBWM5A2CGQHIK3HQPNIQSMTJWHEUBWH4ABQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

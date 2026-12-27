@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-## 2026-10-31 : owner, the rule : a plain `<zenka>.reload` [ no parameter ]
+## 2026-10-31 : Taeki, the rule : a plain `<zenka>.reload` [ no parameter ]
 
 `reload source` only compiles ; the swap_subs call that points the short
 `zenka.*` \ own-namespace names at the new code completes in the init step.
@@ -13,8 +13,8 @@ so `reload source` alone keeps running the OLD own-namespace code [ seen :
 v7-zenki.zenka.start fix deployed, reload 'complete', old exec_bin lookup
 still ran ]. **use bare `<zenka>.reload` -- safest in context.** checked
 this memory too late that day : read it BEFORE any reload.
-idea [ owner, later ] : moved subs are tracked -> track the swap_subs calls
-and replay them after `reload source`. owner caveat : breaks when the new
+idea [ Taeki, later ] : moved subs are tracked -> track the swap_subs calls
+and replay them after `reload source`. Taeki caveat : breaks when the new
 code changes the swaps themselves -- replay only when they are unchanged,
 else require a full reload.
 
@@ -198,8 +198,8 @@ not just as a fallback for when something looks wrong.
 
 **Restart-only changes are defects [ 2026-09-24, per user ]**: the only remaining reason a zenka needs a restart for a code or config change is a handler that is neither registered reload-safe nor reinstalled in an init phase. when such an instance is found, fix it [ make it reload-safe or reinstall it at init ] rather than accepting the restart -- the goal is that no zenka ever needs a restart just for code or config changes.
 
-#,,.,,,..,.,.,,..,...,,.,,.,.,,.,,...,,,,,,,.,...,...,...,.,.,...,..,,..,,..,,
-#AG4COVLZWMMQLP5V77LFLKH6KZDUFFLMHQPDVLOOKYJD5DZF4RWZDEVFBK6AKOSSICNFOKUVQ6BUG
-#\\\|APRQ3RH3PJTAQHT3OQESKJSWJ2JKNUIBQKQPV6K7HW4EN357MFM \ / AMOS7 \ YOURUM ::
-#\[7]HJOD5PR3STBJEFXKTZN6VPY2TYCGAUV6CHBQ7ACYHFZGF3P5IMCA 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,,,,,...,..,,,..,,..,,,.,,,,,,.,,...,...,...,,..,,,,,.,,,,.,,,.,,
+#4CKVCDZVUR3YNRWIBQRF473R4JEDRDLEFRZQ5EKNWGF5D4PWVXJ6GVU5CAU3W5YQ6W2SFUCK4Z3MC
+#\\\|UGZIMS2UO32PJARBZOHVVRIALE6OAONUDBC6KSDU5OZVQBEJ5GZ \ / AMOS7 \ YOURUM ::
+#\[7]XPY6ZR6E73TE5HV66DYERCAOOIQB4T3JRVPDYZDX7BIRS4XLPODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

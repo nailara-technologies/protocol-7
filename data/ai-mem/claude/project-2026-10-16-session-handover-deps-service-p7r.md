@@ -38,7 +38,7 @@ follows [[project-2026-10-15-session-handover-vault-secret-wipes]].
 
 - **taeki p7 auth on the servers** : user said YES ; the classifier
   denies me writing keys remotely -- user runs the ssh block [ incoming/
-  taeki.public + authorized/cube link, 0750\0770\0700, owner protocol-7,
+  taeki.public + authorized/cube link, 0750\0770\0700, Taeki protocol-7,
   `p7c reload plugins` ] for srv-U, then srv-V srv-A srv-F ; test
   `::: srv-U list sessions` [ installed p-7-r gets ':::' mode only after a
   v7-zenki restart rebuilds it ].
@@ -53,8 +53,8 @@ follows [[project-2026-10-15-session-handover-vault-secret-wipes]].
   bugs [ cpanm unprivileged, nshell target, reply format ] -- read the
   assertions, mutation-check.
 
-#,,,.,,.,,...,,.,,..,,.,,,,.,,..,,,,.,,,.,,.,,..,,...,...,...,,.,,,,,,,.,,,,,,
-#X4M4NWYUBJGIIWYJ7ZSTCVAWALACWB6IKDE7PFIDO45ZAHMLL36GBUKD27ETZ26OHVMWRIP6R7X7O
-#\\\|TTWW7Y3IVUIBCUJCXQEMNZO53UBFKMQTAQLXIWAN7M2QGP7UUKX \ / AMOS7 \ YOURUM ::
-#\[7]2C3PWWYBCIAS2O3FRCEKNG6NXH56AXRTIEH7MPFBFY7QKL4IO6AA 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,...,,,.,,..,,,,,.,,,,,,,.,.,..,,..,,...,...,...,.,,,.,,,,.,,.,.,
+#HZE6WJVFF2WWFXHUFESYYX7OQIFMJRHA7SW6XHY43VSWG7FXZC2KEAZHZIL2YETZC2UV4VMGO4ZEM
+#\\\|6ZSRYETEVNB4GN7MVF2F6DYEQGK734QH6S3VNKL4QW7N2XCCN32 \ / AMOS7 \ YOURUM ::
+#\[7]KWCHB6IJD36WPVWD5ZGTMTIQ4SGKTY5XBVD23HJAHDTGX2TPE2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

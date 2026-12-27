@@ -1,6 +1,6 @@
 ---
 name: public-repo-generic-network-wording
-description: owner 2026-12-11 : public repo text about network services stays generic, functional, at the level of an example ; topology terms [ default route, which host relays what, ports ] stay in private notes
+description: Taeki 2026-12-11 : public repo text about network services stays generic, functional, at the level of an example ; topology terms [ default route, which host relays what, ports ] stay in private notes
 metadata:
   type: feedback
 ---
@@ -18,7 +18,7 @@ the actual exposure.
 
 **How to apply:** repo docs \ memory \ commit messages : describe what a service
 does, not its current routing [ "network services moved off atom" ]. host
-specifics, routing, ports, provider details -> ~/.n/private-notes/. later [ owner ] : once the base is native and clean, the private set-up profiles
+specifics, routing, ports, provider details -> ~/.n/private-notes/. later [ Taeki ] : once the base is native and clean, the private set-up profiles
 become realistic, neutral examples in the repo -- useful as examples and a backup
 of the set-up at once. so write private profiles in the native format, already
 neutral in shape, ready to publish as an example. and it stays updatable :
@@ -26,10 +26,10 @@ a change to the live set-up is simply an optimised example, one users adapt, or
 adopt as default where it already fits. related :
 [[no-personal-data-in-repo-tree]] [[atom-retirement-plan]].
 
-2026-12-13 : host specs \ measurements \ provider details [ ram, cores, memory speed, which host is weak ] go to ~/.n/private-notes/ from the start, never into data/ai-mem : the owner sweeps the repo memory for them otherwise.
+2026-12-13 : host specs \ measurements \ provider details [ ram, cores, memory speed, which host is weak ] go to ~/.n/private-notes/ from the start, never into data/ai-mem : Taeki sweeps the repo memory for them otherwise.
 
-#,,,.,,,,,.,,,...,,,.,.,,,...,..,,,,.,,,.,,.,,..,,...,...,,..,,..,,..,.,.,,,.,
-#CL4WEQBNQVMQUD34M2B2JTDM2UYUBVP5RAJDQI3WJ7GLMJ3ZMWI2YJ5DHYN4FSFM3YJT7U5NQX6NK
-#\\\|XOGEYR3BKARKIMWEAPANFKUBCDBKLJKRJGZQ4TSBKOEGECOMU64 \ / AMOS7 \ YOURUM ::
-#\[7]WEC5DDNZMCV2BVNN3J7CCG7VC7Y463AVYRB7DFLEZNMJKONWVYBQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,.,,,,,,,,.,..,,,,,,..,,,.,,.,.,..,,...,...,..,,..,,.,.,.,.,..,,
+#7ADZIGNCQHW6W54ILH3DYDDM7TG6WGHPPT56BDITYVCH6VFRQKDCPXGWRTWTIEIQU2X6NXZPH5DEW
+#\\\|KK6E4BCVC44QR3KBK2UW65J6WJZNUQHXPWLIZLBCVSYIQMCLS2Z \ / AMOS7 \ YOURUM ::
+#\[7]F6UHTX54HTQ745XROXREIZQSMUSMDNXR2XASWNIWLESH4DN77QCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

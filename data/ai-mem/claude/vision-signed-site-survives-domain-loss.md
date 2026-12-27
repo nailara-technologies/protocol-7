@@ -1,6 +1,6 @@
 ---
 name: signed-site-survives-domain-loss
-description: owner 2026-12-11 : the public web site is fully recreatable from source, its data signed ; the network keeps serving the signed site data [ dynamic pages too ] after a loss of domains and servers ; a hijacker can only expose itself by breaking the chain
+description: Taeki 2026-12-11 : the public web site is fully recreatable from source, its data signed ; the network keeps serving the signed site data [ dynamic pages too ] after a loss of domains and servers ; a hijacker can only expose itself by breaking the chain
 metadata:
   type: project
 ---
@@ -29,8 +29,8 @@ server-only content ] ; dynamic output wants a signed form the network can
 replicate. ties to [[atom-retirement-plan]] [[public-repo-generic-network-wording]]
 and the DNS rhizome roadmap [ data/md/documentation/DNS_RHIZOME_ROADMAP.md ].
 
-#,,,.,..,,...,..,,,..,,..,.,.,,,,,,..,,,.,,.,,..,,...,...,...,,.,,..,,.,,,,.,,
-#ZGJFS5SVICXNWKEQQZX76GFWFAG6L4YMG5ACZQCIPN24KPMNCGQHZUR4S275JOR65DQIO7TVDRSWU
-#\\\|TV4WMBFYHGFEFXKPGN22KRSM6FQT5C5FLXA7CX4CUXWOWS7ASYU \ / AMOS7 \ YOURUM ::
-#\[7]L6U3YY6BYIT76RIQBTABEN2KYR6PBA2J77V6UVRQDIJTMY2NMSBQ 7  DATA SIGNATURE ::
+#,,..,,,.,..,,,,.,,,,,..,,,..,,,,,,,,,,..,,.,,..,,...,...,,,,,,,,,,,,,..,,,,,,
+#B2NW2BHIZQ5AFNU536LVFRCX67TNVTM2V5U3BIFY345YZBSWMTB7KYXCTRWXMZNZ4XQYPT7NR6OE2
+#\\\|ZSJUWLIAJZYTNSNJVGUJNZDT5EHKEHYI4IYGLYQANP4375Y42D6 \ / AMOS7 \ YOURUM ::
+#\[7]6A7XULQ67DEQADK7KZTRH75VN4FOUHKFR3FKIYD6DWHL7AURRACY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

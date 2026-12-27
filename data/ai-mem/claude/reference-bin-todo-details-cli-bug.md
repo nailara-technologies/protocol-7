@@ -15,7 +15,7 @@ the `J5N` todo item's resolution from a non-interactive session).
 
 **Workaround**: hand-edit `data/yaml/todo/base.yaml` directly for the
 `details:` field — the file is plainly `taeki`-owned (not a live
-p7-managed data file, no reownership risk per
+p7-managed data file, no reTaekiship risk per
 [[editing-p7-owned-data-files-reowns-them]]), git-tracked, and parses fine
 afterward (`perl -MYAML::XS -e 'YAML::XS::LoadFile(...)'` to sanity-check).
 
@@ -23,8 +23,8 @@ afterward (`perl -MYAML::XS -e 'YAML::XS::LoadFile(...)'` to sanity-check).
 it's fully non-interactive, uses `ntime_B32_current()` for the `done_at`
 timestamp correctly, and is safe to call directly.
 
-#,,.,,,,,,.,,,...,,,,,...,,.,,.,.,,,,,,..,.,,,.,.,...,...,...,.,,,,,.,.,,,,,,,
-#YTI2FFLQZHTP3A2MJKX5YSCRGQCWTO55H7XP26SFIFND7AOUPORBWN2VO4XLK6HW2X5LYQKYJYAX6
-#\\\|VNG544DXHOQWL2SIAK3C2SIQ6CFNXAUXDV6YXZLYVREWPPP6K5H \ / AMOS7 \ YOURUM ::
-#\[7]PAO67JJ7NZ4U2FTJRV2LGVIVERL5VBVFD34646YO5YL52UQ5UQBQ 7  DATA SIGNATURE ::
+#,,,,,...,,..,...,,,,,,..,,,.,...,.,.,.,.,,,,,.,.,...,...,.,.,,,.,...,.,,,,..,
+#CXBRQ25CPPBBKC7RF4DYY4NSEYCXMYFCPRWZ6HATI57JN6X3FRC6ZULXBA5QXUIJYZH3GOCFZDNOY
+#\\\|D7IP62S7BUXYTOHDAS7FMWXB4LL4ZJTAIZXHON3YUROX3M7GESW \ / AMOS7 \ YOURUM ::
+#\[7]FSA35NJF2DR672RRPIEYGTQH27ATLWLKZWB22OOFBH3MOGDL7WDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

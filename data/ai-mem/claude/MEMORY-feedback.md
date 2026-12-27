@@ -6,7 +6,7 @@ coding-zenka reasoning/edits/inject pitfalls, ncode tooling, perltidy self-heal,
 memory-management timing, git-log false-duplication, webkit-vs-firefox css blindspots.
 
 ## Feedback
-- [file-stat-loaded-use-core-stat](feedback-file-stat-loaded-use-core-stat.md) — 2026-10-23 : bin/Protocol-7 loads File::stat -- `my @s = stat $p` in src is ONE object [ 5M3 owner \ mode restore never fired, backup tar mode 0 \ uid 0 ; only undef warnings showed it ] -> CORE::stat ; harnesses without File::stat pass anyway
+- [file-stat-loaded-use-core-stat](feedback-file-stat-loaded-use-core-stat.md) — 2026-10-23 : bin/Protocol-7 loads File::stat -- `my @s = stat $p` in src is ONE object [ 5M3 Taeki \ mode restore never fired, backup tar mode 0 \ uid 0 ; only undef warnings showed it ] -> CORE::stat ; harnesses without File::stat pass anyway
 - [kimi-specs-forbid-stash-and-real-runs](feedback-kimi-specs-forbid-stash-and-real-runs.md) — 2026-10-16 : a parallel kimi task did a git stash round trip with unsigned work in the tree [ popped by luck ], another ran the real claude --cloud against the spec [ local, configured CLI : only its malformed form kept it from starting a billed session ] -- every spec forbids stash \ checkout \ reset \ restore and real outward runs ; check stash list + pending files after a parallel round
 - [verify-push-landed-before-deploy](feedback-verify-push-landed-before-deploy.md) — 2026-10-16 : "go ahead" came before the push, I tore down 4 servers on old code -- git fetch + compare @{u} first, gate the remote teardown on the pulled head ; p7-keys-only changes need a pull, no teardown
 - [stderr-buffered-in-zenki](feedback-stderr-buffered-in-zenki.md) — 2026-10-14 : zenka STDERR is buffered, log \ console output is STDOUT -- a color escape on STDERR lands late [ even at exit ] ; put terminal state on the text's stream, verify with a raw `script -qc` capture
@@ -129,7 +129,7 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 - [ptd-vs-format-code-two-reasons-to-keep](feedback-ptd-vs-format-code-two-reasons-to-keep.md) — ptd skips reflow AND never loads PPI (~175ms), format-code does both; don't retire ptd assuming feature-parity means redundancy
 - [ptd-syntax-check](feedback-ptd-syntax-check.md) — use `ptd -c`, more P7-tolerant than `perl -c`; but it only catches fatal errors, NOT non-fatal warnings (e.g. a `0xFFFFFFFFFFFFFFFF` literal's "non-portable" warning) — after restarting the zenka, also check `<zenka>.show-buffer compile-errors` ("no such buffer" = clean); prefer `~0` over a literal max-value hex constant
 - [perlmod-categorization-review-catches](feedback-perlmod-categorization-review-catches.md) — kimi dispatch review caught 6 templated/vague-reasoning misclassifications; caller-count grep meaningless for .cmd./.handler. (dynamic cube routing) and can false-positive on nested-namespace names; K3 re-verification of all 59 MOVE rows in flight, check results before trusting
-- [inline-elf-perl-version-infinite-loop](bug-inline-elf-perl-version-infinite-loop.md) — FULLY RESOLVED, both srv-F+srv-U clean-start verified: dangling-if in inline_elf's UTF-8 decode (Perl 5.42.2 only) unpacked into 5 total independent bugs chasing one boot end-to-end (ptd P7-macro false-positives, deps profile gaps, httpsd/web skins ownership race, stale web.cmd.skin path); one symptom ≠ one bug, don't stop at the first plausible fix
+- [inline-elf-perl-version-infinite-loop](bug-inline-elf-perl-version-infinite-loop.md) — FULLY RESOLVED, both srv-F+srv-U clean-start verified: dangling-if in inline_elf's UTF-8 decode (Perl 5.42.2 only) unpacked into 5 total independent bugs chasing one boot end-to-end (ptd P7-macro false-positives, deps profile gaps, httpsd/web skins Taekiship race, stale web.cmd.skin path); one symptom ≠ one bug, don't stop at the first plausible fix
 - [check-local-session-log-before-kimi-continue-roundtrip](feedback-check-local-session-log-before-kimi-continue-roundtrip.md) — before paying for another kimi_continue round-trip to re-extract data a session already produced, check kimi-legacy -r session log, session_catchup, or coding.show-buffer first
 - [jobsite-candidate-preferences](feedback-jobsite-candidate-preferences.md) — steady income > top-of-market pay in salary advice/profile.txt tuning, but exploitative/unstable pay stays a hard line; anchor salary asks mid-upper-estimate, one number not a range; prefer jobsite.blacklist-add over profile.txt prose for settled company exclusions
 - [avoid-em-dash-external-writing](feedback-avoid-em-dash-external-writing.md) — no em-dashes in cover letters/emails/anything read by an external human, reads as an AI-generation tell; plain hyphen/comma/colon instead, default from the start
@@ -309,8 +309,8 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 - [rbind-dev-umount-takes-host-pts](feedback-rbind-dev-umount-takes-host-pts.md) — two chroots at once can take the host's /dev/pts : no terminal logins ; --make-rslave after binding /dev
 - [claude-dispatch-sonnet-delegation](feedback-claude-dispatch-sonnet-delegation.md) — sonnet via claude_dispatch : standing offload for well-specified builds, spec + review stay here
 
-#,,,,,...,.,,,,..,.,.,.,,,...,..,,,,.,,..,,,.,..,,...,...,,.,,.,.,,,,,.,.,,.,,
-#CGKXGYONY6PXRJYYQRZ3NA4DUF5PBRW7QUPN7OE2F66YMAMAS7JEQTTWRMAAWHYTDJU7CANMRXWSM
-#\\\|UJNZOBWUX3EF4IRDLKF7YYJVUJGGCR6Y7ODIJE7A4EMQB4K4IER \ / AMOS7 \ YOURUM ::
-#\[7]SPNRL3EPZV2TRAE4MZUNHOMOAWT2FLH3TYVZEMP52QEB3EZ4BKBI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,.,,,..,,,,,,,..,,..,,.,,.,.,.,.,..,,...,...,.,.,..,,..,,.,,,,.,,
+#RAFGJKURLYZ5ZM3W3GNZAOOG3IPFF5ODGBY262V2BFKN7RGYZKTGTP5BBSIBUWNUGE226BJJHBWFA
+#\\\|PGO6VHJX7HQDHVEDWH7YSA4NE2VXJMPVADGCK7KPEZWSFVIGPOZ \ / AMOS7 \ YOURUM ::
+#\[7]RZ3OHGQT6VXZAQOVALPO6LYIN4CDOMVWDXZ2RQFGF7GQFTZ7BGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

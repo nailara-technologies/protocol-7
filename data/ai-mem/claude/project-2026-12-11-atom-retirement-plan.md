@@ -1,6 +1,6 @@
 ---
 name: atom-retirement-plan
-description: owner 2026-12-11 : atom [ lowram, ~350 MB used by 5 zenki, "critical" pressure is its normal ] is being retired : vhosts to zulum \ yourum, postfix -> SMTPD zenka on more than one host, backup, terminate, then two hosts like delta
+description: Taeki 2026-12-11 : atom [ lowram, ~350 MB used by 5 zenki, "critical" pressure is its normal ] is being retired : vhosts to zulum \ yourum, postfix -> SMTPD zenka on more than one host, backup, terminate, then two hosts like delta
 metadata:
   type: project
 ---
@@ -22,8 +22,8 @@ when the migration comes up, start with the vhost list. related :
 
 2026-12-13 : its transport profile left the repo [ copy in the private notes ].
 
-#,,,,,,.,,.,.,.,,,.,,,.,.,,..,.,,,...,.,.,,.,,..,,...,...,.,.,,,.,.,,,...,,.,,
-#HSZQIXDNQ6ZX66QD62OE6RVX4GN2QQF5VJLJHPFW4CKPXVZFDUCNMCISIKMTQOW6RPLOL6PFL3SK4
-#\\\|LVUKMEMXE55DAHXFML2YXHPG7X65A7DMNDNAEMX4HISK3VT3DAD \ / AMOS7 \ YOURUM ::
-#\[7]XV3L35K2ND3ZM4TYYJDE7SNSC3HU6AAQPYSAR5CFIZCXOCBT5OBY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,.,.,...,,,.,,..,.,.,.,,,..,,,,,,..,,...,...,.,,,,,,,.,,,,.,,.,,,
+#Q5C7AVGQGSDUAOT5FW3ZBNRP5Q24D734V6JYBC73RQRZTNHBWUHDBU2A7ZKWGYXGR4HY7ZP4DK2WG
+#\\\|OEBOQUAOVC7LKF6GPXU2JOKONBMAMUPUXMBRDUAFA4FMQ4MJTTG \ / AMOS7 \ YOURUM ::
+#\[7]NHRCSNBIXA35WT3UCCSCYN34BLKKIIUMOLOY2ENCDTPCDKTMWQAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

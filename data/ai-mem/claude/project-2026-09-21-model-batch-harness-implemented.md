@@ -1,6 +1,6 @@
 ---
 name: project-2026-09-21-model-batch-harness-implemented
-description: model batch-test harness (data/tasks/needs-testing/model-batch-test-harness-isolation-and-review.md) implemented via kimi k2.8 dispatch — 21 new modules, checksum-native zero-git capture/revert (owner's option-D design), 49/49 stub tests passing, independently re-verified; NOT yet live-exercised against a real inference backend
+description: model batch-test harness (data/tasks/needs-testing/model-batch-test-harness-isolation-and-review.md) implemented via kimi k2.8 dispatch — 21 new modules, checksum-native zero-git capture/revert (Taeki's option-D design), 49/49 stub tests passing, independently re-verified; NOT yet live-exercised against a real inference backend
 metadata:
   type: project
 ---
@@ -64,16 +64,16 @@ or during the first live run:**
    an ambiguous prefix in drill-down picks the first match silently.
 4. nothing was committed — working tree holds all 21 modules + the test +
    `cfg/model-batches/example-batch.yaml` + the two `cfg/zenki/coding/*`
-   registration edits, staged for owner review.
+   registration edits, staged for Taeki review.
 
 related: [[project-2026-09-20-model-sweep-unresolved-bucket-and-bzpo73q-final]]
 (the model-cleanup session that motivated wanting this harness);
 `data/tasks/needs-testing/model-batch-test-harness-isolation-and-review.md`
-(full spec, including the owner's option-D zero-git design this
+(full spec, including Taeki's option-D zero-git design this
 implementation follows).
 
-#,,.,,...,,..,.,.,.,,,.,,,,,.,,..,.,.,...,,..,..,,...,..,,,,.,,..,,,,,,,,,,.,,
-#E5AKNEM4U7FXVRPVS4F7GJFAEU5YTHD467SZYEWFNVY4VYCX7XEQSMZMDZQTRVWY3CGPMZ6TPY23A
-#\\\|UIP7CRS2BCHZE65XNAMTM2ABA6JJ623VEMTWLVUYK56COMPBVU6 \ / AMOS7 \ YOURUM ::
-#\[7]3FXMGA2FHRBXWNXSMVN3B7YVI4SGMGJVVDIPYTD7AZJSEQRFRGAI 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,,..,,,.,.,.,.,.,...,...,.,.,,..,..,,...,...,..,,...,.,.,,,,,..,,
+#BXZL7YMQPEJ3ETMCTSMBY3OLDMOLEWFKRVKXQ5XUZCDIAMZAERM32I2Y3NRLON7JMUDSN6UC7N6DW
+#\\\|YQPHUMITBFF7GQUNCDZ252CKFJBXSMY2OS2UJ4MPM6ARZLD4IWL \ / AMOS7 \ YOURUM ::
+#\[7]FXF4A5QQK6OKV6ZA5AV5M5WEDYCKQWKFNT6IQZNDP7K4XGZ534AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

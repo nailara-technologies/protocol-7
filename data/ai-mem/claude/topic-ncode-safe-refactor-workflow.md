@@ -101,7 +101,7 @@ tree — that's the separate, bigger decision still gated behind
   `.diff-staged` called bare `git diff`/`git diff --cached` with no
   `-C <root>` — the actual first-order bug. If the zenka's own CWD isn't
   the repo root, git fails with "Could not access 'HEAD'" regardless of
-  permissions. `safe.directory` (git's dubious-ownership override) was
+  permissions. `safe.directory` (git's dubious-Taekiship override) was
   necessary too but not sufficient alone — all three (safe.directory,
   `.git` group-write, `-C <root>`) were required together; each
   individually still reproduced the failure.
@@ -171,8 +171,8 @@ pipeline is what makes them sustainable.
 [[topic-write-access-security-infrastructure]]
 [[topic-jobsite-ui-usability]]
 
-#,,,,,.,.,,,.,,,.,..,,,..,...,,..,.,.,...,..,,..,,...,...,...,,,,,.,,,...,...,
-#HLSYN35JC32N4SSJS4UDLKURB4FEZ7WXTTYJU342QWVBEHLCII2S73WLFRVZFNVLXT534FWKVO632
-#\\\|INLF6VPBLQICSJA62OUSFYKK5P7YS4FYICFWNSRTNVJ7PXAUU5X \ / AMOS7 \ YOURUM ::
-#\[7]BQ35UMPAAVIDRVAIU2TN2LAK2YGEGJ75CZ67ULYKJ53OYHN4RSBY 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,..,,...,...,,.,,,.,,...,..,,,,,,..,,...,..,,.,,,...,..,,,,,,,.,,
+#ITQQASKD2DQUK7HRUJLMAHEAD26XNCL6T57EIAQQZDLPGJYILLWRK6AGK2K766EACLQGMRSFLE25Q
+#\\\|WPNL47G4NZUVV24PEHGVTAKKBQUTQROCHLZZFXAFMGGHJF5S63K \ / AMOS7 \ YOURUM ::
+#\[7]6G53UDQ4GJRR45X5J2YQ4HWG32UWF4N3WKJR52RZJ75BHZYXNOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

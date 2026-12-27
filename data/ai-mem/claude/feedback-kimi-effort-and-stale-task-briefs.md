@@ -9,7 +9,7 @@ metadata:
   vs the design section in claim-lease-and-quiet-retries.md ] : k3.1 high was more rigorous
   [ generations, offer ack, attempt tokens ] and caught a wrong k3 rule ; k3 was better anchored in
   the existing modules. ~1 % of the 7d each. default : k3.1, high for design \ concurrency,
-  low for routine code. owner : the small misses of low runs likely go away with medium [ the
+  low for routine code. Taeki : the small misses of low runs likely go away with medium [ the
   dispatch tool offers low \ high \ max only ].
 - a 'brief, not dispatched' task status can be stale : amos7-config-reader was already built
   [ bb4e12d54f ] and a kimi run rewrote its api, breaking p7-deps \ screen.setup callers -- reverted.
@@ -18,8 +18,8 @@ metadata:
 **How to apply:** before dispatching a brief, grep for the modules it names and its git log ;
 pick high thinking for design \ concurrency work. related [[kimi-dispatch-model-verify-before-send]]
 
-#,,,.,,..,...,,,,,.,,,.,,,.,.,,,.,,.,,,,,,...,..,,...,..,,...,,.,,,,.,...,..,,
-#W3YJNB6CLLLJVHH2IEWGTUG6KD5XWY34YJCS627CD3UTMXTOR3IG344YVI33NCEXG5DLMV2OTJMAW
-#\\\|ZNFYJLCU46NO3JHBZXR2O2ZMHMALCZ6PIFHZKHF3NJ7GQ7QJO33 \ / AMOS7 \ YOURUM ::
-#\[7]K4MFTPGFISZCTA47HQHA3JXHJINO5AZHECZKLBEHH44S2PE5L6BA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,...,,..,.,,,..,,...,,,,,,..,...,..,,...,..,,,..,...,..,,...,,..,
+#W2DGMCLI5VAWMMG7GRGJ4DUGBNCARQKDM5QLVR374YWVO3KEC5BG5KBK42RZY7IZNBIDTCYZ2CENK
+#\\\|6TOFEAFAGTQGWJ72AB3CMYDOUM626PDL3QUMFUDY5UMSHHVCWRI \ / AMOS7 \ YOURUM ::
+#\[7]Q3LEAVF2OJZG477JFBEOORHELRW5BVC4IZNRFP62FCRJF3E6XAAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

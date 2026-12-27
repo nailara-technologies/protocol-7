@@ -1,6 +1,6 @@
 ---
 name: main-standby-disk-alternation
-description: owner design 2026-12-19 : two complete bootable disks per laptop, standby upgraded in the background, roles alternate, never upgrade the running system
+description: Taeki design 2026-12-19 : two complete bootable disks per laptop, standby upgraded in the background, roles alternate, never upgrade the running system
 metadata:
   type: project
 ---
@@ -22,8 +22,8 @@ two-disk laptops [ first : the X220T ] keep one main disk and one standby disk, 
 
 **How to apply:** layouts for such hosts give each disk its own complete system ; a later p7 job upgrades the standby disk [ mount, chroot apt, grub entry, verify ] plus a boot-order switch.
 
-#,,..,,.,,.,,,.,.,.,,,,,.,,,.,.,.,...,,,,,..,,..,,...,.,.,,..,,,,,,.,,.,.,,,.,
-#WG2RJ2WKFXRGB6H66VFEBV4ZJVRQS4KITU2PCZU5PXDJSOWFS5PAERDO3C6JQ2LJ4HCVJXTCQPDXY
-#\\\|VLCXUULI4SZYOZWYYIVX6I3DSRYZPKRKYFJFOV37A2XRQC4SFNQ \ / AMOS7 \ YOURUM ::
-#\[7]J6FCEBDDZ7DX6N4DLDS4IAJZFE3BJUU3ZAHAOUBVKH352VHORCBA 7  DATA SIGNATURE ::
+#,,..,...,.,,,.,,,,..,.,,,.,,,,,.,,,.,,,.,,.,,..,,...,...,..,,.,.,,..,,.,,.,,,
+#KYCZCGNMXORMBCK4JYTRSSFM6YJRQ7VKK3RGQLTIKKXLFAVWXJDR4VPISH37ANYVILVFDNMLCRZKG
+#\\\|Z7KS22G6OU4QLAXKMUDJ6WQGB35KCMQ4BP25RIJN67B3J4QDXFX \ / AMOS7 \ YOURUM ::
+#\[7]XKTC7MQVURXHJ64X4X4DQG54AYCR2SDD6RBFZEWJ4NIF7Q3KZ6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

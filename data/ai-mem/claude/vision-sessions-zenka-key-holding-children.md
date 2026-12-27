@@ -50,7 +50,7 @@ All four already have open reconciliation gaps against each other
 keys-vs-users.remote, cred-mesh's `session.*` vs credentials'
 `web-session`) — see [[project-keys-zenka-integration-direction]]. Not
 resolved yet, `sessions` is the candidate unifying layer, not necessarily
-the owner of any one piece.
+Taeki of any one piece.
 
 ## the external/native asymmetry — no single schema
 
@@ -1015,8 +1015,8 @@ flexible-recreatability]].
 [[topic-subname-not-a-trust-domain]]
 [[topic-multidimensional-identity-session-topology]]
 
-#,,.,,.,.,.,.,.,.,...,..,,..,,...,.,,,..,,,,.,.,.,...,...,,.,,.,,,.,.,..,,,,,,
-#ES7S7FZCJGQAAACHLMKTBJP5MM5BDFYV6SHHM6QFGSWSP25X6DYVZRDQP2EOUC3RBA5UUIT2Q3IBQ
-#\\\|A76LPAUH3B4ZXKCWAOSRR7NKNKB7G6ASH3YOUXOPHNQDHEU4T6C \ / AMOS7 \ YOURUM ::
-#\[7]U7XZKMX32O6HRJOPNTSNARUEN7TNCUZUBWXKD4XA5RDELXG26QBY 7  DATA SIGNATURE ::
+#,,..,,..,.,,,,.,,,.,,...,.,,,...,,,,,...,.,,,.,.,...,...,,..,.,.,,..,...,,,,,
+#URLLFRMJVJOL6DFC367GYQ2Z4MPGL325QEKSKFMYFOEO2WE6IYH5RT3L75DCGOSIL764IHR62P3GA
+#\\\|TIZJWXIRKINDPYSOZT5ADZLY3FA3NPV4KAY4Z6T2X4ZVHCDKUWY \ / AMOS7 \ YOURUM ::
+#\[7]QVVJN6GEH3X3AKHBFMW2TIOLD5LWBHEQ6UGSTB2VFAQOMAI7BABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

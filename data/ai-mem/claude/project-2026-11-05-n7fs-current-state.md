@@ -6,7 +6,7 @@ metadata:
 ---
 
 researched 2026-11-05 for a clean start, read-only. interrupted 2026-10-25 : [[project-2026-10-25-session-handover-worker-host-config]]
-named it the owner's next focus, production issues came first. no n7fs code commit since 368aa5ca2 \ 6d8d4f125
+named it Taeki's next focus, production issues came first. no n7fs code commit since 368aa5ca2 \ 6d8d4f125
 [ 2026-10-18 ], design only after that [ files zenka 10-22, assimilation depths 10-21 ].
 
 **exists**
@@ -24,7 +24,7 @@ named it the owner's next focus, production issues came first. no n7fs code comm
   shared read across uids [ the gaps named in FILES-ZENKA.md ]. no replication, no chunks, no network resolution.
 - BMW-L13 still a stand-in [ spec : one AMOS7 module from the src/ algorithm, a converter step replaces it ].
 
-**decisions the owner must make [ blocks or shapes the next step ]**
+**decisions Taeki must make [ blocks or shapes the next step ]**
 1. binary byte form : amos_chksum of binary input depends on a prior in-place utf-8 upgrade. one form must be
    chosen before N7FS stores binary -- hashes are addresses, so changing later means conversion. FIRST.
 2. spec 'store key signs meta and state, content verified by its checksum path' is marked suggested -- confirm.
@@ -35,12 +35,12 @@ named it the owner's next focus, production issues came first. no n7fs code comm
 **proposed start**
 fix decision 1 with a test, then dogfood format 1 : a real disk, assimilate a non-critical tree with -keep, verify
 [ cheap, finds real problems before more format ]. then node release + references, which the files zenka needs.
-kimi for implementation, claude for format decisions and review. this order is a proposal, owner has not chosen.
+kimi for implementation, claude for format decisions and review. this order is a proposal, Taeki has not chosen.
 
 #
 
-#,,,,,..,,,,,,...,,.,,,.,,,..,.,.,...,,..,,..,..,,...,...,...,,,,,.,,,,,.,,,,,
-#YJH3XHVDH63ODICBU3SHHTWUED7G6ISZP6QCFRVJVWVCAI3K3NAKPRGL4QLNVNDMLLKFYRNRA3SEM
-#\\\|P5JFASO6NRELNUYSZGHT5QAVAJREOGTVDX7NTZMDLMN3D632IZJ \ / AMOS7 \ YOURUM ::
-#\[7]VH4BN7BBJFX5JTROGZRYTWOAROIPE3UCGSJGZCV5PFI4XUNRS2CI 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,,,.,,..,,,,,...,.,,,,.,,.,.,,,,,..,,...,...,.,.,.,.,..,,,.,,...,
+#6RKHKSI7TUMW6PVWWRPD6ATJGVBHINZGB2Q7LLJ37AYOS6F36JAYBZCXORBJHMTGG6L63Q5PJDUMC
+#\\\|FKBSBSTCMYUPUJDQPWK4Q7EMF7PEE5R7T3FW5KVSMS7PV5BRR2D \ / AMOS7 \ YOURUM ::
+#\[7]YYUHA6FCBGGSNPYBKRUMT4EAHHDBN4HWHVMJED7M7XJCHYHADGBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

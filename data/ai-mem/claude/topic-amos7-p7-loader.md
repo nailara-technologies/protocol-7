@@ -34,7 +34,7 @@ the other way, exporting inline subs back out with exact style preserved (`as-is
 `encoded` content formats, optional pattern filter). Per user (2026-08-05): this
 bidirectional move-ability between the two scopes is the general direction, and is
 expected to eventually extend to `AMOS7::` packages themselves too, so every non-main
-code scope stays minimal/flexible with sane dependency graphs rather than ownership
+code scope stays minimal/flexible with sane dependency graphs rather than Taekiship
 being fixed to "this sub lives in this file forever."
 
 **How to apply:** when MCP tool handlers need to call P7 modules directly (instead of
@@ -69,8 +69,8 @@ Until AMOS7::P7 exists, porting/duplicating logic out of zenka modules (e.g.
 prioritize not degrading style/functionality/flexibility. revisit consolidation once
 AMOS7::P7 lands.
 
-#,,,,,...,,.,,,,.,,..,.,.,,..,,..,,,.,.,.,..,,..,,...,...,,.,,,..,...,,,.,,..,
-#2QK4PKUVM26K7ZYVXIEVSBZSCDNZAZSDFV2RLKSTSRS7TIECFNZVUIYRWXKGOX3BF2REJUASBMDNO
-#\\\|WION5SAXH63MOG5WUAHNQB3URSGCRXDEAKYMUHG35EQE4EAOQYY \ / AMOS7 \ YOURUM ::
-#\[7]XCGYGQ3HSYERA6IGSSDHW6HZHO53TQJGEHZ5ODX3YHOGI2CXKABQ 7  DATA SIGNATURE ::
+#,,,,,..,,..,,...,,.,,.,.,...,...,.,,,,..,.,,,..,,...,...,.,,,...,,.,,,,,,,,,,
+#F25B4IPJKPQE6RIFTWUO4RSGQ5SWEHWXMCOC4MKNPA2JQLVMBGHJDDUD3J65VEMQ7AUGWTETCBWEC
+#\\\|LJPMZIJ6ZAQQMLLADASS5F7POCM7AACD32RXEYX35NLWS3VL7TG \ / AMOS7 \ YOURUM ::
+#\[7]RRFUO5WLKDO652YJQB5XXHCD4TUMX4XB32ENTDCTRP6KGL5VFMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

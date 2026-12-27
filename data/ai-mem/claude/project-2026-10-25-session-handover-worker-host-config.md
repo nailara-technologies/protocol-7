@@ -41,7 +41,7 @@ last commit 342104878 [ servers on d9ee04e09 + comment-only 342104878 pending pu
 
 ## open, in order
 
-1. N7FS work [ owner's next focus, little budget left this week ]
+1. N7FS work [ Taeki's next focus, little budget left this week ]
 2. step4 join rules [ 'path/ x', wrap hyphens, '.  ' after identifiers,
    lost sentence breaks ] -- shared by src + cfg mode
 3. src/download.init_code : -c-only 'uninitialized in integer addition' at
@@ -49,7 +49,7 @@ last commit 342104878 [ servers on d9ee04e09 + comment-only 342104878 pending pu
 4. p7c task.create+ stdin body double-encodes
 5. two src files never converge in format-code [ base.swap_subs,
    protocol.protocol-7.init_code ] ; test-v7-zenki-host-zenki.pl 1 old fail
-6. d7fb83f56 names a host in message + diff [ owner : history rewrite? ] ;
+6. d7fb83f56 names a host in message + diff [ Taeki : history rewrite? ] ;
    cloud branch dev/format-code-cfg-mode can be deleted
 7. step 2 LANDED f36a95343 [ restart :wait-up: -- not with :twin: --,
    terminate :wait-down: ], deployed via the new pull line. next :
@@ -59,8 +59,8 @@ last commit 342104878 [ servers on d9ee04e09 + comment-only 342104878 pending pu
 8. older : tool-call hang in coding, per-model sampler, dead
    coding.tools.handler.edit_file, open-layer sweep, 3MK RTY H2N
 
-#,,,,,,,.,..,,,.,,,,,,...,...,.,,,,,.,,..,.,.,..,,...,...,,,.,..,,,,,,,,,,.,.,
-#W5EMMLFKQGIKECHXIXUVQDS244LAXZZYWV6RWWQ4VC2PFYAGBOXINJYLDOC2P4ONBWNLSG3E4WTLK
-#\\\|DQJSUBFZUSDXMBTLT7BZUFE67LQJTIB3GUPH3OAOR4OJ7T7JX7B \ / AMOS7 \ YOURUM ::
-#\[7]4ZRH2Y337OZTSK53C56UHA3SM5IOHRZRR6EFRGKDDXSEM7PNJCDY 7  DATA SIGNATURE ::
+#,,.,,,,,,...,,,.,,..,,,.,...,,,.,,,.,...,,..,..,,...,..,,.,,,.,,,.,.,,,,,,.,,
+#5YEIJ24H7SDVNNIKDTLVXPND5EOHEAY5JBSHPB7C3IJEITRPMQKBUSZLD4ZTM2OIFRRDWJLD4YJ3Q
+#\\\|TDQSG67BUIYMASHTSZLEDEJVWN6KYT3Q44AWLUELUFOGZ44AJTJ \ / AMOS7 \ YOURUM ::
+#\[7]YUS2IT57IARYQYRDI5NRDVGKRGBESQ45V2NUSHSK7DIZZAYFHCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

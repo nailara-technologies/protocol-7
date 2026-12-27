@@ -161,13 +161,13 @@ MCP tools in `bin/mcp-server-p7`. Claude CLI dispatch with `--dangerously-skip-p
 ## design notes
 
 - `gen-sub-whitelist jobsite` → use `./bin/dev/gen-sub-whitelist jobsite` (bash, NOT p7c)
-- `file.zenka_dir.write`: relative path from `/var/protocol-7/<zenka>/`, auto subdir + ownership
+- `file.zenka_dir.write`: relative path from `/var/protocol-7/<zenka>/`, auto subdir + Taekiship
 - `file.zenka_dir.load`: returns SCALAR REF; `utf8::encode` before YAML::XS::Load
 - epoch distance: `int(<[base.ntime.epoch_dec]>)`
 - checksum sync-only pattern: title checksum in `applied/` → future same-title inherits `applied` without assessment
 
-#,,,.,,,.,,,,,,,,,..,,,.,,,,.,,,,,,,,,,.,,,,,,..,,...,...,,.,,,,.,...,,..,,,,,
-#3EJHCT7GH66D3G3SZQQAW5WC2ONTFYXNDDXE7BQF2TP4CWQ56AQBZMQQ2EIJQWL4Q7CKWX34X4PKK
-#\\\|XLHYM5EAMDURX3NR2MT5TDG6M6TG7HUMKYXZDJMUPPK6XI2GCEX \ / AMOS7 \ YOURUM ::
-#\[7]FA7EOCMA46JWL3U6O7VBWDH4TVON3RXSOBSDCDJZR3J3MBGDMUCI 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,,..,.,.,,.,,,,.,,,,,,,,,,,.,,..,..,,...,...,,.,,..,,..,,..,,,..,
+#YFWADGZILSTI6RALRW5ZWXZF4KBWYRW4RTR6WF2DIK4RS4KCFJGBP5BMBNDUWDENSKWUDPKNM4NFS
+#\\\|CDBRSSJOMZQQZMSKA67GXSUOYCTJZPML2RLUOSBUL64FHRAPWQ7 \ / AMOS7 \ YOURUM ::
+#\[7]3D7UYC4Z6PHCBKTGBQKNY4QCQOFL6FHK5BWKWZELXBISPAQ2RYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

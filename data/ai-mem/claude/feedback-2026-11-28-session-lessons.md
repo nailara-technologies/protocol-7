@@ -5,9 +5,9 @@ metadata:
   type: feedback
 ---
 
-- **never print a config file whole** : `grep -v '^#' invokeai.yaml` put the owner's hugging
+- **never print a config file whole** : `grep -v '^#' invokeai.yaml` put Taeki's hugging
   face token into the transcript. read only the keys needed [ grep -E '^(key1|key2):' ].
-  **Why:** a transcript is not a secret store ; the owner had to renew the token.
+  **Why:** a transcript is not a secret store ; Taeki had to renew the token.
 - `bin/format-code -r` is `-regex-style`, NOT reformat. plain `bin/format-code <file>`
   formats ; `-c` checks. read the whole -c output [ "would reflow" is a failure ].
 - `pgrep -f "<path>"` inside `bash -c '...'` matches its OWN command line : a wait loop on it
@@ -29,8 +29,8 @@ metadata:
 
 **How to apply:** treat these as checks before the matching action.
 
-#,,..,,,,,,..,,..,.,,,...,..,,,..,.,.,,,.,..,,..,,...,...,,,,,.,.,,.,,,,.,,,,,
-#BXYVUMTPTJBC6WZVQB6ZFWIQBYQWXYTZG2OIWRTVXWRTWQJW6NEJDLNQLZHN5NAY2G4FOJKGDCI5Y
-#\\\|3IZTXO5A3DYZXNG4H4ST5U64WAURTVXODKYSCL4QH4TJHVIXEAT \ / AMOS7 \ YOURUM ::
-#\[7]YFO6VESDJA2A5ZHYAPZLYRBRC2B3NCGUK2XPAKKGWLHSEZ2AYQDI 7  DATA SIGNATURE ::
+#,,,,,...,,,.,,.,,,.,,,,,,.,.,...,.,,,,..,,..,..,,...,..,,.,.,..,,,..,,,.,.,,,
+#57UKQFSOWWPCNS6J33JGFEUC7WYRP3M2YPICKSCPAICR4QKB6OOXXIXH6FNGERLMNSRHTWW35TCRO
+#\\\|OZPFWIJJFJWMR6QAJHDY44EHBTATWINLUSVI7GEKGCDRL4HMPVN \ / AMOS7 \ YOURUM ::
+#\[7]6HVVZT4ZSSH2AFVPVHSFOA7SX2LP2S6JXSY5RMFDLSXLTZJGSWCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -18,7 +18,7 @@ session ; when gone, cloud sessions draw the regular pool ].
   call_args->{args} -- send.local now sends call_args with param \ data
   and no args as a multi-line packet [ base.format.multiline_command ] ;
   with args it stays single-line [ the five letsencr senders : todo HCK ].
-  live here + srv-U [ valid token checked by the owner ]
+  live here + srv-U [ valid token checked by Taeki ]
 - 1e800967a TQA : httpd.cmd.drain shared by httpd \ httpsd [ unwatch +
   close the listen socket, wait for 'http' sessions, cap 25 s ], the
   broken httpsd drain removed, site-yaml drain + its grant. NOT yet seen
@@ -26,7 +26,7 @@ session ; when gone, cloud sessions draw the regular pool ].
   should show no DRAIN TIMEOUT. idle keep-alive holds a drain to the cap
 - 1e800967a + 839701512 5M3 : jobsite.repair-encoding [ dry run default,
   apply ] -- applied : local 7 jobs, srv-U 296 [ backup tar.xz under
-  /var/protocol-7/jobsite/repair-encoding/ ], 0 irreversible ; owner saw
+  /var/protocol-7/jobsite/repair-encoding/ ], 0 irreversible ; Taeki saw
   trash fixed. 839701512 = CORE::stat [ File::stat trap ]
 - 1c9b306db ZYH : models.cfg.task_zenka [ default 'task' ] ; remote =
   peek [ show first ], claim only local backends whose ':model:' pin is
@@ -45,7 +45,7 @@ session ; when gone, cloud sessions draw the regular pool ].
    supervisor in external, always-on, pin move ] + access.cmd.usr.
    task-worker [ access.users ] + models' external.*.task.* grant
    [ access.zenki ] + a how-to [ host-edit commands, authorize-link ].
-   owner answers recorded in the doc : record renamed to plain name,
+   Taeki answers recorded in the doc : record renamed to plain name,
    ssh-w, always-on ; questions 1 2 5 7 8 9 wait for stage 2
 2. review, sign, commit ; then live : 'pri' record [ host-edit ],
    authorize-link task-worker on srv-U, restart external, local
@@ -55,7 +55,7 @@ session ; when gone, cloud sessions draw the regular pool ].
    only by hand ; export marks only in the exporting host's web/jobs/ ;
    stage changes only on that host ]. fan-out as records { job, field,
    value, time, host }, newest wins per field ; transport = the existing
-   remote web endpoint [ sync_urls \ sync_tokens ], owner's note. no
+   remote web endpoint [ sync_urls \ sync_tokens ], Taeki's note. no
    one-off copy [ desyncs at the next export ]
 4. yourum as 3rd worker after ZYH [ smaller model -> agreement check on
    already assessed jobs ] ; RTY mail assessments ; H2N assessment
@@ -78,8 +78,8 @@ session ; when gone, cloud sessions draw the regular pool ].
 - k3 with sub-agents can spend a whole 5h window on exploration ; brief
   with exact file:line anchors and prefer k2.8 for writing
 
-#,,.,,,,,,.,.,...,,.,,,.,,,,.,...,,,.,,,,,,.,,..,,...,...,.,,,.,,,,,.,.,,,,..,
-#A2PHIXVN6T4JGVVSYUTQEOWYQFFUXFBIAAJAYBQBIN4JO7PNY3MACNYISBWBO5VCT3IKFTZTBXGBU
-#\\\|HOUYGAKZG2OJGZYP4RDG6SOXCEF4LQOC3JXYKDRSR6H2KF5KEYU \ / AMOS7 \ YOURUM ::
-#\[7]WU6OLBBHPA7XLH5KTJ5AOYHNFP4OCRLHOPOOIH37UPNXSE7MFOAI 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,..,,,,,,,.,,...,.,.,.,.,,.,,,,,,..,,...,...,.,,,,.,,.,,,.,.,,.,,
+#O2C7VX2VXY2U4QF47DLTTR3N2CR7F73Q736DKE5BJ4GQ3OYSHQ4WZNWETWXLU2SHURITFFXZXGYZI
+#\\\|QS4EPQECZJJJMSOWF6OIWGBLOQMT6YX6JA6IWUOZEY4EDX5BQVN \ / AMOS7 \ YOURUM ::
+#\[7]GP7SFGE3LA6MVJHIJREN4BR3UMCHWVC6FWIV5JB5WTZBTZZL24AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

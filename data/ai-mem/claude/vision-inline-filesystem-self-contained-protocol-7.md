@@ -55,24 +55,24 @@ would eventually connect to, not a near-term task.
 
 ## 2026-11-18 : first concrete hook
 
-owner confirmed : the inline subroutines in the __DATA__ block were built with exactly this end in mind.
+Taeki confirmed : the inline subroutines in the __DATA__ block were built with exactly this end in mind.
 data/tasks/amos7-config-reader.md reads config through a source interface [ exists, lines, trust ] :
 disk tree first, the inline filesystem later as a stacked source [ inline defaults < disk < host layers ],
 names category-relative [ cfg/ src/ data/ ]. appliance recipes [ cfg/appliances/ ] ride on it -- an
 appliance image could become one self-contained file plus an os.
-naming [ owner 2026-11-18 ] : a bare name stays a subroutine [ src/, dot namespace -- src/ subdirectories
+naming [ Taeki 2026-11-18 ] : a bare name stays a subroutine [ src/, dot namespace -- src/ subdirectories
 would map to the dots ] ; any other category is a prefix parallel to src/ : `cfg/<path>`, `data/<path>`, ..
 so the only format change needed is the category expansion of the entry name.
-nesting [ owner ] : `.: parent.namespace :.` sections, child entries drop the prefix -- works for
+nesting [ Taeki ] : `.: parent.namespace :.` sections, child entries drop the prefix -- works for
 category paths too [ `.: cfg/appliances :.` ].
-status : nesting not implemented yet ; owner sees the inline format as a native general format [ unambiguous enough ], not only bin/Protocol-7's data block.
+status : nesting not implemented yet ; Taeki sees the inline format as a native general format [ unambiguous enough ], not only bin/Protocol-7's data block.
 third source [ 2026-11-18 ] : bin/Protocol-7 ~2164 has an http src loading path [ .v7/file-list/base, http_src_base_urls ], deactivated in p7_httpc__remote_file ~4199. same source interface : inline < disk < remote ; signed entries make remote safe, over a p7 link [ e.g. the pi serving appliances ] rather than plain http.
 fourth source : stdin [ p7_stdin_configuration ] -- today zenka.v7 only [ `cat cfg/zenki/cube/zenka.v7 | Protocol-7` = `Protocol-7 cube` = p7-cube ] ; in the inline frame format stdin could carry a whole bundle [ cfg \ src \ data entries ], e.g. `cat bundle | ssh host Protocol-7` boots a zenka with nothing on disk ; signatures still checked.
-stdin multiplex [ owner plan, recalled 2026-11-18, NOT written down before ] : send a zenka to a host to assimilate or investigate it -- one stdin stream multiplexes the zenka's code + cfg [ inline file routing : entries routed to their category ] AND its credentials. wire layer = data/md/design/STDIO-MULTIPLEX-PROTOCOL.md [ 3-bit type tags : META frames scope, SIN 001 = silent input fits the credentials ] ; that doc has no file routing yet -- an inline-entry tag \ META scope for `.:[ name ]:.` entries is the missing piece. credentials never touch disk on the target.
-line grammar [ owner plan ] : '  ' prefixed lines = inlined payload [ stdio passthrough ] ; lines without it = protocol ; ':' or a group of ':' = special meaning [ inline file access ]. converges with data/md/design/DATA-PROTOCOL-SYNC.md [ DATA open \ 76-char base32 chunk lines \ DATA END + AMOS checksum, DELTA from a base checksum, branch.file.* access ] -- same 76 width and checksum close as the __DATA__ entries : inline entry = DATA at rest, DATA frame = inline entry in motion. sync side : data/md/research/GENERIC-DATA-SYNCHRONIZATION-FABRIC.md. not connected yet.
+stdin multiplex [ Taeki plan, recalled 2026-11-18, NOT written down before ] : send a zenka to a host to assimilate or investigate it -- one stdin stream multiplexes the zenka's code + cfg [ inline file routing : entries routed to their category ] AND its credentials. wire layer = data/md/design/STDIO-MULTIPLEX-PROTOCOL.md [ 3-bit type tags : META frames scope, SIN 001 = silent input fits the credentials ] ; that doc has no file routing yet -- an inline-entry tag \ META scope for `.:[ name ]:.` entries is the missing piece. credentials never touch disk on the target.
+line grammar [ Taeki plan ] : '  ' prefixed lines = inlined payload [ stdio passthrough ] ; lines without it = protocol ; ':' or a group of ':' = special meaning [ inline file access ]. converges with data/md/design/DATA-PROTOCOL-SYNC.md [ DATA open \ 76-char base32 chunk lines \ DATA END + AMOS checksum, DELTA from a base checksum, branch.file.* access ] -- same 76 width and checksum close as the __DATA__ entries : inline entry = DATA at rest, DATA frame = inline entry in motion. sync side : data/md/research/GENERIC-DATA-SYNCHRONIZATION-FABRIC.md. not connected yet.
 frame [ checked 2026-11-18 ] : `.:[ name ]:.` opens an entry, every content line starts with `:`, `:.` closes ; meta = a `:` line told apart by its form [ `: <chksum:..>` today ]. `.: name :.` [ no brackets ] stays free for section \ nesting syntax. header regex bin/Protocol-7 ~5347 `[\w\d\-\_\.]+` : needs `/` for category paths.
 
-## src routines for external scripts [ owner 2026-11-18 ]
+## src routines for external scripts [ Taeki 2026-11-18 ]
 
 an AMOS7 module [ AMOS7::Config context first ] can import regular src/ routines the way the loader
 imports inline subroutines -- as a TIGHT profile : only the routines a script needs plus their
@@ -80,8 +80,8 @@ dependency closure [ data/md/documentation/module-dependency-graph.asc, gen-sub-
 none unused. a script loading it then has nearly a zenka's capabilities without being one.
 AMOS7 is essential already, so no new dependency.
 
-#,,,,,,,,,..,,..,,,.,,,.,,.,,,...,.,,,,.,,,..,..,,...,...,,.,,.,,,...,,..,,,.,
-#U7NDZ6RJ6BVYGY7SQEYM4PSE5RP2DL4WRE2H2E7IP5Q4MUTAWSMBY6U32IG6XFLFDQLBIBRN5JWM4
-#\\\|HTBL223PS3XQET6R3GSL2QR2D4SZLDBVLEQD365DZPULRE22E6A \ / AMOS7 \ YOURUM ::
-#\[7]IF65EJIWY355V3BMV5DI2BMDJMU33LCB6CX52I5VLVJ6NDTJWKBA 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,,..,,.,,,,.,.,,,.,,,..,,,..,.,,,..,,...,..,,...,...,.,,,..,,,.,,
+#6DMTRAZVBIX4VCIIE64WMS4MVZLRHZLWHHB6HBNSMU4WOSI75Q5OHSAA3U5R67KILTY3J3KFW6ITQ
+#\\\|OZ6YUHC4DJYAWG4TD2A6WJOEFDAZJG3LBQDEVDYXMKQCG3GY4JM \ / AMOS7 \ YOURUM ::
+#\[7]C5ZTCBRSBIDPLRGPZCJBXG4Y37FFSB5RX3D5QIF5SQQLZMO6NACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -23,7 +23,7 @@ follows [[project-2026-10-16-auth-watcher-add-incoming]] [ its plan steps
   ':::[ section ]' [ 9123ba967 ] ; included profiles count in check,
   list fits the terminal [ 30d5d39b3 ]. style rules : see the previous
   entry, step 6 DECIDED. p7-deps check \ install exit 1 on missing \
-  failed [ owner : keep ] ; NO_COLOR only when non-empty [ p7-vault too ].
+  failed [ Taeki : keep ] ; NO_COLOR only when non-empty [ p7-vault too ].
 - cloud tooling in bin/mcp-server-p7 : claude_cloud_dispatch \ _status \
   _result -- see [[reference-cloud-sessions-first-run]].
 - legacy install script : the unit via p7-deps install-service [ the
@@ -36,11 +36,11 @@ follows [[project-2026-10-16-auth-watcher-add-incoming]] [ its plan steps
 - step 4 second half : generic root runner -- BUILT 2026-10-17 [ cloud
   session, branch dev/apt-child-generic-root-runner 44f8d1d74, imported +
   reviewed ] : AMOS7::deps::root_runner [ detects the family itself,
-  backend::<family>::install, checking @INC hook : owner root \ tree
-  owner, never the zenka user, no group\world write ]. added in review :
+  backend::<family>::install, checking @INC hook : Taeki root \ tree
+  Taeki, never the zenka user, no group\world write ]. added in review :
   the dirs ABOVE the lib root are checked too [ else any other local
   account able to write an ancestor swaps in its own tree ] ; group write
-  ok for a PRIVATE group [ no members besides root \ tree owner, none
+  ok for a PRIVATE group [ no members besides root \ tree Taeki, none
   with it as primary group -- this host : protocol-7 dir is 775 taeki ] ;
   sticky world write only above the root [ /tmp ]. base.debian
   .install_package direct-root fallback now through the debian backend
@@ -63,7 +63,7 @@ follows [[project-2026-10-16-auth-watcher-add-incoming]] [ its plan steps
   upstream disappearance, offline node groups. a cloud VM has apt but no
   CPAN : the first consumer.
 - legacy scripts bin/dependencies/*.debian.sh : RETIRED 2026-10-18 [ audit data/tasks/legacy-debian-deps-coverage-audit.md, gaps declared, setup configs on bin/p7-dist-upgrade ] ; was : RETIRE once everything
-  they did is covered [ owner 2026-10-17 ] -- unless outdated anyway.
+  they did is covered [ Taeki 2026-10-17 ] -- unless outdated anyway.
   first a read-only coverage audit [ kimi ] : each action -> covered \
   missing \ outdated.
 - p7-install profile : DONE 2026-10-17 [ kimi ] -- the installed profile is
@@ -84,14 +84,14 @@ follows [[project-2026-10-16-auth-watcher-add-incoming]] [ its plan steps
   previous entry, unchanged.
 - IMAGES [ 2026-10-17 ] : imported 2 qwen backgrounds [ XPRC.., 5TFD.. ] ;
   the sleeping kittens D77K.. [ 113 steps ] stay UNTRACKED [ 2026-10-18 :
-  grey kitten has fur past the other's outline, owner renders a better
+  grey kitten has fur past the other's outline, Taeki renders a better
   one ] -- invoke metadata stripped,
   rename.bmw ; records : data/yaml/prompts/image/psytrance-network-kitten
   .yaml [ variants, magic_words, style_prompts ], data/yaml/gfx/
   background-provenance.yaml [ distance \ sharing ]. further image imports
   WAIT for the checksum storage [ 2026-10-18 : N7FS root \ disk-id \
   addressing DECIDED, 57a52a187, data/yaml/todo/base.yaml N7FS entry --
-  next = the assimilate command ; owner : fix that first, too many good
+  next = the assimilate command ; Taeki : fix that first, too many good
   kittens for the repository ] -- candidates stay in invoke : the running
   kitten re-render [ R2G.. source, seed batch pick #2, eye fix good, as a
   background still too bright ; a 35 % layer blend of the reference-mix
@@ -105,8 +105,8 @@ follows [[project-2026-10-16-auth-watcher-add-incoming]] [ its plan steps
   compositing, re-feeding, prompt categories in
   data/tasks/images-elfdb-feature-collection.md.
 
-#,,,.,.,,,,..,,,.,,.,,,,,,.,,,.,.,,,.,.,.,.,.,..,,...,...,..,,..,,,,,,..,,..,,
-#JWLESCCOKBH6B2CLRGWI2ZAR5U4CQ55BPD4G6RWHGICFDEE2NYECBPZVDFF4HNYDFVWPP7S3BRDNC
-#\\\|GD4XVLTNWNFSHDUPWV7Q3YRHPNNHCGMCQLIUOVRA6VUKSOWYENC \ / AMOS7 \ YOURUM ::
-#\[7]6BQXE3LDLDEHUQX6LTNEKINX243GKW7UFSLJAJSSEOKCFBDQU4DY 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,,,,.,.,,,,,,..,.,,,.,.,..,,,..,..,,...,..,,...,,.,,,,,,...,..,,
+#NTRQ6CXEC77EDQ3L4BZR6HY2QD3PX2IYIZC4RAHWHSM2KP7VHJW46SID5NX5IDXXK5K2LO4MCSLUE
+#\\\|LX3DF7PWRCBCRUZW33MXLSKLGA4HRUOB65VGIXQX6MWCY6TMAPQ \ / AMOS7 \ YOURUM ::
+#\[7]GXZPZOEAROMK6OKEZS7U42P35Q6P6FMFI23OIEIQYXAJJ4JP46CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

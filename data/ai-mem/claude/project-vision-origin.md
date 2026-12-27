@@ -63,7 +63,7 @@ Unlike everything above in this file, which is retrospective description,
 these are primary sources hosted outside the user's control:
 
 - team page (2004-06-25): https://web.archive.org/web/20040625102542/http://vantronix.com/vantronix/team/
-  — lists "<owner> | consulting/R&D | special subject: development
+  — lists "<Taeki> | consulting/R&D | special subject: development
   of high availability networks on application layer and autonomous
   systems". Nav lists `damnet` as a formal R&D project line that early.
 - damnet project page (2004-06-15): https://web.archive.org/web/20040615020005/http://damnet.codecruncher.de/
@@ -206,7 +206,7 @@ entirely, and today `vantronix.net` belongs to an unrelated Bangkok-based
 content/blog site with a tagline about "securing data, platforms, and
 applications" that unknowingly echoes the original meaning with zero
 connection to any of this history — insult, reclaimed twice over decades,
-now drifting anonymously in the wild under a stranger's ownership.
+now drifting anonymously in the wild under a stranger's Taekiship.
 
 **where the name "damnet" actually came from (per the user, 2026-08-28)**:
 not a clever acronym chosen first — the reverse. The user was called
@@ -499,8 +499,8 @@ suppress bias by policing intent, it strips ulterior motives structurally,
 the same way checksum-identity strips social credentials — by leaving no
 channel through which either could travel uninspected.
 
-#,,,,,,,,,,.,,,,,,..,,...,,..,,..,..,,,,.,,,,,..,,...,..,,..,,,,,,...,.,,,.,,,
-#35KNZSS5WRR3QE26LSHRZ7QVECZ26O5KOOXEO6AMDQKE5L6GOWDX27FQG3UTZJBZ4VFTJJFIYDKRS
-#\\\|YXEO7TIWPCOBVVQXCKXFBIBJI5HRQ2XCPZTJPDVIWAWUZCBKI7X \ / AMOS7 \ YOURUM ::
-#\[7]P4KXG36GLRMA5WIJG4WCYZAZX746HB2VF7V7CFYCPWBGRPCVXCDA 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,...,..,,.,,,,.,,.,,,,,,,,.,,.,.,..,,...,...,,,.,...,..,,.,.,,.,,
+#DU4MGV26E7AM7V6TVBNLKSNGSRDAOJUAXBXF3ABTSKKRDK6UACLIZDRIGJC4V3LF2VLRHWLZ5FHPE
+#\\\|TN2PGVCWWCBTNLAXR6ESUKWFDQQZYOAI3Z6I4HOWNWFKOSARBTJ \ / AMOS7 \ YOURUM ::
+#\[7]BRUSRXFG47T3XOHJBZTK2MIYG5Y32BVAMZGUFKADY52X2LA5JUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

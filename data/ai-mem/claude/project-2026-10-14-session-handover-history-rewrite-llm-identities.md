@@ -47,7 +47,7 @@ session 2026-10-13..14. follows [[project-2026-10-12-session-handover-dns-tcp-va
 ## outside the repo
 
 - pii-audit pattern file initialized : `/etc/protocol-7/pii-audit/patterns`
-  [ 0700 dir \ 0600 file, owner taeki ] -- private domains + emails,
+  [ 0700 dir \ 0600 file, Taeki taeki ] -- private domains + emails,
   categories email \ phone \ bank \ private key ; personal name \ live host \
   postal address \ assessment marker left as commented placeholders for the
   user to fill. bin/dev/pii-audit [ cloud-implemented 2026-10-13 ] reads it ;
@@ -62,8 +62,8 @@ session 2026-10-13..14. follows [[project-2026-10-12-session-handover-dns-tcp-va
 - `sudo rm -rf /data/projects/p7.bak.10010` if not yet done
 - nothing else pending from this session
 
-#,,..,,..,..,,..,,,.,,.,,,,,.,.,.,,,.,,..,...,..,,...,...,.,.,,..,..,,...,.,,,
-#5TRMOUUD5SJNK5RJMIB2K7ESKVBC5FTPS2LH6XQNHZVEWP6OHUZ7Y7ISW6ESWHTRDZSIL6B73CNWE
-#\\\|HSDZVIJV7Q5SC5VLXJ34ALVCB6NCLKNMQ2WV2O7R62FHRHI43M4 \ / AMOS7 \ YOURUM ::
-#\[7]NMCPCMQYKUX3UO3LJ3C4PGDQUYTJEJBTHVLNGT3TSZKZ2MUNZKDY 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,..,.,.,.,.,,,.,.,.,,,.,.,.,,,.,..,,...,...,..,,,..,.,,,,..,.,,,
+#35KZOKR5JC3MZOB4GMDTYHVDTR677O6M5JXMRIJDLFWIJJM24P2K5ECULMH76UQLKEOVDLGTVTUCG
+#\\\|RFZXBOX4WDEO6LOQZW7VVOFHJCU6PJ5KPUTQ2JGUSK4JSCXV5FQ \ / AMOS7 \ YOURUM ::
+#\[7]D27A63JLQ5SLRADFPYTOHMZCMRO6DDWFY76VBQK3C4RXDN3RNOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

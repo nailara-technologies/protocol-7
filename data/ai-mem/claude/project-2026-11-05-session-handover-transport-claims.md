@@ -45,15 +45,15 @@ deployed : pri [ srv-U ] + delta [ srv-V ] at ce4e687df+ [ jobsite \ site-yaml ]
    until then pulls there need `git stash push -u -- cfg/zenki/cube/deps/src-used` + pop.
 3. devmod-ack [ LAST, design ] : '. weather . send.local: unknown target : cube [ cmd : v7-zenki.devmod-ack ]'
    -- the plan was devmod requests WITHOUT network ; current version races + is noisy everywhere.
-4. owner's editor fixes [ separate topic ] -- includes issues of the todo list command itself.
+4. Taeki's editor fixes [ separate topic ] -- includes issues of the todo list command itself.
 - watch : delta link heartbeat timeouts [ route collapsed between scans ] ; srv-A models 'subscribe refused'
   towards external.pri.task [ likely transient at the task restart ].
 - delta's v7-zenki predates :wait-done: -> use :wait-down: there until it pulls.
 
 related : [[feedback-sync-helpers-need-blocking-cube-socket]] [[feedback-ondemand-helper-recursion-in-deps-register]]
 
-#,,..,.,.,,,,,,.,,,.,,,..,..,,.,,,.,.,.,,,..,,..,,...,...,,,.,,.,,,,.,.,,,.,,,
-#LWBSFE64CCKBRPONB5MLQB2OXHB7B4TLFISRR3BMQKIGJBZCWXT35RDU5CF7PLVJHMNVD5HECDZVS
-#\\\|RHEUPSPOVI2RWXBHQCWHZVWF4FQT4SG75HYXP3UW3JS2UA6KP3J \ / AMOS7 \ YOURUM ::
-#\[7]KZWA6HNNY5NA36BZ7MQGQMBVHMHSBYYOH3ZVQOABGOBQGDA3UKBQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,,,.,..,,.,,,,.,,.,.,,,.,..,,,..,..,,...,...,...,,,,,...,,..,...,
+#JC5CWETFJXVUXX2HEFVNUKOELDW6YMBDOAY2U46EYHQR62GVA35A5TO767PC7PLU2SNJWVJ6XA7SO
+#\\\|FD34FNBISSQDAR65PAIUJ65H6JHYVOUNMDL457OAH6UABEDH6Y2 \ / AMOS7 \ YOURUM ::
+#\[7]IRAWVO6R2RDZN2HYELVFAP7LJKP7OVDMY72FOXL75GUI6GVLOCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

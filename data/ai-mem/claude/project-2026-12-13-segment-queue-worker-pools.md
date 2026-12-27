@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-owner direction 2026-12-13 : a prioritized conversion segment queue for worker pools.
+Taeki direction 2026-12-13 : a prioritized conversion segment queue for worker pools.
 
 - episodes cut into segments at silences after speaker leveling, a few seconds of overlap, de-duplicated at stitch time
 - each segment carries a priority [ live \ new first, backfill last ]
@@ -16,8 +16,8 @@ owner direction 2026-12-13 : a prioritized conversion segment queue for worker p
 **Why:** cpu-only hosts are good enough when work is spread ; leveling first makes vad safe again [ vad dropped a quiet guest on unleveled audio ].
 **How to apply:** after speaker leveling ; generic enough for other conversions [ not whisper only ]. see [[media-reference-schemes]].
 
-#,,.,,,,,,,.,,,..,,.,,...,,..,,,,,..,,.,.,,,,,..,,...,...,...,.,.,...,...,,,,,
-#65TKPQDEUPDBZZPB6HJCWH2ZGNPTSYYAN2SOMITICJWPOLOT42FVS7HOVCP3B7ENXHTY7ZMQOKGGI
-#\\\|RK5UUG3QCDJC2LEGSTBZH3GIJIDRALBY7FUCDWBTD5UCF6W3D7T \ / AMOS7 \ YOURUM ::
-#\[7]5ISKG34MVFLGDJCZ2K2ZSBECRPL4IPTBI4K5EG5VQXR3Z5PVZKDY 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,..,...,,,,,,.,,,,.,,,,,,,,,,..,..,,...,...,..,,.,.,,.,,,..,...,
+#KHKYGN4MH4EVT64OETH74FNMSPNRA7M7TS6SDOJGO3KK23V53FIWI6X7CVN243WNPNO52PY3KHRAI
+#\\\|P3NYH6MMXN7VF2ZMVK2GAQZTISWGO7D2WPMZHIQFDOVYUCYHR6H \ / AMOS7 \ YOURUM ::
+#\[7]635BWB4M5O57TE7AHNWAMNWG4KXDQABUGC3D4RWB6YKGVWSZTOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

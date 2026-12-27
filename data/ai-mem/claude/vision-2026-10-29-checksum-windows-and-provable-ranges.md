@@ -1,6 +1,6 @@
 ---
 name: vision-2026-10-29-checksum-windows-and-provable-ranges
-description: 2026-10-29 owner + claude : <size>:<chksum> pairs, provably collision-free size ranges per checksum type [ enumeration vs pigeonhole ], collision-free BRANCHES [ uniqueness among actual siblings ], checksums of paths for routing, three window shapes [ fixed \ content-defined \ sliding ]
+description: 2026-10-29 Taeki + claude : <size>:<chksum> pairs, provably collision-free size ranges per checksum type [ enumeration vs pigeonhole ], collision-free BRANCHES [ uniqueness among actual siblings ], checksums of paths for routing, three window shapes [ fixed \ content-defined \ sliding ]
 metadata:
   type: project
 ---
@@ -71,8 +71,8 @@ a checksum names a path, it does not give it back : one list has to exist.
 related : todo TJ6 [ security \ forensics capture, disk reconstruction ],
 [[vision-config-installer-zenka-landscape]] [ layer axis ]
 
-#,,,,,...,,,,,.,,,...,.,,,..,,,,.,,..,.,,,,,,,..,,...,...,.,.,.,,,,,.,.,.,,,,,
-#IXFWYQ6BXJI363TNPIT2Y27KEK4HALXQCSMYRO56OR7KMUH4V2Z5IQS3SUHBWRV7YAKGLFHDGEIZA
-#\\\|DMNRU7LINY6UTI6KIGQZ23LX77JIBEKHRD7WAF572GR5OZ5PP2M \ / AMOS7 \ YOURUM ::
-#\[7]NCQKBNGVCLHUWE6TBZL7ZTNHDZNX42TJ5X22YDOP5S2J3FAFLOAI 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,,,,,,,,,.,,.,,,,.,,..,,,..,.,.,..,,...,...,..,,,,,,,,,,..,,,..,
+#FEBJKT6MWY6FHAWBYXH73ZL543D47YF2JVPHDK3BSJG53W3LHBYAPNFE346WDNLOGRU3PJR36XR5O
+#\\\|OD77XXBQDAEZ4LB2QQ2CESAIYVIIK3TATUZ6IMNYCJ3ZXVTWLPC \ / AMOS7 \ YOURUM ::
+#\[7]ESCACGDENRROSDAXY7M3UEXSPINBMFSLE6NQQU746BJ6ZERQ4GCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

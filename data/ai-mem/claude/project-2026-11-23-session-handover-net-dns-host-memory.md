@@ -18,7 +18,7 @@ metadata:
 - 043c45a44e : dns behaviour probe [ open filtering intercepting blocking-outside ] + a real
   bind bug fix in nameserv.cache.forward.try [ non-blocking socket without local port ]
 - 67cd97de0a : p7-sign-agent request queue, end-of-run display, TERM confirm_key watch \ guard
-  [ owner must ctrl-r the idle agent once to load it ]
+  [ Taeki must ctrl-r the idle agent once to load it ]
 - briefs : net-zenka.md [ roaming, dns by role, refinements ], host-memory.md [ first line,
   two versions, strands, secure reference bundle, awareness ladder, sealed-until-known, epoch
   buckets, correlation zenka, rules bound to data, lineage ], base-os-manifest.md
@@ -31,7 +31,7 @@ metadata:
 - azurum tmux tierB : X220T `n7fs assimilate` [ root, HOME=/users/taeki ] ; repair + verify done
   [ 497499 nodes, 152518 orphan assignments quarantined = leftovers, rescue category in batch ]
 - after import : category rescue-b -copies 1, set-category tree:tierB- rescue-b, place -dry-run
-  [ owner looks ], then place
+  [ Taeki looks ], then place
 - dns piece 2 : encrypted fallback [ dot 853, doh 443 ] -- claude dispatch
 - p7-log shredding step : random per-window table key, lookback horizon
 - MCP server : a long claude dispatch blocks other protocol-7 tools [ p7_commit_prepare,
@@ -39,13 +39,13 @@ metadata:
 - rules : one pending sign at a time [[one-pending-sign-at-a-time]] ; quiet cases for network
   actions [[network-silence-is-a-feature]]
 
-## owner direction
+## Taeki direction
 
 - moving from modules toward templates \ rules \ declarations ; trust as a rhizome of signed
   and signing nodes, position \ proximity decides weight ; identity = content, time = position
 
-#,,..,...,,.,,,.,,..,,,..,,,.,..,,,,,,,,,,.,.,..,,...,...,,.,,,,.,...,,,.,,,,,
-#RDL2R6I223SBAP4TQ6PLL4SLPAED4NJP6ILIU2X2L57AF5AQINXQ7AYNL2QLXSOCWSQ36CWSLRDGA
-#\\\|7BPMDMRE63O3CUWPER6X2X65O6S6YNN6N2LNCT56X2E2MANQERY \ / AMOS7 \ YOURUM ::
-#\[7]WZG6R2ITWDHX4YGU2NH3CZ3RLZVOSBF2YRCKOKWCGC6HT4JJJABY 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,.,.,.,,,,..,,.,,.,,,.,.,.,,,,..,..,,...,...,.,,,...,,.,,,..,..,,
+#2FAVEEODDXKYOA6RSRYOCV2ORIICVOYGDIF5F2MVBUUE74VL6O66NKIDJYJDQIVHWZIGJSYAC2OUI
+#\\\|BLSGDACXSIXJJQVNKBHAMPZDVAHI5PEQYSLGYOCOIFDBPS2APRA \ / AMOS7 \ YOURUM ::
+#\[7]OYW6BGKH6R3HN5LCTVS3HYEFLDH3FAZK43WH6JNEMQZQS4KKO2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

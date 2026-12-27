@@ -53,7 +53,7 @@ metadata:
   [ notify_online ]. released by hand tonight : models.eval-code
   release-claim + `ssh root@pri ':: task.reset <id>'`
 
-**next topic : local jobsite \ ui sync [ owner 2026-10-30 ]**
+**next topic : local jobsite \ ui sync [ Taeki 2026-10-30 ]**
 
 - acceptance : both uis show the same jobs. tonight [ jobs.json ] local
   917 vs pri 428 : 555 only local, 66 only pri, 6 stage differences
@@ -93,8 +93,8 @@ related : [[project-2026-10-30-session-handover-thermal-q2k]],
 [[project-2026-10-29-thermal-aware-local-worker]],
 [[feedback-amend-env-and-unsigned-files-staging]]
 
-#,,,,,.,,,,.,,,..,,..,..,,,.,,..,,,,,,...,,,,,..,,...,...,...,...,.,,,,,,,.,,,
-#MEE6DQWQY324TOAC7N2Z77KRVCUGPYSKTHAQZXKKGR2ZO222P764ENLJTUCLODDSVRD5FXIF7XQYS
-#\\\|K3N7EATYMWPFFMMYSQHTOZ3VU6GDG43GRHRZ5XGGNJRDSO7HWQP \ / AMOS7 \ YOURUM ::
-#\[7]QMCVJLYU7AKYPLAOHMDKSXMDFWSMSGAZDZUT4V7JNORISK6UYWAY 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,.,,,.,,,..,,,.,,,,.,,.,,..,,.,.,..,,...,...,..,,,,,,..,,.,.,,,.,
+#DWYJYLK7SDK6GJBW452RSG4H4XE2NKC6G7OIIKVKNCDQLYOZWCKJ2SAQN3UT2KZFM6FSOAYYD2CSC
+#\\\|BQM3XHAY7FFL6DRVIJAGB3HZ2ECKTVMXK7WRENIBXZZMA54NKGG \ / AMOS7 \ YOURUM ::
+#\[7]NBJ2T62OVD7DQOWWALM7XEVQJ4V7ZPZ4XQF7FWOOG6YLKA7ZBMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -35,9 +35,9 @@ tool-call hang does not block it.
   done [ task-worker line kept ] ; jobsite assess_parallel = 3
   [ .bak-before-assess-parallel-3, reload config ]
 
-## owner's choices
+## Taeki's choices
 
-- link label = the HOST name [ owner : 'simply use the hostname' ] -- one
+- link label = the HOST name [ Taeki : 'simply use the hostname' ] -- one
   label per host, the grant = what that host may do. authorize-link keeps
   ONE key per label : reusing task-worker would have cut off the local gpu
 - swap on the remotes : file + dm-crypt plain twofish-xts-plain64, 512 bit
@@ -64,7 +64,7 @@ tool-call hang does not block it.
   = the layered-write pattern, [[zenka-open-default-utf8-layer]] ] --
   show-prompt prints clean utf-8. not fixed yet
 - test tasks = `:no_tools:` + `jobsite.show-prompt <job>` piped into
-  `task.create+` on srv-U [ owner : the same as an assessment ]
+  `task.create+` on srv-U [ Taeki : the same as an assessment ]
 
 ## live result
 
@@ -79,8 +79,8 @@ tool-call hang does not block it.
   zenka dirs protocol-7-owned [ base.load_host_config creates them so ] :
   the unprivileged zenka user can write ANY zenka's host.cfg, including
   root v7-zenki's [ srv-A's v7-zenki/host.cfg is protocol-7-owned ]
-- proposed [ owner to decide ] : fail-closed owner \ mode check in
-  load_host_config [ root or tree owner, no group\other write, whole dir
+- proposed [ Taeki to decide ] : fail-closed Taeki \ mode check in
+  load_host_config [ root or tree Taeki, no group\other write, whole dir
   chain ], re-own existing files FIRST [ else they silently stop
   applying ], cube [load_host_config] for host-local grants +
   authorize-link reading it, srv-A's grant out of the repo, later the
@@ -94,12 +94,12 @@ tool-call hang does not block it.
   level-1 line in that phase -- proven by behavior ], a protocol-7-owned
   probe overlay REFUSED on srv-F, srv-A's link up with the grant only in
   srv-U's host-config/cube.cfg, srv-A coding spawned cpu in the 8G scope.
-  LOCAL box NOT migrated [ needs root : owner runs the scratchpad script ]
+  LOCAL box NOT migrated [ needs root : Taeki runs the scratchpad script ]
   -- until then local jobsite + models overlays are NOT applied after a
   restart [ the local gpu stops claiming srv-U tasks ]. overlays move to
   /etc/protocol-7/host-config/<zenka>.cfg [ root:root 0755 dir,
   base.host.config_dir ], fail-closed base.host.trusted_file [ root \
-  tree owner != zenka user, no g\o write up to '/' ], /etc/protocol-7
+  tree Taeki != zenka user, no g\o write up to '/' ], /etc/protocol-7
   root:protocol-7 0755 [ check-zenka-paths ; non-root callers skip it ],
   detected facts -> host-config/host.detected [ /var was zenka-writable
   too, v7-zenki root applied it ], old <zenka>/host.cfg logged level 0,
@@ -115,7 +115,7 @@ tool-call hang does not block it.
 - test-v7-zenki-host-zenki.pl : 1 failure already on HEAD ['without
   host.cfg keys nothing changes'] -- not this change
 
-## start profiles [ owner, 2026-10-24 ]
+## start profiles [ Taeki, 2026-10-24 ]
 
 - external left start-set-up.base [ it came in with 4b9300991 as a side
   effect, never decided ] : a fresh host must not look like it already
@@ -124,7 +124,7 @@ tool-call hang does not block it.
   records enables external in host-config/v7-zenki.cfg
   [ v7-zenki.host.zenki.enable = external ] -- srv-A had it, srv-U added
   [ its srv-V fetch link was DOWN after the restart : remote-server never
-  started external at boot ]. owner : balance with fast, intuitive
+  started external at boot ]. Taeki : balance with fast, intuitive
   config [ the *-edit zenki ]
 - external.list links \ orbital landed 91668447b, all four servers
 
@@ -158,8 +158,8 @@ tool-call hang does not block it.
 - systemd-networkd-wait-online fails on srv-A since at least 10-18
   [ pre-existing ]
 
-#,,,,,..,,,..,,.,,.,,,,,.,.,.,.,,,...,,,.,...,..,,...,...,..,,..,,,,,,,..,,,,,
-#4AS626BRQ4T662EDJZLSIFGPK73L77VPEXO7B5QXW2DTZIAHKIRSPJPSQBUSM7J22WT3M2KRHNJX6
-#\\\|JJ2HLALDWL6VYLHW6TAS7NR67C5Q3KXP6OXWUYMEMIOPT5EIZ4A \ / AMOS7 \ YOURUM ::
-#\[7]52JECFV2E23RCG6QFHOSDN7YIJ47IJSZPRGAQALN6MEGDA3GN2CQ 7  DATA SIGNATURE ::
+#,,,.,,,.,...,,..,...,.,,,.,,,.,.,,..,.,,,,..,..,,...,...,.,,,...,...,.,,,.,,,
+#ZDZSDX67723QIEWXXBFHPUQTSNP3SWSDCQ2WXY7CAZAOH7RDC7I4QE7JC33M5GJO5NMVBVTR6HRQU
+#\\\|G4OBFMEPWG5X6ELLP5YUQO7XNILZAGVGZCQMMNRLTM5IZFVZ73X \ / AMOS7 \ YOURUM ::
+#\[7]DKYRKALBXWCMRORUPKCDHK552HD4562GAXYFR4QWGCUQWQTSP2DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

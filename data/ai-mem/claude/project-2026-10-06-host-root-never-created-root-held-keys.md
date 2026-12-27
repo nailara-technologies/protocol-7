@@ -77,10 +77,10 @@ test 916a35658 ; web session 435ff591b + review 05e79435b ] :
 #\[7]FHDIXZC3O6HSB3ATEQ646HKBXVT3QLV4OBY7C4WXVF4YN3MRUIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-**LIVE 2026-10-07 [ 7a404a0aa ] :** first root run of v7-zenki failed twice on runtime-only bugs the harnesses miss [ File::stat object `lstat` -> ownership rule refused a correct root/ ; `sysread` on the runtime's default :utf8 layer in delegation.issue ] + p7-log lacked crypt.C25519 in modules.load. after the fix : host-root written to root/, delegation `protocol-7.base -> <node>.cube` issued by the 1-min retry after `v7-zenki.reload` [ no restart ], `.dlg` 0644 next to S. cube reads .dlg per select [ no cube restart ]. LIVE PASSED same day : `p-7-r 127.0.0.1:42 list sessions` as taeki -> delegation verified, host-root pinned [ ~/.n/remote-keys/servers/127.0.0.1_42.public ], ip.tcp session ; re-run against the pin OK. open : wrong-host-root refusal only covered by the e2e test.
+**LIVE 2026-10-07 [ 7a404a0aa ] :** first root run of v7-zenki failed twice on runtime-only bugs the harnesses miss [ File::stat object `lstat` -> Taekiship rule refused a correct root/ ; `sysread` on the runtime's default :utf8 layer in delegation.issue ] + p7-log lacked crypt.C25519 in modules.load. after the fix : host-root written to root/, delegation `protocol-7.base -> <node>.cube` issued by the 1-min retry after `v7-zenki.reload` [ no restart ], `.dlg` 0644 next to S. cube reads .dlg per select [ no cube restart ]. LIVE PASSED same day : `p-7-r 127.0.0.1:42 list sessions` as taeki -> delegation verified, host-root pinned [ ~/.n/remote-keys/servers/127.0.0.1_42.public ], ip.tcp session ; re-run against the pin OK. open : wrong-host-root refusal only covered by the e2e test.
 
-#,,,.,,,,,,..,,,.,,.,,,,.,,.,,,.,,,,.,,..,.,,,..,,...,...,...,.,,,...,,.,,,.,,
-#GLEIP3GKZM57OQDZXML5BYUALAKUPI2MQXHPOHYVM7VZCLWFP4F2WM3RFWFQ27SGAIAYQTZRLFL6G
-#\\\|GKZAMQJNNX64XU264TQPJLFHZVDEPWE32EAJ4IEQJPYWYHBEMGV \ / AMOS7 \ YOURUM ::
-#\[7]ZD5BXHIZO6FRLQ5INAW3RM7LJ6CUW7NAOUZF3S5HB674DWIDUUBI 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,..,,,,,,,,,,.,,,,.,,,.,,,,,,,,.,..,,...,.,.,,.,,.,.,.,.,,,,,..,,
+#73Q4PSB7NXNGBZHOTOQKHDYB2YXMH6P7LV63HNSZ3TH6E65YCUQ2ABDO7ESRSONXTF7PQGQAADZP6
+#\\\|IMM2ODVD3E7MSOYAORYXRKCNBE7EMGMYTI577VZI43O3TCBFF5Z \ / AMOS7 \ YOURUM ::
+#\[7]W7QGZHHAT6J3XKT64KVWSARVPLWMPDBLJAC2KHG3QCCILG62YOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

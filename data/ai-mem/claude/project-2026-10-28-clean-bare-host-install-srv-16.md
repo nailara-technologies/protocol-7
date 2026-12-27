@@ -1,6 +1,6 @@
 ---
 name: project-2026-10-28-clean-bare-host-install-srv-16
-description: 2026-10-28 milestone : srv-16 [ fresh debian, root, opted in ] went bare -> p7-install -> running boot-enabled service with extended, first clean pass of the whole chain [ wanted for 25 years ] ; commits 53edb5f2c .. 9d6607ede ; open : route-history verdict, discover peers [ wsl nat, owner root ], nodes orbital-p7ref spam
+description: 2026-10-28 milestone : srv-16 [ fresh debian, root, opted in ] went bare -> p7-install -> running boot-enabled service with extended, first clean pass of the whole chain [ wanted for 25 years ] ; commits 53edb5f2c .. 9d6607ede ; open : route-history verdict, discover peers [ wsl nat, Taeki root ], nodes orbital-p7ref spam
 metadata:
   type: project
 ---
@@ -39,17 +39,17 @@ line [ user : "after 25 years of wanting that" ].
   'removed' : a deletion reason
 - discover peers : this dev host is WSL2 behind NAT -- multicast never
   reaches the wlan [ tcpdump on srv-16 saw only its own announces ] ;
-  needs `networkingMode=mirrored` or a native host. trust : the owner root
-  [ TRUST-CHAIN-STEP2, p7-keys certify-host \ owner-pin ] is the
-  implemented 'parent network key' ; user to choose the owner key
+  needs `networkingMode=mirrored` or a native host. trust : Taeki root
+  [ TRUST-CHAIN-STEP2, p7-keys certify-host \ Taeki-pin ] is the
+  implemented 'parent network key' ; user to choose Taeki key
 - discover asks an offline `nodes` for orbital-p7ref every few seconds on
   srv-16 [ cube log spam ] -- back off or skip when nodes is absent
 - `p7-deps help` display drops the `\` in 'firmware \ hardware' etc
 
 related : [[sys-deps-autoinstall-stage1]], [[perl-loader-gotchas-require-path-inline-c-qw]]
 
-#,,..,,.,,..,,,.,,,,.,.,.,...,.,.,,.,,,,.,..,,..,,...,..,,,..,..,,,.,,,,,,..,,
-#KXOJNR2JDKWUA5KVG53MQUY4KF46QDZD7IF7PEUBKOJIRBJYXDXPFZ5USO6WZ37EIYGSGGGO2DQS2
-#\\\|KOZZPSISWLYVVXBTSJBUR4AVRHSMOGBYETXAULP7WOUOCFHZAZE \ / AMOS7 \ YOURUM ::
-#\[7]7JD3HSXR3YCEZQJ22FAG4C3D3IDWO6XQ6OBDEGTCPZZNZUS662DA 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,..,,.,,,,..,,..,.,,,.,,,.,,,,..,..,,...,...,..,,..,,.,.,..,,,,.,
+#GRYWGG564LUCUGYOFLC2F7Y4YADXYQF5B72ZO2GJISQLKVXXIU3YVK7PJFDI63RDKYNPEM6J7F2XU
+#\\\|EMXJRUX36FEIIYZH3EGIP3IKSKJRIVMZ5LR74VKFGTC3TOVDVFO \ / AMOS7 \ YOURUM ::
+#\[7]AJCKUM6RAZK5AKY63KYFI3BEEFAU3SNQ2OXZR3FRLXJSQ435QSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

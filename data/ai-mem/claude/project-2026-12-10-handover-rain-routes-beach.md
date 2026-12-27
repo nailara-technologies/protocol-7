@@ -7,7 +7,7 @@ metadata:
 
 state at end of session, 2026-12-10 late :
 
-- fast page = data/web-root/vhosts/visual.v7.ax/grid-v17-test.html [ webgl, 60 fps ]. committed there : route curves [ f10f4d9ca7 ], node letter lit and depth-correct [ d4fa1ad4d0 ], camera dial [ 542eaa1dd2 ], structure routes + spaceship flight [ 796a615e64 ]. owner : "a small fast shuttle that really flies".
+- fast page = data/web-root/vhosts/visual.v7.ax/grid-v17-test.html [ webgl, 60 fps ]. committed there : route curves [ f10f4d9ca7 ], node letter lit and depth-correct [ d4fa1ad4d0 ], camera dial [ 542eaa1dd2 ], structure routes + spaceship flight [ 796a615e64 ]. Taeki : "a small fast shuttle that really flies".
 - space.v7.ax/visualization.html is the OLD 2d canvas page : the first route pass went there by mistake [ c44c571dd2 ], kept as reference. its start-up brightening is older than the routes [ firefox ].
 - depth lesson : the light target fbo had no depth buffer and the letter shader wrote z = 0 -> four fix rounds did nothing. any depth-tested geometry : z = d - 2, w = d, draw into target.fbo [ now with DEPTH_COMPONENT24 ]. check a mechanism is in effect before tuning it.
 - keys : t travel, Shift+T five routes, [ ] dial, \ dial 0, wheel turns the dial in flight, dial kept across flights [ routeDialKept ]. config via url, e.g. ?ship.topSpeed=220 ?dial.eyeFirst=18.
@@ -20,8 +20,8 @@ state at end of session, 2026-12-10 late :
 - rain : forest-lib 312 drops in /data/audio/rain/, profile \ gusts fields await listening. beach povray in the scratchpad [ may be gone ], v2 timed out : fewer blur samples.
 - tasks written today : idle-render-throttling, tuning-dials-channel.
 
-#,,.,,,,.,.,,,,,,,.,,,.,.,,.,,,..,...,,,,,...,..,,...,...,...,,,,,...,.,,,.,.,
-#C3Z3S3PPQOH7YRD7G7XVADWZHVESKFUUFHXNJG447KIBPSSUIEUF6WVDYRQ7JLVSEGGFC7Q7J4HLE
-#\\\|XDEM3YQ3SJB2LRR6R5X5Q74FX6SHVDH5UPYXGZN3GAGMT4GLP6N \ / AMOS7 \ YOURUM ::
-#\[7]JKIIYH352NJTHLHQUDZHE77VEXYIOWY22Z6VBG5AUB2VCUYZH6DI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,,.,,,,,.,,,,,,,,.,,,,.,,,.,.,.,..,,...,...,...,.,,,..,,...,,,,,
+#W3Q2REZVUNWZFFSI27CVW672ODPWXYUWTG5JMAXJEV6WQDDT5MNZFLF3H4QOXZ5TEXI4YA5DRDQDW
+#\\\|DEUSSX5FN7ALMNLLSMYJAFQLYTJX576Y7ZBDJOSHO6GNHJHIYRQ \ / AMOS7 \ YOURUM ::
+#\[7]J2TDQEEFHXA7XKO67R37CDEVFRRNAJ6H3Y6SZ7Z34UHFJ5QAEWDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

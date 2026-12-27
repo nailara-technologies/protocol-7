@@ -79,9 +79,9 @@ C25519 as the *security-boundary* identity for authenticated actors
 (zenka, user) — "who can send this message." Canvases are addressable
 *objects*, not authenticated senders; they don't sign, don't act, and
 don't need to prove they are themselves. Where C25519 does enter is at
-the *owner* of a controllable canvas (the X-11 zenka that spawned an
+the *Taeki* of a controllable canvas (the X-11 zenka that spawned an
 Xvfb, or the user whose physical monitor it is) — the canvas inherits
-authority from its owner's key-tree identity, but its own address is
+authority from its Taeki's key-tree identity, but its own address is
 still a checksum, not a pubkey. Reusing C25519 as canvas identity would
 either invent an unnecessary key per Xvfb spawn or (worse) treat a
 physical monitor's EDID as if it were a security credential — exactly
@@ -124,12 +124,12 @@ gesturing at.
 
 Same primitive family, simpler case. Identity checksum is derived at
 creation time from the spawn parameters —
-`CANVAS:CHKSUM7(mode:WxH:owner_key_id:ntime):ADDR_B32` — using the
+`CANVAS:CHKSUM7(mode:WxH:Taeki_key_id:ntime):ADDR_B32` — using the
 timestamp axis of [[topic-addressing-trinity]] to disambiguate multiple
 parallel Xvfb instances spawned from the same config. Because these are
 created with known identity, there is no topology-dependency: the
-canvas-group they belong to is just "the owner's own controllable
-canvases," a stable group whose checksum only changes when the owner
+canvas-group they belong to is just "Taeki's own controllable
+canvases," a stable group whose checksum only changes when Taeki
 adds or drops one of its own instances. Named resolution profiles from
 [[topic-x11-resolution-profiles]] become properties of the canvas
 entity directly (part of what the checksum is computed over), which is
@@ -140,7 +140,7 @@ The identity scheme is the same TYPE/CHKSUM7/ADDR_B32 shape as physical
 canvases; the difference is only that virtual canvases skip the
 two-part physical-handle + group-scoped-logical-address split, because
 their "physical handle" and "group position" are both determined by the
-owner at creation and don't drift.
+Taeki at creation and don't drift.
 
 ## universal-primitive generalization: scope back
 
@@ -181,8 +181,8 @@ content for virtual canvases, to group+tree-path for physical ones).
 [[topic-checksum-addressing]] · [[topic-routing-crystal]] ·
 [[topic-reference-bubble]] · [[feedback-source-identity-spoofing]]
 
-#,,,.,,,.,.,,,,..,,,,,,..,...,,.,,.,.,,..,.,.,..,,...,...,,.,,,..,,,.,.,.,,..,
-#VZV7GMZ2R3AWH5KA3BACZ23NTKVTHYEFKJQREZUQLNLBPTGHINDOYCX55S5AGSYHYL6DF2CKGOXNQ
-#\\\|3IULIDTKK2FEI6JPLVRLXKVTSL6CM5LCGJMOSTJ24PRBYQVDZDB \ / AMOS7 \ YOURUM ::
-#\[7]LPWADAFQW3HAF643O2YBKJGB6BCVSKLFHBQOIZGHTAMLNGPKVQDI 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,,,,,,,,..,,,..,...,,,,,.,.,.,,,..,,...,...,.,.,..,,..,,,.,,..,,
+#UATRDB3OBZZTOI2BLBZEOTDWFOBU3LHCRUMZCH37HO2CRG2QGBNTKH6VDDANLGQBFKHQTRAYJBCY2
+#\\\|BNIJ6ZQVNKQJ42M2KAZFZSKIDCQI4CSKG32KZU5CQ77XJQYSTFT \ / AMOS7 \ YOURUM ::
+#\[7]ME6G4PBL5IKNAMN4XBIGOAHVO27MOLSBNIRIWNE7NBEY2VXPUYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

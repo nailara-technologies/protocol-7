@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-owner direction 2026-12-13 : acquire.play should not send the page url to mpv. send a reference, mpv asks the owner to resolve it at load time.
+Taeki direction 2026-12-13 : acquire.play should not send the page url to mpv. send a reference, mpv asks Taeki to resolve it at load time.
 
 - `acquire:<key>` : an acquired episode, acquire resolves it [ stored page_url -> yt-dlp stream ]
 - `index:<name>:<id>` \ `index:<id>` : expansion after acquire : named custom indexes any script \ zenka registers, temporary ones too [ example : the videos in the rescue directory ] ; the index maps id -> path \ playable, so playing needs no path ; `index:<id>` without a name is global : searched in every registered index [ checksum ids rarely collide ], ambiguous -> the shared resolver reply naming the indexes ; the index part may also be the index's own id : `index:<index-id>:<item-id>` [ temporary \ unnamed indexes ; names lowercase words, ids uppercase base32, so the two never clash ]
@@ -18,8 +18,8 @@ status 2026-12-13 late : BOTH LIVE and played end to end. acquire: [ rumble fall
 **Why:** urls and paths stay out of commands, replies and logs ; the id is the address [ native ids direction ].
 **How to apply:** build acquire: first [ acquire.play sends the reference, a resolve command answers mpv ], then index: as a generic registry [ `:` separates name and id, as in acquire: ].
 
-#,,,.,.,,,,..,..,,.,,,.,.,..,,,..,,..,,,,,.,,,..,,...,...,,,.,..,,.,.,,.,,,..,
-#ZT2TSDHT4XLBR46UBCQKOSLXPQICS5TZZCKW6GSRTRG3Q7GPBPWSXENT22G74UMZB3YPSFPYM6TXS
-#\\\|TQ34RP2L3WN3JLVIQK5ZIJQECB3E6RQNORDRIVB3EQ57BVYXSCX \ / AMOS7 \ YOURUM ::
-#\[7]JGLYKIYUJRUDC3XHTNRY2N3OZC4LULMQEJLPSURMGXAKCBIPRIDA 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,.,.,.,.,...,.,.,..,,,.,,.,.,,.,,..,,...,..,,,,.,...,,,,,,.,,,.,,
+#L2OEJZYR2XQU7NV7FX4NIR6SGEPO4MKCIM6NGLUXHLQH66WGLUJMB6V4T5ZV3L44RIPIC7JQZNLR2
+#\\\|ZTTDNGXP7M3625YAP5F3DKWD4WJPGYXJGQF3TPNYQT2HOAEXAPR \ / AMOS7 \ YOURUM ::
+#\[7]OLFXLCWPPIRIRSNJP7252Z23CWANIKFFOQUMYWQ4IZJ3IJA6DECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

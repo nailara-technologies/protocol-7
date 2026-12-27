@@ -65,7 +65,7 @@ minus 6 design sessions [ expire 2026-11-05 ].
    is in no ref, cause unverified ]
 3. **cloud docs** : landed V7-ZENKI-DEPENDENCIES-AND-RESTART, PROXY-EXIT-
    ROUTING, VAULT-TYPES-AND-CONVERSION [ reviewed for structure only ;
-   their open questions need the owner ]. pending : CREDENTIAL-LAYERS,
+   their open questions need Taeki ]. pending : CREDENTIAL-LAYERS,
    SESSIONS-ZENKA, LINK-ZENKI-AND-TRANSPORTS [ fetch with
    claude_cloud_result, `git checkout hub/<branch> -- <file>` ]. vault doc
    flags host vs host_record against CREDENTIAL-LAYERS section 5
@@ -76,22 +76,22 @@ minus 6 design sessions [ expire 2026-11-05 ].
    backend-restart [ execve, drain, :keep-zenki: ], 6VV letsencr \ nameserv
    leftovers, 6C6 credential layers, DKX vault sealed import, CSR cloud
    completion notices, HS4 + 3W5 appends
-6. still open from before : web.auth-issue ui token [ owner runs it :
+6. still open from before : web.auth-issue ui token [ Taeki runs it :
    token must not pass the transcript ], retire the old jobs vhost on srv-F,
    srv-A ipv6 [ provider side ? ], todo Q7O \ YBX
 
 ## lessons
 
 - the auto-mode classifier blocks writing authorized_keys \ trust entries
-  even with owner approval : build a command with fixed restrictions and
-  let the owner run it [ external.authorize-link ]
+  even with Taeki approval : build a command with fixed restrictions and
+  let Taeki run it [ external.authorize-link ]
 - never print a host.cfg whole -- grep keys, hash values
 - a cloud session pushes an empty dev/<topic> branch first [ push-path
   proof ] and sometimes a claude/<topic>-<suffix> branch too : a new branch
   is never 'done'
 
-#,,,.,,,,,.,,,,,.,.,,,.,,,,,.,.,.,..,,..,,.,.,..,,...,.,.,,..,..,,..,,,,,,.,,,
-#EJWPW35I2V2LBL4TPXFC2ZTKHOEUAGIZGML5COEOZKTHQYF52M2SHR6GNULVLNJGZ2ZELZBZFYRKE
-#\\\|CIA2URKRBBSIIKZNOMEWZTXQXENMV2LGMAOGHYCJDNXJV25WW6K \ / AMOS7 \ YOURUM ::
-#\[7]INWBEQ36UNAEFBTM2AMOWSYVKVOY32G5S2HFN5NNM6ZQXF72ISDA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,,.,,,.,,,..,..,,.,.,,..,,,.,.,,,..,,...,...,...,,..,,..,.,.,,,.,
+#JHM7OBSIHLLWY6SDMTMFHRI6CDKOMV5SB3KZIXKDDFSKQDZKAYXSKGVMQGHU4R65JY2CBLHEXDHYW
+#\\\|CYK3BB3GNCENLD6RC7OVBPSQSGC6K5FNDYQPBEGIU5QVI2PMZXU \ / AMOS7 \ YOURUM ::
+#\[7]BFSFMISRJZNZF75HUMHCZ7XXXLC5JZDDZK57YGYBAS3OR6F5HGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

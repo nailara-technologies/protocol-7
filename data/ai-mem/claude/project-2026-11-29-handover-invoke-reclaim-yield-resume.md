@@ -15,7 +15,7 @@ time ] , b7b747f14a + 8966a273d2 [ invoke-web install auto-resume ].
 ## invoke reclaim [ manifests in /data/asc/bmw/ ]
 
 - windows Invoke/outputs 68.3 GiB : all on linux now [ 6 png imported into
-  v7 ] -- DELETE NOT DONE, owner decides
+  v7 ] -- DELETE NOT DONE, Taeki decides
 - windows Invoke/models : 45 models deleted on a name match, 40 had NO linux
   files [ [[registered-is-not-present-check-files]] ] ; pornmaster deleted on
   request ; siglip copied to models-invoke [ verified ] and installed in v7 ;
@@ -52,7 +52,7 @@ time ] , b7b747f14a + 8966a273d2 [ invoke-web install auto-resume ].
   enough, a full windows shutdown fixed it -- the cause is on the windows side
 - spookyview [ window translucency ] : confirmed, repeated cause of unusable
   desktops [ dark overlay stealing all mouse input after the restart ] --
-  autostart off by the owner. replacement idea : an autohotkey v2 script
+  autostart off by Taeki. replacement idea : an autohotkey v2 script
   [ inactive windows translucent, no input hook, hotkey off ]
 - after the reboot : key remap APPLIED [ 26509 images, backup
   invokeai.db.before-remap-20261130-043544 ], no invokeai.pid left : an
@@ -77,7 +77,7 @@ time ] , b7b747f14a + 8966a273d2 [ invoke-web install auto-resume ].
 
 ## open
 
-- invoke-web.reload for 226a6e0e6e [ owner ]
+- invoke-web.reload for 226a6e0e6e [ Taeki ]
 - test-models-gpu-lease.pl : 3 failures, PRE-EXISTING [ same on HEAD ] : timeout grant when
   vram admits, an expired holder still blocks the queued requester, a dead holder needs no ack
   after vram verification -- models side of the lease handover
@@ -90,8 +90,8 @@ time ] , b7b747f14a + 8966a273d2 [ invoke-web install auto-resume ].
   autohotkey not installed ], AMOS7::IO::Yield under real contention, base.io.yield.* wrapper
 - bmw-manifest -link-tree [ xfs image idea ] not built
 
-#,,.,,,..,,,,,...,..,,,,,,,,.,,..,.,,,,.,,.,,,..,,...,...,,..,,..,..,,.,,,.,.,
-#OMTN7K4RSNB7JHRIDSCW3BWAX373FV4QJDQEBERIRE3K27ABDXKFBTTHEVURDCOZTSRWLXX4YKVQ2
-#\\\|D7A6UTJ3E3AQVOMO3AOQYE3TGWPHWYXV3CE6P2QE6SMTYZI743M \ / AMOS7 \ YOURUM ::
-#\[7]AVCNWZJZLNKGZ62R23NJVL4UP66TUKGABS23BFBCYONI6HSB7UBQ 7  DATA SIGNATURE ::
+#,,,.,,.,,...,.,.,.,,,.,,,.,,,,,,,.,,,,,.,..,,..,,...,...,..,,...,,.,,,..,.,.,
+#DY7L2MQCVZVNP3R4EIJ6UI233VSULBX5ZVQWCMYM3ZTMIT5TSYZYEJIH7MGO2U4WKQATMPTIA3HWG
+#\\\|KTZJBVVRDZTGFQZA4KMAXA2GDKAV5CGYYUHBZ6Y7ZJIQBJ44GZM \ / AMOS7 \ YOURUM ::
+#\[7]2EEJS5HMQRO2JHCPGSNTH5NY6YJI5X4GUMQY3CPSDQWKVIZ5X4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

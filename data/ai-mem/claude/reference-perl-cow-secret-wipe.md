@@ -35,12 +35,12 @@ any stale `$@` [ verified ] -> `local $EVAL_ERROR` around every poll loop
 [ base.s_read.file_io, base.s_write.file_io, AMOS7::Vault _mlock ].
 
 **How to apply:** wipe [ base.buffer.erase_secure \ AMOS7::Vault `_wipe` ]
-only works on the sole owner of a buffer -- for every secret check that no
+only works on the sole Taeki of a buffer -- for every secret check that no
 second scalar holds it, or wipe that one too. derived temporaries [ b32
 strings, sprintf results ] are a separate limit. related : [[no-personal-data-in-repo-tree]].
 
-#,,..,..,,,,,,.,,,.,,,,,,,,..,..,,.,.,..,,,,,,..,,...,...,..,,,.,,.,,,..,,,.,,
-#RCPEWEEFQ37Z3DLR46ZOPJMZLQ6SK246IFKJYRDFIZGES5S5C7MBHFAFJHJP5HOTZZAYGZXMON4XS
-#\\\|YKFRUFWDFB3K3A3LKMJR5D6MT3CU3FGUXMFKJEI7ZV7HDDRERN4 \ / AMOS7 \ YOURUM ::
-#\[7]RQ4CXI6NOOJJETOENWOABKAR443TG3D6SNFUUK5AW7PGAFMLWUAY 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,..,..,,,.,,,,.,,,.,,.,,.,,,...,..,,...,...,..,,.,,,,.,,,,.,,,.,
+#TZHZ7PTEMK7AEQ4L33RFSIJTYXF3N4MLENAN32XHCMJNGNSJDIFXL3GAWC5G2TN2BGXO52GEXH5K6
+#\\\|C3ZEBK4YZZUCUDW6IGAWFSBTPGJQFBTUDIGIRX7MY4NFRZBXVHN \ / AMOS7 \ YOURUM ::
+#\[7]465PFWMU4K2LUNE6NRJWO3ACWKBGECCKGWFZWWS4B4C6NNJFAWDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

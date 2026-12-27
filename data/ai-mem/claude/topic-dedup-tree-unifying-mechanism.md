@@ -91,3 +91,49 @@ series [[topic-amos7-shm-phase1]], grounded in whatever of
 #\\\|TXPLQVL6SFXQ7MQYQOK3L7YIDDKYSUF4WX6YUQDPRBY3UUSME7G \ / AMOS7 \ YOURUM ::
 #\[7]PS2FYOV6QQ4G36SCTDPMZ77THVAJHQALTVH7NIY37LEOCH4R42DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## inherited attention [ Taeki, 2026-12-27 ]
+a new attribute of dedup-tree nodes : a shared frame \ layout \ style node carries not only content but the
+ATTENTION it imposes -- where to look, what is current, what order, what matters. instances below it inherit
+that attention without restating it [ a style transfer passes it on with the style ]. ties to frame intelligence
+[ the structure steers, near invisible ] and to giving models our own uis [ project-2026-12-27-character-zenka-idea.md ] :
+the composite kitten view [ current large, history strip ] is the first concrete node -- every view deduplicated
+against it inherits how to be read, by models and by people.
+
+## colour as the tree [ Taeki, 2026-12-27 ]
+fits "all colors accounted for" [ data/md/development/VORTEX-LAYER-IRIS-CONNECTION.md, template 9 vortex :
+hue family = namespace \ entropy type ] : the hue drift ranges and intensity ranges ARE the tree -- branches are
+hue ranges, nesting narrows them. an item's total value is its position in it [ or its branch nodes ], so its
+colour is its address and inherited attention reads straight from intensity : salience = how bright its branch is.
+all items together account for the whole spectrum, proportions exact.
+one mechanism, many readings [ Taeki ] : the same proportional dedup-tree multiplication serves attention priority,
+search match highlighting in a data set, distribution maps, and the processing history on a processing substrate
+field \ node array -- each is a weighting multiplied down the tree, shown as intensity within the branch hues.
+models get the same live overview \ dynamic dashboard of these readings, with history [ Taeki ] : an anomaly is
+visible at once as an imbalance in the field, so a model becomes curious about it without having seen it before.
+after one investigation the pattern is graphically known : a recurrence is recognized on sight and reported like a
+dashboard reports, with the latest findings attached -- curiosity for the new, recognition for the known.
+feedback stream over static patterns [ Taeki ] : "normal" is learned continuously from the stream, so it drifts
+slowly along with the network ; static patterns describe an earlier network state and silently go stale.
+the grid guards against destructive drift [ Taeki ] : parameters mapped onto cube geometry keep a fixed frame -- the
+baseline may drift inside it, the geometry does not. live proportion changes can re-balance the parameters against
+the geometry, so slow decay shows as a shape leaving its cell instead of becoming the new normal.
+layers by time scale [ Taeki ] : fast layers [ curves, graphs, thresholds ] show the moment, proportions move slower
+and are more stable -- pin them as the reference the fast layers balance around.
+nested rebalancing [ Taeki ] : the network rebalances as a whole AND each layer rebalances on its own by the same rules
+-- that is what makes it stable. like the contextualized resource pools : their buffers keep the functions they supply
+running and give enough time to reorganize, so no change has to be absorbed all at once.
+the buffered delay pays for itself [ Taeki ] : a rebalance that waits a moment computes one response that weighs all
+priorities together, instead of sequential reactions that each fix one thing and risk congestion or oscillation.
+the stream is not the entropy master [ Taeki ] : everything can still be sequentialized into the available slots for
+execution, but the order must come from a proportional parent logic -- a sequence on its own decides by arrival, not
+by balance.
+ties to spatial and temporal compartmentalization [ Taeki ] : proportions decide space [ which cell, which node ]
+and time [ which slot ] by the same tree, so distribution is never added on afterwards -- it is a native part of the
+algorithm itself.
+
+#,,..,,.,,...,,,.,,,,,,..,,.,,,.,,,,.,.,,,.,.,..,,...,...,,.,,.,,,,..,.,,,.,.,
+#5EDTPMQK675HO3Z36PIKCU6WG4SR5EHYCHFVVLSYJZ42X45YQIUKRUXAZPPEH4KFR2JWIUROACCOM
+#\\\|PBURTMTDHJHSPKRVAE2UYT4BRBCSHRIV4VXRF4SUFDLJVT76YUT \ / AMOS7 \ YOURUM ::
+#\[7]GARXHLWRJTFSVRSBNRI4UM2J7UV6LPQNS5KKIYOFUSWIG3SMKKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

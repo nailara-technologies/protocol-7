@@ -20,7 +20,7 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 - f829c70645 + 6c2c26b739 `<zenka>.working` [ idle \ working : .. \ unknown ] in base,
   in all 104 command lists ; invoke-web + jobsite report work ; safe-check asks it first
 - c752794757 memory guard : fastest grower first, working \ lease holders last resort,
-  owner asked first, one pending kill per pid ; pid-instance matches adopted children ;
+  Taeki asked first, one pending kill per pid ; pid-instance matches adopted children ;
   invoke-web restarts its backend after an unplanned end
 - 751c151909 invoke-web : init_code skips the orphan check on reinit [ it deleted the
   RUNNING backend's pid file -> 02:06 restart adopted nothing, v7-zenki killed the
@@ -44,12 +44,12 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 
 ## open
 
-- SUGGESTED FIRST [ owner 2026-11-29 ] : reclaim /mnt/c/Users/User/Invoke [ outputs 68.3 GiB,
+- SUGGESTED FIRST [ Taeki 2026-11-29 ] : reclaim /mnt/c/Users/User/Invoke [ outputs 68.3 GiB,
   models 70.1 GiB ] -- bin/bmw-manifest per tree [ -o elsewhere, sources read-only, runs in
   the background for hours ] + a new `-compare a.bmw b.bmw` [ by checksum, not path :
   duplicates, only-in-a with sizes and totals ; add a size column, old manifests stay
   readable ] against v7's images folder and the model dirs. unique outputs -> import into
-  v7, unique models -> install in place or move ; owner decides from the lists, nothing
+  v7, unique models -> install in place or move ; Taeki decides from the lists, nothing
   deleted before. the old ~/.invokeai + ~/.invokeai-qwen21 stay until the model placement
   [ data/tasks/invoke-web-model-placement.md ] : v7 links 221 + 16 models into them
 
@@ -57,7 +57,7 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
   ssh ] ; reloaded source : v7-zenki, events [ + plugins ] everywhere, models + coding on
   yourum zulum [ not running on delta atom ]. the rest [ <zenka>.working in all command
   lists, memory guard, safe queue, n7fs batch, invoke-web ] waits for each zenka's reload
-  or a Protocol-7 restart -- owner decides when. remote safe:host@<alias> not built
+  or a Protocol-7 restart -- Taeki decides when. remote safe:host@<alias> not built
 - why invoke-web stopped answering at 02:06 -- unproven ; next time sample it live
   [ gdb ] before any restart ; the watchdog now logs renewal stops
 - v7-zenki ends an unclaimed kept child after 120 s even mid-render -- consider a
@@ -74,8 +74,8 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 claude 7d 31 % left [ 74 h ], kimi 7d 40 % left -- kimi used 3 windows' share tonight :
 small or no kimi runs for a while ; large contexts cost : start fresh sessions for new work.
 
-#,,,,,,,,,.,.,.,,,,,,,...,..,,,.,,,..,,..,.,.,..,,...,..,,.,,,..,,.,,,,,.,,..,
-#DRAILQAKDB7JJKKQEHKMUAX64COXGEPCM7G74LC7QVAL25PDK4EA7ABG3LMXH3NKM7ZYVRUNOA5YC
-#\\\|Z2YPM4UMF2GBLS74PG32VEBU43W55T525WSKAET3KQ2GZK2PAPT \ / AMOS7 \ YOURUM ::
-#\[7]5OX3YT2I2IJ3LGHRGIVQQ6MGXQOSQLB4GJB72RDDFGOQ6MALNOAA 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,..,,,..,.,.,..,,.,.,.,.,,,,,,.,,..,,...,..,,.,.,..,,,,.,...,..,,
+#JAO3H4DIGN5ZCR4U4RV4FVUZLYGF36JUO27HBXTYTBJG5GCTYSPFZLI4QYSU4H3QALOISZ2L5V7NS
+#\\\|YOR2M7WCRD2XYLWEKC4XOJVT6QOB6QRVABC3K5Z4BVXYFRJ3HL3 \ / AMOS7 \ YOURUM ::
+#\[7]BS44Q7GGO4W3EX5W566AIJKBPOAFIMEIIWJ7T2YM7F3KRXOIYUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

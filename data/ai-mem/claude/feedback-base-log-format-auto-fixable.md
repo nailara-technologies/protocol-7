@@ -9,7 +9,7 @@ a log line showing a raw '%s' \ '%d' means `<[base.log]>` was called with a form
 string and values -- base.log does not sprintf, `<[base.logs]>` does. both return
 TRUE, so `mkdir .. and log or log` chains keep their meaning.
 
-**Why:** owner 2026-11-30 : a safe pattern the forensics \ coding self-repair
+**Why:** Taeki 2026-11-30 : a safe pattern the forensics \ coding self-repair
 feedback loop may fix on its own [ whichever zenki join it ]. 7 files fixed that
 day [ base.reload_plugins, forensics.*, openvas \ nessus init_code,
 v7-zenki.set_up_zenka_dependencies ].
@@ -19,8 +19,8 @@ v7-zenki.set_up_zenka_dependencies ].
 multi-line form [ format on its own line ] needs a cross-line check. a
 candidate pattern for [[self-repair-safe-patterns]].
 
-#,,.,,,.,,,,.,...,.,,,.,.,,.,,,,,,,..,.,,,...,..,,...,.,.,...,.,,,,,,,..,,...,
-#SIREM6CTSVZ6HOOJIFKE4RLSJQHTBCWZLHDVC2IBUTFGLAQE4YX46GK6Y5X4K3WFGHRZQYSEBTB72
-#\\\|CIADWWTETOHLSTYYVRPI2ARBJTYSONITOBUGYHVXWUOJRCOPO2F \ / AMOS7 \ YOURUM ::
-#\[7]Z2L624LYHMLFNYSYSUR45OM5N62C67OVNGP3X3776A7FBVMX6KAY 7  DATA SIGNATURE ::
+#,,..,..,,,..,..,,,..,..,,,,.,.,.,,.,,,,,,,.,,..,,...,...,..,,.,,,...,,.,,.,,,
+#ZSGSAP2FMTS2DGQLMIIG3BMFXTLYVDRBHNRRQHHOUQ3HYKACHYIPH7QUXR4HGHIR5PKVEVQWPNH7W
+#\\\|ULLMEVVXSLKDH5URO7UCICD6CM7DJXRVYUGFC67JJO355U66LKA \ / AMOS7 \ YOURUM ::
+#\[7]2FD3LLS7SIA53EB3KGCQQ5CK5LDYXMMMT6KJYXDGO2WAZHPFU4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

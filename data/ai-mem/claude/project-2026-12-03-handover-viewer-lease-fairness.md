@@ -12,7 +12,7 @@ metadata:
   cache + depth= + thumbnail -> original, batch memory gate
 - 0860a8adc4 fair gpu lease : a claim refused only by the lease waits for it
   in coding's name ; fair handover after models.cfg.gpu_lease.max_wait 780 s,
-  77 s notify.info ahead ; `p7c models.gpu-lease-keep <owner> [min|off]` ;
+  77 s notify.info ahead ; `p7c models.gpu-lease-keep <Taeki> [min|off]` ;
   invoke ui interactive [ client_state \ enqueue < 13 min ] is never taken ;
   unload waits for the running item ; viewer PageUp \ PageDown \ Del votes ;
   dunst child watch ; level 0 noise moved
@@ -46,7 +46,7 @@ metadata:
 - azurum tier A place [ root tmux tierB, taeki shell ] after pulling
   63c2def758 [ the 11-28 run was oom-killed ] ; then the four drills ;
   the intel 240G is free only after them [ private rescue note ]
-- 5906 originals taeki:taeki 0640 : owner chgrp pending
+- 5906 originals taeki:taeki 0640 : Taeki chgrp pending
 - thumbnail batch not running : restart, it skips done images
 
 ## open
@@ -62,8 +62,8 @@ metadata:
   the first delivery failed 2026-12-03, reshipped to another address ] :
   data/tasks/wan-animate2-dancer.md
 
-#,,.,,...,,,.,.,.,,.,,.,,,.,,,..,,.,.,...,..,,..,,...,..,,...,.,.,,..,,.,,...,
-#BGBMRERVOXM4EWGS6V3DROKG6K6GSYG2HC4Y2F6TINPL3HBLC3FK2LEFJTOAEEOZYMK7LHNX4SLBG
-#\\\|FRSNVNPHHNCVFROSQRL76MBRRAQJBSKOEOB3XFKW2POIW2PXWDZ \ / AMOS7 \ YOURUM ::
-#\[7]6745VF7IGFUQYHNTENFFZQPRUQMYZZERVXE6O2KSFFVP7753E6BY 7  DATA SIGNATURE ::
+#,,.,,..,,...,,,.,,.,,.,,,.,,,,.,,.,.,,,,,,,.,..,,...,...,...,,,,,.,,,,,,,.,.,
+#PGVMXHUGAB2CUWBI7MSKW2ZPXWX36DDANABFJKZ4DPGMIJ5PK7TXF7N725GF3ZOOUZMJZFKQVVL7G
+#\\\|O32UOV3UH4SISEOAUCJHUADWPHXZQM7XKHBJRH7O6VORYJLTCNT \ / AMOS7 \ YOURUM ::
+#\[7]NJ7TUT4XXA3KXBV4WA7RC37PE32X3SYIOHYK3BR5BOKPQSQSKIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

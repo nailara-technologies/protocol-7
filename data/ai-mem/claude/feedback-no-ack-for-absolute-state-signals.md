@@ -10,14 +10,14 @@ trip. the handlers only set a flag and every state is absolute [ last signal win
 serializing ; the ack only brought cube-link races + 'send.local: unknown target : cube' noise.
 removed 2026-11-05 : v7-zenki records the state at send time [ as devmod_enabled did before ].
 
-**Why:** owner : adding a second or third signal type adds no serialization need -- the ack was
+**Why:** Taeki : adding a second or third signal type adds no serialization need -- the ack was
 against agreement, a new feedback requirement nobody asked for.
 
 **How to apply:** when extending a signal \ state mechanism, keep it fire-and-record unless the
-owner asks for confirmation ; a new network round trip \ ack is a design change -- name it, ask first.
+Taeki asks for confirmation ; a new network round trip \ ack is a design change -- name it, ask first.
 
-#,,,.,.,.,,..,,.,,...,,,,,.,.,..,,...,..,,,.,,..,,...,...,.,,,...,,.,,.,.,.,,,
-#MX4D5MW4LWZR43J7JIEKHQZDTPEUHWBMLH7FSVEI3PJJFSEEYU53WEJTJVZYYBRBLXWET6BVIZ7RU
-#\\\|BVHCYMST4RTINCIMQ4GPBQPM4GPPKMJFRD6LVKXXJQQK26G5WDS \ / AMOS7 \ YOURUM ::
-#\[7]6H5SO73Q2T67IWEVXQJSBVT4AA3MHVHXS3BMQBFBGACJD6ZYHKCI 7  DATA SIGNATURE ::
+#,,..,...,,..,,,,,,..,.,.,...,..,,,.,,,,,,...,..,,...,...,.,.,...,,,,,,,,,.,,,
+#DDZYDZ7DOLEEOE7SYON4OPBDA5QJFTQQLKIYVNPZF3MD7FQFRZPTVZ7CWMZPVEGI6OAJV3ZS7OWG2
+#\\\|TS5FJ5ICXMSSPGUOJA2HIG674MKVXIDB5K62MVP7I5FZVGRQWIR \ / AMOS7 \ YOURUM ::
+#\[7]GG33CL5ULCBB6UQY4SHCPQ6MWHWGGER7RKIJOWWU7PU56SRL52BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

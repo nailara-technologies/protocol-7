@@ -9,7 +9,7 @@ metadata:
 `system.zenka-user.current = <some.user>` BEFORE `[init_modules]`, drop with
 `[root.drop_privs:<system.zenka-user.current>]`, and call
 `<[base.path-set-up.check-zenka-paths]>->( TRUE, 0750, FALSE, 0, '', TRUE )`
-in init_code [ still root ] so /var/protocol-7/<zenka> gets that owner.
+in init_code [ still root ] so /var/protocol-7/<zenka> gets that Taeki.
 after a uid change the process is non-dumpable : /proc/<pid>/fd, syscall
 are closed even to the same user -- use root strace to see a blocked call.
 sudo from a zenka prompts on the v7 console [ never use it : no NOPASSWD ].
@@ -20,7 +20,7 @@ sudo from a zenka prompts on the v7 console [ never use it : no NOPASSWD ].
   the `Invoke running on` line
 - live db : `<root>/databases/invokeai.db` [ WAL mode ] ; `<root>/db/` is a
   stale March copy. a read-only sqlite reader CREATES missing -shm/-wal :
-  never read it as root without `runuser -u <owner>`
+  never read it as root without `runuser -u <Taeki>`
 - resumes its queue on every start and runs one item BEFORE the api accepts
   a pause -> `invoke-web.start_paused` pauses at ready ; NEVER cancel the
   running item [ user : the queue loses it ]. requeue of interrupted items :
@@ -54,8 +54,8 @@ restart only, reattach by name + cmdline + start time
 
 see [[feedback-init-code-runs-before-drop-privs]].
 
-#,,..,,,.,..,,,,.,..,,..,,.,.,...,,..,,,.,,,.,..,,...,...,.,,,.,.,.,,,.,.,,,,,
-#GWC36A4AH3EDXLEACXUE45I5BPXHDF4T44O4XTCYGBBRQ3YLB7PQ34A2J5Y6KOLWWCQDLH23TCVVW
-#\\\|FNCFFYUEXEVXZCAQBKLFLZGEMGCKRXN2MW55Y3UIXOQ2WXBZSBA \ / AMOS7 \ YOURUM ::
-#\[7]6IRKCAOAVZSRVVMEKBMMBNI4DK67OV5KKQS7H6NEA4VKLHRYV4DQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,.,,,...,..,,,..,,,.,.,.,..,,...,..,,...,...,.,,,.,,,.,,,...,,..,
+#KBZHYTOXYRE7K7YF25F2MY5O3QUVTA2EFFI4HKG4WXW6NXNFNUUSSRKURTE5MBZ4C2HYJKFD7CNKM
+#\\\|M3IZUFBAAIVSQRTC4GMGYYEYMEUOQD7ZJLGUTC3LIP2RBTBT2L7 \ / AMOS7 \ YOURUM ::
+#\[7]GEB4TOZ5R7MGWCFFFGBMZ6T6QLDCVEJL5LSKDQTNOK55Q4VEDADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

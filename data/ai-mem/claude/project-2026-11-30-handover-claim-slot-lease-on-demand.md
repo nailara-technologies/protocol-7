@@ -40,7 +40,7 @@ handover -- first check next session.
 
 ## plan, later : claim priority
 
-when gpu work grows past images + jobsite assessments [ owner 2026-11-30 ] :
+when gpu work grows past images + jobsite assessments [ Taeki 2026-11-30 ] :
 - priority on the task \ claim -> how long a lease holder keeps the gpu before
   handover : low = full grace, normal = part, urgent = handover at once
 - one scale for both sides : invoke-web renders rank too [ a batch render does not
@@ -52,8 +52,8 @@ when gpu work grows past images + jobsite assessments [ owner 2026-11-30 ] :
   task a user waits on \ background coding [ assessments, sweeps, model batch ] \
   maintenance [ self-test, reviews ] -- set the levels from the real mix, not now
 
-#,,,,,.,,,,,.,,..,,,.,.,.,,,.,..,,..,,.,,,,,.,..,,...,..,,,.,,,,,,..,,.,,,...,
-#7BOUBHBH3S334YFUXQWGTRS3YM5EXDBH6MTV4XPA3E2FQIOACN5EAAT27OZVGQJCEEA74K7S636VC
-#\\\|3ZJAXS2XIFRRQ5HHVQQYC7QETCXXGCECRY6DINC2NVUFLXP5CSA \ / AMOS7 \ YOURUM ::
-#\[7]SXWV6L2VC23KVIRRVSBNXIV3NSEXNDIJWWQYFOXUURFTNQJK54CQ 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,.,,.,.,,,.,...,.,.,...,..,,,.,,..,,...,.,.,...,...,..,,,..,,.,,
+#PAZCBWWGMDZKFQ5WQXMVQGCRQTVSX6TG6T5ATZZ2Q44FYLQL4VVBORVIE4Y5ZJMBSNATMRRTXRG7S
+#\\\|GXLHO5PROAIXRXRT6PO57FQADDT2WP7X6QDYT2TKL25B2NPWBBG \ / AMOS7 \ YOURUM ::
+#\[7]M6IX4ICDKCWVWY2YBEN2Z6KBRX6YUWP2FZPGBSDPAJIGCPVNHOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

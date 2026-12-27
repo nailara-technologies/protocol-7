@@ -1,6 +1,6 @@
 ---
 name: project-2026-10-30-deferred-history-purge
-description: deferred history purge [ owner 2026-10-30 ] : do ONE work purge-paths run together with the owner once there is more to purge -- dep-graph .txz [ untracked 8db4dfe6c ] + old data/gfx/backgrounds/ images when an improved set replaces them
+description: deferred history purge [ Taeki 2026-10-30 ] : do ONE work purge-paths run together with Taeki once there is more to purge -- dep-graph .txz [ untracked 8db4dfe6c ] + old data/gfx/backgrounds/ images when an improved set replaces them
 metadata:
   type: project
 ---
@@ -17,10 +17,10 @@ metadata:
   tree 2026-11-13 ; list of the strings in /data/backup/mail/atom/MAIL-CHAIN-NOTES.md ] --
   they help guess external account addresses
 - **Why:** a rewrite for 666 KB alone [ ~3665 new hashes ] was not worth it
-- **How to apply:** do it WITH the owner, never alone ; bundle every path
+- **How to apply:** do it WITH Taeki, never alone ; bundle every path
 
-#,,,,,,..,,,.,...,.,,,...,.,,,,,.,.,,,...,,.,,..,,...,...,...,...,,.,,.,,,,.,,
-#CW7GGT3PKWBPNNXQNBVBKGJ4ONDPUH4JAAQOCGARYQ7JBLIBJ3HDTAXVEK7DISZMXMEXOCA3UXP4E
-#\\\|EMRYNCACADZR4NJUY6B6H5AX5JVDZMYA6VDB4I655N776HVWUJW \ / AMOS7 \ YOURUM ::
-#\[7]Y2CVNWUTLPVMUHDS2NQF5ZJX4RCPM26JIQOZDLMWV5RAH7SET2BI 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,...,.,,,.,.,,,.,.,,,...,,,.,.,.,..,,...,...,...,...,,,,,,,,,.,.,
+#XT43UEMA5R35FJWBYXHUMMRTRNZJG5OA32MMHVD55EEXOJBULNAKWHFOCWMROUI3XN3J7SAQEWW5S
+#\\\|OTUXRGHABJWJYSR54YB6GG6G5X6DID4ANSMBIIS2IOVVQYDWVEJ \ / AMOS7 \ YOURUM ::
+#\[7]OD6AHKPXGD34STUC75RZBMLDUEQJCYIIXXH3Z5G5HY4ILZAGTKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

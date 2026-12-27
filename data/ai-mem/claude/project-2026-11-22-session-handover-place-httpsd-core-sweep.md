@@ -9,7 +9,7 @@ state at 4ca34687ba [ all servers + azurum's receiver checkout on it ] :
 
 **running \ next**
 - n7fs : the rescue disk's tier A [ category 'rescue', 3 copies : home-packed, zulum,
-  yourum ] is being placed with the FAST place code [ 9eb58eb462 ] ; the owner runs
+  yourum ] is being placed with the FAST place code [ 9eb58eb462 ] ; Taeki runs
   `n7fs place <disk> -root-key vault:main` in tmux on the home server as taeki. receipts
   exist ; the last runs failed only at put-head [ counters, fixed ] and 'background
   upload failed' [ old code ]. check its output first ; then holder-check.
@@ -62,8 +62,8 @@ povray icon set, xpra forwarding, generator signing, n7fs set-category \ place s
   off|verify|require + types + per-vhost override, a verify-vs-BMW benchmark, a
   persistent BMW-keyed verification cache and a bounded RAM cache [ inotify ]. REVIEW it
   [ module lists + whitelist, no workarounds ] ; then add `tmpl` to the default types and
-  verify templates BEFORE httpd.process_template [ owner : .tmpl is a default type ].
-- place of tier A still running on the home server [ owner's tmux ].
+  verify templates BEFORE httpd.process_template [ Taeki : .tmpl is a default type ].
+- place of tier A still running on the home server [ Taeki's tmux ].
 
 **place blocked by memory [ found end of 2026-11-22 ]** : the system zenka's watchdog
 [ mem.max_used = 98 % ] killed `n7fs place` three times on the 16 GB home server, place
@@ -80,8 +80,8 @@ arrives today ]. stopgap if needed : temporary swap or N7FS_UPLOAD_JOBS=1.
 - readme recent developments rewritten [ c88535f844 ] ; next : split the ~160 line "interacting" section.
 - open : remove data/web-root/vhosts/.signed-test-cleanup as root.
 
-#,,.,,.,,,,,.,.,.,,..,,,.,...,..,,.,.,,,.,.,.,...,...,..,,..,,,.,,..,,,.,,,..,
-#6QPYAF5EEG4ASK2FRREDKZBE3CRVATGWMCAYI4F5J27NMYMDLINMRF2LFRBQTWB7HELK3AITDKP32
-#\\\|22W5LH47E2B3XYHPPWY32A3AZDV2D7FRCRVUVLCQZDAST5Q4TKY \ / AMOS7 \ YOURUM ::
-#\[7]PNW4VNUVCLVKBGRCH5PQI442TH3LD5PN6P4QGG43KXFAZM5CF6BA 7  DATA SIGNATURE ::
+#,,,.,,..,,,,,..,,,,,,.,.,..,,,,.,..,,,,,,,,.,...,...,..,,.,.,,..,.,.,,,,,.,.,
+#L6LEARIHUWANXF2NFQNNZIUHRMKEMIYTPBRKRCCQ57KTUVQ24EJE65BOMMCXOJPP2UKDWNMTTL4IQ
+#\\\|67TMBL4ZBNIROUUQQW2GHYSX6ONMJ4C5UYJC7JQOACSGWGZ24HX \ / AMOS7 \ YOURUM ::
+#\[7]DSJI3W3L53CCXMZ36LKSIWGIUNMU7LKYWUULJIDI36RQYKROOKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

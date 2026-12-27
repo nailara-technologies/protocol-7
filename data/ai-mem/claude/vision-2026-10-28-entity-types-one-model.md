@@ -18,7 +18,7 @@ in what drives them.
 - **sub-branching is native for every type** : any branch can hold
   further branches [ `usr.taeki.cfg.hosts..`, a zenka's own
   `<branch>.cfg..` ] with the same prefix stripping, current node and
-  owner key over everything below
+  Taeki key over everything below
 - already true in small : zenki authenticate to cube as sessions with keys
   like users, share `access.cmd.usr.<name>` grants, links carry
   `link_user` labels -- grant \ trust code never needed two versions
@@ -44,8 +44,8 @@ model is missing a piece. see [[vision-2026-10-28-declared-intent-survives-break
 data/md/design/HOST-SETUP.md 'records', project-vision-origin [ network as
 primary entity ].
 
-#,,,,,,,.,,.,,,..,.,,,.,.,.,.,.,.,,,.,,,,,,,.,..,,...,...,..,,.,.,,,.,.,,,,,.,
-#5AMGLZZ37I4VLMHT3RFBNGU2RB2WZUXCXFBYSECHNZWH3MNLVSP6CZW36EK75YSWH25C5DHBNPQGW
-#\\\|NQGK45U4MV7PVMTXSMF777PZHKUSSF7KZV4LPBKNGA2XPJTFZOE \ / AMOS7 \ YOURUM ::
-#\[7]PYEMMLMKUNDVQXTFXKTNMX2X334H7MC2S2FIC2EUISEEVRW3EOBI 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,..,,,.,,.,,.,,,,,,,.,,,..,,.,.,..,,...,...,,..,,,.,,,.,,,.,,,,,
+#BDUGCWEBWQ7I7QNWF5R6UPNZPDG2NDGBS6FZAVKOZDAMTMIVZHMM5AOLVHGWQ4ZX2EBQGP2GCSCWS
+#\\\|4R3GGNTYRAX3O4EPA2DZG36M37DG47LZ4LCZY5RNCNO2YME55YP \ / AMOS7 \ YOURUM ::
+#\[7]IWJGKHWU66DXRW3DZ3O2GF5KFE3DMYDPWFLHUFV7PPB6FTTMAKAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

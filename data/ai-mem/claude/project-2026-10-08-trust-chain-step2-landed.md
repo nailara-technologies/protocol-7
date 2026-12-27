@@ -16,15 +16,15 @@ design : `data/md/design/TRUST-CHAIN-STEP2.md` [ decisions + 'direction' ].
   only while it verifies [ else the leaf alone ], `trust.pin_decide` +
   helper twin [ shared trust-pin-vectors.pl ], name-bound host pins
   [ line 1 fp, 2 name, 3 since ], forward-only rotation, distrust param
-- `1432fd0d7` : p7-keys certify-host \ accept-owner \ owner-pin \
-  owner-unpin \ owner-pins \ distrust \ undistrust ;
+- `1432fd0d7` : p7-keys certify-host \ accept-Taeki \ Taeki-pin \
+  Taeki-unpin \ Taeki-pins \ distrust \ undistrust ;
   `p7c v7-zenki.delegation-issue` ; discover chain + 'owner' trust [ kimi
   k2.8, reviewed, 69 tests ]
 
 ## user decision [ 2026-10-07 ] -- revised the doc's 'no host pin'
 
-owner-pinned first contact WRITES a name-bound host pin ; rotation only
-when an owner covers it, same name, strictly later since. advisor found
+Taeki-pinned first contact WRITES a name-bound host pin ; rotation only
+when Taeki covers it, same name, strictly later since. advisor found
 the gap [ a certified sibling answering on another host's address ].
 
 ## next
@@ -33,16 +33,16 @@ the gap [ a certified sibling answering on another host's address ].
    recompiled on start, v7-zenki SigCgt bit 16 still set ; `p7c
    host-root-fingerprint` [ now host-root-id ] [ the CUBE command is dotless -- NOT
    crypt.C25519.cmd.. , that answers 'client not present' ] 77 chars ;
-   .dlg unchanged [ one 284 char leaf, no owner file ] ; `p-7-r
+   .dlg unchanged [ one 284 char leaf, no Taeki file ] ; `p-7-r
    localhost:42 list sessions` authenticated, the step 1 pin gained
    '<node>.cube' + since 0. part 2 PASSED 2026-10-08 with a THROWAWAY
-   owner key [ certify-host -> accept-owner -> delegation-issue -> 2 line
-   .dlg -> owner-pin -> p-7-r 'owner-certified', since = owner
-   not_before ; backed out with owner-unpin \ undo-remove \ drop-owner,
+   Taeki key [ certify-host -> accept-Taeki -> delegation-issue -> 2 line
+   .dlg -> Taeki-pin -> p-7-r 'Taeki-certified', since = Taeki
+   not_before ; backed out with Taeki-unpin \ undo-remove \ drop-Taeki,
    .dlg back to the 284 char leaf ] -- found 0640 under umask, missing
-   drop-owner, trash same-second order [ fixed 1eb43a97e ]. the REAL
-   owner key setup waits for the host-edit zenka [ user ]
-2. second host [ srv-F ] : discover owner trust, rotation, step 1 leftovers
+   drop-Taeki, trash same-second order [ fixed 1eb43a97e ]. the REAL
+   Taeki key setup waits for the host-edit zenka [ user ]
+2. second host [ srv-F ] : discover Taeki trust, rotation, step 1 leftovers
 3. `describe` waits for an inline documentation format [ user ] ; arg
    details live in `# note =` meanwhile ; keep `# param` short [ the
    command list column width follows the longest param ]
@@ -63,8 +63,8 @@ known:<host>` moves a pin aside [ was shred ].
 
 `undo-remove` \ `removed` [ user named it : a reliable undo is regular
 operation, auto-purge the exception ] -- 90 d + newest 3 kept, asked only
-on a TTY at most daily, `removed purge ::yes::`. host pins, owner pins,
-distrust lists, the owner statement. the shredding incident was a test
+on a TTY at most daily, `removed purge ::yes::`. host pins, Taeki pins,
+distrust lists, Taeki statement. the shredding incident was a test
 entry [ no damage ] -- the fix landed in the same session.
 
 ## host setup [ data/md/design/HOST-SETUP.md ]
@@ -78,9 +78,9 @@ remotes expose ssh only, non-default ports -- NEVER write real ports \
 hosts into the repo ], pins name the host [ -host ], records in
 host-edit's own VAR_P7 \ ETC_P7 dirs. next : kimi lane B = host-edit
 zenka on form.* [ records, add-host form, ssh forward + probe + certify +
-owner-statement ] ; its report lists what form.* still names user-edit
+Taeki-statement ] ; its report lists what form.* still names user-edit
 [ display strings, <user-edit.cfg.*>, menu namespace vocabulary ].
-owner-statement + p-7-r -host went live with a plain v7-zenki RELOAD
+Taeki-statement + p-7-r -host went live with a plain v7-zenki RELOAD
 [ 2026-10-08 : reload config re-reads v7-zenki/zenka.v7, so a namespace
 newly added to modules.load [ keystore ] is loaded by reload source ;
 init recompiles p-7-r ; SigCgt bit 16 stayed set ] -- no restart needed.
@@ -115,8 +115,8 @@ init recompiles p-7-r ; SigCgt bit 16 stayed set ] -- no restart needed.
   2026-10-08, fd7e3f75b ]. kimi lanes hit the 100 step limit mid-task
   [ resume with kimi_continue ] -- size task files small up front
 
-#,,.,,..,,...,,,,,,..,,,,,,,.,,.,,...,...,,,.,..,,...,...,,,.,,,,,..,,..,,...,
-#BXW45YLJODLTGCQ3ODFVK445YPP5LWUUVC6AYHR25EEKY5AITIDPL74TV3VT5LCEC7NZMV3T5LEWA
-#\\\|VTY6EU3WFUMSQHQ42XBCCJZTINYOZCEMBESFNQ5RA33AIGDZM4E \ / AMOS7 \ YOURUM ::
-#\[7]RJQ7RLNXAT5RXZBZ7B5HZBL7MQZ5FUJKUM77HZS7XHORUFX3NUDY 7  DATA SIGNATURE ::
+#,,,.,.,,,,,.,.,,,,..,,,,,...,...,,,,,.,.,...,..,,...,...,.,.,.,,,,,,,.,,,...,
+#KI2W73MWCCI72SFVW3HSEQZ2UXF4TAUL6MG7ATHWPOCIH2QLTGAHKFUSJJRRLJGKPM3WZ7CY2KZEQ
+#\\\|V5DJNPENPLOZXQ73AIDAPBUJ6NBM2NNXFVQAZOSLJDLZQP24FRO \ / AMOS7 \ YOURUM ::
+#\[7]67RHNTJAB7SBQXTU4QU5PXIFVDGRNF2VXMJM4EIPKWZPWXH454BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -7,13 +7,13 @@ metadata:
 
 state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on hub ] :
 
-- 6b-2 step 1 LIVE : acquire.embed.* backfill, ~1 transcript \ minute while the gpu is idle [ owner saw 10 .embed.7xz files 00:16-00:24 ]. chain : idle lease 'acquire 0 idle' -> models.get_path_by_amos [ cube grant added ] -> llama-server --embedding -c\-b\-ub 8192 [ port 8013, acquire.cfg.embedding_ctx ] -> 4-window batches as utf-8 bytes, each request carries params { next, count } [ stale replies ignored ] -> append .embed.p7, compress once to .embed.7xz beside the transcript. media.transcript.windows = ~120 s windows. model bge-m3 Q8 = JQU2OFI:RXRLS6Y [ external.models.lmstudio.default_embedding ]. switch : acquire.cfg.backfill_embeddings.
-- acquire data dir is 0700 protocol-7 : my user cannot list the files, the owner can [ sudo ls ].
+- 6b-2 step 1 LIVE : acquire.embed.* backfill, ~1 transcript \ minute while the gpu is idle [ Taeki saw 10 .embed.7xz files 00:16-00:24 ]. chain : idle lease 'acquire 0 idle' -> models.get_path_by_amos [ cube grant added ] -> llama-server --embedding -c\-b\-ub 8192 [ port 8013, acquire.cfg.embedding_ctx ] -> 4-window batches as utf-8 bytes, each request carries params { next, count } [ stale replies ignored ] -> append .embed.p7, compress once to .embed.7xz beside the transcript. media.transcript.windows = ~120 s windows. model bge-m3 Q8 = JQU2OFI:RXRLS6Y [ external.models.lmstudio.default_embedding ]. switch : acquire.cfg.backfill_embeddings.
+- acquire data dir is 0700 protocol-7 : my user cannot list the files, Taeki can [ sudo ls ].
 - coding releases the gpu lease after coding.cfg.gpu_lease.idle_release_minutes [ 13 ] without gpu work [ coding.gpu_lease.idle_release \ stop_server ] : before, an idle coding held it forever and idle-only requesters never got the gpu.
 - stream_child.start reports every child [ base.zenki.report_child_pid, report default TRUE ] : cube grants register_child \ gone_child for acquire, whisper, usage. orphaned llama-server after a zenka restart was the trigger.
 - clients.http.request encodes a decoded body to utf-8 bytes [ wide char in syswrite, Content-Length counted characters ].
 - devmod src-deps markers : base.register_src_deps skips the devmod namespace unless modules.load lists devmod.
-- stale AnyEvent::Curl::Multi marker removed [ unused ] ; v7-zenki may have held the old scan, owner reloaded v7-zenki -- check the next acquire restart is quiet.
+- stale AnyEvent::Curl::Multi marker removed [ unused ] ; v7-zenki may have held the old scan, Taeki reloaded v7-zenki -- check the next acquire restart is quiet.
 - bugs met : two multi-word qw| | in kimi's code [ reply hash, lease args ], yaml reply via format.yaml.load_str [ YAML::XS dies on decoded text ], size replies carry data as a scalar ref [ base.reply.mode_text ].
 - kimi deleted my untracked data/tasks file written during its run [ noted in [[kimi-restores-files-it-did-not-touch]] ].
 - open, in order :
@@ -35,8 +35,8 @@ state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on h
   5. remote hosts updated at session end [ [[remote-hosts-update-at-session-end]] ].
 - vision noted : [[transcript-interest-subscriptions-vision]].
 
-#,,,,,,.,,..,,,,.,,.,,,,,,.,,,..,,...,,..,.,,,..,,...,...,,..,.,,,.,.,...,,,,,
-#BOTG7XHBGMS6I7PTH62YB7ENDZ4ZS7ZJATIKV7IOTWEUHCWBWCRIBWOMOQFKFN2JXCR36DYWCYV6U
-#\\\|KMT3KJ3HGCZVVDSEERMY5TCPZCNJ2S5IF25Z2DKSIR5FWWNUBTL \ / AMOS7 \ YOURUM ::
-#\[7]W6HRSQS54OPJ545EWHQII6RLREDKXQNOEJ3QAZXXGWKPDUZ7B2CY 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,,,.,,.,,,.,,,..,.,,,,,.,...,,..,..,,...,...,,,,,,,.,..,,.,,,.,.,
+#4P2TH6E3N6PXIBKPEETRFOMOGYW67PVY5QIEQKQPJSSOTAB4MWQKF7UMJBNKTZG3WQPI6LQ7NTECS
+#\\\|USKYJESN3VTFX3NY7RZVI2JWSFJGEMRRN4MB62NHSKXLIPP3T4Q \ / AMOS7 \ YOURUM ::
+#\[7]MYWOMPE4ZOXM3CD4NNWYV35DCCYNZ6KKMYHMG2MF73332BCVZACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

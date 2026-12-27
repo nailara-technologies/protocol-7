@@ -85,7 +85,7 @@ my $cmd_count = <[base.protocol-7.command.send.local]>->({
 
 ## plugin.web.* loading
 - `plugin.web.*` in httpd needs `[base.white-list.register]` in start file
-- `file.zenka_dir.data_path` returns caller's zenka dir not owner's
+- `file.zenka_dir.data_path` returns caller's zenka dir not Taeki's
 
 ## Config keys
 - `coding.cfg.*` / `httpd.cfg.*` keys go in `cfg/zenki/<name>/start`
@@ -149,8 +149,8 @@ my $cmd_count = <[base.protocol-7.command.send.local]>->({
 ## ptd usage
 - Use `ptd` (not `ptd -c`) after writing modules — formats + checks syntax in one pass
 
-#,,..,,,,,..,,.,.,...,,,.,,..,,,.,,..,,,.,,..,..,,...,..,,.,.,..,,,.,,..,,..,,
-#IF3IDSNFZVC7FCC4PB5V2EBCRTZBB4H4AHWLXFS7ZHJUTBRPFMIQX5CRCV7NEOIZ7PVANEQFMVU3Q
-#\\\|HCMNXAQDFMEIQ4CLRJ77KDT7RWUTMKUU2AQSOELHX7KFYHQEZ4G \ / AMOS7 \ YOURUM ::
-#\[7]526CGZG7UWG6QJQMX4B5P4F6KVTZJUAQW2SCAPH7OZUGQSZYHWAI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,,,,,.,,.,,,.,.,,..,..,,..,,...,..,,...,...,..,,...,...,.,,,,,.,
+#HSB6B5HACYSXQKIHPHMU2FULOS6VGN3QJZYOQ3OS5UGQSUOV2XVC4SVKQVQOMSDAZNZX6WR3HUOHE
+#\\\|WWR5FOQHLW5223JG7ZKQ675G4LEKK3DBV523UKMLQ2Y2542IP3I \ / AMOS7 \ YOURUM ::
+#\[7]WZQUW77LO25UGYUOWQBV3EALAEESXM4L4NUDAASWAHUWO5HUZUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

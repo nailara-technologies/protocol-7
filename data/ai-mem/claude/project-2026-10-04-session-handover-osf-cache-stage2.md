@@ -24,7 +24,7 @@ session 2026-10-04, last commit `491d768f5`. previous handover :
   anchors, 18 cached debs, 8 anchored
 - **stage 2c** [ `759ea6a7f`, `491d768f5` ] : `osf-cache[peer]` subname
   instances [ own state file + cache dir, created by init_code via
-  `file.make_path` with owner ], `osf-cache.peers.list` [ `list sessions
+  `file.make_path` with Taeki ], `osf-cache.peers.list` [ `list sessions
   osf-cache` ], `osf-cache.lookup` [ deferred reply, `<sid>.has` fan-out,
   5 s timeout ]. verified live with an EMPTY peer
 - `v7-zenki.sid-lookup <cube-sid>` -> instance id [ for restart \
@@ -125,8 +125,8 @@ session 2026-10-04, last commit `491d768f5`. previous handover :
   for out-of-scope files after a kimi job
 - pre-commit hook : `# descr` max 55 chars
 
-#,,,.,.,.,,.,,,..,,,.,.,.,,,.,.,,,,,.,,,.,,,.,..,,...,...,.,.,.,.,.,.,.,,,.,.,
-#PYMQ34LIME64ELJNJZLW2ZRYJBI5ABUIM5RJM7FNZEA3LIHNGN2V4HNPC6CQTZQS6TGPS6IC4PGLS
-#\\\|LXSAHAQLCEGEAMS5IK5AM42YL6GYXK6DGFYMZ4YIQVAGE62P4GX \ / AMOS7 \ YOURUM ::
-#\[7]JCC4Z7YRC7CTYNU5TXLBG77AE6YEH6WFEOOR4VWZWPLCREW5LIDA 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,..,...,,.,,,,,,..,,.,.,,,,,.,,,..,,...,...,.,.,,,.,,,,,,,,,...,
+#IUVVHHKRHMGKMZ2IC6HUPDDOFVDGKKLWSF6AUAH7E7WY4NPWLNJUOXTL74YPT6PRAHV7V3FG2YGIM
+#\\\|OQBHCWUHHWJICQDD3FQQ4D2NRBMNO5ZLQG5U74RS2H5F324QVMV \ / AMOS7 \ YOURUM ::
+#\[7]JYUACV3CM4EHHVK3DNCZI575TA2P7QXEIXSESDTLPT2FN3JLXWAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -35,7 +35,7 @@ modal, per-keystroke UI where the terminal-owning process and the
 data-owning process are different zenki, check `cfg/zenki/*/zenka.v7` for
 an existing console-zenka pattern first (grep for `[base.call.
 console_command]`, or zenka names ending in a role like `-edit`). If one
-exists, mirror its terminal-ownership + hybrid-loop shape rather than
+exists, mirror its terminal-Taekiship + hybrid-loop shape rather than
 routing individual keystrokes as commands through cube — that structural
 mismatch (independent async event sources coordinating shared modal
 state across a process boundary) is not something a client-side patch can
@@ -49,8 +49,8 @@ before assuming one. Bit twice in the same session: `cred-mesh.ui.show`
 vs the registered `cred-mesh.ui-show`, then `cred-mesh.ui.interactive.
 down` vs the registered `cred-mesh.interactive-down`.
 
-#,,,,,,,.,.,,,.,.,,,.,,,,,,..,,,,,.,.,,,,,...,..,,...,...,,,.,.,,,,.,,...,.,.,
-#26BF5RAOIFSDEIQJTGIANN3OT4BRW5EKGA6IVGM7KO3APP5BAQGF37EJHS6VC4RK7X6XZ6WRR4ZH4
-#\\\|RUJHPFHKT5HB4JQZDHZMECWWEVUW3A6KCVZVP66KCH2OLWGSOCB \ / AMOS7 \ YOURUM ::
-#\[7]IKJMMTT4ISKBF4GHLHV43UWDCGD2C7V4WMA7SSHJ5YO3IVGHA6BI 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,,,.,.,,,,..,,.,,,.,,.,.,.,.,,.,,..,,...,...,...,...,,,.,..,,,..,
+#R7WZ463CO2C4TCGM4L2JKMNRW35V4OVNZWVC7SC62AZE3VWGG4MJKV3SJGTK47A64J3RZUBBEZDWE
+#\\\|A4CKAKKBU26SCIW363W2HQGPJE6RNUILWBESSXBA7TM7P24XJT7 \ / AMOS7 \ YOURUM ::
+#\[7]32A3APZNTC7GZZAUHX37FYVLRXTI4VZBN4QSQPIR3MVMMTFRFUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

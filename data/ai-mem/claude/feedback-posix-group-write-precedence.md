@@ -11,7 +11,7 @@ only sets the **other**-write bit (`| 0002`) does nothing — the write still
 fails with `Permission denied`, even on a file whose final mode looks
 world-writable (e.g. `646`).
 
-**Why:** POSIX file permission checking is a strict priority order — owner
+**Why:** POSIX file permission checking is a strict priority order — Taeki
 match, else group match (any of the process's real+supplementary groups),
 else other — and it stops at the *first* match. It does not take the most
 permissive applicable bits. A process whose group matches the file's group
@@ -58,8 +58,8 @@ it took a second multi-hour live debugging session to rediscover). Treat
 `write_with_perms` as a confirmed, unfixed, real bug — not just a "don't
 copy this" note — see the roadmap item in [[topic-next-steps]].
 
-#,,..,,,,,...,...,..,,..,,,..,.,.,,.,,..,,...,..,,...,...,...,..,,,,,,,,,,.,,,
-#K4FLBPFF5CAPTN2Y3ERGTWTJFXOKHLM2MG24BCWE6KBA5LQRZOG7IZU6IFGZHCDU44EUBJUIIS7KI
-#\\\|ESWTZ6TMWGCES6ORZNKEFFGL7TO4SOOD5RIAHJNSMV2CZEGCY47 \ / AMOS7 \ YOURUM ::
-#\[7]FP2NW4YFWKHHWPSWONXYTA6OABMGC77DLJDGDZFXCLCHTLNC7WDQ 7  DATA SIGNATURE ::
+#,,,,,.,.,...,.,,,,.,,...,,,.,.,.,,.,,,,,,..,,..,,...,...,.,,,,,.,.,,,,..,,,,,
+#UYCEVHSSJQ46DKEHXZVTWZKQTWQZWDY57IK22TXD3L4OPJHGGAB4A7RQTTEK5HUXNXCOO3376AJSS
+#\\\|7MUOB4TKDPMTT7IX767L7XAQYCHSSI36ZG57E5FQVBSWJK5HG6G \ / AMOS7 \ YOURUM ::
+#\[7]P4IZXKNZ5NSH76E7JA5CAIOQ6MQ2B24QRDGE5UMITRP6IZSV4QAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

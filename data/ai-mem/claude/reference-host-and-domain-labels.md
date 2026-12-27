@@ -1,6 +1,6 @@
 ---
 name: reference-host-and-domain-labels
-description: live server and wanted-domain names never go into tracked text -- use derived labels srv-<x> \ dom-<x> [ owner 2026-10-22 ] ; no map is stored anywhere, the name derives its label ; exact derivation, template ORDER, depth \ offset rule, freeze rule, the four legacy one-char labels
+description: live server and wanted-domain names never go into tracked text -- use derived labels srv-<x> \ dom-<x> [ Taeki 2026-10-22 ] ; no map is stored anywhere, the name derives its label ; exact derivation, template ORDER, depth \ offset rule, freeze rule, the four legacy one-char labels
 metadata:
   type: reference
 ---
@@ -51,8 +51,8 @@ history : on 2026-10-22 all 78 commit messages naming servers were
 rewritten to these labels [ filter-branch, tags kept, 24218 in-file commit
 ids remapped, re-signed, force-pushed, remotes reset ].
 
-#,,,,,...,,.,,.,.,.,,,,..,,,,,...,,,.,.,.,...,..,,...,...,...,...,,,.,,..,,,,,
-#4NDB26HUQS23YGHABXVPE4GN5U2ZDLGOIQQJQAV4QBDN6ERTCCBTN6BFODU2WCTHAYPRS2T2M55JA
-#\\\|HGT7TUHJJ2SAODEBVA4ENIOC5KDZL6YG546RUD32DV6IMXQNPEF \ / AMOS7 \ YOURUM ::
-#\[7]UGQHKUYUVFZS2SWXHUZZWVVO7ROOFHL6I5B2QC6OSDKKQZAC5ECQ 7  DATA SIGNATURE ::
+#,,,,,..,,...,...,..,,,..,,,.,.,,,.,.,...,...,..,,...,...,.,.,,.,,..,,,,.,,,,,
+#ZQPOVXGBWFEU6WXWT57BNCIW4SMW5SM6ZNQ7LXGCJYMZ2IIMGKQLP4Y6XDO3IO5DNZZ4E5SQMYPXG
+#\\\|EXJD7I7BWBPACGKL6L23HIBDUWTPO42AFWJ25NT5W7PYBU65BJX \ / AMOS7 \ YOURUM ::
+#\[7]SPIW2C3IGZPUNNECMTYRW5DTSY5CDFWEOXDPF4PGM6TJPRESCGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

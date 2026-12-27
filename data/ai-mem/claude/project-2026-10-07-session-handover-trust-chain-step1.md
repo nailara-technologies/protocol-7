@@ -52,7 +52,7 @@ worked as parallel lanes [ background Agents + kimi + one web session ]
    [ the C helper needs it ] ; keys.console.encoding-upgrade root-held
    guard
 4. trust chain step 2 : host-root certifies per-service keys [ scope
-   field ], owner root above host roots
+   field ], Taeki root above host roots
 
 ## workflow lessons
 
@@ -90,8 +90,8 @@ worked as parallel lanes [ background Agents + kimi + one web session ]
 
 **added 2026-10-07 [ user ] :** optional self-propagation of statements in either direction [ a node proves its chain standalone after a connect, signer offline ] -- section 'later : self-propagating statements' in TRUST-CHAIN-STEP2.md.
 
-#,,,.,.,.,.,,,..,,,..,...,,,,,,,.,,..,.,,,,,.,..,,...,...,,..,...,.,.,,.,,,,.,
-#34IMD4IWBIOD2DJHKXVKPZ25VQXG6ER4RA34V4IZAE4SNAKI2VUL3ZDP6IYXNOEIKJT32A7AX7PRM
-#\\\|2FZ3ER5D2N5BF4MZMQZEFZLEEXKFHCWRR6RDSVZUXA23JNQGH4Q \ / AMOS7 \ YOURUM ::
-#\[7]PIHSUXJYK7ZMOP3SYGFAUXM4BEFSVFHZYIXOMC3FBMDWJQEKZUAI 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,,,,,,..,,..,,,.,.,.,,.,,.,,,.,.,..,,...,...,..,,,..,,..,,,.,.,,,
+#HERYFSSP46BU2M2YSXREFIZLWLXGGLI4LDW3EIRNEYGOSKBNOX5EKRWUGANUAIZHIFW5XYDLVCJZM
+#\\\|Q7VVSYNJI2XMIOJO647KUSHLGS5MRBTGCKVQMIYEWB7EXQRKPFK \ / AMOS7 \ YOURUM ::
+#\[7]4H4XKOBB4GDWHVKKEUMQFGVL2E24XMPO4SO4BNBZTUT6BDBBF6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

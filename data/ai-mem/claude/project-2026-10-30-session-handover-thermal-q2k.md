@@ -30,7 +30,7 @@ metadata:
    before and after 06:00 [ night window 22:00-06:00, heating on at 06:00 ]
 2. wiring [ claude, live scheduling ] : thermal.verdict into the worker
    pool [ run slow no_new pause unload ], busy signal for thermal.idle.* so
-   the baseline learns from REAL idle [ owner idea ], start.ready before a
+   the baseline learns from REAL idle [ Taeki idea ], start.ready before a
    model spawn, mem gate fed by thermal.mem.read. then thermal_gate on
 3. WY5 drain check on pri ; ZRK round 2
 4. maybe : Cache-Control no-cache for the jobsite vhost index.html [ a
@@ -48,8 +48,8 @@ metadata:
 related : [[project-2026-10-29-thermal-aware-local-worker]],
 [[project-2026-10-29-session-handover-jobsite-live-updates]]
 
-#,,.,,.,,,.,,,,,.,,,,,,,,,,..,.,,,,.,,.,,,..,,..,,...,..,,.,,,,,.,,,,,,..,,..,
-#CKMSBMSE53EYUJKYOORHOTQXBFGWZ67B6XPBBH7K5SL6WPDPAPEP5FH7KF2OTNQTBNUI2CPL2UORK
-#\\\|6T6VSSKWS2DD6I524FPMD3NZ4WGERT5T2WZBJPHOONUAOAMM7X3 \ / AMOS7 \ YOURUM ::
-#\[7]6JRW4TFCE6RECD4HLBDKP355KB7YMLJHZCI2VFNFUTLLXZ75EUCI 7  DATA SIGNATURE ::
+#,,..,,..,,,.,.,.,,,.,..,,..,,,..,,.,,,.,,...,..,,...,...,,.,,,,,,..,,,.,,...,
+#YT4ZCIFSJYZTHEQWFSNWIHV2MWB4HRYU6OHZ7FMAHKOACZA7XF2GE2SNQALSEUKGTEO4KEWLYR77G
+#\\\|GUHOBSMUKE25IYBU3MCECD4QWTXL53Q4ZR3DW3LHNBZS2AV6KGY \ / AMOS7 \ YOURUM ::
+#\[7]MYYJKZBICNHGLFYQBDA4XC627FFMCIJ6K2JR4B2QNBIVVAOO4EAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-owner 2026-11-05 [ pri : `::: pri taeki.name` hung on a stuck nshell session ] : a reply timeout is never
+Taeki 2026-11-05 [ pri : `::: pri taeki.name` hung on a stuck nshell session ] : a reply timeout is never
 the default and never one global value. the default assumption is 'however long it takes' -- on failure
 the command route collapses and the caller is notified anyway. a timeout collapses it too, but changes the
 resilience and can make long-running tasks uncompletable.
@@ -31,8 +31,8 @@ command. fix stuck targets with liveness detection [ heartbeat \ session checks 
 the normal way. same spirit : [[feedback-no-ack-for-absolute-state-signals]],
 [[feedback-changed-established-behavior-silently]].
 
-#,,,,,.,,,.,.,..,,..,,,,,,...,.,.,,,,,.,.,,..,..,,...,...,.,.,,,,,..,,,.,,..,,
-#EFJOGC4JTTLJNRDB44IHO6WYGH3ND2DFKWTFHPMKEOMOEXNLNWF63EKF5YOEJJFTNENJ5JSLOBJC2
-#\\\|NHHLGIX3TZSVGYCAIUFRWYCBWXVOAKLFOSC6BUN2FM5RZQ4RYRH \ / AMOS7 \ YOURUM ::
-#\[7]QQ2D6N77GTDYBBKCW7OSM5F7TNGE7PQLLMJTIZEXOCHXRH42MMCA 7  DATA SIGNATURE ::
+#,,..,,,,,.,,,,..,,,,,,.,,,.,,,,.,,..,,,.,,,.,..,,...,...,...,,..,.,.,,,.,,,.,
+#36OXCTYQHTNEOOU55NQIRPX4SRQDLO6L5BPG2DSVKU6KM7I4ETIVOUZZDWZOD2PVU6DQXZH4EXWJG
+#\\\|WILTBR7HOBEURWPQSYKMYJNUYYOJUOZWTERMK67KF2227DEYWX3 \ / AMOS7 \ YOURUM ::
+#\[7]UOZHBR5CZTPBIFBL2J3URMXUJE7R7WI7IYHB25WSQCSBIMSGGCCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

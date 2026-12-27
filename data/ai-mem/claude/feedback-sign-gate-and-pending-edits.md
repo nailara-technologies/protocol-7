@@ -14,12 +14,12 @@ metadata:
   second bump.
 - p7-sign-wait exit 0 is not approval : check its last lines for `0 of N files need action`.
 
-**Why:** each lost run costs an owner approval round.
+**Why:** each lost run costs Taeki an approval round.
 **How to apply:** run `bin/format-code -r` before p7_sign on new files ; keep files untouched
 until the run is committed ; related [[mcp-sign-commit-workflow]].
 
-#,,..,,.,,...,.,,,,,.,,..,,.,,...,.,,,,,.,,.,,..,,...,...,,.,,.,.,,,,,,..,.,,,
-#C5HR4JXWSR7FWVFQXSATE5QEWUQX2J4TP5BXG5YGZULVXLF3K7GT4N7HCZ5NQSO6WPIYT5TQS7IU4
-#\\\|WORDKV5VGHVBKZU5B3URG5ZXQKSQNKWO3Y2DOOXEGBCT4PQMEEO \ / AMOS7 \ YOURUM ::
-#\[7]43PXSEQ5IIFEWFEPTYKXM7GUCETQD2XASTIMQSPJZXTKRVU7KIDI 7  DATA SIGNATURE ::
+#,,,.,,,,,...,..,,,,,,,..,...,,,.,,,,,,,,,,,.,..,,...,...,,,.,...,.,,,,.,,...,
+#YIKSOYL6OXFJ3QLKSXUY6EW74YYGPSRA7XVG44SNDH57VOZN4YOGJAASRAVLOJY6PA4GJV2TDZ4GC
+#\\\|5PJANLEEL5RFH36OGDL5UWBX772YJFZII5YGPBO7VESZWFZWWIU \ / AMOS7 \ YOURUM ::
+#\[7]OT7JWZ4QBXNCGAZJCJDPYG4ZWRZH7SVBTIJTQKBNKLPGXZ7MVOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

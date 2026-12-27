@@ -1,6 +1,6 @@
 ---
 name: project-2026-10-22-signature-valid-truth-map-ignored
-description: FIXED 2026-11-05 [ 25fc3740f, todo VWF ] : source.signature_valid ignores a caller's truth map -- owner 2026-11-05 : highly relevant, features with topologically significant truth distinctions build on it
+description: FIXED 2026-11-05 [ 25fc3740f, todo VWF ] : source.signature_valid ignores a caller's truth map -- Taeki 2026-11-05 : highly relevant, features with topologically significant truth distinctions build on it
 metadata:
   type: project
 ---
@@ -9,7 +9,7 @@ src/source.signature_valid takes a truth map [ 3rd arg ] and fills it with defau
 checks read its own $truth_check_settings [ ~354 ] : a caller's map has no effect. harmless today [ every
 caller uses the defaults ].
 
-**Why it matters :** owner 2026-11-05 -- features will build on caller-chosen truth maps, with distinctions
+**Why it matters :** Taeki 2026-11-05 -- features will build on caller-chosen truth maps, with distinctions
 of topological significance ; the form footer type is the first [ create_harmonic_footer needs truth
 switches as a parameter for form signing ]. todo priority raised to high 2026-11-05.
 
@@ -21,8 +21,8 @@ match, Ed25519 ] stay outside it, never relaxable. related : [[project-2026-10-2
 0 \ OP \ RQ, anything else ignored ] ; caller hash no longer written to ; truth checks only. every caller still
 passes {} -- a non-default map is untested until the form footer type uses one : add its test then.
 
-#,,..,.,,,,,,,...,..,,..,,...,...,,,.,,,,,,,.,..,,...,...,,..,,.,,.,,,.,.,.,.,
-#4PANC3BXZWOE6UCPSSY3EBGQ345XSCWLCDB45RORE2MFMORGJO4HPZ5SRS7U4N42HMIPBYMCHY3BG
-#\\\|DDWU2E2WVQIS6Z7OQKO2TVBC2MV47NXOWNSATQJZ6I4UAHVQPCZ \ / AMOS7 \ YOURUM ::
-#\[7]L4CVJJ24MCEYNE6DY5XJ2FVVT5YO3RU7CBATYYMEYSY47HYZJIDQ 7  DATA SIGNATURE ::
+#,,..,..,,,,,,..,,...,.,.,...,,,.,,,.,..,,.,,,..,,...,..,,,.,,..,,,.,,,,,,.,,,
+#WGZITBOLUUH5RBGOZCFQPIGRLUNLNFMXJLRE2EQYNSV4SCTNZO4LXTD5LHMMLWGVEKA7BKGIMFHUY
+#\\\|5JTHLKC4762AXL2R4VHFM53DAB4FMKODHFYUFEIDSENRPZDJGMH \ / AMOS7 \ YOURUM ::
+#\[7]IG6PD4ZRMLBKR3ENCJNL6T253CG3K63ARF7JQBRRVQQQEABIZ6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

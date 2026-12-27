@@ -15,7 +15,7 @@ which kimi read as "make them clean".
 reverting or deleting files it did not create destroys uncommitted work.
 
 **How to apply:**
-- every kimi prompt : "other modified \ untracked files are the owner's work in progress : NEVER
+- every kimi prompt : "other modified \ untracked files are Taeki's work in progress : NEVER
   git restore \ checkout \ stash \ reset \ clean them or delete them ; only revert files YOU changed
   in this run". never phrase it as "leave X clean \ untouched".
 - commit my own note \ memory edits BEFORE starting a kimi run, or write them only after it ends.
@@ -23,7 +23,7 @@ reverting or deleting files it did not create destroys uncommitted work.
 - 2026-11-29 : the rule above was not enough. kimi saw my live edit of src/usage.complete_query
   and a new memory note appear mid-run, took them for side effects of its own format-code runs,
   and reverted \ deleted them BY HAND [ no git command ]. a stronger 'never' only moves the
-  misjudgement [ owner ] -- kimi lacked the knowledge that someone else works in the same tree,
+  misjudgement [ Taeki ] -- kimi lacked the knowledge that someone else works in the same tree,
   and a way to find out. so every prompt says : "you share this working tree with another live
   session that edits files while you run. a change you did not make, or one appearing during
   your run, most likely belongs to that session, not to a side effect of your tools. if unsure,
@@ -32,8 +32,8 @@ reverting or deleting files it did not create destroys uncommitted work.
 2026-12-13 : kimi rm-ed an untracked data/tasks file I wrote DURING its run [ unknown-command-hints.md ] -- it guessed its own unknown-command probes created it. "files you created" is not safe : prompts name new files written by others during the run, and say "delete nothing you did not create by your own write tool call".
 [[kimi-wrapper-exit-not-done]] [[kimi-specs-forbid-stash-and-real-runs]]
 
-#,,..,,..,.,,,..,,,,,,.,.,.,.,..,,,..,,..,.,.,..,,...,...,..,,,..,,.,,.,.,..,,
-#CCRIX624GJJP4BAJVAFQRRGQGVWO6SPL5S7RRLYMHA3Q5WSLEZT4IMOBH5F7OJHBPTWIIHJRIZEVE
-#\\\|UNXLFT7NCKFBAIF34E6FQAKTCPNGQ2ST2JBYGNGEDT6LB2L7VGU \ / AMOS7 \ YOURUM ::
-#\[7]LHHUD4E5DKNNKGRGP3SNWFDSPIHMKEFY7SJGIBLX277CIWM46UDI 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,...,,,.,.,.,..,,.,,,,,,,...,,,,,..,,...,...,.,,,,.,,,,,,,,,,...,
+#IHCO3UVW4Z4KMX5B2UQ7Z6MPZHE75TR6PPS6HV3V4UFDRUDI3EXRO2OFMWSI6RHZYXRUHLJFQRSCM
+#\\\|5VBGLF2CTG2UJLKXODBER35Q2CW7VAEWCUFWTHPXUKDNZXIDL4F \ / AMOS7 \ YOURUM ::
+#\[7]WM35KJZKHSVJ6DYIANGUCJGS7EM7ADU46J2KKTVCJPD7P7QW3CBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

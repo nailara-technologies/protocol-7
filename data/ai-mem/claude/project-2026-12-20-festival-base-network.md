@@ -1,11 +1,11 @@
 ---
 name: festival-base-network
-description: owner's long view : protocol-7 as the base network for psytrance festivals and similar gatherings
+description: Taeki's long view : protocol-7 as the base network for psytrance festivals and similar gatherings
 metadata:
   type: project
 ---
 
-owner 2026-12-20 : "where this likely ends is protocol-7 as a base network for psytrance
+Taeki 2026-12-20 : "where this likely ends is protocol-7 as a base network for psytrance
 festivals and similar". said while talking about solar powered hubs, lora devices,
 suspend cycles and the drawing table.
 
@@ -17,8 +17,8 @@ temporary nodes, visuals and art made live on site.
 console ]. see [[suspend-cycle-work-check]] [[drawing-table-control-surface]]
 [[psychedelic-visuals-anti-entropic-desired]]
 
-#,,..,.,.,...,,,,,,,,,,,,,,..,,..,,,,,,.,,,,,,..,,...,...,...,..,,,..,,,,,.,,,
-#IC3LEP34FTUIX6U3UJFNABNAYPSNKOSCFBRJDOX5R5C34CSNXKBIAGKF6OQGXWJ7ZHT5ZFJBUXJBE
-#\\\|QN6JN3MHFAAA4RDRQVNMBC24ZCQYCY263JW2IMB2NEDRVSPYECU \ / AMOS7 \ YOURUM ::
-#\[7]SISXK6PI2Y2X5VJPL3XG3VDIUKRF7WKEMDYRONPY73TEMZRCY4DI 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,...,...,.,.,..,,...,,..,,,.,...,..,,...,...,,.,,,,,,.,.,,.,,.,.,
+#BWZOBZ2T6HVQBPH7KLTO2F6YCM7T6PBEWV5PK6CAD6VV2LAH5Y4UPD6NXXR4IFNQ2NVSX24S324DU
+#\\\|PSJN3AXDE3VFZ22RKDYAXYUQE4QSUOEIPORIWRJCZL6OPPIL7BA \ / AMOS7 \ YOURUM ::
+#\[7]LA4OR2XTV2OMUU2D57EU6YSVBH4JA7QZEYUFCP4W22MYTA35MUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

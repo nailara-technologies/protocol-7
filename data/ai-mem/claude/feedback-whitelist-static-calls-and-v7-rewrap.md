@@ -11,7 +11,7 @@ metadata:
   clients.http.post dropped out -> 'undefined value as subroutine reference'. fix :
   if \ else with both calls static [ 3b5279608 ].
 - jobsite's `modules.load` was rewrapped to width BY HAND before the signing run
-  [ owner's own edit, stated 2026-10-24 -- the signing run does not rewrap ] and the
+  [ Taeki's own edit, stated 2026-10-24 -- the signing run does not rewrap ] and the
   trailing '\' was lost -> the second line no longer belonged to modules.load,
   clients.http* not loaded at all.
 
@@ -29,8 +29,8 @@ committing.
   access.cmd.usr.<zenka> for it before committing.
 related : [[amend-env-and-unsigned-files-staging]], [[use-format-code-not-perl-c]].
 
-#,,.,,..,,...,..,,.,.,,,,,...,,,,,.,.,,,,,..,,..,,...,...,.,.,,,,,,,.,..,,...,
-#C6V7YKHBROG7M74CHGGNWAQTGAODACSYY26C3HZJT4L4WQ2LTFEZ52Q7CYUD4BZ7EEKVFUO2YSZG2
-#\\\|TI2XAHTDUC5N4GPQPH4Y3ESHQ7COALFZNH4ARKTH5I76CP2ZII4 \ / AMOS7 \ YOURUM ::
-#\[7]6SW7YILR6BCXW5UYZO37PWXACVRXQZ5PRYIIQFJZAYPU2KHZLSAA 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,.,,,,.,,..,,,,,,..,,,,.,,,.,,..,..,,...,..,,...,...,,..,.,,,...,
+#4WM6CDX2I44OQBWORLABER4XYK4OB5D6OE35XLYMA6EW4DFHXCOLXFGVGXIF5F24Y7SZ3GL25UJGW
+#\\\|ZJMAB3Q3WTJETMM3CPMDEVKKK5B6IIEACYJPPPFWQICTHIRCV5J \ / AMOS7 \ YOURUM ::
+#\[7]UUXHREZWI7PW3QIWR7VFHT3ZXJ2L2EOXR2PTRZSGL7GKW4H34KBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

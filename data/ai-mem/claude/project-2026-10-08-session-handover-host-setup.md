@@ -12,20 +12,20 @@ designs : `data/md/design/TRUST-CHAIN-STEP2.md`, `data/md/design/HOST-SETUP.md`.
 ## landed [ base ]
 
 - trust chain step 2 : chains on the wire, name-bound host pins, forward
-  only rotation, distrust, owner tools, discover owner trust -- LIVE
-  [ throwaway owner key run, backed out ]
+  only rotation, distrust, Taeki tools, discover Taeki trust -- LIVE
+  [ throwaway Taeki key run, backed out ]
 - the 77 char bmw384 value is the KEY ID [ trust.key_id, `p7c
   host-root-id` ] ; `p7c host-root-dlg` = the public delegation chain
 - key trash : `p7-keys undo-remove` \ `removed [purge ::yes::]`,
   keystore.trash.* [ ~/.n/remote-keys/trash/<kind>/<name>.<epoch>.mxz.B32 ]
 - v7-zenki.owner-statement install \ drop [ network twin of accept-owner
-  \ drop-owner, backend user via v7-zenki.backend.run ]
+  \ drop-Taeki, backend user via v7-zenki.backend.run ]
 - p-7-r -host <name[:port]> [ the pin is named after the HOST through a
   forward ; -strict = the probe ]
 - form.* engine extracted from user-edit [ <form.source> callbacks ],
   form.action.send [ one action, late replies dropped ], form.chrome
 - host-edit zenka : records [ /var/protocol-7/host-edit/hosts/*.json :
-  addresses, ssh, ssh_port, owner = pin name, owner_key = local authority
+  addresses, ssh, ssh_port, Taeki = pin name, Taeki_key = local authority
   key ], host-edit.transport.* [ ssh -N -L forward ], host-edit.action.*
   [ probe, pin, fetch_chain, install, run_p7r ], host-edit.flow.* [ the
   add-host state machine, one step per timer tick ], plugin.host-edit.
@@ -44,10 +44,10 @@ designs : `data/md/design/TRUST-CHAIN-STEP2.md`, `data/md/design/HOST-SETUP.md`.
   test-keys-pass-env-live.pl drives the REAL p7-keys with no prompt
 - a virtual key cannot tell a wrong phrase [ the stub holds only a
   timestamp -- a wrong phrase is ANOTHER key ] : keys.certify_host
-  expect_id fails closed ; certify-host takes it from an owner pin of the
+  expect_id fails closed ; certify-host takes it from a pin by Taeki of the
   same name or ':expect=<key id>:', the host-edit flow from the record's
-  owner pin [ missing pin = error ]. recommended order : get-sp-pub-key
-  -> owner-pin -> certify
+  Taeki pin [ missing pin = error ]. recommended order : get-sp-pub-key
+  -> Taeki-pin -> certify
 
 ## user decisions [ 2026-10-08 ]
 
@@ -70,8 +70,8 @@ designs : `data/md/design/TRUST-CHAIN-STEP2.md`, `data/md/design/HOST-SETUP.md`.
 1. the first REAL add-host run : the fanless backup host [ LAN, the GPU
    goes for repair ] -- choose the authority key first ; ssh the host once
    by hand [ BatchMode needs known_hosts ] ; the user must be admin there
-   for owner-statement install
-2. srv-F \ second-host checks : discover owner trust, rotation
+   for Taeki-statement install
+2. srv-F \ second-host checks : discover Taeki trust, rotation
 3. later : discover as a host-edit source [ offered hosts -> records ],
    the dns back channel, vault-edit onto form.action.send \ chrome
 
@@ -88,8 +88,8 @@ designs : `data/md/design/TRUST-CHAIN-STEP2.md`, `data/md/design/HOST-SETUP.md`.
 - never probe a destructive command [ remove known: shredded a live pin,
   restored byte-exact ] -- the fix [ key trash ] landed the same session
 
-#,,,,,,..,,,.,,,.,..,,,..,.,,,,,,,,..,..,,,,.,..,,...,.,,,...,...,.,.,,,.,,.,,
-#NKVIGPVXJKLWQKDUB7YBV7767IUE5NXPYXR4JXEYZFQTE5UPECPQT5KNZH2M5EBQ3OMAZ7YI3I47K
-#\\\|AVNMYS5ZKE5GOSNEE2TXSOUR4E4LUXDDZI7R4XF7BAJH3CL22O4 \ / AMOS7 \ YOURUM ::
-#\[7]5OMRPOPF245FMTMWID65DFK5ARGY6X3IBKA52V2OU3ONCMFCZOBY 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,,.,,.,,,.,.,,.,,.,.,,,.,...,.,.,..,,...,...,...,,,,,..,,,,,,..,,
+#VZVTOS3KVQJXOLKQK4CSGKDSCMJN6ZSVNYX4ICCFQLTYKA4WTTOQJDAOY6HBWXDF7UU2E5GFADUHI
+#\\\|YHEETH25GA4FHKXMN42TCBIEKJKGZ72MVWH7E4TOWALENJHZCOM \ / AMOS7 \ YOURUM ::
+#\[7]NXNESEDEBFQ7PBYN4QXWFGIG37TYWICHKHP3ZY45C22JZHOCBIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

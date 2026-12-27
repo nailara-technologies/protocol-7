@@ -5,7 +5,7 @@ metadata:
   type: reference
 ---
 
-`p7c coding.set <key> <val>` [ devmode command, owner 2026-10-31 ]
+`p7c coding.set <key> <val>` [ devmode command, Taeki 2026-10-31 ]
 [ devmod is OFF by default. `:: v7-zenki.devmod-enable <zenka>` now loads
 SAFE mode only : read-only diagnostics such as `get`, never `set`, `del`,
 `exec-sub`, `eval-code`, blocking commands, or memory-exhaustion commands.
@@ -26,8 +26,8 @@ both act directly on the live value [ unlike `dump` \ `tree-write` ].
 `coding.tree-write` is NOT that : it only writes the coding, context,
 observations and task namespaces.
 
-#,,..,,,.,,.,,,..,..,,,..,,.,,,..,...,...,..,,..,,...,...,...,...,..,,...,,..,
-#UODWE3PAUXBT756GVDU5ZUCH75TKWUWCMESXJVJC3U2SE5ZZTMPVD5XJHXTDOVQJFNYPXG3TFDPRM
-#\\\|CXLEQDRHPAIQBPU7RUJZP7K4IHGY6AAPCCDIHQFWF6LFLHFPJXM \ / AMOS7 \ YOURUM ::
-#\[7]HKVT54BPHT6OTA443MHP7G5P6SUHKCYAUEYROZ2JBRJA7SS2LIDI 7  DATA SIGNATURE ::
+#,,.,,,..,...,,..,.,.,,,.,,.,,,..,.,.,.,,,...,..,,...,...,...,.,,,,,.,,..,..,,
+#BDUVMU7ZRQEKS6TELKEA4HDUW64MSWVRP4DF2C34NYUMTR3EADDXTDCYKBDUELUPOGJO7LKIHSDNE
+#\\\|VU7JP2TAURQH5WJJMZTEYLZTUQ2SQBXU7PQJO6T6DIDBU5SGIEB \ / AMOS7 \ YOURUM ::
+#\[7]IIOQUYGQIBHYNTCHNXEDIOWVMEVM4RVJY2JZU7GDNQD2LC33ESBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

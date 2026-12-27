@@ -1,38 +1,38 @@
 ---
 name: resource-accounting-design
-description: 2026-11-16 Fable + K3.1 built data/md/design/RESOURCE-ACCOUNTING-UNIFIED.md [ NRT ledger, untracked ] ; owner answers in private notes ; next : fable pass folding answers + irrigation
+description: 2026-11-16 Fable + K3.1 built data/md/design/RESOURCE-ACCOUNTING-UNIFIED.md [ NRT ledger, untracked ] ; Taeki answers in private notes ; next : fable pass folding answers + irrigation
 metadata:
   type: project
 ---
 
-design doc : data/md/design/RESOURCE-ACCOUNTING-UNIFIED.md [ 961 lines, UNTRACKED, unsigned ]. shape share -> slot -> fill -> usage -> proof -> transaction ; prepaid or wait, no credit ; pools = ownerless crowd-filled slots ; journal the only state ; stage 1a \ 1b for kimi.
+design doc : data/md/design/RESOURCE-ACCOUNTING-UNIFIED.md [ 961 lines, UNTRACKED, unsigned ]. shape share -> slot -> fill -> usage -> proof -> transaction ; prepaid or wait, no credit ; pools = Taekiless crowd-filled slots ; journal the only state ; stage 1a \ 1b for kimi.
 
 private notes [ ~/.n/private-notes/ ] :
 - fable-nrt-nrd-brief-2026-11-16.md [ original brief ]
 - k31-review-resource-accounting-2026-11-16.md [ 25 findings, fable : 19 accepted 6 modified ]
-- owner-pool-authorization-2026-11-16.md [ AUTHORITATIVE owner position + answers to q15 16 19 22 23 + irrigation pointer ]
+- Taeki-pool-authorization-2026-11-16.md [ AUTHORITATIVE Taeki position + answers to q15 16 19 22 23 + irrigation pointer ]
 
 names : lowercase nested under AMOS7::NRT, see [[harmony-names-hint-not-rule]].
 
-2026-11-16 later : owner answers 15 16 19 22 23 + irrigation FOLDED [ fable pass 5 ] ; Fable reset REDEEMED [ week back to 56 % ]. open q 2-6 8-14 21 24 25 + new 26-30 [ converting zenka, smallest fill, capacity source, network core, public drops to outside slots ] ; proposed awaiting owner : 7 17 18 20 21a.
+2026-11-16 later : Taeki answers 15 16 19 22 23 + irrigation FOLDED [ fable pass 5 ] ; Fable reset REDEEMED [ week back to 56 % ]. open q 2-6 8-14 21 24 25 + new 26-30 [ converting zenka, smallest fill, capacity source, network core, public drops to outside slots ] ; proposed awaiting Taeki : 7 17 18 20 21a.
 
-**Why:** owner wants a unified resource accounting substrate before building.
-**How to apply:** resume the doc from these files ; never build before the owner approves the first state.
+**Why:** Taeki wants a unified resource accounting substrate before building.
+**How to apply:** resume the doc from these files ; never build before Taeki approves the first state.
 
-2026-11-16 late : Fable SUBSTRATE-SYNTHESIS.md [ data/md/design, untracked ] : "a tree of cells" [ place window occupants journal gate parent ; reduce up, irrigate down ] ; 17 contradictions, 15 owner q ; smallest step AMOS7::cell::time exact Y-grid function. brief ~/.n/private-notes/fable-substrate-synthesis-brief-2026-11-16.md
-2026-11-16 late : Fable N7FS-FORMAT-4.md [ untracked ] : json-free n7fs, 38 json kinds, one canon text form shared with the ledger, Prior module for old reads, 8 stages, 17 owner q. brief ~/.n/private-notes/fable-n7fs-json-free-format-brief-2026-11-16.md
-2026-11-16 committed : b0eaa4732 [ Nested.pm empty-parent root + parent check ], 3bef478fe [ AMOS7::cell::time exact y-grid ; float epoch_int off by one at 10082 level-1 boundaries, first ~13.5 y ahead -> switch in a versioned step, e.g. with format 4 ]. k3.1 synthesis review [ 24 findings ] : AMOS-7 = 32 bits [ 50 % collision ~77000 ], ledger canon must follow format 4, recover shortens journal. owner : format 4 canon = ledger form [ q1 ], both disk upgrade paths [ q5 ], receipts before ledger stage 2 [ q17 ].
+2026-11-16 late : Fable SUBSTRATE-SYNTHESIS.md [ data/md/design, untracked ] : "a tree of cells" [ place window occupants journal gate parent ; reduce up, irrigate down ] ; 17 contradictions, 15 Taeki q ; smallest step AMOS7::cell::time exact Y-grid function. brief ~/.n/private-notes/fable-substrate-synthesis-brief-2026-11-16.md
+2026-11-16 late : Fable N7FS-FORMAT-4.md [ untracked ] : json-free n7fs, 38 json kinds, one canon text form shared with the ledger, Prior module for old reads, 8 stages, 17 Taeki q. brief ~/.n/private-notes/fable-n7fs-json-free-format-brief-2026-11-16.md
+2026-11-16 committed : b0eaa4732 [ Nested.pm empty-parent root + parent check ], 3bef478fe [ AMOS7::cell::time exact y-grid ; float epoch_int off by one at 10082 level-1 boundaries, first ~13.5 y ahead -> switch in a versioned step, e.g. with format 4 ]. k3.1 synthesis review [ 24 findings ] : AMOS-7 = 32 bits [ 50 % collision ~77000 ], ledger canon must follow format 4, recover shortens journal. Taeki : format 4 canon = ledger form [ q1 ], both disk upgrade paths [ q5 ], receipts before ledger stage 2 [ q17 ].
 
 #,,,.,.,.,,..,,,,,,,.,.,,,,.,,.,,,,,,,,..,,,,,..,,...,...,..,,.,.,..,,,,.,.,.,
 #OSUIZVOMTVGZWX3UU2VMXBEDYGVZM2C57QLXK4YLV6IQZAPHJGU7GJPP4MDYDZ6Y2ARVP4LHRZUBU
 #\\\|7ZH57ZCJRJNP2TKLSE33DO3YVCGRPCJPUAJA52MWKC75T4CBAY2 \ / AMOS7 \ YOURUM ::
 #\[7]3ASTMAWLCBLZZIU2PU2IO4NFXSQLAXS4RNKHJ6VEETHLSUS56GAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-2026-11-16 late : owner ACCEPTED data/md/design/DECISION-GUIDE-2026-11-16.md [ all 12 + section 2 confirms ] -> format 4 stage 1 [ AMOS7::cell::canon ] ready for kimi.
+2026-11-16 late : Taeki ACCEPTED data/md/design/DECISION-GUIDE-2026-11-16.md [ all 12 + section 2 confirms ] -> format 4 stage 1 [ AMOS7::cell::canon ] ready for kimi.
 2026-11-16 late : committed format 4 stage 1 AMOS7::cell::canon + ::list [ fail-closed verify, lazy rows faster than json::xs ] + DECISION-GUIDE. next : format 4 stage 2 [ kind tables + Prior ] or ledger 1a.
-2026-11-16 late : committed ledger stage 1a [ AMOS7::NRT, bin/nrt ]. owner ideas recorded in private note : remainders flow to parent, nested units, clean-unit anonymization, trunks, SHADOW ACCOUNTS, BUFFER POOL -> next ledger design pass.
-2026-11-17 : owner position note grew a full ledger idea set [ fairness curves, buffer pools, shadow accounts, nested units, design test zero..saturated, visualization -> realtime perspectives \ layers ] -- read ~/.n/private-notes/owner-pool-authorization-2026-11-16.md before the next ledger pass.
-2026-11-17 : fable folded the owner idea set into the ledger [ sections 15-22, conflicts 17-29, q35-47 with recommendations ] ; owner accepted q35-47. doc needs re-sign + commit.
+2026-11-16 late : committed ledger stage 1a [ AMOS7::NRT, bin/nrt ]. Taeki ideas recorded in private note : remainders flow to parent, nested units, clean-unit anonymization, trunks, SHADOW ACCOUNTS, BUFFER POOL -> next ledger design pass.
+2026-11-17 : Taeki position note grew a full ledger idea set [ fairness curves, buffer pools, shadow accounts, nested units, design test zero..saturated, visualization -> realtime perspectives \ layers ] -- read ~/.n/private-notes/Taeki-pool-authorization-2026-11-16.md before the next ledger pass.
+2026-11-17 : fable folded Taeki idea set into the ledger [ sections 15-22, conflicts 17-29, q35-47 with recommendations ] ; Taeki accepted q35-47. doc needs re-sign + commit.
 
 #,,.,,...,,..,.,.,.,,,,,.,..,,,,.,,,.,.,,,...,..,,...,...,.,.,,,.,...,.,,,...,
 #QHSCHZ7EIGG4AHWR23GJFSAXFWLTCJURJLVBM7Y5XM24CYFHLGLQDZP27SBB5WFN3OKZWE5WDKIH2
@@ -49,8 +49,8 @@ names : lowercase nested under AMOS7::NRT, see [[harmony-names-hint-not-rule]].
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 2026-11-17 end : see [[session-handover-resource-ledger]].
 
-#,,,.,.,.,,,,,...,..,,.,,,...,..,,,.,,,,,,,,.,..,,...,..,,.,,,,.,,,.,,,,.,,,,,
-#SWZYZTI5VEYBE7F3ZOPTCLX4Y2QVMEVHDMTHFOZFIL3UK5IS5IGU3YI5LSLZQRACO5FLJOFTUGW5I
-#\\\|47YIATMPLI75WVEW3U4C2WLSS5TG6P6PHPPE6KCZKRK2YP3DOQR \ / AMOS7 \ YOURUM ::
-#\[7]MIYIBQ6OEBQRVDVXPTRLDQ7Y7LM6DDG6H3Z66WP7PAUIXHZI5EBI 7  DATA SIGNATURE ::
+#,,.,,,,,,...,.,,,,,,,,..,,,,,,..,,.,,,..,...,..,,...,...,,.,,,,,,.,,,..,,,,,,
+#JLH4KXL6GVJABFWXSJG7Z2ZDZFVJRIEHY4YBVB2DDCPDIA53M7HVPDJNPL4W4E2SX2IRWUGL2KLZ6
+#\\\|CNH2DLDXXPVXEE4GSHW3ZYDYFF5ZCGTC2MWEGHEBYCNJHLFDBEB \ / AMOS7 \ YOURUM ::
+#\[7]2I4LPJGNBSZXDV5ME3NOESK4DV3665P6K6HSEDF22YRHXEEY7CAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

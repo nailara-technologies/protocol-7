@@ -38,9 +38,9 @@ previous : [[project-2026-10-08-session-handover-host-setup]].
 - **host-edit \ form** : add-host flow works live [ event.add_timer, not base.event ] ;
   fixed 'host actions' row + 'action state' row ; status line on its own row ; frame
   capped at the terminal width [ form engine ] ; Ctrl-C in tab mode ; Enter opens a tab
-  row [ Right still works ] ; trust \ owner trust render LIVE ; a host-named record dials
+  row [ Right still works ] ; trust \ Taeki trust render LIVE ; a host-named record dials
   its name when it has no address ; add host uses the form's unsaved values ;
-  'since 0' shown as no date [ since = owner-certified not_before, not a pin date ].
+  'since 0' shown as no date [ since = Taeki-certified not_before, not a pin date ].
 - **jobs.vhost** : notes were pushed to the wrong jobs by browser form restore
   [ autocomplete off + focus guard ] ; local note \ date overlays expire like stage.
 - **remotes** : both upgraded, clean start, each host-root pinned from host-edit through
@@ -78,8 +78,8 @@ previous : [[project-2026-10-08-session-handover-host-setup]].
 2. pull on both remotes : they run the version before the enrollment claim, the form
    key changes and `:strip:` [ check the zenka STDOUT log afterwards ].
 
-#,,,.,..,,..,,..,,..,,.,.,.,,,,,,,..,,.,.,,,.,..,,...,...,,..,.,,,...,...,.,.,
-#5RONG5J3WVZXQQDOA2U6WJGKW2CMBLWDW6KLN4GSAVW6CC7XRR3NZKCRXDBND3MDDJ7G3RXPM46KS
-#\\\|BKO4TO4BB7PSEA7ZCCCUK3V7UWOTHVV3XO6LV24ELYCWOCANBY7 \ / AMOS7 \ YOURUM ::
-#\[7]X6SK3K7XBJPS3CGCOEX2626MBJZWG2WLKVZ63KBFPPAMYUEYCCDY 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,..,,.,.,,,,,...,.,,,.,,,,,.,,..,..,,...,..,,.,,,..,,..,,,..,.,,,
+#YTS27KBEM26SG4NYKBTEBBKRSNGM2KZMACXBGD2D73QLO5NFMMQTMKOPPLFDCPBPGTJ4DHIGSARRY
+#\\\|JRX4C3VL4FQAAREHJFMMPJUIQKO4SGD3NGRYKRHZ23YEV2ZPNEL \ / AMOS7 \ YOURUM ::
+#\[7]KGCRY4MN3HU255TIKZIZ4537UXNSJA5PYKEKMJ3CQ6GF3SSZOCCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

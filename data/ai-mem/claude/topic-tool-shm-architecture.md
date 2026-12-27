@@ -48,7 +48,7 @@ or between models directly from cache, SHM accessible.
 
 ## Data Zenka Handoff Pattern (planned — layer 4)
 
-Creating zenka (coding) stores to SHM → data zenka adopts ownership.
+Creating zenka (coding) stores to SHM → data zenka adopts Taekiship.
 Data zenka maintains cache with its own algorithms, TTL, settings.
 
 ## Generic SHM Scalar-to-Scalar Param Transfer (layer 4.5 — phases 1-3 ALL LANDED 2026-06-22)
@@ -175,8 +175,8 @@ reuse.
 Design-only, no implementation started. See [[project-checksum-addressing-
 implementation-survey]] for the reference-encoding half of this thread.
 
-#,,,.,...,,.,,,..,,..,...,,.,,,,.,.,.,.,,,,..,..,,...,...,..,,..,,.,,,..,,,..,
-#JHB7TYLJHVQSPRPARSYLSY4FAD2K2T5UA7BHEFYJCD6SBJWMFZZKX25FNTPKLANT7QWYHYLLVA6V4
-#\\\|QN27LAPMOHHQBJMNFRM237BZACIEZ52KADYUSFHKYG27BN23NQN \ / AMOS7 \ YOURUM ::
-#\[7]7JUUVKY756GCTOBDCFPGRRNKDZ543XPITXHFKBLPZGX4B6NUKKDQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,,,.,.,.,,..,,,.,.,.,..,,,,,,...,..,,...,..,,...,,..,,,.,..,,,,,,
+#PV6KA44WDIGOWJKIQEKERKF3LXUAVXEMEIM6AILZRTPFDBABANSKNU5SQ6XFJKMFP6VDB7ZGEGVJA
+#\\\|GZ43XHUGZZWTBU4KQ6T46JLZL5VHB7LNI4FMMJCH4ZMS4EMRRPZ \ / AMOS7 \ YOURUM ::
+#\[7]V4DZJB6Q44FTX5QXHAJPWJBVHF4357RDNFGKNJPGF55MZJDSFADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

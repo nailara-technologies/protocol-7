@@ -104,7 +104,7 @@ every attempt I made) and built a working two-step recovery tool.
 **Recovery harness, preserved durably** (originally at `/tmp/p7-elf-ab/`,
 which will not survive — copied and path-fixed to
 `data/ai-mem/kimi/p7-elf-ab-recovery-harness/recover_key.pl`, syntax
-verified ; REMOVED from the tree 2026-11-13 by the owner, still in git at
+verified ; REMOVED from the tree 2026-11-13 by Taeki, still in git at
 67928c32e : `git show 67928c32e:data/ai-mem/kimi/p7-elf-ab-recovery-harness/recover_key.pl`): `derive` mode (run under `/usr/bin/perl5.40-x86_64-linux-gnu`)
 boots the old `inline_elf`+`bit_string_to_num` `.so` files and calls the
 real `AMOS7::13::key_32(\$pass)` with them, prompting for the passphrase
@@ -328,8 +328,8 @@ since `Inline->bind` validates it exists rather than creating it. Full
 recipe in [[torch-worker-zenka-foundation]], which needs this pattern
 for its planned `torch.init_code` module.
 
-#,,.,,,,,,,.,,,.,,,,,,.,,,,..,...,...,.,.,.,,,.,.,...,..,,.,.,..,,,,.,...,,.,,
-#DPSY3A2YD7RBDHNXBBJAIBMOJTOM3RCK2DGVKQWAQUDVWDX5E32GE7QLOFXFS3CKKEMCDCN3TR5N6
-#\\\|I5HI4AJDYXUZCU4E7CNFUKIVTW23XIIYOG54MIYXXX27IKNOZJP \ / AMOS7 \ YOURUM ::
-#\[7]FT73JBBVXX5KVYN7DGNA6F6JNPXBGDXEAQBBMXCPDQM6MMAK3UDA 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,...,,,.,...,,,,,.,.,,,,,...,.,,,.,.,...,...,,,.,...,...,...,,,.,
+#FXLW2FJBL2AECP6A7PWZKFJAXXUDMFH7QJOY3FAKNOXZQQFPO5WIZXFNCK2J335RLIIGNRRSUGN5K
+#\\\|LFSNW2GO2R4GMY4E6KZERM6SCOBDNJKXF24AB7Q6RE62POWQM6T \ / AMOS7 \ YOURUM ::
+#\[7]EJ2YVTKVZSBAJGAKXY6UZBKT5K4BWEDJWXC2ISSO6J4DZOEIV2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

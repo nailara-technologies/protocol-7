@@ -26,9 +26,9 @@ metadata:
 - local sweep : 883 checked -> alive 847, gone 9 [ all 410 ], unknown 6
 - 863 alive local-only : 701 in pri's removed-log [ pri dropped them on
   purpose ], 43 in pri's trash, 119 unknown to pri -> upsert : 112 new,
-  50 refused [ trash + 7 student \ checksum blocks ]. owner then cleaned
+  50 refused [ trash + 7 student \ checksum blocks ]. Taeki then cleaned
   pri's queue by hand [ new 12, applied 17 ]
-- KKHN2 is 'applied' locally but TRASHED on pri -- owner to decide
+- KKHN2 is 'applied' locally but TRASHED on pri -- Taeki to decide
 - false 'alive' [ 200 on an expired page ] is rare, mostly Bauwesen \
   Architekt postings -- trust the verdicts
 - local jobsite RUNNING again [ started for the sweep ; it assesses ]
@@ -45,8 +45,8 @@ metadata:
 - live test BLOCKED on root config : pri web.cfg needs web.cfg.jobs_sync_ui_users = jobsite-replica [ ui role now keyed on the VERIFIED user, no token copy on pri ] ; local token rotated to a jobsite-replica one [ v7-zenki.jobsite-sync-token ] ; local jobsite.cfg needs primary_url = https://<srv-U-jobsite-host>/jobs-sync + sync_url_roles ...=ui. then restart local jobsite + compare with bin/dev/jobsite-ui-compare local pri
 - LIVE 2026-10-30 : local = replica of pri, jobsite-ui-compare identical [ 18 jobs ]. real causes : https body is character-decoded [ decode_json died, fixed b4d095df1 ] + local web never got the replica plugin code [ deploy restarted web on pri only -- after a plugin change reload plugins on EVERY host running web ]. CORRECTION : b4d095df1 also claims an undefined $mem -- WRONG, it is declared at plugin line 137 [ the change there is a no-op ]. still to test : one ui stage change local -> pri
 - stash@{0} = letsencr param-only send, half done [ set aside ] ; stash@{1} = old replica stash, redundant [ drop ]
-- [ DROPPED by owner 2026-10-30 : no longer practical ] - letsencr srv-U : its host name dns-01 fails -- CAUSE FOUND : srv-U = dns-01 via nameserv alias [ acme.<domain> ], srv-V = default http-01. INWX lacks _acme-challenge CNAME + acme.<d> NS for its names : 1 CNAME + 3 NS [ dn0000 dn0110 dn1110 = 3 servers ] each. its old name -> drop it from letsencr config once the new one has its cert [ else failed renewals from ~11-20 ]. <srv-U-jobsite-host> protocol-7.network <personal-zone> v7.ax ok [ v7.ax acme NS covers all 3 servers ]. owner adds the records at INWX. UNCOMMITTED letsencr param-only send fix [ 3 files ] set aside : param was never delivered next to args
-- 2026-10-30 08:22 : old sync token leaked into pri httpsd log [ pasted in a browser ] -> owner revoked it ; NEW v7-zenki.jobsite-sync-token : `::: srv-U web.auth-issue jobsite-push -ttl 31536000 | :: v7-zenki.jobsite-sync-token+ url=https://<srv-U-jobsite-host>/jobs-sync` [ token never on argv \ screen ; + form words = key=value headers ]. rotated, pushes ok again. pri still holds jobsite-push session ABIAR3KNEMPRO [ 06:38, unknown owner ]. ui role : keyed on the verified user id [ done ]
+- [ DROPPED by Taeki 2026-10-30 : no longer practical ] - letsencr srv-U : its host name dns-01 fails -- CAUSE FOUND : srv-U = dns-01 via nameserv alias [ acme.<domain> ], srv-V = default http-01. INWX lacks _acme-challenge CNAME + acme.<d> NS for its names : 1 CNAME + 3 NS [ dn0000 dn0110 dn1110 = 3 servers ] each. its old name -> drop it from letsencr config once the new one has its cert [ else failed renewals from ~11-20 ]. <srv-U-jobsite-host> protocol-7.network <personal-zone> v7.ax ok [ v7.ax acme NS covers all 3 servers ]. Taeki adds the records at INWX. UNCOMMITTED letsencr param-only send fix [ 3 files ] set aside : param was never delivered next to args
+- 2026-10-30 08:22 : old sync token leaked into pri httpsd log [ pasted in a browser ] -> Taeki revoked it ; NEW v7-zenki.jobsite-sync-token : `::: srv-U web.auth-issue jobsite-push -ttl 31536000 | :: v7-zenki.jobsite-sync-token+ url=https://<srv-U-jobsite-host>/jobs-sync` [ token never on argv \ screen ; + form words = key=value headers ]. rotated, pushes ok again. pri still holds jobsite-push session ABIAR3KNEMPRO [ 06:38, unknown Taeki ]. ui role : keyed on the verified user id [ done ]
 
 1. kimi replica mode [ session_f82e3d0d-576c-4123-a4f8-b63f915f5471 ] :
    primary_url, non-blocking pull every 120 s into the local httpd cache,
@@ -72,7 +72,7 @@ metadata:
 
 - DONE : 3. claim expiry fails the task [ 1fe4b9910, guarded by expected_agent ]
 - DONE : 4. pull-git hang was already fixed by c7189ffb7 [ no setup entry ]
-- KKHN2 : owner said drop -- web view already dropped it [ removed-log ] ;
+- KKHN2 : Taeki said drop -- web view already dropped it [ removed-log ] ;
   only the pre-replica jobsite store keeps applied/KKHN2.yaml, replica
   refuses local deletes by design -- delete it if replica mode ever ends
 - 5. start model now OFSQC4I [ d1a64fafb ], 72T4WFI kept commented
@@ -84,14 +84,14 @@ metadata:
 
 - slices 3 + 4 LANDED [ 82c6bc5c8 ], inert until k has 30 samples
 - ebd203883 p7_soft_require : .pm for one-word names, package names only [ no string eval : stash autoviv is a non-issue for dynamic loads ]
-- trashed-job rescue : eb9a83cff reassess scores on-disk data [ upsert never resurrects trash ], 798d26c21 dispatch.next let reassess entries through, b635ff097 manual url of a trashed job -> review whatever the score [ owner : scores jitter up to 3 points ], 6e99382f9 browser posts never plant id-only stubs. LIVE on pri : VSHN4 VKMN6 CTHN4 reassessed -- CLOSED 2026-10-31 : rescue worked, owner re-trashed VSHN4 + VKMN6 [ no interest ], CTHN4 in review [7]
-- replica LIVE both ways [ local -> pri forward ok after the localhost vhost symlink, owner-made : /var/httpd/localhost -> jobsite.local ; plain http from 172.24.32.1 is refused by design ]. aaf1beb21 a pull that predates a forward is dropped [ race seen : 2 quick clicks ]
-- 465122508 jobs.json canonical ; 4154739af ui dimensions in base.sort order [ owner reads loc + remote first : relocation decides interest ]
+- trashed-job rescue : eb9a83cff reassess scores on-disk data [ upsert never resurrects trash ], 798d26c21 dispatch.next let reassess entries through, b635ff097 manual url of a trashed job -> review whatever the score [ Taeki : scores jitter up to 3 points ], 6e99382f9 browser posts never plant id-only stubs. LIVE on pri : VSHN4 VKMN6 CTHN4 reassessed -- CLOSED 2026-10-31 : rescue worked, Taeki re-trashed VSHN4 + VKMN6 [ no interest ], CTHN4 in review [7]
+- replica LIVE both ways [ local -> pri forward ok after the localhost vhost symlink, Taeki-made : /var/httpd/localhost -> jobsite.local ; plain http from 172.24.32.1 is refused by design ]. aaf1beb21 a pull that predates a forward is dropped [ race seen : 2 quick clicks ]
+- 465122508 jobs.json canonical ; 4154739af ui dimensions in base.sort order [ Taeki reads loc + remote first : relocation decides interest ]
 - sign tool appends an AMOS7 block to .html it is handed [ removed by hand in 4154739af ] -- never pass unsigned web files to p7_sign, or fix the tool
 - open : night-brake side-triggers ; stash@{0} letsencr
 
-#,,,,,,,.,..,,,,.,...,,,.,,.,,.,.,,..,..,,.,,,..,,...,...,...,..,,.,.,...,,,,,
-#O5ZSS3SB6WCRYZLNZYEOVTYKSW7R7B42U4KP5EPAT2NS7UGICEI5XD4MYZ3YVUDSWQ5T7VBFCBZXE
-#\\\|TWDXKHSDIEP66OTVLQCS3WQ4CMHKMA6TGPH5VUCZD5RTTFO56TT \ / AMOS7 \ YOURUM ::
-#\[7]YBQSFGG6RA423FOVLHG7BLIBWUUNLMKIR34WOTVV6CV36BJWWYBQ 7  DATA SIGNATURE ::
+#,,..,...,..,,...,...,,.,,,,,,.,,,..,,...,...,..,,...,...,..,,.,,,.,,,,..,,,.,
+#Z7NOQSYW6Y3EYTUYXKI3LC42YQ2K77ATX36ABEWN5EOTWICOBRMPK4V3GGO2CXYSKGZUAMX6FLDLQ
+#\\\|362GTYKUPFPFQIWFHSKHLNS53LSEQDWTE2BY4G2UWCKTTK6BJOJ \ / AMOS7 \ YOURUM ::
+#\[7]Q6JJ74OGJ3Y5Y4TOBVADZYIWP6X5VBE2RQB3PZVW3RLNSDQCUWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

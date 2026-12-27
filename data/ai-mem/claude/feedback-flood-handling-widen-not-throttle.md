@@ -9,11 +9,11 @@ floods on externally influenceable parameters [ session ids, 2026-12-22 base.gen
 
 if a slowdown is ever wanted, it is async, adaptive and keyed by zenka name : only the one gone wild is slowed or de-prioritized, using the existing priorities, never a global throttle.
 
-**Why:** a global slowdown lets one misbehaving source degrade everyone ; owner wants full speed for the rest.
+**Why:** a global slowdown lets one misbehaving source degrade everyone ; Taeki wants full speed for the rest.
 **How to apply:** for any flood \ DoS guard, prefer graceful widening + visibility ; per-source de-prioritization only, never blocking delays.
 
-#,,,.,.,,,..,,.,.,..,,,..,..,,,,.,,..,...,,,.,..,,...,...,...,.,.,,..,.,.,..,,
-#GUSNVS6IXAOYEQMWII35CFPZER72ID7O425XG4OWXBZ2GVECXO4GE2H6XF4XRBMAS2LF764LC7DPY
-#\\\|4AB4ODJQBLELK7WAYSLY5TWIT4LNB5YVA3SNRDWFIRILKX76XBJ \ / AMOS7 \ YOURUM ::
-#\[7]WNLP3TJKHYXX7LIJN6NYGYZWJGT3HDUSZUQWLQTYWHXI6UFOUADQ 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,.,,,,.,,.,,,,,,...,...,,,,,.,,,..,,...,...,..,,,,.,.,.,...,.,.,
+#XCFFWSURDKTE2JZGZYUT73XUSZWI34KRTTZRGB5NDNPHFLR477RYZMFV7LCD73F6H5XMZS5CGIJKO
+#\\\|B3YCKVDRSLBYSK2ZGH2GYQBW6YBCPWPPBCFY6GD4LBIEB5K6VWI \ / AMOS7 \ YOURUM ::
+#\[7]FYPJXSIY5WIZEHLVR2ED5WTHIWFHEUH262W3H6HGDS74N2VH5UBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -62,8 +62,8 @@ the lesson : verify a bug's effect before naming it.
   remote-fetch-client ] -- generated without the filter, or misread format.
   investigate [ public keys only ]
 - user to decide : vault `rekey` [ new id + random key, re-encrypt every
-  version ; old copies stay readable with old secrets ] vs owner-key
-  rotation first [ host-root rotation exists : PIN_ROTATED ; owner key has
+  version ; old copies stay readable with old secrets ] vs Taeki-key
+  rotation first [ host-root rotation exists : PIN_ROTATED ; Taeki key has
   no path besides re-pinning by hand ]
 - DONE 2026-10-15 : /etc/fstab /mnt/ext-xfs-data has nofail,x-systemd.device-timeout=13s [ reboot with the usb disk renumbered + not attached had stopped boot in emergency mode ; wsl --mount \\.\PHYSICALDRIVE<n> --bare, the disk = ADATA usb, sde3 'Taeki-data' ]
 - live : a sessions secret hold \ release through host-edit \ user-edit form
@@ -71,8 +71,8 @@ the lesson : verify a bug's effect before naming it.
 - small : rewinds via '\b \b' if the vault prompt still flickers ; recovery
   code typed back still passes regexes
 
-#,,,,,...,,,,,,..,.,,,,.,,,..,,,,,,,.,,.,,.,.,..,,...,...,..,,,.,,.,.,.,.,.,,,
-#G4REDHKIF2Q64QS35GTUM23CXQCJ3CQ5E5XB6PXCB7PWHPJYKKNVGPCESQQ4JBJV7D7NG2GD2ALBW
-#\\\|LNDWSBAQJOY7H36H2JUIQTUM5VB7KM67VCC3QKWQJMFCGWG6Z5C \ / AMOS7 \ YOURUM ::
-#\[7]2FMA5MKMTW7OTL4CI6AZZVMAYVC6XJKBV7QFCPYYRF4D4PSHAMAI 7  DATA SIGNATURE ::
+#,,..,.,.,...,...,,,,,,,,,,.,,,,,,...,,.,,,,.,..,,...,...,.,,,.,,,.,.,...,.,,,
+#U23YV5CEWZEVS6ZG4YWSZYDRR3QBTSX6TKJ5INVFZLJT4GJD63Y54Q7NV5CGKPF44YV5NL7O3XNQM
+#\\\|5F3XUWPOSINB2VPK6NKTKMQRJ7UZXQYT33GQZK4WSFDGSASYZ6A \ / AMOS7 \ YOURUM ::
+#\[7]63I2PRR52VTAJITY4TYCS6OGJFWPOAMSMC7QRJ2466HUNYPMSQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

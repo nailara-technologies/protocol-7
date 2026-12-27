@@ -8,8 +8,8 @@ metadata:
 ---
 
 When a file/directory is owned by `protocol-7` (or another zenka user) and I hit
-`Permission denied` trying to fix ownership, chmod, or delete it, do not reach for `sudo`.
-This has come up repeatedly across sessions (jobsite var-dir ownership, web-cache duplicate
+`Permission denied` trying to fix Taekiship, chmod, or delete it, do not reach for `sudo`.
+This has come up repeatedly across sessions (jobsite var-dir Taekiship, web-cache duplicate
 cleanup 2026-07-01).
 
 **Why**: the user has explicitly rejected a `sudo -n chown ...` tool call outright via the
@@ -44,8 +44,8 @@ its real uid and permissions, no sudo :
 [ answered uid=777, models dir visible, invokeai db `Permission denied` ].
 give dispatched agents this recipe instead of any privilege switch.
 
-#,,..,.,,,,,.,..,,...,,..,..,,,,,,.,,,.,.,,,,,..,,...,...,,..,.,,,.,,,,,.,,..,
-#OQ6QZNAJSSUBGTECFJ3UFT7GNJJ6EA3QHNP22ASTMBVDEZIEY274PH4KSHF6JLXWUXW25ZDZDUYEU
-#\\\|BRLCZHPBP3WPIBGMH6HEPHOSWQIEAEA2QFPOW24DAHJ3GF5JXP6 \ / AMOS7 \ YOURUM ::
-#\[7]6WM72BLFIHPPLPN2ZQ5RYEHEHTGPVBTJUD2NY5HRKVCY2KK3SIAQ 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,,,,,,,.,,,,,.,,,.,,,.,.,.,...,..,,...,...,,,.,...,.,,,.,,,...,
+#J3MQXLEBGKQ322YY2ZCLQJ6G2OHFAWI424EPK6X2IDG5RPHJYG6U4VDESQ3WCUPH53CNBEBPUIUHW
+#\\\|LXI4NY37GYI656BQMLTHKTVE5K42XAOBJ3U4KPBJQFXVFUCKE3G \ / AMOS7 \ YOURUM ::
+#\[7]42CGHDJKGFGVUUVSGJ4BZIRVNOIPP4HVUKXZ3ZXWLSMIXPVVRADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

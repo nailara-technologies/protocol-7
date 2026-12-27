@@ -21,8 +21,8 @@ this specific case.
 
 Observed 2026-07-19 on the coding-zenka scratchpad-rescue task ([[topic-scratchpad-rescue-coding-zenka-task]]):
 K3 delivered high-quality, self-correcting work, but a share of that quality traced back to
-targeted human-supplied context mid-task — the chmod-child ownership pattern (it was about to give
-files direct `protocol-7` ownership, which would have worked, but the existing chmod-child mechanism
+targeted human-supplied context mid-task — the chmod-child Taekiship pattern (it was about to give
+files direct `protocol-7` Taekiship, which would have worked, but the existing chmod-child mechanism
 was the established convention), the `File::stat` overloads-`stat()` gotcha (non-obvious, would have
 cost real investigation to find alone), and some directly-relevant context templates that cut
 investigation cost. (Per the correction above: minor issues, not the main story.)
@@ -43,8 +43,8 @@ already partially built as the coding-zenka's context-template system
 treating "how much discovery cost did the task file save" as a first-class metric when writing task
 specs, not just correctness of the final ask.
 
-#,,,,,,.,,,.,,,..,,.,,.,,,...,.,,,,,,,,,.,,,,,..,,...,..,,.,.,...,,.,,,,,,.,.,
-#G2RATNOKHNKDOW4DMDEALBWEMRG4KEBR7VLBVEEXFRB6VUWBSTYGODGFHDTF52E3AGIFZ5YM3JCNU
-#\\\|AQQR7E22FDRWVWUHQJR7UKH4DZROY44EQYKYT36E24ULNPPSZSR \ / AMOS7 \ YOURUM ::
-#\[7]5DW2BDMNKJR7SD2RPOMP4OZC5SCG2KG4HEATS43W356I5HZHHKCY 7  DATA SIGNATURE ::
+#,,,.,..,,,..,.,,,,,.,,,,,...,,,.,...,,,.,,.,,..,,...,...,..,,,,,,,,,,.,,,,.,,
+#FHW5IM75BBJUP6PABHMLASZ2JFBHHTTGA72GORMPTDL2XX4BXNQZ5R42QCVECRMAZKKKCABE2IUR2
+#\\\|RTBBKKSXSN32FDEYWHNYEJI6Q7IK54HGCYI3LTTHERTV6GF32DH \ / AMOS7 \ YOURUM ::
+#\[7]3KFKSJPXOUG5FIAGFT7WATIYJGGB3XLY3EJXFWJJJRY4Z5XXXCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

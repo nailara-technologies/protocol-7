@@ -62,7 +62,7 @@ budget at the end : claude 7d ~75 %, kimi 7d ~66 %.
 - LOCAL JOBSITE AND LOCAL HTTPD ARE TERMINATED ON PURPOSE : its pushes
   overwrote pri's web cache [ stale stages, dropped entries ]. pri's own
   jobsite stayed correct, a full pri sync restored the active jobs. the
-  owner deletes the 22 leftover web-only cards [ 18 skipped batch, HWWN4
+  Taeki deletes the 22 leftover web-only cards [ 18 skipped batch, HWWN4
   WYCAC YDO5S 65454 ] in pri's ui
 
 ## open, in order
@@ -92,8 +92,8 @@ budget at the end : claude 7d ~75 %, kimi 7d ~66 %.
   the refusal [ models -> coding.inference-status, a19d04a1a ] ; the
   refusal is logged by CUBE, the caller only sees an empty answer
 
-#,,..,.,.,,,,,,.,,,,,,.,.,,..,,.,,.,,,.,,,,.,,..,,...,...,,.,,.,.,,..,,,.,.,.,
-#ZTXUD262U3AZXSXEMYX2NICYZGUHGXLTIHHQQKH33ZOXX6AJRDAZRB3YSERUULA2R24JXKSCAGUHI
-#\\\|67DXD5FR2PFUIILC65YXXCTCK4ISBYA6PFLJZZA7T52FLHTVW44 \ / AMOS7 \ YOURUM ::
-#\[7]GCUTXXLXLHETCUQYU5IS6I5A6XEO2PNU2QKLVHDXEO6KHXA6D4CY 7  DATA SIGNATURE ::
+#,,..,...,.,.,,,.,.,,,..,,.,.,..,,.,.,,..,,,.,..,,...,...,...,.,.,.,,,,,.,,.,,
+#554MQY6374RQFPYAKGR5RHRPLSU4V3VZCXREGYGU75GUTYVG2TDBCK6SATAFFDVHJXK5XLWFY6TYS
+#\\\|L65HFC5PUQQBWKJPWFXYPKNRRZC7Q3B6JTFOYLAU76IMJ3YAXVP \ / AMOS7 \ YOURUM ::
+#\[7]PG7AJIHEA626GWBRCYPNJ7MHCFHLHFYUZ5JGBP2SLCK3IARFDICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

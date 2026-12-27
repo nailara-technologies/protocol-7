@@ -1,6 +1,6 @@
 ---
 name: reference-list-subroutines-signed-set-membership
-description: why src/base.list.subroutines exists [ owner 2026-10-22 ] : signatures prove a file was genuine ONCE, not that it still belongs -- a deleted module restored by an attacker keeps its valid signature ; the signed list is the set membership. keep it until a signed tree root replaces it, and any replacement must sign the SET
+description: why src/base.list.subroutines exists [ Taeki 2026-10-22 ] : signatures prove a file was genuine ONCE, not that it still belongs -- a deleted module restored by an attacker keeps its valid signature ; the signed list is the set membership. keep it until a signed tree root replaces it, and any replacement must sign the SET
 metadata:
   type: reference
 ---
@@ -24,8 +24,8 @@ statement of the SET catches that -- the list is that statement.
   coding.input.decode in b7a1594d4 ] ; see [[feedback-devmod-whitelist]]
   for the manual-add case
 
-#,,,.,,.,,..,,,..,.,.,.,,,.,.,,..,..,,,..,.,.,..,,...,..,,...,.,.,.,,,.,.,,.,,
-#637J3WERBOVDXKIZZU3O7KIOFJ55OBRHVTBFO65LTQN6JUMNCZP6SQQLKJVQ6TLY42M355FAGNZNM
-#\\\|XB6CSKKRDE2C3SHNSAAFAWEZM6JBNCLTW2H4KOPE4NQ5CTDJZRO \ / AMOS7 \ YOURUM ::
-#\[7]VCBS47KSWHF57BMD4NCWWQR46U2GUQBT23IKSECJW6TVSXMCMMAI 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,...,,..,.,.,.,,,.,.,,..,,..,..,,..,,...,...,.,,,,,,,,..,,..,,,.,
+#CVNFGZPXVM6XHO5RX2M5426L64THRPQGV5NE5X5GDHRZ7MLLZAUIZAL72NGPWV4C3JUZX5G6OSH7Q
+#\\\|7ROQ6X4O6VC5N6N5IA7YZ6OCIDYEMWOD46U366EGRE3VK2WZHIK \ / AMOS7 \ YOURUM ::
+#\[7]4RXR6MABMNFPXQVOWQPRYFUKQZTZOVJJ3QCE6ZKHGP77WC4TJYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

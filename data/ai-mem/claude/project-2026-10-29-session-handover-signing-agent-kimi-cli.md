@@ -63,11 +63,11 @@ metadata:
 ## still open from 2026-10-28
 
 srv-16 : route-history verdict pending ; discover peers [ this dev host is
-WSL2 behind nat -- `networkingMode=mirrored` or a native host ; owner root
+WSL2 behind nat -- `networkingMode=mirrored` or a native host ; Taeki root
 for trust ] ; nodes orbital-p7ref log spam ; `p7-deps help` drops `\`.
 
-#,,,,,,,.,.,.,,.,,.,.,.,,,,,,,...,.,.,,.,,,..,..,,...,...,,..,..,,...,,,.,,,.,
-#37ABRB4ZKEXYENWQ5MZYLONF2IGAG7ZR6NGCJWH4FEXB2M3XDOWLX235QTRIH3QBZQXJEQ7BESCEK
-#\\\|QF3AUGX4NACPUCNJJJKLO23NS7MZRXE7TVVSCYXLGCEB7P4ZXXR \ / AMOS7 \ YOURUM ::
-#\[7]X3VLIENVB6PM3UZ4IPFEP453SBIS6TBVT4P3YORYKBRWCLZXLWAQ 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,,.,,.,,,...,...,.,,,,,,,,,.,...,..,,...,...,..,,..,,,.,,.,.,,,.,
+#RTICE324OUKYGUFORAQIGGVVJCNVVNPRCEA3MPUXRPB3CR2ODCC2QEXTCAW27T2D6MSVPKQIFIWUC
+#\\\|FIWZBWM33TJKS5PGJCO2YYJAN4DWJGMPTGCJLN2RWWGF733FGHY \ / AMOS7 \ YOURUM ::
+#\[7]R3VVLDQYEOKNYPMK2W35F5S4NSAWU4TYIIA3BXK4GV7FQTZNWSDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

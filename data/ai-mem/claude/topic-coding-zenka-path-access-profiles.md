@@ -1,6 +1,6 @@
 ---
 name: topic-coding-zenka-path-access-profiles
-description: "design-only — composable read/write path-access profiles for coding zenka tools, zenka-scoped ownership + content-provenance taint, membrane concept"
+description: "design-only — composable read/write path-access profiles for coding zenka tools, zenka-scoped Taekiship + content-provenance taint, membrane concept"
 metadata: 
   node_type: memory
   type: vision
@@ -25,7 +25,7 @@ called by every file tool, replacing the current per-tool ad-hoc logic. this alo
 list_files/context.file drift.
 
 **two independent axes, not one:**
-1. **ownership / reachability (containment).** paths reduce to the *zenka that declared them*, not to
+1. **Taekiship / reachability (containment).** paths reduce to the *zenka that declared them*, not to
    "protocol-7-managed" as a monolith. `/etc/protocol-7/jobsite/*` and `/var/protocol-7/jobsite/*` are both
    jobsite-owned despite sitting in traditionally-opposite unix zones (etc=config, var=data) — the unix
    hierarchy is a proxy for a trust question protocol-7 can answer directly once it owns the whole host.
@@ -38,7 +38,7 @@ list_files/context.file drift.
    content). provenance should be a declared tag per subtree (the owning zenka declares it), not inferred from
    directory prefix.
 
-**composition rule (tentative):** ownership sets the *reachable* ceiling for a task/profile (containment).
+**composition rule (tentative):** Taekiship sets the *reachable* ceiling for a task/profile (containment).
 provenance tags drive *write* subtraction within whatever's reachable: any task session holding read access to
 an untrusted/ingest-tagged path should have write dropped from trusted/operator-authored paths BY DEFAULT —
 even ones inside the *same* zenka's domain (e.g. a task reading `jobs/` should not also retain write to
@@ -127,7 +127,7 @@ it's structurally impossible for an open system built on others' work by constru
 `data/md/design/CODING-ZENKA-ACCESS-PROFILES.md` formalizes this into a phased implementation plan (Opus-drafted,
 grounded in real code: `coding.tools.dispatch` never receives `task_id`, three incompatible per-handler path-
 resolution styles already exist, `chmod_child` escalation must be gated before write-check fires). key discovery
-during that pass: axis-1 (ownership/reachability) needs **no new declaration mechanism** — it's already structural
+during that pass: axis-1 (Taekiship/reachability) needs **no new declaration mechanism** — it's already structural
 via `src/base.path-set-up.check-zenka-paths` (`<var_P7|etc_P7>/<zenka-name>/`, chowned to that zenka's own
 unix user). axis-2 (taint/provenance declaration channel) remains the one genuinely open piece.
 
@@ -184,8 +184,8 @@ taint-declaration channel (open question in the design doc) are the remaining op
 mechanism: that one gates *write actions* on approval, this one scopes *what's even reachable* per task/profile
 before approval would apply).
 
-#,,,.,..,,,..,...,,,.,,.,,..,,..,,,,.,,,.,..,,..,,...,...,...,..,,.,.,.,,,..,,
-#QNIFKCY6WZYCAD4NTF23FMIVRB2VOWIBQ457VCAHLID4JRMIFZSUJA5QTNR2BU3QL6RGTCYM6N5TC
-#\\\|H63RHH2I75HTNKL46R64CM2V664NDSJ2KVKPLFPER45ZBA5W7TL \ / AMOS7 \ YOURUM ::
-#\[7]ONYETWLIYQCNDQAGFMU47GMC4LM7NXNOAMSPM4LG4RTB4IY4JMDQ 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,,,.,...,...,,..,,,.,.,,,,,,,...,..,,...,...,,..,...,,..,..,,..,,
+#2U5GLE7PTWBAD6VIB7ONLH7LSSM4SQD4DSRLKYJY2F6LL7J3PKAJIGWRSDP3JM7JMG46JPYW57U5S
+#\\\|2AY7SPQYN4KYXQRYT3QZJ6UIQAGAPJ3DEWL54QNJRB33QTZPAMQ \ / AMOS7 \ YOURUM ::
+#\[7]SGJOGKKX6C7AE5XQAIUNQ6ORX2VSYY6KOSCEEA3SRVUP4YDZDIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

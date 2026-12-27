@@ -15,7 +15,7 @@ failed a 4-line edit ; with `repeat_penalty 1.0` + `dry_allowed_length 64`
 [ eb17c9e97 ] the 14b and the 35b pass it exactly. the tool output was
 clean the whole time -- the models wrote the broken strings.
 
-**Why:** the owner : 'the risk with adjusting parameters for outliers --
+**Why:** Taeki : 'the risk with adjusting parameters for outliers --
 those suddenly apply to all models'. sampler values are read globally
 [ `coding.async.send_request`, `coding.self_test.async_probe`,
 `coding.tools.http_inference_client` ] and those callers still carry the
@@ -44,8 +44,8 @@ model 'surprised' by what it said. fixed with dry_penalty_last_n = 1024
 to a correct, tool-written review. a model failing tool calls : check the
 sampler window FIRST.
 
-#,,.,,.,,,.,,,,,,,,,.,,..,,.,,,.,,.,,,..,,,.,,.,.,...,...,.,.,.,,,.,,,.,.,,..,
-#OCHIEETRHBXYUO74VEW25OGPEDARUUEMUP6T54SQZ7J2FCGWG7SV3GWDZGFJKWBOOJXWWYF2SU2WK
-#\\\|4RO3QTCB3BCJ4GV7DFSTIS45UW2KZWR6F775COEHZBAQYAEDONW \ / AMOS7 \ YOURUM ::
-#\[7]K4OY7ECMWY7JZFAJAONQDCOG5TBKXPH7GQ6INJMHO4XD4V77DIDY 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,...,,..,.,,,.,.,,..,,.,,,.,,,,,,.,.,...,...,..,,...,,,,,,..,,..,
+#6RHBF7WOA4KPYLV7DZ4FNXY6S567LGC2S3HPKD2Y53M7AUFZBGYCJULASEG3FNBPDSAJA4YPFTMVW
+#\\\|QUCRR5KEQRT763KITSKFHJQT46GHM4UPJ2SZVZD3GMN5EOEQWT5 \ / AMOS7 \ YOURUM ::
+#\[7]5C5UTBIRMONY4O2VPH7OHZDHJ6BZZINRPQAD44ZV47LT7IZO5GBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

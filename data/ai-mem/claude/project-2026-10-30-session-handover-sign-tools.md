@@ -15,7 +15,7 @@ metadata:
   when sane [ 3 files differ, counter HEAD + 1, same version, nothing else
   changed ] ; already-valid requested paths are staged ; a slash-less path
   not in src/ is refused up front [ kimi ]
-- 15bca6f7b models : claims record owner coding instance + target backend ;
+- 15bca6f7b models : claims record Taeki coding instance + target backend ;
   coding sends cube.models.coding-online at startup [ source_zenka_sid
   alias ] ; models releases the previous instance's coding.* claims [ kimi,
   target check added in review ]
@@ -39,14 +39,14 @@ metadata:
 
 - new modules : git add them BEFORE p7_sign, run `bin/dev/p7-commit-plan
   -apply` without paths until bug 2.1 is fixed, never hand-edit
-  subroutines.load-early [ owner denied that : use gen-sub-whitelist ]
+  subroutines.load-early [ Taeki denied that : use gen-sub-whitelist ]
 - regenerated files lose their footer : sign them, incl. the BINARY
   module-dependency-graph.txz [ a text tail check misses its footer ]
 - unsigned top-level files [ AI-COLLABORATION-GUIDE.md ] : stage by hand
 - descr lines <= 55 chars [ pre-commit hook ]
 
-#,,..,..,,...,,.,,..,,.,.,...,,.,,,..,,,,,,,,,..,,...,...,,,.,...,,,.,,,,,,,.,
-#SLKZLL7RHYY4WC6JE547CKM7WDOO2Y6XLL7ITEJB2ZMWPKHRHJM7X7W4ULCB7OYPIBWLTQDCPF2VU
-#\\\|6FLGPEOT3KGWCYG2363KKUDDOJTC2YWQG6YPYWO2JMVDKGN2CKS \ / AMOS7 \ YOURUM ::
-#\[7]ZUCGPGJNCSLMK6X5SHRWQ5RILX755WUHBQ2PZV5N7JQVEJSYQQBA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,.,,..,.,,,.,,,,.,,,..,,.,,,..,..,,...,...,,,.,...,,..,...,.,.,
+#VC7PU3KS5OCD62BHMTO2T2KOQBF7KW2GTP5RVQ4HACH3TCOT4GL77TGAG4M3ACYY5IE3SISKNVCSC
+#\\\|7SLYK7FUM7VXODL4CBAOXMZXMQIKTWI5AFDTI47UQV6RPCXNT36 \ / AMOS7 \ YOURUM ::
+#\[7]SUYLTXFTI2VSESQ2OGLJ37OQTPEYVK3LRSP3ZPHGH5K7FACG44CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

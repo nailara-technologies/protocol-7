@@ -35,11 +35,11 @@ lessons :
 - `~/.ssh/config` proxy changed to the new address after a reboot [ backup .bak-proxy-7 ].
 
 next : design step 6b [ lazy backwards transcript fetch, dedup branches ], then related-episodes
-discovery. owner idea recorded : development signatures with an authorized base at restart
+discovery. Taeki idea recorded : development signatures with an authorized base at restart
 [ data/tasks/zenka-registration-manager.md ].
 
-#,,,,,,.,,..,,..,,,,,,..,,,..,...,,..,.,,,,,,,..,,...,...,,..,,,.,...,.,.,.,,,
-#O3EZFV4FRDVD643VGNHA2RVDKOC24EKDF4HYB26UYYRNLAAASN6JHT5RZD4XEIFELPZIADNPER37W
-#\\\|ZREPTQIDR7BUITF4EAIDBK4ETI37Z6EXHWJ2SKLENVOJ6RMENMX \ / AMOS7 \ YOURUM ::
-#\[7]LUEMI5MRF7TOFAIBXHIMCYJWDBGD35KFC7DPV4HQF2J7TSOZV6CA 7  DATA SIGNATURE ::
+#,,..,,..,,.,,,..,.,,,..,,,.,,...,,,,,..,,.,,,..,,...,...,...,,.,,...,.,.,,,.,
+#NRMFL5RHEAHTBNGI56URRWWFS4PZH6K2COJGLFOKJ2KDUK2RCA4LYVDG6QNIXB63EKDGPUJIQDYXY
+#\\\|GCSI2IOC3LVTBHBKTUQQXBQRVAB5LMLB4YHLVIJT4RCJACPQTTA \ / AMOS7 \ YOURUM ::
+#\[7]PLKEZXEE6EXXUIE3D46TLZLDXEQ2CXP3L2WZTA6XZP4JG4TJC6AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

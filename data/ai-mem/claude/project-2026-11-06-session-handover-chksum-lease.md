@@ -21,10 +21,10 @@ follows [[project-2026-11-06-session-handover-host-labels]]. all four servers on
 
 **logs** : level 1 lines do not reach the /var/log zenka files reliably, read the console /dev/shm/.7/STDOUT/* with colors stripped.
 
-**next** : N7FS dogfood [ owner has not chosen what to import ].
+**next** : N7FS dogfood [ Taeki has not chosen what to import ].
 
-#,,..,,..,.,,,,,.,,.,,,..,,..,...,,,.,.,,,...,..,,...,...,..,,..,,.,,,,.,,.,.,
-#Y55KVZDFO77GZ7DIYAML3PV4REAHYHPVYMJRZ4RQNXITTJZIBDZ5RJ4OREEKT3TUDS4MEEWCW6N26
-#\\\|BJXVFSB3TN7IHXS34PGRLCTMAJ5KIT42QERL6PGGPYZHRWM6W6X \ / AMOS7 \ YOURUM ::
-#\[7]FGJAUVF3WAATQQPQ3M7ZRLQSKYWAPOGIF2BV6FDM2UUAOHERASAA 7  DATA SIGNATURE ::
+#,,,,,..,,.,.,.,,,..,,,..,,..,..,,.,,,,..,.,.,..,,...,...,,..,,,,,.,,,,.,,,..,
+#3246ZAZBXK5XCS2GVX5SMTIRR3NST2TYCCXNAJW63HFFCWQABGFAMQPZVCM6OFUQSBIZMLUAS4YGA
+#\\\|4BIV6FBZPMF4MS7HEI76UG2LR4TLSWE5MI7M4SYNPCGWWMJJI6I \ / AMOS7 \ YOURUM ::
+#\[7]CNUVVQJUVXJTJ4XXQXQPLYSUJRKL2UBPAGKMCFZGVEXKONLQ6WCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

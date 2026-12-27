@@ -7,7 +7,7 @@ metadata:
 
 `bin/Protocol-7` lines 35-38 set `use open qw| :encoding(UTF-8) |` and
 binmode STDIN \ STDOUT \ STDERR to UTF-8. deliberate project default [ the
-owner confirmed 2026-10-24 ] -- modules are compiled inside its lexical
+Taeki confirmed 2026-10-24 ] -- modules are compiled inside its lexical
 scope, so EVERY plain `open $fh, '>'` \ `'<'` in src/* carries the layer.
 
 **Why:** 2026-10-24 : `site-yaml.outbox.write` printed `JSON::encode_json`
@@ -32,13 +32,13 @@ see [[project-2026-10-24-delta-link-managed]].
 - a reduced test of such a bug must include the layer [ `use open` in the
   test ] AND the real send step -- a test that downgrades or encodes by
   hand hides the defect [ the first 2026-10-24 test passed falsely ]
-- direction [ owner, 2026-10-24 ] : keep the default for now [ ~217
+- direction [ Taeki, 2026-10-24 ] : keep the default for now [ ~217
   plain opens in src/ rely on it -- flipping it = silent reverse mojibake ],
   move file io behind `base.file.*` with an explicit text \ octets mode,
   later swappable for local \ network filesystem or transport layers. done
   when toggling the `use open` default changes NO write anywhere -- every
   site defines its own layer. new code : say the layer, never inherit it
-- the transformation runs in prioritized groups [ owner ]. inventory
+- the transformation runs in prioritized groups [ Taeki ]. inventory
   2026-10-24 : 267 plain opens in src/ [ keyword heuristic, a perl scan
   over +-40 lines of context -- regenerate before each group, do not
   trust the counts ] :
@@ -54,12 +54,12 @@ see [[project-2026-10-24-delta-link-managed]].
      already right, only make it explicit [ mechanical, base.file text ]
   5. unclassified [ 17 ] -- classify by hand
   outside src/ [ bin/*, AMOS7::* ] `use open` does NOT apply : own group
-- mojibake in jobs : `jobsite.repair-encoding` [ dry run default, owner
+- mojibake in jobs : `jobsite.repair-encoding` [ dry run default, Taeki
   runs `apply` ] ; files : [[reference-unicode-encoding-repair]] ; format
   literals : [[utf8-module-literals]]
 
-#,,,,,.,,,,.,,,,,,,,,,,,.,.,,,,..,,..,.,.,..,,..,,...,...,..,,,..,..,,.,,,.,.,
-#XW67AWNC46OVRGFSENG32ZYDYK7FOFIYV4H2LP3CMMLWTVKBZIXFUFTQOBZKVJILGX3O3G73VXEHA
-#\\\|5KY3YHOFSHTWY76CETU7MPIY6D5E622RCATDDQSX6RMIPSG2KXP \ / AMOS7 \ YOURUM ::
-#\[7]3IT2U6JVWKRROTVLNKZNYHJNGG633SKOVIYSVYDRCD3KO3POMGAQ 7  DATA SIGNATURE ::
+#,,,.,...,,,.,.,,,,.,,..,,,,.,,,.,.,.,...,.,.,..,,...,...,...,.,,,...,...,..,,
+#NXS3MEA2P4SIHS4ENO2BZTFH6AR24FPK3OIM5Q3IMH5L4VJVQM65MAMVRL4OSMUAXZ6UZ5H3GORZS
+#\\\|U5FE6CVMDGVMSBHD4DDDXKQHNENPDA3DBG77ANDQ7US45VXDIUK \ / AMOS7 \ YOURUM ::
+#\[7]UWQK7UDW3XHFGUXJNG6Q3QZ2KN6WDMM5WLE6K2ZF453HHV4G3QDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

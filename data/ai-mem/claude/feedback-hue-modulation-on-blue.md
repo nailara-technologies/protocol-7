@@ -6,7 +6,7 @@ metadata:
 ---
 
 hue rotation and animated gradient overlays are the main graceful upgrade path for the
-ui, terminals later too [ owner 2026-12-08 ]. colour is always a modulation ON BLUE ;
+ui, terminals later too [ Taeki 2026-12-08 ]. colour is always a modulation ON BLUE ;
 other hues only as a separate layer above it.
 
 **Why:** one look everywhere, and deep blue stays easy on the eyes
@@ -15,8 +15,8 @@ other hues only as a separate layer above it.
 **How to apply:** base colour blue, effects shift it a little ; a full rainbow only in its own
 layer that can be switched off without changing what is below. the ticker outline is the example.
 
-#,,..,...,.,,,,.,,,,,,.,,,,.,,.,,,,.,,,..,...,..,,...,...,...,,..,,.,,.,.,,..,
-#YB3TXJ6QLO2CBGA5ARCF7G572MHAHFQT7FXTTZ24IFDRGLLSBAHWCKP7NX47QRHC36W2ITGBXQ7CO
-#\\\|NJ5WQZS7ZZBUYI5QT46JA64BX7G7HFPS2YWKTMUYUCEQZMO5VWU \ / AMOS7 \ YOURUM ::
-#\[7]B6S7WFWQ3JCXG5RIKUDH77TK3M5ZFBPDAE33EOAFPEOKC277NKBA 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,..,.,.,,,,,,..,...,...,...,..,,..,,...,...,...,.,.,,,,,...,...,
+#AJGDDP6UD27LZSXZNNEUHJBWFGZK5L6VKKFBASWN5MIHUVMUSIKH3TZTXAGT2RFDET5XM6QX5TOGM
+#\\\|VAK3JMKPTUWIAMXC57X2NHLUSYWHISLDZZQLY6XYVTWEEVAZQ5L \ / AMOS7 \ YOURUM ::
+#\[7]N3QWSQYWXHFL44ZIOBOBJMU2Y6HZNLKBSBHS53KFG2FZMC3WTUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -56,11 +56,11 @@ empty; no async path exists off `cube_command`). Real implementation of the
 batch-harness doc was dispatched for the first time 2026-09-21 (kimi
 session `a8a8213c-e355-4137-9036-7aabd4921740`, see the harness doc's
 "SUPERSEDED 2026-09-21" concern-2 section for the checksum-native,
-zero-git design the owner specified for that dispatch).
+zero-git design Taeki specified for that dispatch).
 
 ## BZPO73Q's final deletion + trash purge — 2026-09-21, undocumented until now
 
-owner reported directly (2026-09-21, no Claude/kimi session backs this —
+Taeki reported directly (2026-09-21, no Claude/kimi session backs this —
 checked via `session_catchup` across all sessions in the 09-20 16:32..21:00
 window plus a direct grep of every local session `.jsonl`, nothing found;
 this was a manual action outside any AI-assisted session) that BZPO73Q was
@@ -68,7 +68,7 @@ deleted a second time (this time for good — too slow to be worth the disk
 regardless of the template fix) and the models trash was subsequently
 purged (`models.cmd.trash-prune`).
 
-**owner's stated reasoning for the permanent (not just re-trashed) removal**:
+**Taeki's stated reasoning for the permanent (not just re-trashed) removal**:
 ~2.5 tok/s is slow enough that leaving BZPO73Q in the model registry would
 keep causing errors/timeouts across every future sweep and batch-test
 iteration that walks the model list, unless the harness/sweep machinery
@@ -79,7 +79,7 @@ precedent for [[MODEL-BENCHMARK-HARNESS]] / the model-batch-test-harness
 work: even with a tps-relative per-model budget already designed
 (`reference_tps/observed_tps`, clamped [1x,30x] — see
 `model-batch-test-harness-isolation-and-review.md`'s resolved spec),
-the owner's default is still "delete genuinely extreme outliers" over
+Taeki's default is still "delete genuinely extreme outliers" over
 "widen the harness to tolerate them" — the budget mechanism is for
 legitimate speed variance across the registry, not a reason to keep a
 model whose only value is passing self-test slowly.
@@ -98,8 +98,8 @@ number that actually reconciles against `df`.
 models trash (`/mnt/ext-xfs-data/models-lmstudio/.trash/`) is confirmed
 empty as of 2026-09-21 — nothing pending rescue from any of the above.
 
-#,,,.,..,,.,.,,..,,.,,.,.,,.,,.,,,..,,,,.,..,,..,,...,...,.,,,,..,,.,,,..,.,,,
-#MHJ2L7J2KU26I7FK5OXUAWK2LDMRW4MS3AEF2BJDBYX4CYUEGBGQLQHHTA2QYS6PDYGDI4S2RWICI
-#\\\|LBIIGM3B4U5VG5N5PK7ZU7GULVUENR7GCKRJZKSRFAMEWY7T2NM \ / AMOS7 \ YOURUM ::
-#\[7]G7F7OZZRUMXWIFQU2FVEGEG2ZXF6FGTSX5BSXNBWMSLBW53V7WDA 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,,.,,..,,.,,,,..,,.,,,,.,...,.,.,..,,...,...,...,.,,,...,,,.,,,,,
+#FNBBGKKLBUAOEQ3EQX7LVISEU3PZWDTWWK23SGLHQSDQTNYG3RQ4QXXMKOIZLX3JJ2O5UYDMZH2BW
+#\\\|QEVJQY4NFEKFV2HLQ2BBVSN2ID7BYVYK4ZJE3AMJC6OEBJUTMOZ \ / AMOS7 \ YOURUM ::
+#\[7]TNXKPSZONA2AU7MNT236FRXDSZXLBSFOCA4YBBX2J6VE4RPOVWDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

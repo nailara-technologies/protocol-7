@@ -1,6 +1,6 @@
 ---
 name: log-loop-xz-containment
-description: fast logging protection = lossless xz containment of repeating log output, never a plain rate limit [ owner 2026-12-22 ]
+description: fast logging protection = lossless xz containment of repeating log output, never a plain rate limit [ Taeki 2026-12-22 ]
 metadata:
   type: project
 ---
@@ -14,8 +14,8 @@ beyond compression act : it may compact the stream [ a repeat count over a
 pattern ], but the log channel stays high bandwidth -- a throttled channel fills the zenka's send
 buffer into a rollover, which is the data loss we avoid. kimi-sized brief once the jobsite fix is live. related [[slow-answer-is-not-absence]]
 
-#,,..,.,,,,..,,..,..,,..,,,,,,...,,.,,.,.,,.,,..,,...,...,...,,,,,,..,.,.,,,,,
-#E5TZEXHSCIXAK5CFC2PAHTCYY6BORWQ2GEEREOF5ZCE2WT4G532DMQPISFZJCEBJ4WOLSLZDVVANU
-#\\\|DQU3K5ORL3A4LZVDFLTXUAJCDWWLWEDYPHX2WDPNYF62VZG43C2 \ / AMOS7 \ YOURUM ::
-#\[7]UBXQ2DSG2FKGFAEW67FPCYNPYYQXR2VHXEZFV6GUQDEDULRK4QBY 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,,,,.,,,,.,,,,,,.,.,,.,,,..,..,,..,,...,..,,..,,,,,,,..,,.,,.,.,
+#64VCT5PNTMBPJJCYWHVOKHGATBIMPISXOMQTAA26UORZOIXI24H7XDTYMD3TU4ZW5DEDMQWFYRB7A
+#\\\|O6LEQJ3Q4H2TNTJ4DGUH4C67UB7XL2XH3RHTIAYV57GLAWDCMQS \ / AMOS7 \ YOURUM ::
+#\[7]4WPC5C6T3IOP36SJJ4BZVMAGQPPJWOEOSQC2KG53IWIHPKYP3KAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -25,12 +25,12 @@ this note : decisions, lessons, what is open.
 - 9af778e5b7 drill.complete like place.complete [ target = holder alias . tree ] ; deployed
   to azurum [ pull-git zenka via `v7-zenki.start_once :wait-down: pull-git` ] ; this host's
   overlay /etc/protocol-7/host-config/events.cfg pull list now `place.complete drill.complete`
-  [ owner edited, root file ]
+  [ Taeki edited, root file ]
 - f1046d0aad remote pull : refused \ invalid were never reset per run -> 3 old refusals made
   every pull a level 0 failure ; refusals now named in the line
 - ceb8924e0a remote pull 'ended' + exit 0 = normal end [ child gone before stdout eof read ]
 - heartbeat : 27 s for events X-11 task discover system [ start.cfg ], invoke-web 47 s ;
-  3078c5f990 base set-up global 19 s [ was the 17 s built-in -- owner : raise slowly, next
+  3078c5f990 base set-up global 19 s [ was the 17 s built-in -- Taeki : raise slowly, next
   step 24 if timeouts continue ]
 - 3caf109a67 task note : v7-zenki's own loop stalled 4.2 s under critical pressure
   [ late-timer log ] -> plan : a late timer reads input first or extends by its lateness
@@ -38,7 +38,7 @@ this note : decisions, lessons, what is open.
 ## open
 
 - tier A drills on azurum : 4 runs [ yourum + zulum x rescue-W520-tierA \ rescue-X220T-tierA,
-  -max-bytes 2G ], owner runs them by hand [ passphrase each ]. drill -from needs the holder
+  -max-bytes 2G ], Taeki runs them by hand [ passphrase each ]. drill -from needs the holder
   SPEC [ `n7fs holder list` ], not the name. results decide the intel 240G wipe rule
   [ private note laptop-disk-rescue ]. then : new 512G ssd -> p7-host-build first live test
   -> place onto its /data -> intel free -> rescue system + debian on the X220T
@@ -57,8 +57,8 @@ this note : decisions, lessons, what is open.
 - `sudo -iu <user> bash -c '...'` mangles loop variables : one command per line
 - the 'events' cross-session messages come through THIS session's own inbox socket
 
-#,,.,,...,,..,,.,,,,.,,,.,,,.,,,.,...,,.,,...,..,,...,..,,...,...,,.,,.,.,..,,
-#FRLBV3B4KDTX6XKDQCPSVOZBX2HHUBM62OHMVMKWVUKRST6MNVJTB6C7AHIDAG7O5WLV3FNNHAAFW
-#\\\|HVME5DXL7BPHLRTEN4Z7V7U5B3HBXG66EA52CNWMJONA5PCNBQG \ / AMOS7 \ YOURUM ::
-#\[7]JG3R4WI5GL5WBS6S5EM6BZULTGMLMSVXC27Y7PTHKREEUZKHXCCQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,,,,,...,.,.,,.,,.,,,,..,,,.,,..,..,,...,..,,..,,,.,,..,,.,,,.,,,
+#PNQJIED3QA3D6PBPPYSBOQ7HDB3IIF7MBIHOFMRBRBWKHOYWFGH3I36Y34HL5IN4KTGYZ5SKVF2VU
+#\\\|HEVTBVODTLNZO5N5YHFMH7DI2FF57A62GSPVSAKAKYOOURB6VND \ / AMOS7 \ YOURUM ::
+#\[7]DZLRN7XZZ7TJYWJY3EMI3WZHF2MUKD7LVUNUUGZQIZQLB2SP46CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

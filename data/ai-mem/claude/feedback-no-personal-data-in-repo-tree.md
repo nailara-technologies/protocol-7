@@ -27,28 +27,28 @@ public repo naming them invites domain grabbers. write "every domain
 added later" instead. owned domains [ protocol-7.network, v7.ax ] are
 public dns data anyway and fine to name.
 
-**Routine host work stays quiet [ owner 2026-11-06 ] : a host that is not a project server gets a derived label too, details may stay in the memory entry, but commit titles do not announce access or fixes on it -- plain title, or fold it into the next related commit. proportion, not secrecy.**
+**Routine host work stays quiet [ Taeki 2026-11-06 ] : a host that is not a project server gets a derived label too, details may stay in the memory entry, but commit titles do not announce access or fixes on it -- plain title, or fold it into the next related commit. proportion, not secrecy.**
 
-**Host names stay out of CODE COMMENTS and commit messages too [ owner
+**Host names stay out of CODE COMMENTS and commit messages too [ Taeki
 2026-10-22 ].** a session wrote `srv-U` into three src comments while fixing
 a cpu-only-host bug [ and five older comments had it, two with the full
-`<host>.v7.ax` ] ; the owner : even when harmless they become outdated
+`<host>.v7.ax` ] ; Taeki : even when harmless they become outdated
 [ servers get renamed ] and commit messages are already critical. write
 the CASE, not the host : "a cpu-only host", "a server", "a remote".
 live host names belong only in the conversation and in host.cfg.
 
 
-**Memory naming [ 2026-10-24, owner ] :** memory entries name the servers
+**Memory naming [ 2026-10-24, Taeki ] :** memory entries name the servers
 srv-U \ srv-A \ srv-V \ srv-F, never their host names -- also in file
 names and descriptions. a link label that IS a host name lives only in the
 host's /etc/protocol-7/host-config/cube.cfg, never in the tree.
 
-**2026-11-10 correction [ owner ]** : this also covers the owner's personal setup : which hosts exist and are owned or rented, disk ids and layout, which folders hold what, crash history, deployment plans, personal history. those go to ~/.n/private-notes/ [ outside the repo ], never into data/ai-mem or design docs. a session had written them into the tracked migration memory.
+**2026-11-10 correction [ Taeki ]** : this also covers Taeki's personal setup : which hosts exist and are owned or rented, disk ids and layout, which folders hold what, crash history, deployment plans, personal history. those go to ~/.n/private-notes/ [ outside the repo ], never into data/ai-mem or design docs. a session had written them into the tracked migration memory.
 
 **Extends to network layout [ 2026-11-11 ].** a handover memory carried private layout details ; the user caught it before the commit. a correction that names the category of the leak still leaks : 'which host does X' narrows it to a few candidates. layout details of any kind go only to `~/.n/private-notes/`, tracked files say nothing about them, not even what kind of detail is kept there.
 
-#,,..,.,.,,.,,...,.,.,,,.,...,.,.,...,,.,,...,..,,...,...,..,,..,,.,.,.,,,.,,,
-#7U6RHDB5TZB65O43GESGG2BHCDMXI2ILTQ3OQ3MFTJYIJCMH5R5IPYUT3TVORM6BUSQYBASEPDZZU
-#\\\|CEGSUUQJANYIA7HTIIZMNZNB5N2FCHWJZVIGOMKIBQRWPLQEK32 \ / AMOS7 \ YOURUM ::
-#\[7]NJZPG2F3QOWOXSMQEV5ZFELBORGH7JNZ6F3I5UUKLWW3CH4PSOBI 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,,.,,...,,,.,..,,.,,,.,,,...,,..,..,,...,...,...,,,.,,..,.,,,,,.,
+#NXH45SXFET5BIMPOPCRMCURXGUW46MLP32SQRLVL22M56DQPEYFYDRXDC6YVGAATY636LW4QOPQZM
+#\\\|P2MTTC4HAG5J2JGNHZZIVF76ZSOZWBENESN5GUG2ENZ27SKXRAU \ / AMOS7 \ YOURUM ::
+#\[7]J2KMA2566SCAWQQ3SLFEXONCZNBCBU4NNYJ2LVQUIKZBJ6KKFMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

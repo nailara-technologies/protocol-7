@@ -30,7 +30,7 @@ no p7 link back. A fix that only works same-cube would need redoing.
 
 `cred-mesh` (cfg/zenki/cred-mesh/, src/cred-mesh.*) is a
 **local secret storage/rotation broker**, not an identity or trust
-mechanism: `register` declares a slot's metadata (owner, type, rotation),
+mechanism: `register` declares a slot's metadata (Taeki, type, rotation),
 `resolve` decrypts and formats the stored secret for use
 (`{inject_header=>{Authorization=>...}}` etc). Encryption is envelope
 C25519 ECDH via a detached `key_holder` child process, purely for local
@@ -103,7 +103,7 @@ same gap).
 
 **Layered decomposition agreed with user** (small generic components,
 each individually complete, rather than one jobs-sync-specific fix):
-1. **Identity** — normalize per-zenka/per-host key ownership & chaining
+1. **Identity** — normalize per-zenka/per-host key Taekiship & chaining
    (grouping/nesting not yet decided) on top of existing
    `crypt.C25519` key-signs-key primitive.
 2. **Handshake/trust establishment, transport-agnostic** — generalize
@@ -151,8 +151,8 @@ working-style takeaway.
 [[project-zenka-cryptographic-identity-survey]]
 [[topic-write-access-security-infrastructure]]
 
-#,,..,..,,...,.,,,..,,,,,,,..,,.,,,,,,.,.,.,,,..,,...,..,,..,,.,.,...,...,,,.,
-#4BXUF4WPUI574VJYTWZEI5LRHOIE2PNJ6IDKI62IMKXP6NKAEJBKDADMVKUMTAJKFD6IBCQM4ACEG
-#\\\|DL4XMES7P6K4QIBSCX4YL3DSVMCFJ5ZVFXSC2HKR3C56QXF24QN \ / AMOS7 \ YOURUM ::
-#\[7]HDSNJ5NTXOQYQ4LJ6ZVH5X4PY7MVNQP3BGALP6FWNSO2PNGYSIDA 7  DATA SIGNATURE ::
+#,,.,,,..,,..,..,,.,,,,,.,,..,,.,,,.,,.,,,,.,,..,,...,...,.,,,,..,...,...,.,.,
+#E3HJG667HSTCWWPNJSBNGBF3YYQG326GB7C4TMFRUXQ5VIBQ2DWRMEGL22JYTBGUTGZG67WHMS6IG
+#\\\|4TVHYNJBI4VZK6CZVFLWCQ3BIQGCJSNGMX2ST6Z43WYNUKDKTOB \ / AMOS7 \ YOURUM ::
+#\[7]ZA4OPN34JNPARKC54VO3FJ576ILJ4NK3ZEIBSH3YKKAIUI2Z5SAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

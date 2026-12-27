@@ -1,6 +1,6 @@
 ---
 name: feedback-remote-root-ssh-restart-authorized
-description: 2026-10-21 owner : root@ ssh works to the four servers [ srv-U srv-F srv-V srv-A : their short Host aliases in ~/.ssh/config, label = amos-chksum -L1 <alias> ] and may be used any time ; zenki on the remotes may be restarted or reloaded any time
+description: 2026-10-21 Taeki : root@ ssh works to the four servers [ srv-U srv-F srv-V srv-A : their short Host aliases in ~/.ssh/config, label = amos-chksum -L1 <alias> ] and may be used any time ; zenki on the remotes may be restarted or reloaded any time
 metadata:
   type: feedback
 ---
@@ -19,10 +19,10 @@ you can use those at any time" and "you can restart or reload them anytime".
   bin/admin/restore-p7-permissions instead [ pull --rebase would replay ]
 - zenka restarts \ reloads on the remotes need no per-step ask
 
-- 2026-11-06 owner adds srv-16 [ not a project server ] : `ssh root@<alias>` under the same terms [ its checkout is root-owned ] -- the practical way until better options
+- 2026-11-06 Taeki adds srv-16 [ not a project server ] : `ssh root@<alias>` under the same terms [ its checkout is root-owned ] -- the practical way until better options
   exist for all hosts. `::: <alias>` works since 2026-11-06 : `USER=protocol-7 p7-keys add-incoming taeki - cube`
 
-**Why:** the owner wants remote steps done without a round trip each.
+**Why:** Taeki wants remote steps done without a round trip each.
 
 **How to apply:** still name each restart in the reply as it happens, and
 validate every instance id [ see [[never-feed-command-substitution-into-destructive-cmds]] ].
@@ -36,10 +36,10 @@ deleting files I did not create, registrar \ dns provider changes.
 #\[7]7JOKGGFWT2HXCRR2UDIORT7MXHESQQ2XFQ3W4K7WFV7GWFBYBCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-2026-11-25 : owner -- "you have permission to deploy and test the code we write" : push + pull-git + reloads + live tests of our own changes need no per-step ask. azurum head check : `ssh root@azurum git -c safe.directory=* -C /usr/local/protocol-7 log -1` [ taeki cannot read .git/refs ]
+2026-11-25 : Taeki -- "you have permission to deploy and test the code we write" : push + pull-git + reloads + live tests of our own changes need no per-step ask. azurum head check : `ssh root@azurum git -c safe.directory=* -C /usr/local/protocol-7 log -1` [ taeki cannot read .git/refs ]
 
-#,,,,,,.,,...,..,,,.,,,..,,,.,.,.,,..,..,,,..,..,,...,...,...,,,,,..,,.,.,.,.,
-#ENWY4QK7ADU5MCDV5YPUBIO4T2Q47TUBAWAIARZ4KCL6XL72RXHQLDSJZFJF3Q55EWIARYIKXLYXE
-#\\\|K6IVOESEHLVEXUBZALXOW5PRZOQ6KV2ASH4VOGTBQLDZO6B24RR \ / AMOS7 \ YOURUM ::
-#\[7]LAQ4WPFTFTV6EO4FE3VMWWSC7LPC6QAATIJAYLV5AX7Z4YJ43ODQ 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,.,.,.,.,.,,,,..,.,.,,,.,.,,,,..,..,,...,...,,,,,..,,,,,,,.,,..,,
+#U3EC627N5TAOBVVNJLDP3SOGUXNELPE3CICYAPEPARDLZIC5H5AMYRZLA7XHRKIFWDC3ERVEU6IXG
+#\\\|VSU66WIUQUB2PH5OCGHRM6NSUQAP2YJHMKXEJC2UC2ZSFT2E3CD \ / AMOS7 \ YOURUM ::
+#\[7]W2HOB2CZFPAK3AJHWQ3P644TU5QX5WJIVI7IZICAKI5MGSPROGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

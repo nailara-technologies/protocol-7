@@ -32,10 +32,10 @@ causes were loops no log showed.
 **How to apply:** a zenka busy with quiet logs : sample cop_file first, do
 not guess from logs. a reply handler that re-sends its request needs an
 `asked` marker or a base.interval.next delay. claim handling rework still
-open [ owner 2026-11-26 : "needs refinement anyway" ].
+open [ Taeki 2026-11-26 : "needs refinement anyway" ].
 
-#,,,.,.,,,,,.,..,,,.,,,..,,..,...,,.,,..,,,,.,..,,...,...,,,,,,.,,,..,,,.,.,,,
-#7C4UXH47FPDNKRACCBJBUEXWXNPYYA7WMPNV2EV5FWPQER3UL5ZMIOFOLURFWVMQ3I357YK4I5R6Q
-#\\\|CLVJTAVKYFXTK3J6IP33OSF7U4RY7WOR2VJWSWW4OU4HOX2W7HE \ / AMOS7 \ YOURUM ::
-#\[7]JI7G3FGXK4DBKX6B5G2GFAQLBGZQP65QZIL7MKJPWKBPGCA73UDI 7  DATA SIGNATURE ::
+#,,,,,...,.,,,...,,,,,.,,,...,.,.,,..,..,,..,,..,,...,...,,.,,.,.,...,,..,..,,
+#QDWTTIUCYLWUOFFNQPR53U3RPV7T5CI3MAG2QXS7XLTQEN5WE7SAAORWLM37T3RRZZIQQNNKJGOT2
+#\\\|FU3GVKTRUEQP5HSTD2UW5WCD2MX6IBUJC7PXUS4VUK6VQ4VORW2 \ / AMOS7 \ YOURUM ::
+#\[7]WK3WYBBCBYQ7N6EYXTV4WGSVZWDUXIUGSISLR6Q5SA6RJJ6QKEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

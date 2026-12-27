@@ -5,7 +5,7 @@ metadata:
   type: reference
 ---
 
-since 2026-10-30 the owner's workflow : request signatures with `p7_sign`
+since 2026-10-30 Taeki's workflow : request signatures with `p7_sign`
 [ status : `p7_sign_status` ], prepare commits with `p7_commit_prepare`,
 commit with `p7_commit` [ status : `p7_commit_status` ]. p7_sign connects
 to the new p7-signing-agent.
@@ -14,7 +14,7 @@ to the new p7-signing-agent.
 - p7_sign `op` decides the version bump : new = bump, amend \ amend-message
   = none, reset [ data/md/design/COMMIT-MANAGER.md ] ; `version=true` is the
   op-less form. the bumped files join the same sign request
-- owner 2026-12-13 : request the new version per commit directly, no asking first -- the p7-sign-agent approval is the gate [[request-signed-version-before-each-batch-commit]]
+- Taeki 2026-12-13 : request the new version per commit directly, no asking first -- the p7-sign-agent approval is the gate [[request-signed-version-before-each-batch-commit]]
 - p7_sign `plan=true` runs `bin/dev/p7-commit-plan -apply` first : derives
   the needed steps from changed files [ module add\del\rename -> sub-list +
   dep-graph ; <[call]> set changed -> dep-graph ; gen-sub-whitelist per
@@ -28,8 +28,8 @@ to the new p7-signing-agent.
 steps. the user still approves each sign in the p7-sign-agent terminal [ y \ n \ d ] -- that approval is the per-commit sign-off ; still re-check
 staged content [[feedback-amend-env-and-unsigned-files-staging]].
 
-#,,.,,.,,,.,.,,,.,,..,..,,,.,,,.,,.,.,,..,,..,..,,...,...,.,,,...,.,,,,.,,...,
-#LPSJ2TKOIPD77DEPWMACW2VTOMW4QSQXYZJHYOCG6HRIPLMR5QK2LSLVWX2MT6RDEDIYR4OQS2HK6
-#\\\|XZNRH3WNSPAVL4DVFT5OJWDALY2IOCAIKELUM4FOSJKM7HBKD2P \ / AMOS7 \ YOURUM ::
-#\[7]E6RWNUDRNEXDBGZK6E66M2WR3CXY7L245ZIBZFGAEUOGABXMP2CQ 7  DATA SIGNATURE ::
+#,,..,,.,,...,.,,,.,.,,..,.,,,.,,,,..,.,.,.,,,..,,...,..,,.,,,,,.,,.,,.,.,,.,,
+#NDHRE2EKPUINHUPEOJBN2JIJRKKK25K6AX4AARNCH3GWV5QBNR6AKCIYB5LC5DVL6Q4MKTHDQIX72
+#\\\|ETXZWD7E3TGGTBZ4HDT6FUG7YWEVPCCOHGWH2H2SQ3RQ2GLEQ7G \ / AMOS7 \ YOURUM ::
+#\[7]44G7HBJEJOXZFHSUN7U52MQCV5R537YETFQJGHZP7MSAUBDHPICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -16,16 +16,16 @@ done, pushed to hub + pulled on srv-U F V A + azurum :
 
 pattern that worked : kimi builds a stage in sandboxes, then I ATTACK on scratch disks [ crash points, re-imports, real data copy ] -- every stage had defects its own green tests [ 171 \ 69 mutants ] missed. keep that step.
 
-design : data/md/design/RENDER-LOOP-LIVE-TEMPLATES.md -- the VIRTUAL QUEUE : items hold bindings, resolved at dispatch against the current template version ; three open questions for the owner at its end. see [[render-pipeline-direction]].
+design : data/md/design/RENDER-LOOP-LIVE-TEMPLATES.md -- the VIRTUAL QUEUE : items hold bindings, resolved at dispatch against the current template version ; three open questions for Taeki at its end. see [[render-pipeline-direction]].
 
 open :
-- owner holds models\task [ do not release ] ; local zenki NOT reloaded for the gpu lease commits [ render running ] -- owner's call
+- Taeki holds models\task [ do not release ] ; local zenki NOT reloaded for the gpu lease commits [ render running ] -- Taeki's call
 - N7FS later : journal checkpoints, crypto-shredding, union sync [ must honor a tombstone only when the journal lists its release ], native zenka signer [ todo 6RH ], checksum search index, link tree
 - todo XAH shorten ; start_once mismatch todo offered, not written ; "render queue empty" repeats
 - first step of the render loop : verify how invoke-web enqueues before resolve-at-dispatch
 
-#,,..,,,.,,,,,.,,,.,.,,,,,,,,,...,,,,,...,.,,,..,,...,...,...,,,.,,,.,.,,,.,,,
-#BCJR3GRQDBYWHAUJKCVLVUU3LQYLHC4QSZA4MFJLN77EG5E4FRHREASJ4JQ32TWMPD2DCMFJFRLWO
-#\\\|MF7AWRV6YJUSEHJTEOAGTGJUGBGQR2NTUMDSDM6LIQHYNO4YKS4 \ / AMOS7 \ YOURUM ::
-#\[7]JK2KPUM2UGXNEGYNUCNXC4OWR2C5DEFF5LCWGLSS4FZNL5MR5UCQ 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,,.,...,..,,..,,.,,,,..,,,.,,..,..,,...,.,.,.,,,,.,,.,.,,.,,,.,,
+#4Z2M72DUW4SNLPNPI6MZXFWBTC3UGQRBHV7ULJF7BIVJ44JEVCPQDHG35NFZ3ORCFD6CR7CCW6UT6
+#\\\|5N7BAZ3RSX7G5DJH4Q5PBV7OX73UZV5OAMYNRC6H275NNCGQ4QQ \ / AMOS7 \ YOURUM ::
+#\[7]RLLXAMRTBR44GEGNRFB2O574GUZM6BLO3H4ZH47BUM6ZL73V3UCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

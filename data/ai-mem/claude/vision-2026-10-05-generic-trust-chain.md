@@ -59,7 +59,7 @@ having the gaps closed".
   anchors at ; nothing signs with it or trusts it yet
 - the "C25519" key triplets are Ed25519 [ they can sign ] ; gen_keys can
   also derive a secret from a passphrase [ `AMOS7::13::key_32` ] -> a
-  candidate for the owner root : re-derived on demand, never stored,
+  candidate for Taeki root : re-derived on demand, never stored,
   only the public half on disk [ like the source signing prompt ]
 
 ## per-host roots + fingerprint pinning [ user idea, 2026-10-05 ]
@@ -76,12 +76,12 @@ having the gaps closed".
   : cube's delegation statement + its signature over the transcript ] ->
   verified locally, zero extra round trips ; verified statements cached
   by checksum ; on-demand resolution only as fallback \ for unknown roots
-- layers : owner root signs host roots -> one pinned fingerprint [ the
-  owner's ] covers the whole network ; host roots keep hosts autonomous
+- layers : Taeki root signs host roots -> one pinned fingerprint [ the
+  Taeki's ] covers the whole network ; host roots keep hosts autonomous
   [ certify locally ] ; same verifier, one more step
 - caution : a HOST packet announcing its own root is self-certifying ->
   discover may OFFER fingerprints, trust comes only from a pinned or
-  owner-signed root ; then nodes can trust lists regardless of proximity
+  Taeki-signed root ; then nodes can trust lists regardless of proximity
 
 ## upward chains, node groups, rings [ user vision, 2026-10-05 ]
 
@@ -89,7 +89,7 @@ having the gaps closed".
   srv-F's global root key.. ultimately we will have node groups securing
   each of their members and cryptographic rings with re-keying when nodes
   join or leave"
-- upward : a key may have SEVERAL parents [ owner root, group keys ], each
+- upward : a key may have SEVERAL parents [ Taeki root, group keys ], each
   delegation with its own name constraint + expiry ; verification =
   finding ANY valid path to ONE of the verifier's anchors for that
   context [ name constraints keep it from becoming an open web of trust ]
@@ -105,7 +105,7 @@ having the gaps closed".
   commits, TreeKEM ~log n rekey ] ; no known Perl implementation -> build
   to spec carefully ; tie into `data/md/design/RING-ROUTING-PROTOCOL.md`
 - build order [ each step useful alone ] : 1. real host roots + chain
-  verify + link-upgrade server proof [ closes the MITM gap ] ; 2. owner
+  verify + link-upgrade server proof [ closes the MITM gap ] ; 2. Taeki
   root above host roots, upward chains ; 3. group keys + membership,
   nodes trust lists via the group ; 4. epoch ring keys [ MLS structure ]
 
@@ -136,7 +136,7 @@ having the gaps closed".
   needs no TOFU anywhere
 - shape [ my proposal ] : a separate CONTEXT, not a universal root --
   official \ public context anchors at the sourcecode key, private
-  context at the owner root ; a node may hold both chains, neither key
+  context at Taeki root ; a node may hold both chains, neither key
   speaks for the other's context
 - delegate, do not sign nodes directly : the sourcecode key signs ONE
   public-network key [ scope : public membership ], that key admits
@@ -511,8 +511,8 @@ related : [[project-cross-host-trust-bootstrap-gap]],
 [[project-keys-zenka-integration-direction]],
 [[users-zenka-unblocks-cross-host-testing]]
 
-#,,.,,...,,,,,..,,.,.,,..,,..,,..,...,,.,,,.,,..,,...,...,..,,..,,,.,,..,,..,,
-#D3YBHGBMPBIOBLQTXSM3OJSHBE3EBITPP3MWBX2DI4RNIWTB2DOCWW7VE2RD3VU4IS7BRXTHMX7X6
-#\\\|YOGWRM7RBISK374ZKSF3UXOR5KN7E4ZMKCBGX3ZHWJTUQUQRFDJ \ / AMOS7 \ YOURUM ::
-#\[7]YPYF4MNY4IEG62PPJE3PXZFZHQH5X2JOBOI5YVUHF2BQFMPOYGDQ 7  DATA SIGNATURE ::
+#,,..,..,,.,.,...,..,,.,.,...,,,,,,,,,,,,,..,,..,,...,...,.,,,.,,,,.,,,,.,,..,
+#RPKE2KNBNLH22JFP3NHJFCDXRNH43UWWVMZEVUV3XY3WPJJONDMBEYQJRBCLVQYHBHBGDOX2FZPJY
+#\\\|66NXFJ5XY34GNIUZW3BHII5UNNASWLWBF5SEVCQUVIZV57U4UPW \ / AMOS7 \ YOURUM ::
+#\[7]H2QXD4XRM7RXENH63GA5LWZW7ARXRZYO5AL24IDZ3T4AMA4HMCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

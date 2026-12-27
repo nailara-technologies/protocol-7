@@ -1,11 +1,11 @@
 ---
 name: project-2026-10-29-jobsite-live-update-chain
-description: LANDED 2026-10-29 [ 534158f66 .. 4aa905b2b, owner-confirmed 7 round trips ] : jobsite -> web -> browser live updates -- push_soon 3 s, the web's sync-soon nudge for ui deletes, SSE /jobs-events [ change signal only ], browser refresh timers ; plus the remote queue-depth and rescan-owed fixes behind WY5
+description: LANDED 2026-10-29 [ 534158f66 .. 4aa905b2b, Taeki-confirmed 7 round trips ] : jobsite -> web -> browser live updates -- push_soon 3 s, the web's sync-soon nudge for ui deletes, SSE /jobs-events [ change signal only ], browser refresh timers ; plus the remote queue-depth and rescan-owed fixes behind WY5
 metadata:
   type: project
 ---
 
-**the chain [ all live on pri, owner-confirmed ]**
+**the chain [ all live on pri, Taeki-confirmed ]**
 
 1. **jobsite -> web cache** : `jobsite.sync.push_soon` arms ONE debounced
    one-shot [ `jobsite.cfg.sync_soon_delay = 3` ] after rescue \ trash \
@@ -35,7 +35,7 @@ metadata:
   pick up a new route -> restart httpd
 - `plugin.*` needs `<zenka>.reload plugins` [ or all ], `reload source`
   skips it
-- test pri loopback with `curl --noproxy '*'` [ owner : no_proxy ]
+- test pri loopback with `curl --noproxy '*'` [ Taeki : no_proxy ]
 - host overlays httpd \ httpsd \ web.cfg hold web.auth.secret, root 0600 by
   design : reload config now keeps the start-up values
   [ base.load_host_config + base.reload_config skip, 4aa905b2b ]
@@ -53,8 +53,8 @@ related : [[feedback-new-module-whitelist-and-resign-version-files]],
 [[feedback-route-send-buffers-timer-gets-event]],
 [[feedback-reload-success-doesnt-guarantee-new-file-loaded]]
 
-#,,.,,,.,,..,,,.,,...,.,.,..,,,..,..,,,..,,,,,..,,...,...,,.,,,,.,.,.,...,.,.,
-#IBNZMW6X3C2PYC724CI2NF2OOLM5ALPCOMMPGA6CJUE7KG7VG6RN3KUUMVKNHVRIVDP7BPM4PEI3K
-#\\\|UYJ3F7BF4NK26OHZ2RJ5ZRHDKQ22F37E62JW7FXRVGP6ARRWGVN \ / AMOS7 \ YOURUM ::
-#\[7]GI4S7JW6SKH7CDX622XOFVQSTDZDSE6W6XX3RPTNDE5OO3M5DWCQ 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,,..,.,,,.,.,..,,.,.,,..,..,,..,,..,,...,...,,,,,,.,,,..,,..,.,.,
+#WQWCXBTYASFWU52HUHFB5WJ5YCQHT7QJEZX6N2Q4KSBJRPNK3RKQNMBZEBIOVVAAMPG5MRGWLZZZW
+#\\\|74YTPLDPUYQ23K2ETUQPHIIONNWQG34Z2GTSTK7DATTT3KAXPB7 \ / AMOS7 \ YOURUM ::
+#\[7]SOHAKAXB54C5KZ6PFJA7CIY2IFJIBD7C2AHKI3DB47WQ42FBGWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

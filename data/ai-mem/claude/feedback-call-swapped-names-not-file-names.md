@@ -11,12 +11,12 @@ metadata:
 
 **How to apply:** before calling a `base.*` module, check whether its family swaps [ `grep -rn swap_subs src/*init_code src/*pre_init` ] and call the target name : `<[chk-sum.bmw.ctx]>`, `<[chk-sum.elf]>`. NOT swapped, stay `base.` : base.chk-sum.reference, base.chk-sum.from_substr. `subroutines.load-early` lists FILE names [ base.chk-sum.* is right there ]. tell kimi this in every dispatch touching checksums. an 'undefined value as subroutine reference' -> check for a swapped-prefix call first. SINCE 2026-10-11 `bin/format-code -c` flags these [ 'swapped name [ line N ] : <[old]> -> <[new]>' ; pairs from AMOS7::Protocol::P7Syntax p7_syntax__swap_pairs, shared with bin/dev/dep-graph ] -- the first full scan found 10 such calls in 9 files. related : [[use-format-code-not-perl-c]].
 
-2026-11-23 : same family beyond checksums -- base.base32.encode is swapped to `<[base32.encode]>` [ owner fixed it in net piece 3 ]. any `base.<family>.*` call : check the swap first, format-code -c names it.
+2026-11-23 : same family beyond checksums -- base.base32.encode is swapped to `<[base32.encode]>` [ Taeki fixed it in net piece 3 ]. any `base.<family>.*` call : check the swap first, format-code -c names it.
 
 2026-12-20 : a swapped sub is NOT renewed by `reload source` : it compiles the new `v7-zenki.zenka.*`, but callers keep the old `zenka.*` until the pre_init swap runs again. it reports success, the old code stays active [ looked like a failed fix on azurum ]. after a change in src/v7-zenki.zenka.* : `p7c v7-zenki.reload source`, then `p7c v7-zenki.reload init` [ ran clean on two hosts, zenki kept running ], and check the effect, not the reload message.
 
-#,,,,,,.,,..,,,,.,..,,.,.,.,,,,,,,,,,,,,.,.,.,..,,...,..,,,,.,,,.,,,,,.,.,,.,,
-#ZGQ6G5BCB6UZFCUKCV2K64CID6ZZSSZHYOPGEBHY2JJ7GUBXU3K6RKXO6ULATAF5QZLLPI5VAK2J2
-#\\\|YJUD26THTPOLRDEQI4WZII5IJO4LO7I5V75425J2O2QQYFI4R23 \ / AMOS7 \ YOURUM ::
-#\[7]2SKRNGCBPCBW53AJP55PXDWB7IF2JCXT2ZL2OLTNCRGGWT626ICI 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,,,.,.,.,,.,,.,,,..,,,.,,...,,..,..,,...,.,.,...,.,,,,..,,,,,..,,
+#TH7LGFKTSXPZT2DGCC5SHEA656VD3BTYRW67OJ2NSLVYVZAU2CPZU3P2RNZII24ULJFDXEYU6NLVS
+#\\\|DMIHD4RL2ZFKFYVSS6U67Z26HNU7BD2Y4WMW7QMDVZTURUSJAXQ \ / AMOS7 \ YOURUM ::
+#\[7]J7ACVM2R32R7TE2ZEETJDA2GRGNUCLFIW3DWG5YLJP63W7VJOIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

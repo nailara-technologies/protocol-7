@@ -23,7 +23,7 @@ recording book-test-2 [ 5 sheets, one turned ] : 6 pages, 4 rejected, 0 repeats.
 [ p7c pull-git + v7-zenki reload, no root ] and azurum.
 open first : opencv.pages through the zenka : child leaves pages/ empty [ 0700 ] and its log lines never
 arrive -- python part alone is right. azurum opencv deps [ PDL::OpenCV cpan fails ], table-cam.record keeps
-a refused name. owner ideas for kimi : 2d grid alignment check, smallest rect when a paper stack is tidied.
+a refused name. Taeki ideas for kimi : 2d grid alignment check, smallest rect when a paper stack is tidied.
 open : test-v7-zenki-startup-probe.pl fails at HEAD [ undefined sub, instance_verification line 17 ],
 viewer panel shows sum = path + detail-kinds 0, cat photo render, page-turn trial with a real book,
 thumbnails + gestures [ like the web-browser 3d visualization ], other hosts pull + v7-zenki reload.
@@ -31,8 +31,8 @@ kimi 7d limit hit 2026-12-21, resets ~2026-12-24. notes : ~/.n/private-notes/aft
 
 related : [[kimi-tests-miss-zenka-runtime]] [[never-sign-lua-or-foreign-syntax-files]]
 
-#,,,.,..,,,,,,.,,,.,,,.,,,,,,,,.,,,..,.,,,.,,,..,,...,...,,,.,,,,,,,.,,,.,.,,,
-#UAFG6MTIR7PUSFHMTDEGWXSFM6FO5NRESBDPUFHX4BPJQBPDEYG573JBU4OTPXQ3YHQFYAU43IU2Y
-#\\\|IU7ZRUBQUVALSALT35ECLDWF25RKQWSNJ3ORVKUWMBWHA7WOOOU \ / AMOS7 \ YOURUM ::
-#\[7]VHCYEFT2P7R74YZZROT7NABP5TQMSFDTLBMEPFMRJ27EYD4TVGAY 7  DATA SIGNATURE ::
+#,,..,,,.,,..,,,,,,.,,,.,,..,,...,...,,,,,,..,..,,...,...,...,,..,.,.,..,,,.,,
+#4H2BECFMAQP3BRUGRBB6A3G3AWMV655OUL4JOHCO63PD4OWZA6E66PF74PSPSH4XVINMDMYSUUUH4
+#\\\|TRK3RWKI6YFKHB6F4SJ26MXOLSABEPTVTGPZUP4AOBZZUOM7YPX \ / AMOS7 \ YOURUM ::
+#\[7]W62OQR5T3BWW33FX7P6Z64U2LPH5A6JAVR7KQ45JJEJUKTOFM4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

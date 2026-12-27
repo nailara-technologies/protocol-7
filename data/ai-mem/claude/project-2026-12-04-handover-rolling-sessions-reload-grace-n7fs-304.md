@@ -15,7 +15,7 @@ metadata:
   NOT deployed : reload web \ httpd \ httpsd on the jobsite host + page reload
 - b87c2b90cf n7fs holder add -complete : a complete holder takes every node it
   accepts, drain never drops them. yourum + zulum re-registered
-  `-categories rescue -complete` [ owner ran it ]
+  `-categories rescue -complete` [ Taeki ran it ]
 - 99f5db973f events : a refused remote record moves the cursor + is remembered
   [ old placement.complete re-refused on every pull at level 0 ]
 - 3727814d23 v7-zenki.reloading start|done [ cube source_zenka_sid alias ],
@@ -34,7 +34,7 @@ metadata:
    route history ] across the reload, or send the notice synchronously before
    the blocking reload. test with two reloads of one zenka [ the first still
    runs the old code ].
-2. resilience batch [ owner agreed ] -- render load at 480p video showed :
+2. resilience batch [ Taeki agreed ] -- render load at 480p video showed :
    - models.gpu_lease.handler.tick : holder expires after 45 s [ timeout 45,
      renew every 15 s ] while invoke-web is stalled by load. expire only when a
      claimant waits, else keep holder + log level 2 ; pressure grace like v7
@@ -58,18 +58,18 @@ metadata:
 
 ## also noted
 
-- RESOLVED 2026-12-07 [ owner tested the login, codes arrive again ] :
+- RESOLVED 2026-12-07 [ Taeki tested the login, codes arrive again ] :
   kimi.ai : SMS login codes did not arrive, google login is a different
   free account ; terminal kimi still logged in. the credentials backup
-  was removed 2026-12-07 on the owner's word. owner prefers
+  was removed 2026-12-07 on Taeki's word. Taeki prefers
   the old weekly-quota plan over the new monthly cap
 - stale keep-alive messages came from an open.wait item of this session :
   cleared with `p7c coding.session-open ... kind=wait id=<job> clear=1`
-- an azurum root tmux server [ from 11-23 ] hosts the owner's 'tierB'
+- an azurum root tmux server [ from 11-23 ] hosts Taeki's 'tierB'
   terminal : never kill that server
 
-#,,,.,..,,,.,,.,,,,,.,.,.,,.,,.,.,,..,,,,,.,,,..,,...,...,.,,,.,,,,,.,,,.,...,
-#ST4R6CN7XISIFWRANDHLLUUZH2N7UFLLWKXQ5HLERTWMTKO3ZAFOYJVORBP2WYJ6C7TVRYE776LAW
-#\\\|AZFVGXHS2C6M26E4GAIQR3BQZISH5DOPW56HXYGEABJIH2MWVR3 \ / AMOS7 \ YOURUM ::
-#\[7]GWTTMZMNT3AVDIMA6O3FTLFVVAJICGHSCMCB76EDH7LGQLVNB4DY 7  DATA SIGNATURE ::
+#,,,,,,,.,...,,,.,.,,,,.,,.,,,..,,...,..,,.,.,..,,...,...,,..,,.,,..,,.,,,.,,,
+#NXNW4UNNSYVXLM32PUKZFG3ZCTG32GTIO7TM7KFWDMK7COG2BZ7MCD3S7BMFHIULUHAKMW7BCLSGK
+#\\\|V3LWHEINR7PQ7GBV3KNNHGWKARCYMCKM3VPQA3DOZ56VYFHCGF7 \ / AMOS7 \ YOURUM ::
+#\[7]T7SBGME4SLNC66E7HKDC42N3FFROPCW6ZSRSF2DOU47TFRUDU6AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

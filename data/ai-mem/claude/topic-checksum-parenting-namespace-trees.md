@@ -251,7 +251,7 @@ old/new format in code.
 
 ## Implicit anchors : the empty parent and time as an address (2026-11-14)
 
-owner riff during the n7fs finding 5 work. two anchors that need no storage,
+Taeki riff during the n7fs finding 5 work. two anchors that need no storage,
 because every party computes them alike [ the lambda principle again :
 derived, not stored ] :
 
@@ -266,7 +266,7 @@ derived, not stored ] :
 - **ntime as a fuzzy address.** a base32 ntime is itself a prefix address :
   a shorter prefix is a coarser window, the Y levels are its natural steps
   [ the n7fs retention ladder already buckets on that grid ]. routing toward
-  an ntime lands among similarly recent things without any index. owner :
+  an ntime lands among similarly recent things without any index. Taeki :
   no truncation is needed -- follow the full timestamp character by character
   while it matches exactly, then stop and look around. the depth where it
   breaks off states the closeness by itself [ longest-prefix match, the same
@@ -277,7 +277,7 @@ derived, not stored ] :
   N7FS-SEALED-REPLICAS.md ]. the epoch that n7fs placement joins against key
   grinding [ address + holder key + epoch ] marks the same cell.
 
-- **the fireworks rocket : a search with a hop budget.** owner image. two
+- **the fireworks rocket : a search with a hop budget.** Taeki image. two
   phases : the ASCENT is logical discovery -- placement is derived, so the
   search knows where a thing should be and follows the prefix there in few
   hops ; the BURST spends the rest of the budget circling the target for
@@ -292,7 +292,7 @@ derived, not stored ] :
   matches against every attribute known to be loved, then streamed back
   best-first on the home route [ the lambda return path ]. a rich field could
   "sound" rich from afar [ purr channel ].
-- **two ways to find "like this".** (a) SCATTERED BUT MULTIPLE [ owner ] :
+- **two ways to find "like this".** (a) SCATTERED BUT MULTIPLE [ Taeki ] :
   every word \ attribute has its own checksum address as a meeting point ;
   the search visits each in parallel and closeness = how many of them a
   candidate appears at [ an inverted index spread over the network, works
@@ -306,7 +306,7 @@ derived, not stored ] :
   around".
 
 - **ranking : the loves_it mapping beside the semantic core triangle**
-  [ owner ]. the dedup tree's semantic core triangle says WHAT a thing is ;
+  [ Taeki ]. the dedup tree's semantic core triangle says WHAT a thing is ;
   loves_it says HOW MUCH it is loved. the rocket searches by the first and
   sorts its burst \ best-first return by the second [ `loves_it > likes`,
   `08_NETWORK_INTELLIGENCE/LOVES_IT_RESOURCE_ALLOCATION.md` ; love as
@@ -317,14 +317,14 @@ derived, not stored ] :
   REQUEST hash can be ground [ perturb until 13 ] and today fires almost
   always. same answer as for keys and content : earned history [ engagement,
   repeated choice ], only rising, epoch-joined -- earned love cannot be
-  ground, like reliable holding history. owner : a loves_it may feed a
+  ground, like reliable holding history. Taeki : a loves_it may feed a
   resource POOL per declaration, and the pool can be spent to zero -- the
   COUNT of declarations stays, like a blockchain keeps every prior hash,
   not just the current one. balance is derived, history is append-only and
   checkable entry by entry, which is what makes the count hard to fake. a
   natural first non-file user of the n7fs add-only writer : a love ledger.
 
-- **search terms as the key : a storage type** [ owner, 2026-11-14 ]. the
+- **search terms as the key : a storage type** [ Taeki, 2026-11-14 ]. the
   checksum search mode extended : the search terms of a content group derive
   both its ADDRESS and its ENCRYPTION KEY. who knows what to search for finds
   it and can read it ; holders store sealed bytes blindly. three modes, case
@@ -344,7 +344,7 @@ derived, not stored ] :
   consent of those shown [ crypto-shredding ]. it also keeps visual entropy
   streams from mixing across categories [ cleaner dedup, compression,
   field resonance ].
-- **the index layer** [ owner ] : a category entry [ keyed by its terms ]
+- **the index layer** [ Taeki ] : a category entry [ keyed by its terms ]
   encrypts the file's PLAINTEXT CHECKSUM, and that checksum is the key of
   the in-network blob [ convergent encryption ]. the same file seals to the
   same blob, stored once, member of many categories, each protected on its
@@ -357,7 +357,7 @@ derived, not stored ] :
   index layer over both. a BROWSE layer [ previews, semantic positions,
   earned quality weights, best-first ] is a separate opt-in by the
   publisher ; mixing categories stays possible but costs one set of terms +
-  one memory-hard derivation each -- a filter for intent. owner : the
+  one memory-hard derivation each -- a filter for intent. Taeki : the
   convergent key can still be SALTED -- a dial between dedup and privacy :
   no salt [ dedup across all, confirmable always ] -> epoch [ dedup inside an
   epoch, confirmation only within the 3-valid window, blobs re-encrypt in
@@ -365,7 +365,7 @@ derived, not stored ] :
   next layer [ an identity-bound compartment ]. same stacking as the
   registration form `<epoch>:<key>:<name>` : content, epoch, name.
 
-- **key-last transport : abortable bitstreams** [ owner, mentioned earlier
+- **key-last transport : abortable bitstreams** [ Taeki, mentioned earlier
   too ]. the ciphertext travels first, the decryption key is sent LAST : until
   then the sender can abort and the receiver holds only useless bytes.
   gains : abort without a readable trace ; prefetch large data when bandwidth
@@ -377,7 +377,7 @@ derived, not stored ] :
   the key [ send the ciphertext checksum first ] ; withholding is a weapon
   [ unrequested transfers need receiver-side limits ] ; ciphertext does not
   age [ a key leaked years later still opens kept bytes -- delete when the key
-  never comes, for sensitive data ]. owner extension -- FAIR EXCHANGE :
+  never comes, for sensitive data ]. Taeki extension -- FAIR EXCHANGE :
   two parties send their ciphertexts first [ any size, any type ] ; an
   intermediary ring [ the home zenki ring ] holds the key material, checks
   the agreed condition [ e.g. each ciphertext checksum matches what was
@@ -387,7 +387,7 @@ derived, not stored ] :
   party. the ring must NOT be able to read along : it holds only key SHARES
   [ k-of-n across ring members ] and never sees the ciphertexts, or each key
   is encrypted to the other party and the ring holds a small unlock value
-  useless on its own. owner : the protection is also REDUNDANCY -- k-of-n
+  useless on its own. Taeki : the protection is also REDUNDANCY -- k-of-n
   shares survive a ring member dropping out mid-exchange, n7fs keeps the
   ciphertexts redundant, so no technical single point of failure remains
   late in an advanced transaction. care : the release must stay ATOMIC
@@ -395,12 +395,12 @@ derived, not stored ] :
   leaves one party with everything ] -- a short commit decision of the ring
   first, then both keys from that one decision ; a natural case for the
   ring state machine of `design-open-questions-2026-10-02.md` q4
-  [ request, granted, completing, completed, dropped ]. owner : the gated
+  [ request, granted, completing, completed, dropped ]. Taeki : the gated
   states also NARROW verifiability -- a step cannot begin while the obvious
   stream exchange of the previous one is incomplete, so each gate checks one
   small question [ both ciphertexts complete + checksums as promised ->
   enough ring members agree -> both keys delivered ] and a stuck transaction
-  names the one gate that did not open. owner : the network benefits from a
+  names the one gate that did not open. Taeki : the network benefits from a
   completed transaction too, so any node that can VALIDATE the current state
   may prioritize carrying it to the next gate, by the layer the state is on
   [ reserved hyperspace included ] -- serious to the users means serious to
@@ -408,7 +408,7 @@ derived, not stored ] :
   completes it, so starting means meaning it ; a user merely probing
   whether it would pass gets, by unfailing statistics, a pass-through no-op
   [ answered, never executed ] -- probing costs nothing and commits nothing.
-  owner : the STATISTICAL SORTING incentive -- a user has no reason to ruin
+  Taeki : the STATISTICAL SORTING incentive -- a user has no reason to ruin
   their own statistics by sabotaging self-initiated activity : after the
   final confirmation of the exact agreement it may not even be possible,
   and if it is, their history pushes their next proposals back among
@@ -417,7 +417,7 @@ derived, not stored ] :
   out, the network breaking ] must stay neutral -- the gated states name
   the gate that did not open and so WHO missed their own condition ; only
   that party loses ranking.
-- **the latency grid : predictability over raw speed** [ owner ]. the
+- **the latency grid : predictability over raw speed** [ Taeki ]. the
   handshake steps are clean enough that technical reasons can POSTPONE a
   final confirmation but never degrade statistics. activities fit into a
   grid of time and resources ; landing in the predicted slot matters more
@@ -437,7 +437,7 @@ derived, not stored ] :
   burst capacity is guaranteed by participation ; the worst case is WAITING
   for the accumulated resource threshold, never an outright denial --
   postpone, never degrade.
-- **visualization as a functional key again** [ owner ]. in layers the
+- **visualization as a functional key again** [ Taeki ]. in layers the
   picture is a way of READING, not an illustration : the cake diagram
   [ `topic-checksum-addressing.md` : colour = one of 26 arcs = time range \
   resource \ request window, angle = fine position, spiral depth = cycle
@@ -458,7 +458,7 @@ derived, not stored ] :
   `iris-negotiation-window` [ remaining time per hop as a shrinking arc --
   the hop budget \ gate timing ], `iris-temporal-mode` [ radius = time since
   change, angle = BMW384 arc -- "the iris as a git log organized by field
-  topology" ]. several are in data/tasks/needs-testing/. owner : the ring
+  topology" ]. several are in data/tasks/needs-testing/. Taeki : the ring
   and sphere layers expand exponentially outwards [ each outer layer has
   more room ; with a branching factor per layer, b^n places ] while the
   distance from the core stays LINEAR in the ring number -- log depth, the
@@ -475,13 +475,13 @@ derived, not stored ] :
   into neighbouring shades = a group dividing into sub-arcs ], energy flow
   [ brightness along the path = resources \ attention moving ]. ring =
   address and depth, arc on the spiral = path and neighbourhood, colour =
-  group, branch and flow. owner : colour AND TRANSLUCENCY belong together,
+  group, branch and flow. Taeki : colour AND TRANSLUCENCY belong together,
   and translucency needs mentioning on its own -- its topological function :
   layers stay visible through each other, so overlap \ matrix alignment
   scales [ many layers read at once, where they coincide is visible as
   added density -- the kitten filter's quorum shimmer, the iris alpha
   density modes ] instead of the top layer hiding the rest.
-  owner : the COLOUR WHEEL is the ultimate parent grouping of any image
+  Taeki : the COLOUR WHEEL is the ultimate parent grouping of any image
   scaled down to 1x1 pixel [ mean colour : hue = angle, saturation =
   distance from the centre ] ; 2x2, 3x3 .. are the next rings, a resolution
   pyramid as ring structure [ `data/tasks/images-elfdb-feature-collection.md`
@@ -1213,8 +1213,8 @@ User said "let us first dispatch something" while still mid-riff — dispatched
 to opus via claude_dispatch to draft a design doc capturing this material
 (see commit/doc once written). More nodes in this tree are expected to follow.
 
-#,,,,,,..,.,,,.,,,,,,,...,.,.,,..,,.,,,,.,.,.,..,,...,...,.,,,.,,,,..,,.,,,..,
-#57ZMBGEPEI2V5XANVKTY5OKQMLD2FIDZIRCG7HUUB5TSW2OAM2RMYJF7PSXH7CN3H4SEGSXBL2Z6G
-#\\\|ZWPHHULQTQJHER4GY7JDTNYT7EDG5LLR4NNFHO6XG5DHWLPV77M \ / AMOS7 \ YOURUM ::
-#\[7]AMMAYCRYTCGSD6VTJQCWXEROZIZEV3KAQPI2HGR7UEWGCU2HMQCQ 7  DATA SIGNATURE ::
+#,,.,,...,.,,,.,.,,.,,.,,,,..,,.,,..,,..,,...,..,,...,...,.,,,,..,,.,,,,.,,..,
+#XC2H3NKFSUMYOWBDNEB3P7KFVDIHYTF47L6TOGC57RX4PABSISOP5SUV6PLQBSMTVKFI5QCQ4NDRW
+#\\\|MXC5SBWOX6F2DPWGPVO667FKWV2QWLLBQMTLHUYCC3WQBMRT4GX \ / AMOS7 \ YOURUM ::
+#\[7]OWLOROS2WUZYDSQAEBK6VVWZBISIPN5TMVTGGQH7YG6K5E6PQMDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

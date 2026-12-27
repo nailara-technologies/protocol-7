@@ -5,10 +5,10 @@ metadata:
   type: feedback
 ---
 
-the owner avoids ' ; ' as a text separator ; llm-written code used it
+Taeki avoids ' ; ' as a text separator ; llm-written code used it
 widely [ 2026-11-28 safe-check reasons, keep-alive pending lists .. ].
 use ':' or '-' or something fitting the context. for a list of rows in one
-log line the owner chose [ 2026-11-29, src/usage.complete_query ] :
+log line Taeki chose [ 2026-11-29, src/usage.complete_query ] :
 
     : usage report :. claude 7d 68.0 268186 .:. claude 5h 0.0 017986 .:
 
@@ -22,8 +22,8 @@ code, not as narrative.
 escapes newlines, so an informational report is one line, not a block.
 existing ' ; ' joins [ coding.safe-check reasons ] get changed when touched.
 
-#,,,.,...,,,,,,,.,,..,,,.,,,,,.,.,,..,,,.,,.,,..,,...,...,.,.,,,,,.,.,.,.,..,,
-#U6VAGEOLGKSWSD4H5MRQUPFVEMEIT6LG45FVDW7NMRTGQ2EHT5VJDFVANJJNTKX4JCGVTKL5OTQYY
-#\\\|MLLFOZFDB24AKZMQFXI2ITLWRQKSB57H7XFH7AQZUCMJ3ZR6RLZ \ / AMOS7 \ YOURUM ::
-#\[7]SVACDR2SKH3LXLTI5FJ3AOHXKVAZ5ZV2LDBFWNAEOVWJQ4M2AYAA 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,,,,,...,...,.,.,,..,.,,,,.,,,..,..,,...,...,,,.,...,,,.,,,,,.,,,
+#67N4OYHN4AIJXRO2HSRPSBLVAGPFGPRJBY4IF2OZXSIMTXDWIWLUKIS6DUEBOZNA5OTBKGZ4R5NHM
+#\\\|65HVX7QVXJLUD3YVDNNVPY5AHXVCY7426EJZNTYJA4TVKAYIKKR \ / AMOS7 \ YOURUM ::
+#\[7]V72KXL7RENXRZDOYUVNOPM2LPVYVVWEIAJ2NYC4JIJLVYZ4UEABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
