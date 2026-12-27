@@ -13,10 +13,11 @@ foreach my $sub ( '', qw| cache cache/once state s2-voices avatars | ) {
         ->( TRUE, 0700, FALSE, undef, $sub );
 }
 my $data = <[file.zenka_dir.data_path]>;
-<tts.path.data>    = $data;
-<tts.path.cache>   = "$data/cache";
-<tts.path.mpv>     = <tts.cfg.mpv> // <[file.which]>->('mpv');
-<tts.path.nice>    = <[file.which]>->('nice');
+<tts.path.data>            = $data;
+<tts.path.cache>           = "$data/cache";
+<tts.path.held_mpv_socket> = "$data/held-mpv.sock";
+<tts.path.mpv>             = <tts.cfg.mpv> // <[file.which]>->('mpv');
+<tts.path.nice>            = <[file.which]>->('nice');
 <tts.path.cpu_bin> = <tts.cfg.backend.cpu.bin> // <[file.which]>->('piper')
     // ( defined $home ? "$home/.local/bin/piper" : undef );
 <tts.path.cpu_model_dir> = <tts.cfg.backend.cpu.model_dir>
@@ -35,8 +36,8 @@ my $data = <[file.zenka_dir.data_path]>;
 push @{ <system.callbacks.initialized> //= [] }, sub {<[tts.after_init]>};
 0;
 
-#,,,.,,..,.,.,...,,..,,.,,..,,..,,...,.,,,,,.,..,,...,...,,.,,,,,,.,,,.,.,,..,
-#76XYS2B5RWL3ND2SODFHO5KVLXTI7IC4T7Z4C6XZ7FLQF3LUOXK2E7LYVPBXZCPZ3CNZDEZXVIBAW
-#\\\|CIEP6USAWKHJC2P7FD5V6LIGRMI7GL5XYBPVKEMT3GWVP23IH2D \ / AMOS7 \ YOURUM ::
-#\[7]L4R34JK2QHXFYXMU4RPKRQVVPT5TM6USLI6ZVQ2SWKHGUCTD3SCA 7  DATA SIGNATURE ::
+#,,.,,...,.,.,,,,,.,,,,,.,,,.,,..,,.,,,.,,,,,,..,,...,..,,.,,,,,.,,.,,.,.,,,,,
+#CTH5V6OBTO32VEOKUUUAIWRZBY2J4FRO4MACDJRRSQYAZXVHVQYWJMSQGFTTVXIPZ44PU4GLU7D2K
+#\\\|UFLJS25M33WF4RUTA6D5LLT56R77UKZXIU6JAHM5JGJQPVXISFA \ / AMOS7 \ YOURUM ::
+#\[7]K65EB7MQKPW74K6WTYMZMIZQ57GJXUAAAR3FQKDGXB5EZHYIVKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -151,12 +151,14 @@ sub wait_played {
             if $status =~ m{^state\s*:\s*failed\s*$}m;
         fail("speech $reference is no longer available")
             if $status =~ m{reference unavailable};
+        ## -wait hands over to the next media : return near the real end, a ##
+        ## local status call is cheap                                       ##
         sleep next_interval(
             \%interval,
             {   'start'      => 0.13,
                 'factor'     => 1.2,
-                'cap'        => 2.1,
-                'cap_jitter' => 0.55
+                'cap'        => 0.21,
+                'cap_jitter' => 0.034
             }
         );
     }
@@ -219,8 +221,8 @@ foreach my $phrase (@phrases) {
 }
 exit 0;
 
-#,,..,,,,,,..,...,.,,,,,,,.,,,...,.,.,.,.,.,.,..,,...,...,.,,,..,,,,.,,,.,.,.,
-#IHUKWD6LKU3ABZKR3FOWYTVJ6Z3WFCWW7GSTUOQV3MKOKFJMI2FD6GOHXVTFQKP2DW2IE7VU5D7WG
-#\\\|GEPUWZHT6G6R7W5A4GDD3KS5HWPL6Q3OXLYLGNT74O6INDNBSJ2 \ / AMOS7 \ YOURUM ::
-#\[7]2SCL5RFVE3DLOTSQYNMBYOERC64QM35SYGTD2HOMOGTVEKU4I4CA 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,..,,,,,,.,,,,,,,,.,...,,..,,,,,..,,...,..,,,.,,,,,,.,.,...,..,,
+#EBG45ONSYYTSQYJUAY5H4S7LI3INYFYQPFVFFSLC7QUFAAPWUPT4D7RV6AK2SQPRT2QD6K67AWIY6
+#\\\|45P6LQUHWV2HM4AFRL32LYQB7SQA5FT3PFDJWZU7FAL4HTDPTYM \ / AMOS7 \ YOURUM ::
+#\[7]PNTIGO4CQYSXPEBEBQ6LYHD4JPM2NAGHE5IIAWXJJZ2I4O2C2YBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

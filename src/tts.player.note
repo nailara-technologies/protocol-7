@@ -21,30 +21,73 @@ if ( ( $kind // '' ) eq qw| stdin_write | ) {
     return if $bytes < 1;
     my $held = <tts.player.held> // return;
     return if $held->{'handle'} != $handle;
+    ## a flush can start with lead noise queued before this phrase : fed is ##
+    ## the single byte ledger, the start snapshot removes that exact prefix ##
+    my $written
+        = $held->{'fed'}
+        - ( $active->{'start_fed'}     // 0 )
+        - ( $active->{'start_pending'} // 0 );
+    $written = 0                      if $written < 0;
+    $written = $active->{'pcm_bytes'} if $written > $active->{'pcm_bytes'};
+    return if $written <= $active->{'written'};
+    $active->{'written'} = $written;
+    return if $written < 1;
     my $now = <[tts.now]>;
+
     if ( not defined $active->{'first_write'} ) {
         $active->{'first_write'}                     = $now;
         $active->{'stamps'}{'first_player_write'}    = $now;
         $active->{'stamps'}{'first_player_progress'} = $now;
     }
-    $active->{'written'} += $bytes;
-    return if $active->{'written'} < $active->{'pcm_bytes'};
+    return if $written < $active->{'pcm_bytes'};
     return if defined $active->{'play_end'};
-    my $played = $active->{'written'} / $held->{'byte_rate'};
+    my $played = $active->{'pcm_bytes'} / $held->{'byte_rate'};
     my $end    = $active->{'first_write'}
         + ( $active->{'stream_offset'} + $played ) * 4200;
     $end = $now if $end < $now;
-    my $latency = <tts.cfg.player.latency_ms> // 130;
-    $latency = 130 if $latency !~ m|\A\d{1,4}\z|;
-    $active->{'play_end'} = $end + $latency * 4.2;
+    my $output_delay = <tts.cfg.player.output_delay_ms> // 200;
+    $output_delay             = 200 if $output_delay !~ m|\A\d{1,4}\z|;
+    $active->{'play_end'}     = $end + $output_delay * 4.2;
+    $active->{'end_position'} = $held->{'fed'} / $held->{'byte_rate'};
+    $active->{'end_source'}   = qw| estimate |;
+    my $chapters = $held->{'chapters'} //= [];
+    push @{$chapters},
+        {
+        'ref'   => $active->{'ref'},
+        'start' => $active->{'start_position'},
+        'end'   => $active->{'end_position'}
+        };
+    shift @{$chapters} while @{$chapters} > 13;
+    my $pos = <[tts.player.ipc_position]>->($held);
+
+    if ( defined $pos and $pos >= 0 ) {
+        <[base.logs]>->(
+            2,
+            'tts : held phrase %s end_position=%.3f '
+                . 'playback-time=%.3f delta=%+.3f',
+            $active->{'ref'},
+            $active->{'end_position'},
+            $pos,
+            $active->{'end_position'} - $pos
+        );
+    } else {
+        <[base.logs]>->(
+            2,
+            'tts : held phrase %s end_position=%.3f '
+                . 'playback-time=unavailable',
+            $active->{'ref'},
+            $active->{'end_position'}
+        );
+    }
+    <[tts.player.pos_arm]>;
     return;
 }
 return if ( $kind // '' ) ne qw| exit |;
 $active->{'exit'} = ( $info // {} )->{'exit'};
 return;
 
-#,,..,,..,.,,,,.,,,,.,,.,,...,..,,,,,,..,,,..,..,,...,...,.,,,,,.,..,,..,,,..,
-#7KXELU2DGBV4MERWNCRHWHHBQU4WFVWLA6C2ZEUEZKBZL3VU44EUZXYQAA4FG3CMQA65KUXNNGYLK
-#\\\|UJTEATVIWF7MMURJOENHNDJOXAKQ2YIDD7A7PTWKVQ3THJPOGLQ \ / AMOS7 \ YOURUM ::
-#\[7]JVX6FCDZG4JWWQ53CRYNGSZV6MCNUSDOAEVSPDWD6IAVM4FBD4CY 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,..,,..,...,,,,,,..,,,,,.,,,...,..,,...,...,.,,,.,.,,.,,,,,,...,
+#JE6I3L7UHNE7I32U3B73X4ZQHQLXD6M5AODXCYROHWS6YZECZJKNRZEUSP7OXD6PTEOFZPHTRBAZO
+#\\\|ORPDNVKAXKXZR6WHQZ6TAPZQA4I4HSGYWC5LKMXRVUNAZURC3TJ \ / AMOS7 \ YOURUM ::
+#\[7]K5ZNYZY34W2W7HAFKPFZRLBQKQPYRJX3TIBZKPF75A6M3D3OOUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

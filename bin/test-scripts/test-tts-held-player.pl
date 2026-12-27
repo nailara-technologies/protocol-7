@@ -11,7 +11,10 @@ use File::Temp qw| tempdir |;
 use Cwd        qw| abs_path |;
 use FindBin    qw| $RealBin |;
 use Fcntl;
-use POSIX qw| WNOHANG |;
+use POSIX            qw| WNOHANG |;
+use IO::Socket::UNIX ();
+use Socket           ();
+use JSON::XS         ();
 
 BEGIN {
     my $root = abs_path(
@@ -75,7 +78,9 @@ load_module($ARG) for qw|
     tts.player.disarm tts.player.stream_arm tts.player.stream_tick
     tts.player.hold_arm tts.player.hold tts.player.held_start
     tts.player.held_feed tts.player.held_gone tts.player.start
-    tts.player.stop tts.player.gone tts.player.note
+    tts.player.pos_arm tts.player.pos_tick tts.player.ipc_position
+    tts.player.stop tts.player.gone tts.player.note tts.stats.latency
+    tts.status.all format.json.decode
     stream_child.start stream_child.write stream_child.flush
     stream_child.note stream_child.close_in stream_child.stop
     stream_child.step stream_child.arm stream_child.disarm
@@ -140,6 +145,7 @@ $code{'base.interval.next'} = sub {
     return 0.05;
 };
 $code{'base.zenki.report_child_pid'} = sub {TRUE};
+$code{'base.perlmod.load'}           = sub {TRUE};
 $code{'event.add_io'}                = sub {undef};
 $code{'event.add_timer'}             = sub {
     my $arg   = shift;
@@ -174,9 +180,12 @@ $code{'tts.player.env'}          = sub {
 $code{'tts.speech.note'}        = sub {TRUE};
 $code{'tts.avatar.show'}        = sub {TRUE};
 $code{'tts.target.player_note'} = sub {TRUE};
-$code{'tts.stats.latency'}      = sub {TRUE};
 $code{'tts.keepalive'}          = sub {TRUE};
 $code{'tts.cache.once_done'}    = sub {TRUE};
+$code{'tts.voice.default'}      = sub {qw| test |};
+$code{'tts.prerender.summary'}  = sub {qw| idle |};
+$code{'tts.target.status'}      = sub {qw| idle |};
+$code{'tts.backend.s2.status'}  = sub {qw| idle |};
 $code{'tts.quiet.allows'}       = sub {TRUE};
 $code{'tts.quiet.wake'}         = sub {TRUE};
 $code{'tts.notice.overflow'}    = sub {TRUE};
@@ -237,17 +246,21 @@ sub fresh {
         'tts' => {
             'cfg' => {
                 'player' => {
-                    'held'         => 1,
-                    'lead_ms'      => 50,
-                    'noise'        => 40,
-                    'hold_minutes' => 13,
-                    'latency_ms'   => 20
+                    'held'            => 1,
+                    'lead_ms'         => 50,
+                    'noise'           => 40,
+                    'hold_minutes'    => 13,
+                    'latency_ms'      => 20,
+                    'output_delay_ms' => 20
                 },
                 'play' => { 'max' => { 'notification' => 13 } }
             },
             'clock' => sub {$NOW},
             'test'  => { 'cmd_reply' => $data{'tts'}{'test'}{'cmd_reply'} },
-            'path'  => { 'mpv'       => $fake },
+            'path'  => {
+                'mpv'             => $fake,
+                'held_mpv_socket' => "$tmp/held-mpv-dead.sock"
+            },
             'ref'   => \%refs,
             'play'  => { 'queue' => [] },
             'cache' => { 'index' => {} },
@@ -305,6 +318,10 @@ sub finish_active {
         my $entry = $data{'tts'}{'play'}{'active'} // return TRUE;
         if ( defined $entry->{'play_end'} ) {
             $NOW = $entry->{'play_end'};
+            if ( my $timer = latest_timer('tts.player.pos_tick') ) {
+                fire_timer($timer);
+                return TRUE if not defined $data{'tts'}{'play'}{'active'};
+            }
             my $timer = latest_timer('tts.player.stream_tick')
                 // return FALSE;
             fire_timer($timer);
@@ -395,6 +412,248 @@ sub kill_held {
         'playing replies still fire for every phrase' );
     ok( ( grep { $ARG eq 'tts-player-stream' } @INTERVAL ) >= 3,
         'stream ticks use the typed interval helper'
+    );
+}
+
+##[ known stream lead is included in the estimated end ]######################
+{
+    fresh();
+    play('r1');
+    finish_active();
+    my $held = $data{'tts'}{'player'}{'held'};
+    $held->{'fed'}    = 16000 * 3;
+    $held->{'opened'} = $code{'base.time.steady'}->() - 2.25;
+    play('r2');
+    my $entry = $data{'tts'}{'play'}{'active'};
+    ok( abs( $entry->{'stream_offset'} - 0.75 ) < 0.001,
+        'estimate lead comes from fed bytes ahead of the steady clock' );
+    my $first_write = $NOW;
+
+    while ( not defined $entry->{'play_end'} ) {
+        stream_step();
+    }
+    my $expected
+        = $first_write + ( $entry->{'stream_offset'} + 0.1 + 0.020 ) * 4200;
+    ok( abs( $entry->{'play_end'} - $expected ) < 1,
+        'estimated end includes the known lead and measured output delay' );
+    finish_active();
+}
+
+##[ a pending lead plus phrase flush is counted only once ]###################
+{
+    fresh();
+    play('r1');
+    my $entry = $data{'tts'}{'play'}{'active'};
+    my $held  = $data{'tts'}{'player'}{'held'};
+    delete $entry->{'play_end'};
+    $entry->{'written'}       = 0;
+    $entry->{'start_pending'} = 800;
+    $entry->{'start_position'}
+        = ( $entry->{'start_fed'} + 800 ) / $held->{'byte_rate'};
+    $entry->{'end_position'} = $entry->{'start_position'}
+        + $entry->{'pcm_bytes'} / $held->{'byte_rate'};
+    $held->{'fed'}      = $entry->{'start_fed'};
+    $held->{'chapters'} = [];
+    $code{'tts.player.note'}
+        ->( qw| stdin_write |, { 'bytes' => 1200 }, $entry->{'handle'} );
+    ok( $entry->{'written'} == 400 && !defined $entry->{'play_end'},
+        'a mixed flush subtracts its pending lead prefix'
+    );
+    $code{'tts.player.note'}
+        ->( qw| stdin_write |, { 'bytes' => 1200 }, $entry->{'handle'} );
+    my $expected = ( $entry->{'start_fed'} + 2400 ) / $held->{'byte_rate'};
+    ok( $entry->{'written'} == $entry->{'pcm_bytes'}
+            && $held->{'fed'} == $entry->{'start_fed'} + 2400
+            && abs( $entry->{'end_position'} - $expected ) < 0.000001,
+        'pending and flushed bytes enter the stream ledger once'
+    );
+}
+
+##[ fake ipc position finishes exactly at the phrase byte offset ]############
+{
+    fresh();
+    play('r1');
+    my $entry = $data{'tts'}{'play'}{'active'};
+    while ( not defined $entry->{'play_end'} ) {
+        stream_step();
+    }
+    my $held   = $data{'tts'}{'player'}{'held'};
+    my $target = $held->{'fed'} / $held->{'byte_rate'};
+    ok( abs( $entry->{'end_position'} - $target ) < 0.000001,
+        'phrase end position is its exact accepted stream byte offset'
+    );
+    my $real_ipc = $code{'tts.player.ipc_position'};
+    $code{'tts.player.ipc_position'} = sub {$target};
+    my $timer = latest_timer('tts.player.pos_tick');
+    fire_timer($timer);
+    ok( !defined $data{'tts'}{'play'}{'active'}
+            && $data{'tts'}{'stats'}{'play_end'}{'mpv'} == 1,
+        'fake watcher event ends the play through mpv at the target offset'
+    );
+    $code{'tts.player.ipc_position'} = $real_ipc;
+}
+
+##[ stream and estimate deadlines yield to advancing mpv positions ]##########
+{
+    fresh();
+    play('r1');
+    my $entry = $data{'tts'}{'play'}{'active'};
+    while ( not defined $entry->{'play_end'} ) {
+        stream_step();
+    }
+    my $real_ipc = $code{'tts.player.ipc_position'};
+    my $pos      = $entry->{'end_position'} / 3;
+    $code{'tts.player.ipc_position'} = sub {$pos};
+    fire_timer( latest_timer('tts.player.pos_tick') );
+    $NOW = $entry->{'play_end'} + 42;
+    my $held    = $data{'tts'}{'player'}{'held'};
+    my $fed     = $held->{'fed'};
+    my $pending = length $entry->{'handle'}{'pend_in'};
+    fire_timer( latest_timer('tts.player.stream_tick') );
+    ok(
+        (   $held->{'fed'} > $fed
+                or length( $entry->{'handle'}{'pend_in'} ) > $pending
+        ),
+        'observer wait feeds trailing noise through the phrase offset'
+    );
+    ok( defined $data{'tts'}{'play'}{'active'}
+            && !( $data{'tts'}{'stats'}{'play_end'}{'estimate'} // 0 ),
+        'stream deadline does not end a phrase with an active observer'
+    );
+    $pos += $entry->{'end_position'} / 3;
+    fire_timer( latest_timer('tts.player.pos_tick') );
+    ok( defined $data{'tts'}{'play'}{'active'}
+            && !( $data{'tts'}{'stats'}{'play_end'}{'estimate'} // 0 ),
+        'advancing mpv position continues beyond the estimated deadline'
+    );
+    $pos = $entry->{'end_position'};
+    fire_timer( latest_timer('tts.player.pos_tick') );
+    ok( !defined $data{'tts'}{'play'}{'active'}
+            && $data{'tts'}{'stats'}{'play_end'}{'mpv'} == 1,
+        'the later mpv observation completes the same phrase'
+    );
+    $code{'tts.player.ipc_position'} = $real_ipc;
+}
+
+##[ a stopped mpv position retains the estimated fallback ]###################
+{
+    fresh();
+    play('r1');
+    my $entry = $data{'tts'}{'play'}{'active'};
+    while ( not defined $entry->{'play_end'} ) {
+        stream_step();
+    }
+    my $real_ipc = $code{'tts.player.ipc_position'};
+    my $pos      = $entry->{'end_position'} / 2;
+    $code{'tts.player.ipc_position'} = sub {$pos};
+    fire_timer( latest_timer('tts.player.pos_tick') );
+    $NOW = $entry->{'play_end'};
+    fire_timer( latest_timer('tts.player.pos_tick') );
+    ok( !defined $data{'tts'}{'play'}{'active'}
+            && $data{'tts'}{'stats'}{'play_end'}{'estimate'} == 1,
+        'unchanged mpv position uses the estimate after its deadline'
+    );
+    $code{'tts.player.ipc_position'} = $real_ipc;
+}
+
+##[ mpv observe_property supplies push positions ]############################
+{
+    fresh();
+    play('r1');
+    my $entry = $data{'tts'}{'play'}{'active'};
+    while ( not defined $entry->{'play_end'} ) {
+        stream_step();
+    }
+    my $held = $data{'tts'}{'player'}{'held'};
+    my $path = "$tmp/held-mpv-observe.sock";
+    $data{'tts'}{'path'}{'held_mpv_socket'} = $path;
+    my $server = IO::Socket::UNIX->new(
+        qw| Type |   => Socket::SOCK_STREAM(),
+        qw| Local |  => $path,
+        qw| Listen | => 1
+    ) or die "ipc listener : $OS_ERROR";
+    my $pending = $code{'tts.player.ipc_position'}->($held);
+    ok( $pending == -1, 'observer waits for its first pushed position' );
+    my $peer = $server->accept() or die "ipc accept : $OS_ERROR";
+    $peer->autoflush(1);
+    my $request = '';
+    sysread $peer, $request, 4096;
+    ok( $request =~ m{"command":\["observe_property",96,"playback-time"\]},
+        'ipc subscribes instead of polling get_property' );
+    my $target = $entry->{'end_position'};
+    print {$peer} qq|{"request_id":96,"error":"success"}\n|;
+    print {$peer}
+        qq|{"event":"property-change","id":96,"name":"playback-time","data":$target}\n|;
+    my $pos = $code{'tts.player.ipc_position'}->($held);
+    ok( defined $pos && abs( $pos - $target ) < 0.000001,
+        'property-change events update the held stream position'
+    );
+    close $peer;
+    close $server;
+}
+
+##[ dead ipc socket falls back for one phrase, then retries ]#################
+{
+    fresh();
+    play('r1');
+    my $entry = $data{'tts'}{'play'}{'active'};
+    while ( not defined $entry->{'play_end'} ) {
+        stream_step();
+    }
+    my $timer = latest_timer('tts.player.pos_tick');
+    fire_timer($timer);
+    my $logs = grep { $ARG =~ m{position unavailable} } @LOG;
+    ok( $entry->{'ipc_fallback'}
+            && !$data{'tts'}{'player'}{'held'}{'ipc_fallback'}
+            && $logs == 1,
+        'dead socket selects the estimate for this phrase only'
+    );
+    ok( finish_active() && $data{'tts'}{'stats'}{'play_end'}{'estimate'} == 1,
+        'dead socket phrase finishes at the estimated deadline'
+    );
+    play('r2');
+    $entry = $data{'tts'}{'play'}{'active'};
+
+    while ( not defined $entry->{'play_end'} ) {
+        stream_step();
+    }
+    my $real_ipc = $code{'tts.player.ipc_position'};
+    $code{'tts.player.ipc_position'} = sub { $entry->{'end_position'} };
+    $timer = latest_timer('tts.player.pos_tick');
+    fire_timer($timer);
+    ok( !defined $data{'tts'}{'play'}{'active'}
+            && $data{'tts'}{'stats'}{'play_end'}{'mpv'} == 1,
+        'the next phrase retries ipc and can finish through mpv'
+    );
+    $code{'tts.player.ipc_position'} = $real_ipc;
+}
+
+##[ chapters keep the last thirteen phrase stream ranges ]####################
+{
+    fresh();
+    for my $n ( 1 .. 14 ) {
+        play( 'r' . ( ( $n - 1 ) % 3 + 1 ) );
+        finish_active() or last;
+    }
+    my $chapters = $data{'tts'}{'player'}{'held'}{'chapters'};
+    ok( @{$chapters} == 13
+            && $chapters->[0]{'ref'} eq qw| r2 |
+            && $chapters->[-1]{'ref'} eq qw| r2 |,
+        'chapter history drops the oldest phrase beyond thirteen'
+    );
+    my $ranges = 1;
+    for my $n ( 0 .. $#{$chapters} ) {
+        my $chapter = $chapters->[$n];
+        $ranges = 0 if $chapter->{'end'} <= $chapter->{'start'};
+        $ranges = 0
+            if $n > 0
+            and $chapter->{'start'} < $chapters->[ $n - 1 ]{'end'};
+    }
+    ok( $ranges, 'chapter start and end offsets are ordered stream time' );
+    my $status = $code{'tts.status.all'}->();
+    ok( $status =~ m{chapters : 13}
+            && $status =~ m|chapter : ref=r2 start=\d+\.\d{3} end=\d+\.\d{3}|,
+        'tts status shows phrase references and stream ranges'
     );
 }
 
@@ -535,8 +794,8 @@ say '# immediate audible cut, root before drop_privs and real file modes,';
 say '# CORE::stat cache checks, event watcher ordering and child reaping';
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,...,,,,,.,.,.,,,.,.,.,,,...,.,.,.,.,..,,...,...,,,,,.,.,,..,.,.,,..,
-#AAN5YMB3BH63JBYMT72BYLUVGB66DHA7FTS2BSKZZUSLNPHUSBOXXSS5SNIJ4T73X2PIVPTKWD2F2
-#\\\|LDFGV6DVGISSXMVDTCGA5QEEAQM4MGX4L24Y46WPDKRS2VCABPM \ / AMOS7 \ YOURUM ::
-#\[7]4QZFDYN4TEU33DUX4D7W33MEWF3SG2SUOKJMDYWF2OH4V6ZYGEAI 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,..,,,,,,.,,,,,,,.,.,,.,,,,,,,,,,..,,...,...,..,,,.,,,,.,,..,..,,
+#6ZVJPKKIYZNODH6YWKDQZU3UZCYKHUAP5QJW2DZJH522GLFYPVMUEIBTOACETKSTP44WB777JYKE2
+#\\\|HFSZQFEMXRONC5R5UNLZICIH73TYRMI4RBXRZHEMSMQTPVSDTDL \ / AMOS7 \ YOURUM ::
+#\[7]7SH7F57L5DH67MQDNPJZYNRUJUWTPNVZQRSRJCRRSBOR6MLNUSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

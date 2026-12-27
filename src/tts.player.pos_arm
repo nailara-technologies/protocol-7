@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = tts.player.pos_arm
+# descr = arm the next mpv playback-observation check for the held phrase
+
+my $held  = <tts.player.held> // return FALSE;
+my $entry = <tts.play.active> // return FALSE;
+return FALSE if not $entry->{'held'} or not defined $entry->{'play_end'};
+return FALSE if $entry->{'handle'} != $held->{'handle'};
+return FALSE if $entry->{'ipc_fallback'};
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| tts-player-pos |,
+        'state' => $held->{'pos_state'} //= {}
+    }
+) // return FALSE;
+my $serial = ++$held->{'pos_serial'};
+$held->{'pos_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| tts.player.pos_tick |,
+        'data'    => {
+            'handle' => $held->{'handle'},
+            'serial' => $serial
+        },
+        'desc' => 'tts held player mpv position'
+    }
+);
+return defined $held->{'pos_timer'} ? TRUE : FALSE;
+
+#,,..,,,.,..,,.,.,,,.,,.,,.,,,...,..,,...,.,.,.,.,...,...,...,.,,,,.,,,,,,...,
+#54MMY5A7K4P3ZUQXBNZGJOSBCXQLVUKYIO7BBTGOSWI2J4QU6V7ANI4XMSFKJ6XKMPBSB7XZ7G72U
+#\\\|YED3UGA4OGWRC4XPDEUBVIVVKNA2PBMI3TAWTYH5CFVKYC3TXVV \ / AMOS7 \ YOURUM ::
+#\[7]YQQRUZWETE4NW3FFZCEXBIS2LCSX6I62OU353OB67HB3GB4GMUBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -69,7 +69,6 @@ tts.cache.dir
 tts.amos_user
 net.init_code
 net.calc_port
-base.time.steady
 base.timezone
 base.sprint_t
 base.sort-num
@@ -197,6 +196,7 @@ stream_child.arm
 plugin.auth.unix
 jobqueue.add_job
 channels.publish
+base.time.steady
 base.stream.push
 base.stream.open
 base.stream.gate
@@ -276,6 +276,7 @@ tts.request.submit
 tts.prerender.seed
 tts.player.started
 tts.player.profile
+tts.player.pos_arm
 tts.mediate.decide
 tts.mediate.caller
 tts.cmd.avatar-pin
@@ -285,6 +286,8 @@ stream_child.write
 stream_child.start
 stream_child.flush
 stream_child.alive
+format.json.encode
+format.json.decode
 channels.lane.send
 channels.lane.pick
 channels.lane.open
@@ -313,6 +316,7 @@ tts.target.liveness
 tts.target.interact
 tts.target.announce
 tts.prerender.vocab
+tts.player.pos_tick
 tts.player.hold_arm
 tts.play.ref_failed
 tts.notice.overflow
@@ -456,6 +460,7 @@ prompt-template.parse
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
+format.json.init_code
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
@@ -519,6 +524,7 @@ base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
 auth.client.owner_pins
+tts.player.ipc_position
 tts.player.audio_device
 tts.handler.target_tick
 tts.handler.render_pump
@@ -571,6 +577,7 @@ tts.handler.speaker_wait
 tts.handler.render_drain
 tts.handler.notice_reply
 tts.handler.avatar_stale
+tts.compose.trim_silence
 tts.cmd.presence-present
 tts.backend.s2.exit_wait
 tts.backend.s2.available
@@ -877,8 +884,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,..,...,.,.,.,,,,,.,,,.,,,,,...,.,.,...,..,,...,...,..,,,.,,,,.,,,,,.,.,
-#5CNAGT7HIWYBJIQSNSEUC2L3NKQL22XTGCAYOTNOTN3JUEFAG3KKLO6BFZ7NQYGOSTSPACJJYSOJO
-#\\\|N3S2BFU5XGGDB5GTQSK2CFKG4CLJR3SLLA7TSPOEPLMK7WB3AYL \ / AMOS7 \ YOURUM ::
-#\[7]PKQCW5JZO3MZ3WT2F4VVEAJ34WDQ5MVLFH5JKLPPB64UO27O4SBI 7  DATA SIGNATURE ::
+#,,,.,...,..,,.,,,..,,,.,,,,.,.,.,..,,,,.,,..,..,,...,...,,,.,,..,.,,,.,,,,.,,
+#AYZTV7NMYAHKBFSPOTJH3POMLVATMD7VK36A7UGOI7DUZAFY5E4BYHNR6L3X5QOHW67EN2DZLTPMG
+#\\\|7LFLCCTULKFNIDJXMDWC3TLU24SRBISNFDDJ5Z7WTS3CPREWAYJ \ / AMOS7 \ YOURUM ::
+#\[7]QHEQLPBVXOFLZ5ADFFISU2GN4TJ665AB2QFXAXISIUHJBANN4KAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

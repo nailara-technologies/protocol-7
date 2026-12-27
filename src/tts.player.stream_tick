@@ -11,7 +11,9 @@ return FALSE
     or $handle != ( $params->{'handle'} // 0 )
     or $held->{'stream_serial'} != ( $params->{'serial'} // -1 );
 delete $held->{'stream_timer'};
-my $entry = <tts.play.active>;
+my $entry      = <tts.play.active>;
+my $feed_noise = not defined $entry;
+
 if ( defined $entry and not $entry->{'held'} ) {
     <[tts.player.stream_arm]>;
     return TRUE;
@@ -20,23 +22,40 @@ if (    defined $entry
     and $entry->{'held'}
     and $entry->{'handle'} == $handle ) {
     if ( defined $entry->{'play_end'} ) {
-        if ( <[tts.now]> >= $entry->{'play_end'} ) {
+        if ( $entry->{'ipc_fallback'}
+            and <[tts.now]> >= $entry->{'play_end'} ) {
+            $entry->{'end_source'} = qw| estimate |;
             <[tts.player.gone]>->( qw| held-end |, $handle );
             my $current = <tts.player.held>;
             <[tts.player.stream_arm]>
                 if defined $current and $current->{'handle'} == $handle;
             return TRUE;
         }
+        ## trailing noise carries the raw stream through the exact phrase ##
+        ## offset while the observer waits for mpv to drain its buffers   ##
+        $feed_noise = TRUE;
     } else {
         <[tts.player.held_feed]>;
     }
-} elsif ( not defined $entry and not length $handle->{'pend_in'} ) {
+}
+if ( $feed_noise and not length $handle->{'pend_in'} ) {
     ## top the noise up to a fixed lead over the wall clock : a late tick ##
     ## never runs the output dry, a slow output fills the pipe and stops  ##
     my $lead = <tts.cfg.player.ahead_ms> // 400;
     $lead = 400 if $lead !~ m|\A\d{1,4}\z|;
     my $ahead = ( $held->{'fed'} // 0 ) / $held->{'byte_rate'}
         - ( <[base.time.steady]> - ( $held->{'opened'} // 0 ) );
+    ## mpv's own position caps the pile-up only : past 1.3 s queued it ##
+    ## counts, below it the wall clock lead keeps mpv fed to the end   ##
+    if ( defined $held->{'ipc'} ) {
+        my $pos = <[tts.player.ipc_position]>->($held);
+        if ( defined $pos and $pos >= 0 ) {
+            my $held_ahead
+                = ( $held->{'fed'} // 0 ) / $held->{'byte_rate'} - $pos - 0.2;
+            $ahead = $held_ahead
+                if $held_ahead > 1.3 and $held_ahead > $ahead;
+        }
+    }
     my $want = $lead / 1000 - $ahead;
     $want = 1 if $want > 1;
     <[stream_child.write]>->(
@@ -46,8 +65,8 @@ if (    defined $entry
 <[tts.player.stream_arm]>;
 return TRUE;
 
-#,,,,,,..,,..,,.,,,,,,...,,..,,,.,...,..,,,..,..,,...,...,,,,,,,.,.,.,,,,,.,,,
-#LLID6E5N5XIKX54JTIKNNG2QRDCP6YRAY53EOXOJGSTBCVMCOMCXHIJVC6MUHXX3ROVF7NRW3PRPW
-#\\\|JECIIK7RMXWF3C3NSO3MRHTHKBGCUJOBL2XY6HLFFEB7PVFDS56 \ / AMOS7 \ YOURUM ::
-#\[7]OWKERJKZQPL6SMAV55WCCE7BVLLWOU4D2HRW4SCDF4EW4GW3MUCY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,...,.,,,,,.,..,,,,.,..,,...,,..,..,,...,...,.,.,..,,..,,,,,,,,.,
+#Q3S3FMTMYA7QA4D4SDSCGE4ZPJCWH6LQUYBMP2SKE4AYKMGIN2AIZMNL3BQKTQHPVJL7ZE6TRILQG
+#\\\|HULPMSGPOBCU5SLZKDKTKII7R3NNNOAWYMOC4P42KC5FRVPRKLD \ / AMOS7 \ YOURUM ::
+#\[7]LQARYEAGCI2D4RB3K4BM3Y3DFZQ5UJBUINXBRTN6WORSLII53EAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

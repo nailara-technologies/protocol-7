@@ -26,7 +26,8 @@ if (    defined $entry
     delete $entry->{'handle'};
     delete $entry->{$ARG}
         for qw| held pcm pcm_bytes sent written stream_offset play_end
-        first_write started exit stderr |;
+        end_position end_source first_write started exit stderr start_fed
+        start_pending start_position ipc_fallback mpv_position |;
     delete $entry->{'stamps'}{'playback_end'};
     push @{<tts.play.queue>}, $entry;
     <tts.stats.requeued>++;
@@ -35,8 +36,8 @@ if (    defined $entry
 <[tts.play.pump]>;
 return TRUE;
 
-#,,..,...,,,,,..,,...,,..,,..,.,.,,..,.,,,..,,..,,...,..,,,,.,.,.,.,.,,.,,.,,,
-#HZD7PDCOU5F3JIW7GZTNVM3RLHS4FP66UJNKK4DETGTYH4XVTBXYYZYEHNURSSGQ65SMS3EA7UB22
-#\\\|YJR42ZZ2PO6TFAWVLVBV7US27OP7WRITFZUSGDGCLM2B7QGOJJF \ / AMOS7 \ YOURUM ::
-#\[7]W2ERIPST4R4S35I5H25Q6P2MFO5XD6BVOUMW3ZHH5XEN2XYGACCA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,,.,,,,,.,.,.,.,,.,,.,.,,,.,..,,..,,...,..,,.,,,,..,.,.,,,.,...,
+#KFF3WPJBOY2444ZAGDGG2T6JIRB6FFNIND24BNXQFJKY2IF3LNSW3VRRRNXN737BZYLSKODSB32Z6
+#\\\|BHCGCNSFNJDGXMFNT73S4DWS6Z6TJRJG6SJDYAG7I7FG3PSSE7E \ / AMOS7 \ YOURUM ::
+#\[7]4D65VODUOCV5JO6M3H2PDLNDFN4V7EPDCCJI3JHDCDHFAVKMVOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -12,10 +12,12 @@ return TRUE if not length $class;
 return TRUE if not length <[tts.quiet.active]>;
 my $ccfg = ( <tts.cfg.class> // {} )->{$class} // {};
 return FALSE if ref $ccfg eq qw| HASH | and $ccfg->{'low_value'};
+## a class marked quiet_exempt speaks in quiet hours for every user ##
+return TRUE if ref $ccfg eq qw| HASH | and $ccfg->{'quiet_exempt'};
 return ( <tts.override> // {} )->{$class} ? TRUE : FALSE;
 
-#,,,.,..,,.,,,...,..,,,..,.,,,,..,...,..,,...,..,,...,...,,,,,,,.,,..,.,.,,..,
-#AXWYFREJX25TH7RRA53UJJLPRSDMJIEK23QXFZKDQG27Y5QGUY67DOYHDLG4L372FN7DLKFF6T6DC
-#\\\|KLZSLPWE6MUKP3UTC3TCST6NVESGQTPTRPS2ORGD2OEU6YB5A3M \ / AMOS7 \ YOURUM ::
-#\[7]RA2QSBHZLMDY5N2KLO6F6TRRJEUISBI435773XRVMOLZBUBWFGCY 7  DATA SIGNATURE ::
+#,,,.,.,,,...,,,,,.,.,,,,,.,,,.,.,,,,,,,.,,,.,..,,...,...,,.,,,..,..,,...,...,
+#34YZQZYWNZ2C223CKQ7BAZO2VN63C2RYN4F3OYVHLBWBP5PX7PLSFV6VMOQR6GUOJFHXYVKDRKDVO
+#\\\|DASJKIDIILHCEGD43IQ5IZYWSNW5OB24BQ5NIYI4Y5RH2EWPHGF \ / AMOS7 \ YOURUM ::
+#\[7]TGJLQIM5DYFKFVJGG2QSP6CUXRQ7FNKE7AX6VWMDRCGA56ZXVODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

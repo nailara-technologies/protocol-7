@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = tts.player.pos_tick
+# descr = finish a held phrase at its mpv stream offset or estimated deadline
+
+my $params = eval { $ARG[0]->w->data } // {};
+my $held   = <tts.player.held>         // return FALSE;
+my $handle = $held->{'handle'};
+return FALSE
+    if not defined $handle
+    or $handle != ( $params->{'handle'} // 0 )
+    or $held->{'pos_serial'} != ( $params->{'serial'} // -1 );
+delete $held->{'pos_timer'};
+my $entry = <tts.play.active> // return FALSE;
+return FALSE
+    if not $entry->{'held'}
+    or $entry->{'handle'} != $handle
+    or not defined $entry->{'play_end'};
+return FALSE if $entry->{'ipc_fallback'};
+
+my $pos = <[tts.player.ipc_position]>->($held);
+my $now = <[tts.now]>;
+if ( not defined $pos ) {
+    ## this phrase uses its estimate, the next phrase opens a fresh ##
+    ## observer                                                     ##
+    $entry->{'ipc_fallback'} = TRUE;
+    <[base.logs]>->(
+        1, 'tts : held mpv position unavailable, using estimate'
+    );
+    return TRUE;
+} elsif ( $pos >= 0 and $pos >= $entry->{'end_position'} ) {
+    $entry->{'end_source'} = qw| mpv |;
+    <[tts.player.gone]>->( qw| held-position |, $handle );
+    return TRUE;
+} elsif ( $pos >= 0 ) {
+    my $previous = $entry->{'mpv_position'};
+    $entry->{'mpv_position'} = $pos;
+    if (    defined $previous
+        and $pos <= $previous
+        and $now >= $entry->{'play_end'} ) {
+        $entry->{'end_source'} = qw| estimate |;
+        <[base.logs]>->(
+            1,
+            'tts : held mpv position stopped at %.2f of %.2f, using estimate',
+            $pos,
+            $entry->{'end_position'}
+        );
+        <[tts.player.gone]>->( qw| held-end |, $handle );
+        return TRUE;
+    }
+} elsif ( $now >= $entry->{'play_end'} ) {
+    $entry->{'end_source'} = qw| estimate |;
+    <[base.logs]>->( 1, 'tts : held mpv position stale, using estimate' );
+    <[tts.player.gone]>->( qw| held-end |, $handle );
+    return TRUE;
+}
+<[tts.player.pos_arm]>;
+return TRUE;
+
+#,,,,,,.,,,.,,.,.,,,,,,,.,,..,,,,,.,,,,,.,,.,,.,.,...,...,..,,..,,,..,..,,.,,,
+#DLLSEXHZ2O2VAV44RXNCKX56GC3Y3FIC2VUYUSWLE67LO55FTOI3466G4U3VAHSXDGS5MQ3MDGQAC
+#\\\|TQYBF54S7N4O7S25ZCQEANWG5ZEDBWIMAVZ22RUQZDKBMQIEMW2 \ / AMOS7 \ YOURUM ::
+#\[7]H4ZNLUA4MQWRKSUCENIN23OJ3NAEIXJQOMLVXKUDJP24OYEINEDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

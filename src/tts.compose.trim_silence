@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = tts.compose.trim_silence
+# descr = trim leading and trailing silence of one s16le segment to a short word gap
+
+my ( $pcm, $p ) = @ARG;
+return '' if not defined $pcm or not length $pcm;
+my $ch    = $p->{'channels'} || 1;
+my $rate  = $p->{'rate'}     || 22050;
+my $frame = 2 * $ch;
+my $level = <tts.cfg.compose.silence_level> // 400;
+my $keep_head
+    = $frame * int( $rate * ( <tts.cfg.compose.gap_head_ms> // 21 ) / 1000 );
+my $keep_tail
+    = $frame * int( $rate * ( <tts.cfg.compose.gap_tail_ms> // 55 ) / 1000 );
+my $step   = $frame * int( $rate * 0.005 );
+my $frames = length($pcm) - length($pcm) % $frame;
+return $pcm if $frames < 4 * $step;
+
+## loud enough in a 5 ms window = voice ##
+my $loud = sub {
+    my $at = shift;
+    foreach my $v ( unpack 's<*', CORE::substr( $pcm, $at, $step ) ) {
+        return TRUE if $v > $level or $v < -$level;
+    }
+    return FALSE;
+};
+my $first = 0;
+$first += $step while $first + $step <= $frames and not $loud->($first);
+return $pcm if $first + $step > $frames;
+my $last = $frames - $step;
+$last -= $step while $last > $first and not $loud->($last);
+
+my $from = $first - $keep_head;
+$from = 0 if $from < 0;
+my $to = $last + $step + $keep_tail;
+$to = $frames if $to > $frames;
+return CORE::substr( $pcm, $from, $to - $from );
+
+#,,.,,.,,,,.,,.,,,.,.,,.,,..,,..,,..,,..,,...,..,,...,...,...,.,.,..,,,,.,.,,,
+#WLG7KY5SWFVX23BE27J5GZ3HBG7YBK3DG5LW7ESCOGERPGIUNCLVKC4QAKOODM5H2UWDYFWVSOCG6
+#\\\|OAGDGDGF67GONLQNTRAKIHHXCJNZPM7G6Z5UBCALQTX74UR6OCY \ / AMOS7 \ YOURUM ::
+#\[7]6KAZWLIPPLNV7ZK6GBCYNKZM2AVHU3SCDL65GSI2JIF2HWPWWCCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

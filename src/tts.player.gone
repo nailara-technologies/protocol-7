@@ -23,7 +23,8 @@ if (    defined $stopped
     $entry->{'requeued'} = TRUE;
     delete $entry->{$ARG}
         for qw| started exit stderr held pcm pcm_bytes sent written
-        stream_offset play_end first_write |;
+        stream_offset play_end end_position end_source first_write start_fed
+        start_pending start_position ipc_fallback mpv_position |;
     push @{<tts.play.queue>}, $entry;
     <tts.stats.requeued>++;
 } elsif ( defined $stopped ) {
@@ -41,6 +42,11 @@ if (    defined $stopped
     $e->{'plays'}++ if defined $e;
     $entry->{'stamps'}{'playback_end'} = <[tts.now]>;
     <tts.stats.plays>++;
+    <[tts.stats.latency]>->(
+        $entry,
+        qw| playback_end |,
+        $entry->{'end_source'} // qw| estimate |
+    ) if $entry->{'held'};
     <[tts.event.mark]>->( $entry->{'event'}, qw| spoken | );
 }
 if ( ref $entry->{'speech'} eq qw| HASH | ) {
@@ -67,8 +73,8 @@ if ( defined $stopped ) {
 <[tts.player.hold_arm]>;
 return;
 
-#,,.,,,..,,,.,,..,..,,,,,,...,,.,,...,..,,,..,.,.,...,...,.,.,...,,,.,,,.,..,,
-#TDWT6H2OI7NBAAYTCD257U2RDP2TGFNJTP5H7EZDE4OEYMBXBHO26IJF7JYGIXKIGBHZT352ZF72S
-#\\\|QOH4IYNQ4HVOGJ2SSJJ2M5MCFAEDOQQIMLIJRBG274ZKC7SOSZE \ / AMOS7 \ YOURUM ::
-#\[7]ICHATAOT7PPDSER7JRCF5DEVBF5CIWNKDBQMJHIV7G4XQEN4XECI 7  DATA SIGNATURE ::
+#,,..,,..,,.,,,,,,..,,,..,,,.,,..,,,,,,.,,...,.,.,...,...,...,.,.,.,,,...,,.,,
+#3I3BVR24JARDEHAOETO5WGPRXWX7P3U7IYD4S5XLYJG5OMVOTG3OEMKBJ5MRTZUXMATRZW3Q7T4YC
+#\\\|3FOHMM5V4DDGDWHE24NROUKD3VNCJNLSSE6ESAT7UQRCDZTD7TT \ / AMOS7 \ YOURUM ::
+#\[7]ANSJLP2PRYFZJY3JKWYDTKS7ZR646J6UITXL6F2BNKFIUP7D32CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

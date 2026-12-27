@@ -14,8 +14,9 @@ foreach my $e ( values %{$index} ) {
 my @lat = sort { $a <=> $b } @{ <tts.stats.samples> // [] };
 my $pick
     = sub { @lat ? sprintf( '%.3f', $lat[ int( $#lat * shift ) ] ) : '-' };
-my $active = <tts.render.active>;
-my $st     = sub { <tts.stats>->{ shift() } // 0 };
+my $active   = <tts.render.active>;
+my $st       = sub { <tts.stats>->{ shift() } // 0 };
+my $chapters = ( <tts.player.held>            // {} )->{'chapters'} // [];
 <tts.stats> //= {};
 my @out = (
     'references : ' . join( ' ', map {"$ARG=$state{$ARG}"} sort keys %state ),
@@ -44,6 +45,17 @@ my @out = (
         $pick->(0.5), $pick->(0.95), $pick->(1), scalar @lat
     ),
     sprintf(
+        'play end : mpv=%d estimate=%d',
+        ( <tts.stats.play_end> // {} )->{'mpv'}      // 0,
+        ( <tts.stats.play_end> // {} )->{'estimate'} // 0
+    ),
+    sprintf( 'chapters : %d', scalar @{$chapters} ),
+    (   map {
+            sprintf( 'chapter : ref=%s start=%.3f end=%.3f',
+                $ARG->{'ref'}, $ARG->{'start'}, $ARG->{'end'} )
+        } @{$chapters}
+    ),
+    sprintf(
         'counts : renders=%d dedupe=%d prerender_hits=%d '
             . 'fallback=%d failed=%d pruned=%d plays=%d device_errors=%d',
         map { $st->($ARG) }
@@ -55,8 +67,8 @@ my @out = (
 );
 return join "\n", @out;
 
-#,,,.,,,,,,,.,,..,,,.,,,,,,..,...,.,.,..,,,,.,..,,...,..,,.,,,.,,,,,,,.,.,.,.,
-#6LI7FGIFOZS446XLTYJOMKVOEAFRNXRRXL7HWVE3KBSD3VF3T6JS543IF4AJ3WI2SMRXMTJ3A765A
-#\\\|N3FVOKVCSJVMRAVQR73S55IIHEI3G2O45V6ZVMPCZVP33NLZCFK \ / AMOS7 \ YOURUM ::
-#\[7]EHVWHRN3JSICXCJRSFKL26NEZF6RWPGJZEQB3GNXFOSVCJGB5KBI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,,.,,,..,,..,...,,..,,,.,,.,,,.,,..,,...,...,..,,.,,,.,,,.,.,.,.,
+#OG3STMBONRXUB4IW7D7IK3HU2DQZWDIV6OCTAXO3YLNVPTSD7X6ANK6UY5SMNUQOUQXFUMERSSA3W
+#\\\|AFYGLZZWDERNG2PK7WMICJTXSRL54HCE564JM6CJ7YCBKJG63VX \ / AMOS7 \ YOURUM ::
+#\[7]56VAAPJ7HGW7YI6AZ3VXUFVZ7QNPKYREY3HIL6M344MF3BZH7KAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

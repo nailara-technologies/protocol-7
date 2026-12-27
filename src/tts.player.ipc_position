@@ -1,0 +1,84 @@
+## [:< ##
+
+# name  = tts.player.ipc_position
+# descr = nonblocking mpv playback-time observations at the json wire boundary
+
+my $held = shift                      // return undef;
+my $path = <tts.path.held_mpv_socket> // return undef;
+my $sock = $held->{'ipc'};
+my $fail = sub {
+    close delete $held->{'ipc'} if defined $held->{'ipc'};
+    delete $held->{$ARG} for qw| ipc_in ipc_out playback_time |;
+    return undef;
+};
+if ( not defined $sock ) {
+    return undef if not -S $path;
+    return undef if not <[base.perlmod.load]>->(qw| IO::Socket::UNIX |);
+    return undef if not <[base.perlmod.load]>->(qw| Socket |);
+    $sock = IO::Socket::UNIX->new(
+        qw| Type | => Socket::SOCK_STREAM(),
+        qw| Peer | => $path
+    ) // return undef;
+    $sock->autoflush(1);
+    $sock->blocking(0);
+    chmod 0600, $path;
+    $held->{'ipc'}    = $sock;
+    $held->{'ipc_in'} = '';
+    delete $held->{'playback_time'};
+    ## fixed external wire subscription : push events replace position ##
+    ## polls                                                           ##
+    $held->{'ipc_out'}
+        = qq|{"command":["observe_property",96,"playback-time"],"request_id":96}\n|;
+}
+while ( length $held->{'ipc_out'} ) {
+    my $sent = syswrite $sock, $held->{'ipc_out'};
+    if ( defined $sent and $sent > 0 ) {
+        CORE::substr( $held->{'ipc_out'}, 0, $sent, '' );
+        next;
+    }
+    next if not defined $sent and $OS_ERROR{'EINTR'};
+    last
+        if not defined $sent
+        and ( $OS_ERROR{'EAGAIN'} or $OS_ERROR{'EWOULDBLOCK'} );
+    return $fail->();
+}
+return -1 if length $held->{'ipc_out'};
+
+while (1) {
+    my $read = sysread $sock, my $chunk, 8192;
+    if ( defined $read and $read > 0 ) {
+        $held->{'ipc_in'} .= $chunk;
+        ## mpv pushes playback-time about every audio frame : between reads ##
+        ## only the newest matters, drop older whole lines                  ##
+        if ( length $held->{'ipc_in'} > 65536 ) {
+            my $keep = CORE::rindex( $held->{'ipc_in'}, "\n",
+                length( $held->{'ipc_in'} ) - 8192 );
+            CORE::substr( $held->{'ipc_in'}, 0, $keep + 1, '' ) if $keep >= 0;
+        }
+        next;
+    }
+    if ( defined $read ) {
+        return $fail->();
+    }
+    next if $OS_ERROR{'EINTR'};
+    last if $OS_ERROR{'EAGAIN'} or $OS_ERROR{'EWOULDBLOCK'};
+    return $fail->();
+}
+
+while ( $held->{'ipc_in'} =~ s|\A([^\n]*)\n|| ) {
+    my $reply = <[format.json.decode]>->($1);
+    next if ref $reply ne qw| HASH |;
+    next if ( $reply->{'event'} // '' ) ne qw| property-change |;
+    next if ( $reply->{'name'}  // '' ) ne qw| playback-time |;
+    next if ( $reply->{'id'}    // 0 ) != 96;
+    my $pos = $reply->{'data'} // next;
+    next if $pos !~ m|\A\d+(?:\.\d+)?\z|;
+    $held->{'playback_time'} = 0 + $pos;
+}
+return $held->{'playback_time'} // -1;
+
+#,,.,,..,,,,.,,,.,,,,,,.,,..,,,,,,..,,,..,.,,,.,.,...,...,,,.,.,,,...,,,,,,,,,
+#4TZ5IMVMMNHSORFCYL4MKWPJUKEXAMEHQVJOP54JHJIETSVYOKAADDSQC6YNZWNDSPB4YLH3NGZBO
+#\\\|UKEV26EIEXTLOZIA43UUPMP3NPBCEAO5TS5H5I6V4PGFOT46ITN \ / AMOS7 \ YOURUM ::
+#\[7]PW3DYJMSBAKVUCNT57T5S5QP6P57X32NDQ3BGXVVRGGQMHFZOSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

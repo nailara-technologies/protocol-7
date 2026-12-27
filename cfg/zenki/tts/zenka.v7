@@ -32,8 +32,9 @@ tts.cfg.player.hold_minutes = 13
 tts.cfg.player.noise        = 300
 tts.cfg.player.keepalive_hz = 13
 tts.cfg.player.lead_ms      = 700
-tts.cfg.player.latency_ms   = 130
-tts.cfg.player.ahead_ms     = 400
+tts.cfg.player.latency_ms      = 130
+tts.cfg.player.output_delay_ms = 200
+tts.cfg.player.ahead_ms        = 400
 
 tts.cfg.voice.cpu-female.kind     = built-in
 tts.cfg.voice.cpu-female.backend  = cpu
@@ -134,6 +135,12 @@ tts.cfg.event.media-available.producers = acquire
 ## hours come from notify.quiet.hours of the shared notify.map unless     ##
 ## tts.cfg.quiet.hours is set                                             ##
 tts.cfg.class.media-availability.low_value = 1
+## a waiting sign request blocks work : spoken in quiet hours too ##
+tts.cfg.class.signing.quiet_exempt = 1
+
+## phrases up to this many characters render in one piece, not as joined ##
+## segments [ each segment alone sounds like a sentence ]                ##
+tts.cfg.compose.one_pass_chars = 89
 
 ## segmented notify templates : ordered fixed segments and typed slots ##
 tts.cfg.template.sign-request.1   = fixed a signing request is waiting
@@ -373,10 +380,13 @@ base.interval.cfg.type.tts-player-stream.start      = 0.089
 base.interval.cfg.type.tts-player-stream.factor     = 1.01
 base.interval.cfg.type.tts-player-stream.cap        = 0.13
 base.interval.cfg.type.tts-player-stream.cap_jitter = 0.013
+base.interval.cfg.type.tts-player-pos.start         = 0.021
+base.interval.cfg.type.tts-player-pos.factor        = 1.01
+base.interval.cfg.type.tts-player-pos.cap           = 0.13
 base.interval.cfg.type.tts-player-hold.minutes      = 13
 base.interval.cfg.type.tts-player-hold.jitter       = 0.05
 
-modules.load = auth.client net protocol io.unix ui stream_child \
+modules.load = auth.client net protocol io.unix ui stream_child format.json \
                channels.client channels.envelope channels.lane.cfg_defaults \
                channels.lane.category channels.lane.receive \
                prompt-template tts
@@ -391,8 +401,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,,,,...,..,,,,.,,.,,.,.,..,,,,.,,..,.,,,.,,,..,,...,...,...,...,,,.,,.,,.,.,
-#4WMORFIFHMFMLHWEXPSH73VZZ5DZBJ4SC44XFMGURSCBT3SMF4ZCMRVVBSXVTARTPZT77LR63DFHM
-#\\\|J3C4Q44IF7P5L74MT3CAO6HAON6Q6ILMY3ZJ7N6WKJ4QP6ZN7TZ \ / AMOS7 \ YOURUM ::
-#\[7]6LAUIEVNQ5OJYXLLYXHL46VDSRZBPRCWVWTSH6ZSRMYNWJLDESDI 7  DATA SIGNATURE ::
+#,,..,..,,...,,..,.,,,,,.,..,,,,.,,..,..,,,,.,..,,...,...,,,.,...,,,.,,..,...,
+#VVMH3EXEETYJL72SQSDXIEAFXGDUE5WG233Y5XRYVESDFOLJKHSJ5I4BEZ6RA77T2GRF74GPFWZ3W
+#\\\|WZHQEZQNFLDAITZBXUH7TLUHGC5DJ5IJ6XGRWA7JZWTCEDW6ABU \ / AMOS7 \ YOURUM ::
+#\[7]ZROQ5JBKDN5ENHNEJ34CAE54I7Y4J3OD7IUFNVZYRLBER5RRPABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

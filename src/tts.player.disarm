@@ -1,20 +1,23 @@
 ## [:< ##
 
 # name  = tts.player.disarm
-# descr = cancel the stream and idle-hold timers of one held player
+# descr = cancel held-player timers and close its mpv observer
 
 my $held = shift // <tts.player.held> // return FALSE;
 $held->{'stream_serial'}++;
 $held->{'hold_serial'}++;
-foreach my $key (qw| stream_timer hold_timer |) {
+$held->{'pos_serial'}++;
+foreach my $key (qw| stream_timer hold_timer pos_timer |) {
     my $timer = delete $held->{$key};
     eval { $timer->cancel }
         if ref $timer and eval { $timer->can('cancel') };
 }
+close delete $held->{'ipc'} if defined $held->{'ipc'};
+delete $held->{$ARG} for qw| ipc_in ipc_out playback_time |;
 return TRUE;
 
-#,,,,,,.,,,,,,,..,,,.,..,,,,,,,,,,.,.,.,.,,.,,..,,...,...,...,,,.,.,,,.,,,...,
-#5NEKXRO2YVGCHBTCQFLEH2HORG67EATYOQEOVGR3E3PIZPFABUU7RYS64LZQLFJMPQEVWOVRGIDZU
-#\\\|IEPUEWOTSRNZ4O5KFPTDE4ZNVOASVTB4TEUPP4YIC3WXNXX75PY \ / AMOS7 \ YOURUM ::
-#\[7]7OCMQ3ANLSDIKV7L6YTSH5GKD7UUQLRFITWYSNJBBCFM73D2EQCA 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,,,.,,.,,,,,,,,.,,,.,.,,,,..,,.,,..,,...,...,...,.,.,,..,.,.,,.,,
+#EWYWUBBCQ3DT23RYUVENVTQX2SSHFWRBRTKDJK5SOUXAAWGZ5352QK2YQ6F5VIIS7YEK6GKEUMRLY
+#\\\|V4L347IHFCW4LYK2FF5UT5K5GPAOCKPOXU74ZCT7SHEZOPU6TDH \ / AMOS7 \ YOURUM ::
+#\[7]R26W6I3O2D2TMKWKDFZ6OVHUS7EITF2EWGAEKLWMGRLU77X5YADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

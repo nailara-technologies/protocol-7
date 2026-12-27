@@ -19,6 +19,13 @@ if ( ( $kind // '' ) eq qw| first_audio | ) {
     return TRUE;
 }
 
+if ( ( $kind // '' ) eq qw| playback_end | ) {
+    $path = qw| estimate | if ( $path // '' ) !~ m{\A(?:mpv|estimate)\z};
+    <tts.stats.play_end> //= {};
+    <tts.stats.play_end>->{$path}++;
+    return TRUE;
+}
+
 my $from    = $entry->{'queued'}                          // return FALSE;
 my $to      = $entry->{'stamps'}{'first_player_progress'} // return FALSE;
 my $samples = <tts.stats.samples> //= [];
@@ -26,8 +33,8 @@ push @{$samples}, ( $to - $from ) / 4200;
 shift @{$samples} while @{$samples} > 130;
 return TRUE;
 
-#,,,.,.,.,,,,,..,,.,,,..,,,,.,,,,,...,...,,,.,..,,...,...,...,,,.,...,.,.,..,,
-#EVNHQW3J5DNU5SQM6HNI6A3C35DCHUDB732EUHHT2VY5MPXFMNF7IKO7GQP25DAHF2EBC5IGTPEI2
-#\\\|4BGJ7TCR535INDNKIQPZLM5XHPHXUNA7JBGZFDT26L7MRT33HTM \ / AMOS7 \ YOURUM ::
-#\[7]Q3T2RDSN4NBAX55HRA2T4ROI63Z5UNBJPLN5IZ4CBS5I2SOC7ADI 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,,.,,...,...,,.,,..,,,,.,,.,,,,,,..,,...,..,,.,,,,,.,,..,.,,,,,.,
+#ACJCQDYBFKBPNXWZVMPB2F5PKB4U65CMSIU2QXJKSGADEI4IEA5WPW4ASQFGRPLGTSCVJMNSOQOUK
+#\\\|WK2EBJPDQ5GSHZ2MT7PSL7FOHZKSZY4FPJLGJQWTR43K6T7A37O \ / AMOS7 \ YOURUM ::
+#\[7]6PPKJF4EBYWB2XLSPUY2QNQS36OCO4ULZD4WEMP2CMNCKIP3NODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

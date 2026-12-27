@@ -43,6 +43,9 @@ foreach my $s ( @{ $rec->{'segments'} // [] } ) {
     my $pcm = readline($fh) // '';
     close $fh;
     $pcm = CORE::substr( $pcm, 0, length($pcm) - length($pcm) % $frame );
+    ## a segment renders as its own sentence : trim the voice's silence to ##
+    ## a short word gap, so the joined phrase flows as one sentence        ##
+    $pcm = <[tts.compose.trim_silence]>->( $pcm, $p );
     next if not length $pcm;
     my $n = $fade * $frame;
     $n = 0 if length($audio) < 2 * $n or length($pcm) < 2 * $n;
@@ -109,8 +112,8 @@ $rec->{'composed'}        = TRUE;
 <[tts.play.pump]>;
 return TRUE;
 
-#,,,,,,..,..,,,,,,...,,,,,.,,,...,,,,,,.,,.,.,..,,...,...,...,...,,,.,..,,.,,,
-#LLES3LJEJMMPUDHM6FK6BKHWDZEEFIEKQBN3TINMNHMQPK7VBK4KY7OE2X43QG3Z3OUBNCAED6U4C
-#\\\|Q3MVKONYFCZE2GAUIWTG2TPNOKL4FFXRVB4ECMXPFRJXRRYA5IM \ / AMOS7 \ YOURUM ::
-#\[7]5OXBK5Q4WGW6VLX7ABFQOG7UB3PCSY3GZMUXVXSIJRUUC2DNWGAQ 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,.,.,,,,,,,.,,.,,.,,,,,.,.,,,,..,..,,...,...,,,,,,..,,,,,,..,.,.,
+#WZS6BGZTARMVYU4HZQVMCEJLAJMBNYERC255RQDRBB4OAT6MP4Q6STIJ2PI77YTZZORZA6WJN2BSC
+#\\\|NUETBBEHK3FW3C2NHNVI6357YE4LQWKUBRLT4HK3KOVUKTWHYL7 \ / AMOS7 \ YOURUM ::
+#\[7]QNO6QW4ZZMZFKKLD76IHTHVMDWEMYD43E7K3R5BBPBF52TZBJABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

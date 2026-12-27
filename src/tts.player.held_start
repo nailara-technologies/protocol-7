@@ -36,6 +36,11 @@ if ( not defined $held ) {
     );
     my $device = <[tts.player.audio_device]>;
     push @cmd, "--audio-device=$device" if defined $device;
+    my $socket = <tts.path.held_mpv_socket>;
+    if ( defined $socket ) {
+        unlink $socket if -S $socket;
+        push @cmd, "--input-ipc-server=$socket";
+    }
     push @cmd, qw| -- - |;
     my $started = <[stream_child.start]>->(
         {   'cmd'        => \@cmd,
@@ -62,8 +67,11 @@ if ( not defined $held ) {
         'handle'        => $started->{'handle'},
         'stream_serial' => 0,
         'hold_serial'   => 0,
+        'pos_serial'    => 0,
         'stream_state'  => {},
-        'hold_state'    => {}
+        'hold_state'    => {},
+        'pos_state'     => {},
+        'chapters'      => []
     };
     $held->{'opened'} = <[base.time.steady]>;
     $held->{'fed'}    = 0;
@@ -102,13 +110,26 @@ if ($new) {
         return FALSE;
     }
 }
+if ( not $new ) {
+    my $ahead = ( $held->{'fed'} // 0 ) / $held->{'byte_rate'}
+        - ( <[base.time.steady]> - ( $held->{'opened'} // 0 ) );
+    $entry->{'stream_offset'} = $ahead > 0 ? $ahead : 0;
+}
+## accepted and queued lead bytes reserve the phrase's exact stream range ##
+$entry->{'start_fed'}     = $held->{'fed'} // 0;
+$entry->{'start_pending'} = length $held->{'handle'}{'pend_in'};
+$entry->{'start_position'}
+    = ( $entry->{'start_fed'} + $entry->{'start_pending'} )
+    / $held->{'byte_rate'};
+$entry->{'end_position'} = $entry->{'start_position'}
+    + $entry->{'pcm_bytes'} / $held->{'byte_rate'};
 $held->{'last_use'} = <[base.time.steady]>;
 <[tts.player.started]>->($entry);
 <[tts.player.held_feed]>;
 return TRUE;
 
-#,,..,.,,,..,,,.,,..,,,,.,.,.,,.,,...,.,.,,..,..,,...,...,,..,.,.,,.,,..,,.,,,
-#ED2ZQUSM4UV55QMY6M5TORQWBDMMSN6VEEQBXG6JMRHT5FW4UGULPVIAKMZKESGRBXUJZ7C2FYIDA
-#\\\|FAWII7K6SLAKY3SDWMDHT23XMDIXGHCASY5EL6NYFIPQA7UVHKR \ / AMOS7 \ YOURUM ::
-#\[7]XM2KKWCXXXUJYBKN6NIFZ2JO4ME4TENJAGVRVSQDG5EP3QP7QKDQ 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,,,,,,,,,.,,,..,,,,.,..,,,..,,,,,..,,...,...,..,,,,.,,..,,,.,...,
+#GI4MIQ3F4J6N7WWAFEJGMH4CWB3JWVJBWAAZMLGAMSVRUY4PQCMC74XR4DFD4TJGOFCAJL2VSLCCK
+#\\\|2OGG55DSP5NH7HSPHJDFFHE6MUGGLP6WYFCQWS7VMGWN6FQ6LR7 \ / AMOS7 \ YOURUM ::
+#\[7]P3UMP6PLE5V74CPANDGKWKAG6TDPUYTGJ665ATV7TEM7K4HN2KAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -206,7 +206,7 @@ sub fresh {
             }
         },
         'default_voice' => 'cpu-female',
-        'compose'       => { 'lead_ms' => 0 },
+        'compose'       => { 'lead_ms' => 0, 'one_pass_chars' => 0 },
         'allow'         => {
             'coding' => 'user-blocking user-command',
             'claude' => 'user-command',
@@ -891,8 +891,8 @@ my $render_all = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,,,,..,,.,,,..,,..,,,.,,.,,,,,,,..,...,..,,...,..,,.,.,..,,,,,,,..,..,,
-#OEVQCKHTB7AKBCUEPOLNQKZFTUG54346BPGCJZKOEVIBOAJCSWJSFKICCVN3V677ZX3OHN6SY7O5W
-#\\\|GARVSLD7ZRN4VI7LOASCN4VFSUFWX6TSSFXMW6SAOBG6N3GBJFN \ / AMOS7 \ YOURUM ::
-#\[7]T45G5BTGVVROG6PAOWO3HTVT5R6LI2YBL7QTV4HMDPDGMVPSOSDA 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,,,.,,.,,.,.,.,,,,,,,.,.,...,...,..,,...,...,,..,,,,,...,,.,,,,.,
+#FPHLSATDWRRMVLEBJENZQ4W6CW6MG342GXBHZX46NKVHHOLD7E6GF4WBI6OGMAICVNYMAP2N2JAT6
+#\\\|ROYBWWHACFMGCNTKZBKJJQBTHMJFW5B5RZCAMGH4ZHCE3A6TVK3 \ / AMOS7 \ YOURUM ::
+#\[7]76TUJEMBS2L7NEZJKZWUCKKDSWB6LLN5TU24WC673URMN4LGT4AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

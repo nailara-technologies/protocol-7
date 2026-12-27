@@ -46,6 +46,11 @@ if ( defined $rec
     return { 'ok' => TRUE, 'reference' => $ref, 'state' => $rec->{'state'} };
 }
 return $one->() if @{$segments} == 1;
+## a short phrase renders in one piece : segments rendered alone each sound ##
+## like their own sentence, the whole text caches as one entry              ##
+my $short = <tts.cfg.compose.one_pass_chars> // 89;
+$short = 89 if $short !~ m|\A\d{1,4}\z|;
+return $one->() if length $clean->{'text'} <= $short;
 
 my @refs;
 foreach my $s ( @{$segments} ) {
@@ -88,8 +93,8 @@ foreach my $s ( @{$segments} ) {
 my $state = <tts.ref>->{$ref}{'state'};
 return { 'ok' => TRUE, 'reference' => $ref, 'state' => $state };
 
-#,,,.,,,,,,..,...,,..,.,.,,,.,.,,,...,..,,,,,,..,,...,...,.,,,,,.,...,.,.,,,,,
-#XWPQU3T5PN6VTPWXCGTO74R3M3543A2OM2NB5Z2NN37AUGPKFIKZ2GKDFFPO7AVLO4RO5KCX5TKX2
-#\\\|A6OBPCENGJIGIUG44WFHALF4LRSL5IWG52IAGIEFCGXYMI3KOVT \ / AMOS7 \ YOURUM ::
-#\[7]FKTIKX5ATQ3LRAN6N52SZSHDFQECTROAWNN3MA4W2AJUKDICVICA 7  DATA SIGNATURE ::
+#,,.,,,..,...,,.,,,..,.,.,,..,..,,,.,,,.,,.,.,..,,...,...,..,,...,.,.,..,,.,,,
+#UGTJ6GXF2F4RS44HJXGX7WN3OZOXQ52ANDASM2PRTOHY6FXECKY2NZ7MOLXU665OJS2POMEMUGWO6
+#\\\|YT4PV4GLM3IUTQ7HGN6WP7PM3JD2AKW2SBJ2GJAU7PLTOACJYYU \ / AMOS7 \ YOURUM ::
+#\[7]XJERLRJKLFJCOES2LHRJ3B5FDWEFX6QTEKAR5YSBQOYMDCANFABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
