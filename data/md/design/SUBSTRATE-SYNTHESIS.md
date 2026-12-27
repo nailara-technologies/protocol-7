@@ -7,7 +7,7 @@ contradict each other, and sorts what can be built now from what waits for
 the owner.
 
 the revision follows the K3.1 review [ 24 findings, answered in section 10 ],
-the owner's answers, and two commits of the day :
+Taeki's answers, and two commits of the day :
 
 - **weaker claims.** the cell is one **vocabulary**, not one mechanism ; ring
   routing fits it worst ; reduce and irrigate are complementary, not one
@@ -318,7 +318,7 @@ revision.
     result does not show that the holder made it itself, can make it again
     offline, or keeps the recipe and every pinned input. so a recipe is no
     durable copy by its result alone, and the integer floors keep counting
-    bytes only [ proposed ; owner question 6 ].
+    bytes only [ proposed ; Taeki question 6 ].
 
 13. **the picture is the ledger, or shows it.** "the image IS the ledger ...
     the histogram validates conservation", against the ledger's "a display,
@@ -349,7 +349,7 @@ revision.
     is blind. one party that is both blind and verifying would need a
     selective-disclosure design, which the ledger says is not designed.
     whether size class and change timing may show to the accounting parent
-    is owner question 9.
+    is Taeki question 9.
 
 16. **formats.** the rule is no json for internal data ; n7fs journal,
     receipts and signed requests are canonical JSON as built [ **checked**
@@ -507,7 +507,7 @@ what follows, and is not done :
 - `base.ntime.epoch_dec` and `AMOS7::NTIME::y_level_ntime` are untouched.
   each moves by the owner's word for that caller
 
-## 8. owner questions
+## 8. Taeki questions
 
 1. **decided** : `cell` is the word, `AMOS7::cell` its namespace root.
 2. **edge width.** BMW for identity edges and the AMOS 7 as route prefix and
@@ -522,7 +522,7 @@ what follows, and is not done :
    itself, even if relative". the host memory design uses the same split
    [ data/tasks/host-memory.md : identity strand and chain = identity tree ;
    presence signatures, sync receipts, epoch buckets = occupancy view ].
-   re-creation after a delete [ owner ] : like text-to-image with a seed --
+   re-creation after a delete [ Taeki ] : like text-to-image with a seed --
    both kinds exist and each may be wanted. an EXACT re-creation [ same
    recipe, same seed, bit-identical ] has the same content part : the same
    identity, a new occupancy [ the occupancy view keeps the gap ]. an
@@ -553,7 +553,7 @@ what follows, and is not done :
    refund is exactly what is owed, no penalty, from the shadow, by the
    authority of the closed slot. so a missed threshold is a deadline frame,
    and reassigning the slot follows the refund. the refund travels back on
-   the route it came [ owner : as the protocol was planned ] -- but a hop on
+   the route it came [ Taeki : as the protocol was planned ] -- but a hop on
    the way with an opportunity to spend it in the SAME intent may use it
    there instead of returning it all the way to the source. it stays the
    source's value : the re-spend is on the source's behalf, inside the
@@ -661,10 +661,10 @@ clause ].
 
 what the review asked for and is still open, on purpose : contradiction 8
 [ who signs weights ], the ring questions of 10, and membership. each is an
-owner question, and none is needed for the two ready steps.
+Taeki question, and none is needed for the two ready steps.
 
-#,,,,,.,.,,.,,,,.,,,.,...,,..,...,.,.,,..,,..,..,,...,...,.,.,...,.,,,,..,...,
-#NA5SL25NJNKOO6QU6YVRFQYTYHAHAKOOM2P4TYWHLIRCK5KENXYONJ6GBX5ASQCCV4V5FBKDRL3DQ
-#\\\|QDGCDT7UOVN6SJJHZBVFAML7L5A5S73MGDPW25GGSU4D7TS5WKA \ / AMOS7 \ YOURUM ::
-#\[7]KJVRCLPIKMQHIJSBUEI6SM4NLR7RFYEHIEZPLAGLMF7Z5DHPZSDQ 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,.,.,.,,,..,,..,,.,,,..,,,,,,.,.,..,,...,...,..,,,,,,.,,,,.,,,.,,
+#5J244PATAE35MWT3XXDW6VH56OYQ37JNWHCMFRWYVWAJOTHDWYW5YXNNUFYK5CFPHPJOMK45MLQ32
+#\\\|PYABNGH5LEPYXFYU67ZLUZNQFKCAMKG7MZ63ZSRHQFZSNFX2KBA \ / AMOS7 \ YOURUM ::
+#\[7]RANFAQEUHW7BH4ZVWJZD2SWB7PLQRKSNP7TXHWIGDLEIBVDCMKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

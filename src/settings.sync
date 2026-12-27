@@ -8,8 +8,8 @@
 #         snapshot <user> [ <event> <request id> ]
 
 my ( $operation, @args ) = @ARG;
-my $owner = <settings.cfg.owner> // '';
-return FALSE if $owner !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
+my $amos_user = <settings.cfg.amos_user> // '';
+return FALSE if $amos_user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
 my $local = lc( <system.node.name> // qw| local | );
 
 my $publish = sub {
@@ -93,7 +93,7 @@ if ( $operation eq qw| request | ) {
     my $state = <settings.sync.state> //= {};
     %{$state} = ( 'request' => $id, 'answered' => FALSE, 'published' => {} );
     my $payload = "event = settings-sync-request\nuser "
-        . "= $owner\nrequest = $id\n";
+        . "= $amos_user\nrequest = $id\n";
     my $sent           = $publish->( "settings-sync-request.$id", $payload );
     my $interval_state = {};
     my $delay          = <[base.interval.next]>->(
@@ -118,11 +118,11 @@ if ( $operation eq qw| receive | ) {
     my ($request) = $payload =~ m|^request\s*=\s*([\w:-]{1,48})\s*$|m;
     return FALSE if not defined $request;
     my ( $user, $diff ) = $decode->($payload);
-    return FALSE if not defined $user or $user ne $owner;
+    return FALSE if not defined $user or $user ne $amos_user;
 
     if ( $kind eq qw| request | ) {
         my $answer
-            = $snapshot->( $owner, qw| settings-sync-answer |, $request )
+            = $snapshot->( $amos_user, qw| settings-sync-answer |, $request )
             // return FALSE;
         my $event_host = $local =~ s|[^\w.:-]|-|gr;
         $event_host = substr $event_host, 0, 61;
@@ -133,7 +133,7 @@ if ( $operation eq qw| receive | ) {
     my $state = <settings.sync.state> // {};
     return FALSE if ( $state->{'request'} // '' ) ne $request;
     $state->{'answered'} = TRUE;
-    return $reconcile->( $owner, $diff );
+    return $reconcile->( $amos_user, $diff );
 }
 
 if ( $operation eq qw| fallback | ) {
@@ -141,7 +141,7 @@ if ( $operation eq qw| fallback | ) {
     return FALSE if $state->{'answered'} or $state->{'fallback'};
     $state->{'fallback'} = TRUE;
     my %known = map { $ARG => TRUE } (
-        keys %{ ( <channels.presence> // {} )->{$owner} // {} },
+        keys %{ ( <channels.presence> // {} )->{$amos_user} // {} },
         keys %{ <channels.cfg.host_command> // {} },
         ( defined $code{'channels.hosts'} ? <[channels.hosts]> : () )
     );
@@ -159,16 +159,16 @@ if ( $operation eq qw| fallback | ) {
 if ( $operation eq qw| reply | ) {
     my ($text) = @args;
     my ( $user, $diff ) = $decode->($text);
-    return FALSE if not defined $user or $user ne $owner;
+    return FALSE if not defined $user or $user ne $amos_user;
     my $state = <settings.sync.state> //= {};
     $state->{'answered'} = TRUE;
-    return $reconcile->( $owner, $diff );
+    return $reconcile->( $amos_user, $diff );
 }
 
 return FALSE;
 
-#,,,,,,.,,...,,,.,,..,,..,...,...,..,,.,.,.,.,..,,...,...,.,.,,..,.,,,.,,,.,.,
-#IHMBAHTFEKDEZMKSI4CWB6534Z4DSSRDK2SVA274GAUGPQ5NWIEMES2AEB5ZWUXOLIEWITEATJ3MK
-#\\\|6IADJMC6SLMQKR7FK2RZE52YM3X4KP5FYJD3U42UAOF2XFTX7TI \ / AMOS7 \ YOURUM ::
-#\[7]OQ3SRU4UBTTUO3NT35NLVFOXHFTTE52NK7DN3QQQUFJPT2RLU4CQ 7  DATA SIGNATURE ::
+#,,,,,..,,.,.,.,.,,,.,,..,..,,..,,..,,.,,,..,,..,,...,...,,..,.,.,,,.,.,,,,.,,
+#K5PTNC3QQF4RHMX4S3GF2UEGDFVW7EJXOXFF2QX4WF4ULY7KSTHNYWSI5PTPUNDA6WZVTTFRUZKPS
+#\\\|TYH6SX7W4GSPKQWKALAPTBA4SLT55L6NNVMCX25L2TPHJZLZQUL \ / AMOS7 \ YOURUM ::
+#\[7]37QTJ4S2PH34JF2MBPN2N3IL2QY3VLJJVULTR32NSTWRXYQCHGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

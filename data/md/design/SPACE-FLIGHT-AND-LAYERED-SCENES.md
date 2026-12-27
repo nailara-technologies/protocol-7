@@ -808,7 +808,7 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   around you, decorated in chains and layers by povray renders and
   text-to-image work [ the night renders ] -- every pixel a place that can
   be furnished, the furnishing itself entries in the index.
-- first renders of such a room [ owner, text-to-image ] : a kitten on the
+- first renders of such a room [ Taeki, text-to-image ] : a kitten on the
   blue grid floor, the node group faint in the background, and around each
   step concentric rings in the floor -- presence drawn as rings, the orbit
   rings at their smallest scale. whoever stands somewhere is the centre of
@@ -890,8 +890,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,.,,,,.,,,.,.,,,,..,...,,,.,,,,,..,,,,.,..,,..,,...,..,,.,.,..,,,.,,,.,,,..,
-#LDBHBMYYH3ZMJCXDLWKVQ2TX34A3LNYSFQMPHWRJTZM7HVMSHMNI65LRNMGIXK35VIZ36LVL5R45I
-#\\\|HYI2CAP56KADR2OE3YPW2J2EXOBMGHLUGU7QELTQQQJ6P2IRNRT \ / AMOS7 \ YOURUM ::
-#\[7]KFTWXZFD35JJKYJ6A7TWJ4IRIJKJKGOBKEWG3JW3L47JLGDMTGAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,,,,,...,,..,,..,.,.,,,.,.,,,.,.,..,,...,...,..,,.,,,.,,,.,.,..,,
+#4RHIHWM23STIHYPIS7PGBHONNKDRMXGEUEZTDCNKONEMGA4CCKZY5WUIRTPSKM4R6GN4CKI4T3B22
+#\\\|RR5VSDL2FCZYNJHJWSXYOBEGSE4UNNPCTA2KG57TCAEBEANDYQP \ / AMOS7 \ YOURUM ::
+#\[7]NL7VWYFS4QUNNVOUQCKAHDMKUAERZLL4JWDBC3KIC52HEY73XYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,10 +4,12 @@
 # descr = settings zenka : one native record per user, writer plugins and
 #         the settings lane [ SETTINGS-STATISTICS-ZENKA.md ]
 
-<settings.cfg.plugins>            //= qw| display |;
-<settings.cfg.trusted_callers>    //= 'protocol-7-menu login-screen ticker';
-<settings.cfg.channel>            //= qw| settings |;
-<settings.cfg.owner>              //= <system.AMOS-user> // qw| amos |;
+<settings.cfg.plugins>         //= qw| display |;
+<settings.cfg.trusted_callers> //= 'protocol-7-menu login-screen ticker';
+<settings.cfg.channel>         //= qw| settings |;
+<settings.cfg.amos_user>       //= <settings.cfg.owner>
+    if defined <settings.cfg.owner>;
+<settings.cfg.amos_user>          //= <system.AMOS-user> // qw| amos |;
 <settings.cfg.intensity_exponent> //= 2.2;
 <settings.cfg.display.file_mode>  //= 0644;
 
@@ -23,8 +25,8 @@ push @{ <system.callbacks.initialized> //= [] },
 
 0;
 
-#,,,.,,.,,,.,,...,,,.,,..,...,.,.,.,,,.,.,.,.,..,,...,...,,,.,,..,.,.,,,.,,,,,
-#LB3MY77KRYJB3JDH4EYYYPSFR4SBY72RP6SPVJS5VUT2CFRPOFYYIUOAPUT3KAKP5PXSQXPMX2K42
-#\\\|ORL6O7GI5X7ONEIK6XILACVBCAVV2JECPG3GWASROVGEKHTPRCN \ / AMOS7 \ YOURUM ::
-#\[7]VWYF5L5YSGCESADZXGDFBFRGUHFGGHXYBDRW7MSZ6IFQMOQBU6AQ 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,..,,,.,,,.,,,,,,...,.,.,...,..,,..,,...,...,.,.,,..,,.,,,..,...,
+#ZWRWGAYAK4R6F3JFBTTPBSUQC3ZT2Y4CQXKL6SENLRER3ZBDOS3AXJPWDMAIU5TQXHN7LDATFX4VQ
+#\\\|N7DUCIRVPTUD2QPXW3OYTMHDBB6OTLLWOGEVEZX4XOO5JY46VFD \ / AMOS7 \ YOURUM ::
+#\[7]4EDLV7UD7WLWKX45NAHDG5NILISF4CDS37WR5HEICRWR2OLVVUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,6 +1,6 @@
 # decision guide [ 2026-11-16 ]
 
-the open owner questions of `RESOURCE-ACCOUNTING-UNIFIED.md` [ ledger ],
+the open Taeki questions of `RESOURCE-ACCOUNTING-UNIFIED.md` [ ledger ],
 `SUBSTRATE-SYNTHESIS.md` [ synthesis ] and `N7FS-FORMAT-4.md` [ format 4 ],
 ordered by what they block for building. each has a recommendation ; a
 plain "yes" to it is enough. nothing here is new design.
@@ -131,8 +131,8 @@ everything else waits for its own stage : ledger 2, 3, 6, 8, 9, 12, 21, 25,
 later ] ; synthesis 3, 5 to 11, 15 [ none needed for the two ready steps ] ;
 format 4, 8 to 12, 14 to 16, 22 [ decided at stage 3 or at the roll-out ].
 
-#,,,.,,,.,,..,.,.,.,.,..,,,.,,,,.,,,,,.,,,..,,..,,...,...,..,,,..,,,,,..,,,..,
-#MEAX5LW5ZVEKL7ZVRWXWMLDEGKGO2BVSBNHJPCVUJAL73ASV3IWNHSHUFICTMVWCLTX6W6CLVTR3C
-#\\\|KEVDXL4YKK3MOJLIKIVXNRWHSTH3FMPKNA37WLZY2G7ENX7AR45 \ / AMOS7 \ YOURUM ::
-#\[7]ZFNQT2B4HZETBUKR46UXOOBR4O7ZJW5OO6DT6ERZABRBYVTGD2BA 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,...,,,.,,,,,.,.,,..,,,.,..,,..,,..,,...,...,,.,,..,,,,,,,..,,..,
+#OUTH5CK6UGF64P5KQGUIKQOLRDURE4XLLLIHTK6EHLOFHM3BCYTQNKT556QYTTQ56G5I5UEGATC7A
+#\\\|VCWGYVSZCDWI5NQ3RXRWJJFTUPLRQ7YJNJP5ZDV422ABHIISDZW \ / AMOS7 \ YOURUM ::
+#\[7]ZHTXTXI5TYA4PP556Y2PXZ33PL2PFFFJPTLGSBE4BF47Y5ZD2EDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

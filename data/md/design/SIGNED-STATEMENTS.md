@@ -362,7 +362,7 @@ but nothing writes it, and the hyphen forms do not match the real
 `DATA SIGNATURE` text [ the generic `SIGNATURE` pattern catches it ].
 `TEXT` and `TRANSIT` stay reserved : refused until defined.
 
-**why the kind must be bound [ owner, checked against the code ]** : the
+**why the kind must be bound [ Taeki, checked against the code ]** : the
 footer has two meaning-shaped slots, and neither is in the signed
 bytes :
 
@@ -872,7 +872,7 @@ each is a label table entry, not a new format.
 6. **signers beyond the sourcecode key** : the label policy ; a release
    key certified by the owner key with a `p7 delegation v1` [ the
    `p7-keys` certify tools ] ; `p7 key event v1` for remove \ role. the
-   module set moves to the release key if the owner wants [ open
+   module set moves to the release key if the Taeki wants [ open
    question 1 ].
 7. **capabilities** : files' cap v1 is written as `p7 capability v1`
    before its first line of code ; the shm permissions switch to it.
@@ -967,8 +967,8 @@ each is a label table entry, not a new format.
 - the network witness [ N7FS-SPEC section 4 ]
 - unlinkable credentials [ their own design ]
 
-#,,,,,,,,,.,,,,..,..,,..,,,..,,,.,.,,,,,.,...,..,,...,...,.,.,,.,,.,.,,,,,,,,,
-#IAXH5V4KFWRRS4Y2JZPAM3KET7KM27P5QETTAAMAW6T73LPYRCMFILKENDNZ6BVTCOFY3GNBZU3RA
-#\\\|FUQT55IBZLDHGP6L3A2MJMGMNHZ4VIMM6KTBG3P2VEMC67ERN5J \ / AMOS7 \ YOURUM ::
-#\[7]4PBA2RLSAO6NOC664V2WAX44CJS6W2AS5FBDNP5HR34ZEXDHHABQ 7  DATA SIGNATURE ::
+#,,,,,...,.,.,.,,,,,,,..,,,,.,,,.,.,,,.,.,.,.,..,,...,..,,.,,,...,..,,.,,,,.,,
+#KWZIMW4JDBO534C5B54V6ZVMHWLXM5DNUKYULVKTC5YUQH5JH75WREX4JZFWF4IY4MRMHLRJBI5IY
+#\\\|DFKE4HL2SXZBK7TLERHSQLFSVIXJYYFNEWYDL2ZLCNFGWRM4GKV \ / AMOS7 \ YOURUM ::
+#\[7]CDPCO4PO6RWSSHQDV4SPNILZGISJCXVNRKMCPO4LXH4TU6N3FYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

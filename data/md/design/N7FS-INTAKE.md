@@ -101,7 +101,7 @@ tests : `bin/test-scripts/test-n7fs-push.pl` [ list, adopt before arrival,
 push, rerun, gc keeps pending, adopt, check, recovery ; the receiver refusing
 wrong bytes, a head, a replacement, other requests, a path, a full holder ].
 
-## open [ owner decisions ]
+## open [ Taeki decisions ]
 
 1. **which hosts push to which** : one hub with a key into each other remote
    [ simplest, one origin ], or pairwise keys. the hub then also needs the
@@ -112,8 +112,8 @@ wrong bytes, a head, a replacement, other requests, a path, a full holder ].
 3. whether `place` should seal to the hub only and relay from there by
    itself [ the hub as a write cache ], instead of the manual list \ adopt
 
-#,,,.,...,,.,,.,.,...,...,,..,,,.,...,,,.,,..,..,,...,...,...,,.,,..,,..,,...,
-#XRBUTR4QNKYWSD3ODPCG4XSU45SFMYWCSKJ5RVMF2XA4STQGLNGLGDLXK7O7FJI4RNVTKVWDG4LZ4
-#\\\|5UQUHP5UFJJE24AN4AXPQADKZWATR6YIPYFIWPF4EMO5OG7E4RF \ / AMOS7 \ YOURUM ::
-#\[7]K3W53434T3GYZDWVH2GOTU2E4PTGJWSNHET3N2ZVR2IPHXHMAKDI 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,.,.,,..,,..,,,.,.,,,,,,,,,.,.,,,..,,...,...,.,.,..,,,,,,,..,,.,,
+#H4PCXVGMY2OZJCQ7KKPL7OM6VRE3CHHH7TULDDWAT4OFTYNI6L645VQXYSYB7NESLOJCPQ3X6W4LQ
+#\\\|XNKULDHDYZUEZRNG56F6GM56XMOHHGCJ27K2GZ3YGFWTTNP4REJ \ / AMOS7 \ YOURUM ::
+#\[7]HBYA7HGV3HY3RL6MOX36B4QVF5K4SWDR652X4FBGXBIBMIN5SAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -155,7 +155,7 @@ showed a lock symbol here would claim more than the code proves.
   curves that balance each other are the picture". a strip of curves per pool [ fill
   level, held, reserved, given out, leftover ] against the frame, in true proportions,
   one shared vertical unit. this is stage 1, before anything is 3d : it is cheap, it is
-  the picture the owner asked for, and it proves the feed
+  the picture the Taeki asked for, and it proves the feed
 - **then the same rows in space.** a pool is a column at its place : height of the
   vessel = capacity, level = fill, bands inside for held and reserved. true
   proportions : a pool ten times larger is ten times taller, or the scale is written
@@ -458,7 +458,7 @@ walker, in the same form.
 **stage 6 : measure, then decide.** the budget of section 7 against real row counts,
 the background use, webgl only on a failed budget.
 
-## 9. owner questions, each with a recommendation
+## 9. Taeki questions, each with a recommendation
 
 1. **re-base the grid from 20 \ powers of 10 to 256 per scale ?** yes : the lattice
    that exists is `@INDEXCUBE`, and a second scale system in the view would be a
@@ -474,7 +474,7 @@ the background use, webgl only on a failed budget.
    octets for the lattice layer ; leave `to_cells` alone until graphics-matrix is
    looked at on its own.
 7. **move `orbital.json` to the text form now ?** no : leave it, do not extend it, move
-   its consumer after stage 5 if the owner wants one form.
+   its consumer after stage 5 if the Taeki wants one form.
 8. **how does a live feed reach the browser ?** not read in this pass. start with one
    plain text request per frame interval [ `since <frame>` ], change to a push when
    the web zenka's way is known.
@@ -509,8 +509,8 @@ the background use, webgl only on a failed budget.
 - whether discover's known list carries enough to give every place its stack path
   [ and not only its own cube's octets ] was not checked
 
-#,,..,,.,,,..,,,.,,..,,..,.,,,.,.,,.,,,,,,,.,,..,,...,...,.,.,.,.,,.,,,.,,,,,,
-#C6Z27YC66V6I7XBFCU4Z4MYRDLYLLGIXYDRYEU7AWFRCEYHXEBZ6SJJF6NIG4USVERQAW7VEPTN5M
-#\\\|X5AWF2MRNAEA3RPNDFHJ7KV2AHWHFO7SRVULT7XE4ATFSQ3VPML \ / AMOS7 \ YOURUM ::
-#\[7]2SMQB6NFYJMPJ2JIA2UFBTVX7NDMWYFF25FG7R44LF5NCJRCF6AI 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,,.,,.,.,,,.,,..,..,,...,,,.,.,,,..,,...,...,.,.,,..,...,,,.,...,
+#ESWL3MGWWINA3XRCR4HIKTKABPSRTVJLREC3MURTA6BB5GBWEWEP4LBPKXTJHLL6MFNNROYD2W5FE
+#\\\|TXLS7GJ7JHL3HEJBNU7FH4ARPPVEQBYHGCVKVGSEB776LIGEZ37 \ / AMOS7 \ YOURUM ::
+#\[7]2WC7O5Y2VJ3ZQT4AB4Q5DFXBERX7AOAHWPCHYRFJQMFZ2G5VSUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -60,7 +60,7 @@ checksum, timestamp, `fields` ] with an open field set. the optional
 field set. a hash stored in the record would therefore leak through an
 ordinary read path. **password hashes do not belong in the users
 record.** the record can stay the identity [ the login name must exist
-there -- see the owner questions ], and the hash lives in its own store.
+there -- see the Taeki questions ], and the hash lives in its own store.
 
 **the existing password check is not reusable.** `auth.pwd.success`
 [ cube user auth, `bin/mk.usr` ] compares
@@ -97,12 +97,12 @@ availability is the host's libc, not ours to check in deps.
 **cost.** the web zenka is one event loop. pbkdf2-sha256 at 600000
 iterations alone takes several hundred ms on typical hardware, well over
 the budget below. the fallback scheme is the one most likely to force
-the forked child [ owner question 4 ]. an argon2id hash at ~64 MiB
+the forked child [ Taeki question 4 ]. an argon2id hash at ~64 MiB
 takes 0.1 .. 0.5 s, and those seconds block `jobs.json` for everyone.
 stage 1 caps it [ one KDF at a time, a queue limit, 429 beyond ] with
 cost tuned to ~150 ms. if that is not enough, move verification into a
 forked child zenka [ the `weather.base.fork_weather_child` pattern ].
-this is an owner question with a default.
+this is an Taeki question with a default.
 
 ### [ b ] the user's Ed25519 key, browser signs a server challenge
 
@@ -132,7 +132,7 @@ shape is **delegation** :
    exactly [ the acceptance order of HOST-ROOT-DELEGATION.md rule 2 ],
    the issuer pub is the key the server already trusts for that user
    [ `authorized-remote{<user>}`, the auth-keypair registration -- where
-   the web side reads it from is an owner question ], and the scope is
+   the web side reads it from is an Taeki question ], and the scope is
    empty. it stores the subject pub plus the statement in the user's
    credential record. the master key stayed on the user's machine the
    whole time.
@@ -466,7 +466,7 @@ write the session store, and has `web.*` on cube [ which includes
 `web.auth-issue` ]. **a compromised httpd can forge sessions anyway.**
 centralising protects the stored credentials, not live sessions.
 narrowing httpd's `web.*` grant to the commands its routes name is an
-owner question.
+Taeki question.
 
 **rate limiting \ lockout** [ verifier memory, survives nothing -- a
 restart resets it, acceptably ] :
@@ -628,8 +628,8 @@ bright surfaces ]. `#auth-overlay` becomes a small tabbed box :
 - password reset by email : no mail flow ; resets are admin-issued.
 - multi-host session sharing beyond one host's shared dir.
 
-#,,..,.,.,,,.,.,.,..,,...,...,,,.,,,,,...,...,..,,...,...,..,,...,.,,,,.,,,,,,
-#F5ZBQK4GREF5SG2UZXISABV5J67MWEQAVPEET7TSRGJKTJRMPQ6WV3A5XXQIOY4XZFZSKKEX3C7LO
-#\\\|MD6N7RWDPGUOISFCDRI5EQLT3EUQN2MJKTKZFTWJMQUO53FROMV \ / AMOS7 \ YOURUM ::
-#\[7]SNTHR4GWQLMO7U73GFZK2K4HT23HJZKNIWP6L45VRUXR5AV3XQBY 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,.,,,,.,..,,...,,..,,,.,,..,...,..,,...,...,..,,,.,,,,,,..,,,,.,
+#ZZKP5RZ5XEC4V3NX4EWVK434VCQB7JORIOBRIK3QPSCRG6VJ3IEGF3VDMHNYNNRTMPFKWI67RNHNU
+#\\\|RHORL3UNEPVVS2VHS7FS5WFYJLHOI3AZINKEBJ4VZHIDLM234BA \ / AMOS7 \ YOURUM ::
+#\[7]K4I2ICLZWR4P7IDP3FB7NCBLOYPX7ILYBB5LNIQA7PT2DJEFI4CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

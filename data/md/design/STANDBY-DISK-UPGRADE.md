@@ -229,7 +229,7 @@ the controller publishes one test-failure message with a details action. automat
 
 ### `needs-attention`
 
-this terminal state covers owner decisions and environmental blockers that are not failed boot tests. the worker closes target resources and preserves the package plan, logs, and recovery point. examples are an identity-layout change, an unattended encryption secret that is unavailable, an unresolved package conflict, and a missing VM dependency.
+this terminal state covers Taeki decisions and environmental blockers that are not failed boot tests. the worker closes target resources and preserves the package plan, logs, and recovery point. examples are an identity-layout change, an unattended encryption secret that is unavailable, an unresolved package conflict, and a missing VM dependency.
 
 the detail view explains the required action. there is no popup. after the owner resolves it, reconciliation resumes at the earliest phase whose inputs changed, with full identity verification before any write.
 
@@ -344,7 +344,7 @@ the alternation memory also allows one upgrade and test to seed another same-kin
 
 a copied root receives new host-independent filesystem and boot configuration only where the layout requires it. host keys, user data, and attempt records are not cloned blindly. the main disk's `root_b` remains excluded, and a copy is promoted only after its own real destination passes the same verification gates.
 
-## owner questions
+## Taeki questions
 
 1. should firmware enrollment create named entries for both disks once during host build, given that the current builder installs only the removable EFI path and leaves firmware unchanged?
 2. is one-shot `BootNext` followed by persistent `BootOrder` after real-hardware success the desired alternation policy, including its need for a following reboot after a dead first real boot?
@@ -357,8 +357,8 @@ a copied root receives new host-independent filesystem and boot configuration on
 9. which VM memory, CPU, and elapsed-time limits suit the X220T without making the running desktop sluggish?
 10. should the same-kind copy extension remain a later phase, and which hosts are considered identical enough to share a tested root image?
 
-#,,.,,...,..,,..,,.,,,.,,,..,,.,,,..,,...,...,..,,...,...,,,.,,..,,,.,,.,,.,,,
-#V7WQKYJOWLVIR6WT6NP3A6CEXM26DTEWEKZHRDTQEIE6J7ATGZN6WQTXGP275ETSFYI236MKJS2TI
-#\\\|EWZYPBGCJZRKWTX72XIBLSFX3DB2QDIEKRFYWJ6PSXJMXC3CIC6 \ / AMOS7 \ YOURUM ::
-#\[7]CRXDC6XE4DYG2B7HVAXBBWTUMXEQ2IG3BCMXDWD4SO5LFPKRZMCY 7  DATA SIGNATURE ::
+#,,.,,...,,..,,..,,,.,...,,,.,..,,,..,.,,,,..,..,,...,...,,,,,,..,...,...,,..,
+#UEWMIHTMFJOITFHMCWQZ2GIBSKZTLDUZSQSJGTZPKO4P6IXGPBXLYPKMOXTXOPSARE2NFPYJ3DLMC
+#\\\|CURCP7ZTVHKX2HHDA2KUCW4DIKOL5L72DVWAUNNLO6GYH5GZUIX \ / AMOS7 \ YOURUM ::
+#\[7]HATPXPUHOLGQW7LCYBJ2YCQMPUCISIHVV6ACVRJDMJQMTF66RQCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

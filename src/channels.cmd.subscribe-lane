@@ -5,10 +5,13 @@
 # param = <category> <channel|*> <owner>
 
 my @a = split m{\s+}, ( $call->{'args'} // '' );
-my ( $cat, $channel, $owner ) = @a;
-return { 'mode' => qw| false |, 'data' => 'category channel owner expected' }
+my ( $cat, $channel, $subject ) = @a;
+return {
+    'mode' => qw| false |,
+    'data' => 'category channel subject expected'
+    }
     if ( $channel // '' ) !~ m{\A(?:[\w.-]{1,96}|\*)\z}
-    or ( $owner // '' ) !~ m|\A[\w.*-]{1,64}\z|;
+    or ( $subject // '' ) !~ m|\A[\w.*-]{1,64}\z|;
 return { 'mode' => qw| false |, 'data' => 'unknown category' }
     if not defined <[channels.lane.category]>->( $cat // '' );
 
@@ -37,7 +40,7 @@ return { 'mode' => qw| false |, 'data' => 'lane open refused' }
     'command'  => $cmd,
     'category' => $cat,
     'channel'  => $channel,
-    'owner'    => $owner,
+    'subject'  => $subject,
     'host'     => $host,
     'present'  => TRUE,
     'lane'     => $lane,
@@ -46,8 +49,8 @@ return { 'mode' => qw| false |, 'data' => 'lane open refused' }
     if $cat eq qw| speech | and defined $code{'channels.speech.drain'};
 return { 'mode' => qw| deferred | };
 
-#,,,,,,,,,...,.,.,,..,,,.,,.,,.,.,,,.,,,,,.,,,..,,...,...,...,...,,.,,...,,,.,
-#5VJWRKAYU32BHE25SLCTMDQPM3LHOXWKYXFCV6B5KGF2YEEASUOZ2MFGUTR4UMULVINPKCC2WND7E
-#\\\|XN4AX6KWQUQ47WWX5SOTN7APNJCBTGIMYK3KXP6BZLFDJJEV4IT \ / AMOS7 \ YOURUM ::
-#\[7]NM7JZ42BKA7HGHBTJ2UYKLUW67H6OYNY2NK777P6LWVQMWSDYKBA 7  DATA SIGNATURE ::
+#,,,,,..,,,..,...,.,.,,..,...,,..,.,,,,,.,...,..,,...,...,..,,...,.,.,.,.,,.,,
+#JYEXOEA7N5ORSEA2H64XW4KUZR2AABHKVRJA5WIB5AIUVKKQIET6GN2MD3UEFQ4OFI7GWRKGOMTYQ
+#\\\|2DUW7U3O7VZ3OMRGSQIOUCPKZ34IK66RBXFGKR7BQMXHKFLXW7X \ / AMOS7 \ YOURUM ::
+#\[7]JASCYXKRLTXRGNLP5MLAMQXRI2GCM5IWQMEIRZI5GCIYWRPYMUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -108,11 +108,9 @@ sub classify_line {
         if not grep { index( $old, $ARG ) >= 0 } $rules->{'terms'}->@*;
     return qw| kept |      if grep { $old =~ $ARG } $rules->{'keep'}->@*;
     return qw| ambiguous | if $new eq $old;
+    ## a term still in the new line is a case no rule covered ##
     return qw| ambiguous |
-        if grep {
-        index( $old, $ARG ) >= 0
-            and not exists $rules->{'replace'}{$ARG}
-        } $rules->{'terms'}->@*;
+        if grep { index( $new, $ARG ) >= 0 } $rules->{'terms'}->@*;
     return qw| replaced |;
 }
 
@@ -155,8 +153,8 @@ sub fail {
     die "term-replace : $message\n";
 }
 
-#,,..,,,.,.,,,...,..,,,.,,,..,,,,,,.,,..,,,,.,..,,...,...,.,.,.,.,,,,,..,,,,,,
-#3GX6H3TTLMLGTDVBXZP5KMQ2NMHSI4A2F6DQ57QLESJZ7PEQFFN6ZI4DUDLLGIL5J7LROB334DLE6
-#\\\|BBUVPCHZN4M3HQW5CHFY6XFI6H277BFEXFCOMN5IQGL6WGKC6BT \ / AMOS7 \ YOURUM ::
-#\[7]AJU74DGS7OC4Q7MB4EDO57DDVFNVZHG5TOJJ4B6EWJXFD2UKQABA 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,..,.,.,..,,,.,,.,,,...,.,.,..,,..,,...,..,,...,,.,,..,,,.,,.,,,
+#ETC73AJVFVW3VZR7DLJ4RMLARYZHMWPAP4W2LYWQ6PQOSOJPNRQN654P35FNYOJBLJSBPGUEVVS6M
+#\\\|TB4X5RLVI6L7TH2Y6JWFG25D5UI6RLEXNQ6VYG5RHU3EJ6CUG6M \ / AMOS7 \ YOURUM ::
+#\[7]7Q754CUW6C2OO5MHCX4POV5NQIKNBQKDLJYPTTRSKKMJBUEM6OBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

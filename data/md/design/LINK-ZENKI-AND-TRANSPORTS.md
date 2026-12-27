@@ -390,7 +390,7 @@ when it becomes `ssh2` ] :
 | v4 \ v6 | `Family` of IO::Socket::IP | `-4` \ `-6` | `-4` \ `-6` | `Family` of its socket | its own |
 | remote authorizes | cube grant only | authorize-link | authorize-link | authorize-link | cube grant + udt port |
 
-the weighing the owner asked for :
+the weighing the Taeki asked for :
 
 - **ServerAliveInterval** answers 'is the ssh server there'. it does not
   see a remote cube that hangs or restarts behind a live sshd, and it does
@@ -637,11 +637,11 @@ answered 2026-10-23 : 3 rename the record [ `pri`, the dotted name in
 
 ## stage 1 how-to : the ZYH worker's link to pri [ 2026-10-23 ]
 
-built under `link.*`, loaded by external. per the owner's answers :
+built under `link.*`, loaded by external. per Taeki's answers :
 the record is a PLAIN name [ 3 : `pri`, the dotted name lives in
 `addresses` ], the transport is `ssh-w` [ 4 ], external starts at boot
 [ 6 : `start.on-demand` dropped from its start.cfg -- less code than
-gating the on-demand queue ]. CHANGED 2026-10-24 [ owner ] : no longer
+gating the on-demand queue ]. CHANGED 2026-10-24 [ Taeki ] : no longer
 in `start-set-up.base` -- a fresh host opens no connection to other
 hosts ; a host with link records enables it in
 `/etc/protocol-7/host-config/v7-zenki.cfg` :
@@ -717,8 +717,8 @@ retry spin, never a re-pin. routing is unchanged :
 `external.pri.task.<cmd>` from any authorized caller [ models' grant
 for `external.*.task.*` landed in cfg/zenki/cube/access.zenki ].
 
-#,,.,,.,.,,..,..,,,,,,..,,..,,,,.,.,,,,,,,.,,,..,,...,..,,...,.,,,...,.,.,,,,,
-#5YYQYAKN2WEGZV5A4AFVDXNCSMMRVA7NVJ72ADQFLOCQVANOXQDIKNXUYXMH7IZV4QRR4RY7EOSAI
-#\\\|53WF4QJJKRD6RNQU6V7ZIPM77XOWQJJIG5W4EAF2JTEZ47BP3Y5 \ / AMOS7 \ YOURUM ::
-#\[7]APIUU2QHKZ5WUTJGC3DI734PFJEP4JF6M5ZKTUNBOGN2MKX2QSDQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,.,,...,...,..,,,,.,..,,,,,,..,,..,,...,...,.,.,,.,,.,.,,.,,.,,,
+#HZQXDDW673CPRY45YULAFO7N4VMBXPFRXUD7WT3FJ3AUJUXBUKBAQXEEWGE7KUHZ3QRBRHLNBSCCM
+#\\\|CB67QPNOPAN25PBTY6WSGCSWTB2Q3URHURK72HO7TEEZLMT2WCN \ / AMOS7 \ YOURUM ::
+#\[7]TNYT47G567IHSZBHJW3RCQBOVPGRUFPHRUJ4UQC4PFRNJYTIJMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

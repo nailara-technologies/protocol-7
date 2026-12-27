@@ -10,7 +10,8 @@ return <[protocol-7.command.send.local]>->(
     {   'command'   => qw| cube.channels.subscribe-lane |,
         'call_args' => {
             'args' => join ' ',
-            @{$arg}{qw| category channel owner |},
+            map { $ARG // '' } $arg->{'category'},
+            $arg->{'channel'}, $arg->{'subject'} // $arg->{'owner'},
         },
         'reply' => {
             'handler' => qw| channels.client.strm_open |,
@@ -19,8 +20,8 @@ return <[protocol-7.command.send.local]>->(
     }
 ) ? TRUE : FALSE;
 
-#,,,.,...,..,,,.,,...,...,,..,,.,,,.,,,,.,,.,,..,,...,..,,.,.,.,.,...,,,.,,,,,
-#QECLHCHRFPFJSN2YZHEVSOXNQX4T6ARTJRLKWMM74F25RPSBXJSPRKAF2QOVX4KEZSYGNJRHUEBRQ
-#\\\|OV6ZWYCETJCDFFS66P7F3NFS4BR2M4B3SGRWOQ2I5XVIFRCPVMU \ / AMOS7 \ YOURUM ::
-#\[7]WW2J67537Q4WEC22N4MTSCB6DIW2TK6JPG44KEJDUQBFNKAWL6DI 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,,.,,.,,,,,.,..,,,.,,,,.,,.,,,,,,..,,...,...,,,,,,..,,,.,..,,...,
+#2D5TQYSECAOBWXSZO3HKI25VKPLOACLL22W4QVQNPN2MKK3PPDHNMG5E77XQCRB34QDVDARQGPIIW
+#\\\|RTUXH5GUAMOLMZIVGUJIMLHBGS6WW2YAXRNPNYVUVHGRCMESPZ2 \ / AMOS7 \ YOURUM ::
+#\[7]H6OY2YQIPB3B3F3DU7QZBJPGAYTVWBIHO6YIX4RCPU4MKMFMR2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

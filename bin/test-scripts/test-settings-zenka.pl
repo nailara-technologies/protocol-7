@@ -9,7 +9,7 @@ use File::Spec;
 use FindBin qw| $RealBin |;
 use Cwd     qw| abs_path |;
 
-## settings zenka : record, owner-checked minimal diffs, revisions,       ##
+## settings zenka : record, user-checked minimal diffs, revisions,        ##
 ## requester, display writer read back through the real ticker.hue.apply, ##
 ## settings lane envelope and fanout, protocol-7-menu hue-set forward.    ##
 ## file io,  sessions and routing are stubs : file modes, drop_privs and  ##
@@ -119,8 +119,8 @@ $data{'test'}{'session'}{2}             = 'cube';
 
 $code{'settings.init_code'}->();
 ok( $data{'settings'}{'cfg'}{'plugins'} eq 'display'
-        and $data{'settings'}{'cfg'}{'owner'} eq 'alice',
-    'init sets the display writer plugin and the lane owner as defaults'
+        and $data{'settings'}{'cfg'}{'amos_user'} eq 'alice',
+    'init sets the display writer plugin and the lane amos_user as defaults'
 );
 
 $code{'channels.lane.cfg_defaults'}->();
@@ -223,7 +223,7 @@ ok( !$remote->(
         'host-b', "user = bob\ndisplay.hue = 77 " . ( $ntime + 2 ) . "\n"
         )
         and $record->{'display.hue'}[0] == -40,
-    'a diff for another owner is refused from its lane identity'
+    'a diff for another user is refused from its lane identity'
 );
 $remote->(
     'host-b', "user = alice\ndisplay.hue = 90 " . ( $ntime - 99 ) . "\n"
@@ -285,7 +285,7 @@ my ($ticker_user) = $code{'settings.requester'}->(
     }
 );
 ok( $ticker_user eq 'alice',
-    'ticker can name the record owner for its granted settings read' );
+    'ticker can name the record user for its granted settings read' );
 ok( $set_as->( 2, 'protocol-7-menu kind:user user=bob display.hue 6' ) eq
         'false',
     'a user kind cannot claim user= even under a trusted name'
@@ -364,7 +364,7 @@ ok( !$remote->(
         )
         and @pushed == 2
         and $record->{'display.s'}[0] == 1,
-    'another owner cannot claim this record through the diff user field'
+    'another user cannot claim this record through the diff user field'
 );
 
 ##  channels.publish fanout  ##
@@ -377,7 +377,7 @@ $code{'channels.forward.submit'}   = sub { [] };
 $code{'channels.lane.count'}       = sub {TRUE};
 $code{'channels.presence.current'} = sub {'host-c'};
 $code{'protocol-7.route-send'} = sub { push @fanout, $ARG[0]{'command'}; 1 };
-$data{'channels'}{'cfg'}{'owner'} = 'alice';
+$data{'channels'}{'cfg'}{'amos_user'} = 'alice';
 $data{'channels'}{'presence'}{'alice'}
     = { 'host-a' => {}, 'host-b' => {}, 'host-c' => {} };
 $data{'channels'}{'event_subscriptions'}{'s1'} = {
@@ -391,10 +391,12 @@ my $fan_env = $code{'channels.envelope.decode'}
     ->( $last_local_route->{'call_args'}{'data'} );
 $code{'channels.publish'}->($fan_env);
 ok( ( grep { ref $ARG and $ARG->{'sub'} } @lane_sent ) == 1,
-    'a local settings consumer receives while the owner is on another host' );
+    'a local settings consumer receives '
+        . 'while the amos user is on another host'
+);
 ok( join( ' ', sort @fanout ) eq 'host-b.channels.publish '
         . 'host-c.channels.publish',
-    'fanout sends to every other known host of the owner once'
+    'fanout sends to every other known host of the amos user once'
 );
 @fanout = ();
 $fan_env->{'origin.host'} = 'host-b';
@@ -598,8 +600,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,.,.,...,.,.,.,.,,,.,.,,,,,,,,,.,..,,.,,,..,,...,...,.,.,,.,,,,,,,.,,...,
-#A4CQBUSZZTEZ6WPE55TIMUAK3EX7LXS6LXPECY5A74SNL5L5CA7IY3BJVZRUK2GTMDR7Q4VX6IEA6
-#\\\|W7GJYX3LCJ5QGHP5WRTMLD7SWMAEIIHPZN6AYRO55YYJNSI5ZSR \ / AMOS7 \ YOURUM ::
-#\[7]O5POESKDU4FRH5NMD33MNLPALWAH2IBVUWFCX6ZICFIFSRZGGWCQ 7  DATA SIGNATURE ::
+#,,,.,.,,,,.,,.,,,.,,,,..,,.,,,..,,,,,,,,,,,.,..,,...,...,,,,,.,.,..,,..,,,,,,
+#AZX7JW77VYGXDBGRNRW2JAB2KCM7WZS22I6YKYQTPESYGPNAFXWZH36TDGKD36WL4DLQMI47764WY
+#\\\|IXHPRPRMVV7H5QXBCGJRB5VUSMLBMA4AAFWKMZZZ7LFH6EUDKUT \ / AMOS7 \ YOURUM ::
+#\[7]MWX5HXRXEEEU6UT5WDBCYPIV3JQ4PCPA7UFXSSOXMNIKJYT64YBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -86,7 +86,7 @@ it hurts, it is not `/var`.
   -- coding never edits the running tree, the result is an ordinary
   branch diff. its disposable parts [ inference caches, sockets, temp ]
   go to `state`, not next to the source. the name may still change to
-  match other current \ future zenki [ owner has candidates ]
+  match other current \ future zenki [ Taeki has candidates ]
 - `dev` is optional : a production host has no dev role
 
 ---
@@ -152,8 +152,8 @@ by side :
 4. the owner moves the dev checkout to `/data/source/protocol-7`
 5. `/data/network/` mappings, protocol by protocol
 
-#,,,.,.,.,...,,.,,...,,.,,,,,,.,,,,,.,..,,,..,..,,...,...,..,,..,,.,.,,.,,...,
-#BIC2YJJ5UQ2KHRGOQ7CVAUBZRV5JEM6C4BOKAZRJARHAJYHRMES5F2C636L2OUDNOK3A73EMRPNPC
-#\\\|S225P6RXSEMH2IFGJSBQLS2INY4EWREV64XYEYSXLVK5LLYX5V5 \ / AMOS7 \ YOURUM ::
-#\[7]3VD3CNWY4TK7JB7RJXILVZIEVSX7ITBCFIC657WTDJFQ4RTAMACA 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,,,,...,,,.,...,...,,..,,,,,.,.,..,,...,...,,..,.,,,.,.,,,,,,..,
+#VSEZFXGRCONB3WEDAXMGZ7ZID7OULTWIW7QMRUMC3YGJMMVXLMZFZJ7KBTWPKVDBSDPMRR3WKORJE
+#\\\|D6AEOKMPIH3TEBZFLK24RW3RSCYYD3LWPO5A2QXJNNM5OS3RROR \ / AMOS7 \ YOURUM ::
+#\[7]CXYKBTJK53BTB7EX5TO64EGMNKR5KREIJBKDH52HJKU3R22ZVKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

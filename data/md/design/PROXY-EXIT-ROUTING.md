@@ -8,7 +8,7 @@ host-edit records ] and B2K [ bidirectional STRM channel ], on
 links ], [ CREDENTIAL-FABRIC-INTEGRATION-AND-UI.md ] [ proxy <->
 transport wiring ] and [ PROTOCOL7_TRANSPORT_HIERARCHY.md ] [ UDT ].
 
-## situation [ owner, 2026-10-21 ]
+## situation [ Taeki, 2026-10-21 ]
 
 - a few sites block or misbehave from one provider's ranges [ provider A ]
   [ eu-1, eu-2 ] : stepstone.de answers both with a WAF block [ 3W5 ],
@@ -89,7 +89,7 @@ site refusal marks the VERDICT, never the path. today both would land in
 `demoted{dest}{type}`.
 
 `local` [ the desktop's own address ] is an exit too, with its own range
-class -- whether it is ever allowed by default is an owner decision
+class -- whether it is ever allowed by default is an Taeki decision
 [ open questions ].
 
 ## 2. exit attributes from host-edit records
@@ -206,7 +206,7 @@ for a site group without a sticky exit :
    logged, since it can break an ip-bound session
 
 **unlimited exits** [ eu-1 ] : a weight cannot come from a remaining
-budget. two readings, owner decision :
+budget. two readings, Taeki decision :
 - eu-1 takes every group it is allowed for, the finite exits carry only
   what provider A cannot -- saves the 3 TB for the sites that need them
 - eu-1 gets a configured share in the distribution -- spreads load and
@@ -294,7 +294,7 @@ one round trip per new site group -- cheap once sticky ]. decision open.
 
 1. **records** : `range_class`, `region`, `traffic_budget` + role `exit`
    in host-edit ; fill eu-1, eu-2, the old exit host, us-1 [ owner statements ].
-   seed the block table with `( stepstone.de, provider-a ) blocked` [ owner ]
+   seed the block table with `( stepstone.de, provider-a ) blocked` [ Taeki ]
 2. **wiring** : the proxy reaches transport ; registry keyed by exit ;
    hysteria handle returns a socket via the socks5 client ; per-group
    exit choice from owner marks only [ no learning yet ]. first relief :
@@ -462,8 +462,8 @@ such as a vpn account.
 - grouping : is a public suffix list available offline for the
   registrable domain, or a small own list first
 
-#,,,.,,..,,..,,..,..,,..,,.,.,,.,,,,.,,,,,,,.,..,,...,...,.,.,,.,,,..,.,,,,.,,
-#HOV7PAIIXG6MKB2YPCQ6WUJUZOXPVCJOK4JWUAF7CYR5F6KPYFRIDK6IYYRYA7FTKC3U5VSFV6N6Q
-#\\\|QCVCJPGN7KWWG57K43GZAZMMCDB2UVCUGDGMNRYUPVZ3ND2HZ3K \ / AMOS7 \ YOURUM ::
-#\[7]QTKPHVF73HO622G32J7W7SLISWVGIMRZKFY5ZVM6QDZL2HAWWWDA 7  DATA SIGNATURE ::
+#,,..,,,,,.,,,,,.,..,,,..,..,,..,,,..,,,.,,.,,..,,...,..,,,,.,,..,..,,.,,,,.,,
+#BCOM7IBYXYMSY553GW3MWFZ76FDZ4QXKEOALXRQVSCAM46P6O6RVBMP4F2DEXYKRLOJ4UM3GSNUVM
+#\\\|3L3I6WT7KEU36NDQVM46E47GDP35HFGWRBJONUZMF7JII6JLFJT \ / AMOS7 \ YOURUM ::
+#\[7]XO5437IOYDWV667LL3XS634SDTOLT3ILVZ7F5YXYNARLY55C4IAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

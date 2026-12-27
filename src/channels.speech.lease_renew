@@ -22,18 +22,18 @@ my $state  = <channels.speech.lease>->{'state'} // {};
 my $delay  = <[base.interval.next]>
     ->( { 'type' => qw| channels-speech-lease |, 'state' => $state } ) // 0;
 <channels.speech.lease> = {
-    'owner' => $amos_user,
-    'host'  => lc $host,
-    'until' => $now + int( $delay * 4200 ),
-    'state' => $state,
+    'holder' => $amos_user,
+    'host'   => lc $host,
+    'until'  => $now + int( $delay * 4200 ),
+    'state'  => $state,
 };
 my $after = <[channels.speech.target]>->( $amos_user, $now );
 <[channels.speech.retarget]>->( $before, $after )
     if ( $before // '' ) ne ( $after // '' );
 return $after;
 
-#,,,,,,..,...,...,,,,,,,.,,..,,.,,...,...,,.,,..,,...,...,,.,,,,.,..,,.,.,.,,,
-#6XVPGYAXDO3V7UAXGVOTJCNX6ANDBEDBVUKTXFR55FBCBZHLERCPZCB2MIAL2QUDDPYOEIKOS4LDW
-#\\\|2IXYYARRNIOZODGQ4KEW45K62UQWA5YJLCA4NMHWPYRT7D3ZE55 \ / AMOS7 \ YOURUM ::
-#\[7]BVU3TTAHZKXNYLEIWL7IF74N33AJ4KPVCC7NGMHILMMHZU2LX2DI 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,.,..,,...,..,,,,.,,.,,,.,,,,.,..,,...,...,..,,,,.,..,,,..,.,,,
+#ZHD2R56XFV64SH2TI5AVZ3UTWBVTZJYEABQM5G26RAQ75LLU5QYNHSYWMMUQXKXQUCN3ZMQ4HNOFO
+#\\\|K5JQ6AW7O5HY7TS53SEZBIU64B3X53C2ST2AWUAKBGZTSR3DULK \ / AMOS7 \ YOURUM ::
+#\[7]FRGF4ZYGE6AMR4UKFJTGTKPY7JEKCMIKUKFI36P5ZHAJXIKQEIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

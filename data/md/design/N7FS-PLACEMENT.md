@@ -343,7 +343,7 @@ so the main root simply is not kept there.
 seals to a category public key and home never pulls plaintext — stays open
 [ `N7FS-SEALED-REPLICAS.md` ].
 
-## owner decisions [ 2026-11-10 ]
+## Taeki decisions [ 2026-11-10 ]
 
 1. superseded by the 2026-11-13 middle way above : the vault note remains
    authoritative for a vault root ; a file root uses its own config registry
@@ -354,8 +354,8 @@ seals to a category public key and home never pulls plaintext — stays open
    is one control domain, a region its own failure domain. which hosts are
    where stays in the vault registry, never in this repository
 
-#,,.,,,,,,,,,,..,,,..,..,,,..,,.,,,,,,..,,,..,..,,...,...,.,.,,,,,,.,,..,,...,
-#IPVDADIZZMJFLVUHPAAIQOWQU4EARZP2JGCHI6YZ4EHNO66GOS2KUG2HJ2HLYMQ6ZBWHTSXIKMUVY
-#\\\|2BSLOYQC5MD353CQGFON42FYJNHLJ3NVX5WGG47RCPZA22LVCWU \ / AMOS7 \ YOURUM ::
-#\[7]FTEE2WDHNQ76YPIEPKDVEZBEZ5MYPMO4NQQGDUYFTT7MBPBKBKCQ 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,,.,,..,.,,,.,,,..,,,,.,.,.,,.,,..,,...,..,,...,.,.,.,.,.,.,,.,,
+#R653A4KVP6WE2FADXB35SGX7H5MESP2GCRIUXXKPEWAA4YHGJ4TKJI2HPLGQXHJHIQLIH7XS7CKWW
+#\\\|EG5MELXUBRGOHC5GBZQVGJ3WLCLGL4PZBTT7QT35THF745TSSE4 \ / AMOS7 \ YOURUM ::
+#\[7]DYGR2T3EHYZ33MCNGU3EBV3MAEYXYB323AJETA3P5DXAPKMOO4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

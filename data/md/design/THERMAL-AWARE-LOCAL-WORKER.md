@@ -1,6 +1,6 @@
 # thermal-aware local gpu worker [ cold-queue gate, generalized ]
 
-decided 2026-10-29 [ owner ] : the local gpu stays in the worker pool, but
+decided 2026-10-29 [ Taeki ] : the local gpu stays in the worker pool, but
 temperature, memory and time aware -- instead of a manual offload switch
 that gets forgotten [ 500 assessments on the local gpu while asleep ].
 every range below is configurable ; the values given are the defaults.
@@ -96,7 +96,7 @@ thermal.night.weight       = 1.0          ## full worker ##
 thermal.day.weight         = 0.25         ## overflow only ##
 ```
 
-06:00 = the heating comes on full until the thermostat regulates [ owner ] :
+06:00 = the heating comes on full until the thermostat regulates [ Taeki ] :
 the night verdict ends exactly there. a manual override expires at the next
 window switch -- nothing to forget.
 
@@ -175,8 +175,8 @@ e.g. `quiet` \ `heater` \ `eco`. only if plain windows prove too coarse.
    delays the other worker's next background round.
 8. profiles, if wanted.
 
-#,,.,,.,,,,.,,,,,,.,,,...,.,.,,..,...,,,.,,,.,..,,...,...,...,,..,,.,,,..,,..,
-#NI5LRCZSYSM6D4WVGRBVWSXYIPN3E3SL76K4ZHTRFNW6RJYMFJ5Q4J3XJOSQVU7VVJDRHKX4HZIOW
-#\\\|F56FD662XIFRTF3HKKS7XJJRJ4XAIFIUAAHHT4JZ3J5JWLMO2TQ \ / AMOS7 \ YOURUM ::
-#\[7]AFKGMEHN2COYMBURTPSEN2OSRSQYKEAEYEIL6WEVZFGNLQWQDIBY 7  DATA SIGNATURE ::
+#,,,,,..,,..,,,.,,,..,,.,,,,,,,,.,,,,,..,,,.,,..,,...,..,,.,.,.,,,.,.,..,,,.,,
+#OELDD2N7TL654YN2SRILZ5HVZQK6RNVJLEVVZFNEUZ5MDUM53AU2QPLFBKRWJ3KXZDCYRXVVFOP4A
+#\\\|ZNJZKIB6UYVM2XECIOACYJFMCPY4HVIC3DCZ4V5GFR5ECNCDMDQ \ / AMOS7 \ YOURUM ::
+#\[7]5IWGFJPJRTYOOPWWYJMUI5KCNMFTCFEZKUOQ6D7SSY65FKIMIABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

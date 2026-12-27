@@ -1,6 +1,6 @@
 # transport mark bits, conversion chain, zenki as first users [ 2026-11-17 ]
 
-owner ideas from the session that built the resource ledger [ RESOURCE-ACCOUNTING-UNIFIED.md ],
+Taeki ideas from the session that built the resource ledger [ RESOURCE-ACCOUNTING-UNIFIED.md ],
 n7fs format 4 [ N7FS-FORMAT-4.md ] and the substrate synthesis [ SUBSTRATE-SYNTHESIS.md ].
 design notes, nothing here is built. the ledger idea set of the same night [ remainders, nested
 units, clean units, trunks, shadow accounts, buffer pools, fairness curves ] is already folded into
@@ -94,8 +94,8 @@ addresses add none.
 - a 3D relative route form beside the lane mark
 - read `bin/dev/division-13-table` as a source for the transport design pass
 
-#,,.,,.,.,..,,,,.,,,.,,,.,.,.,,,.,,,,,,,.,.,,,..,,...,...,..,,,..,.,.,,,,,,..,
-#4N6L35EUSZV4VUFJBDXLXA4MXUJU23TZBWCP4AYB7XLBARKKHONEFPBMF7FFALSKFFORZETR25BDA
-#\\\|M6RGXITEQJLXUS2BGEVOVZ6W6VTEUIVVA4CPMSEW6D7LWCCP7GE \ / AMOS7 \ YOURUM ::
-#\[7]BBT6RBYW5YM3U5XNGYVQBWOPO4JBNEK4Y7K2MVGJCKCQUSEUUYCY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,..,,.,,,,,,.,,,,,.,.,,,.,.,,..,..,,...,...,.,.,,..,.,,,.,,,...,
+#73ZPTVJP7JGOTX3YBL7D5NXMRSKTXNXVG7TSTBGYSXT2MCM3GJWVSBHDHJY45MHQ7KKDGAPTAPCWQ
+#\\\|NCLS3G2BQLRYJLVQEZJCWRGIUMHZT3GAY6PVMQPWDFD4INTA425 \ / AMOS7 \ YOURUM ::
+#\[7]LRUFLLJUJRC24MNQ7LJJM5KMMJCTDBSYE4I3CV5SQMIJQOMHFACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

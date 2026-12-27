@@ -4,7 +4,7 @@
 designed ; this note names the one piece missing between it and the invoke
 queue of today, and the smallest way to get there.
 
-## the trigger [ owner, 2026-11-07 ]
+## the trigger [ Taeki, 2026-11-07 ]
 
 an invoke.ai render queue of 800+ items had to be deleted whole : invoke
 offers no way to edit queued items. what was needed instead :
@@ -119,7 +119,7 @@ signature for free.
 steps 1-3 already end the frozen queue and give batch edits through
 templates ; step 4 starts the self-refining scheduling. the native engine
 replaces invoke.ai later without changing the binding model : the queue is
-VIRTUAL [ owner, 2026-11-07 ] -- intent lives on our side, the engine only
+VIRTUAL [ Taeki, 2026-11-07 ] -- intent lives on our side, the engine only
 ever sees the next resolved item. the native path exists in principle :
 pytorch was loaded successfully from perl through Inline::Python, so a render
 zenka can resolve and render in one process, with no queue of its own.
@@ -133,8 +133,8 @@ zenka can resolve and render in one process, with no queue of its own.
 - where the pending bindings live : invoke-web state, a task zenka queue,
   or N7FS records from the start ?
 
-#,,,.,,.,,,.,,,,.,.,.,...,,,,,,,,,.,,,,..,.,,,..,,...,..,,,,,,,,.,,..,.,,,.,,,
-#GDVYZUGCN7BYLTFSD3Y7RATMZ7VIDTDD4Q6BSVN5DPTM7QT2T7JCM4NTUSPEOXA4NXFELYE7TMGQ4
-#\\\|ITTYTZK4TUYW3AXADZOU2AEFFVFSLFZYEBZLKXVQKWQGWY4SJ77 \ / AMOS7 \ YOURUM ::
-#\[7]WXUFICL3JZ64CTHTCWMA43ONU5KMGNECNU5XVZITPJLZOUG7QGBI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,,,,,..,,,.,,.,,..,,,..,..,,,,.,..,,...,...,.,.,.,.,...,...,...,
+#C7KZNREV72LMKBZ3Y4J3ARKPHAT36PAETD3TWMX7GD5DNQH7W6E6JCS3YJ5QEJWFYYW2WL6PH4BYK
+#\\\|O2CPM4Y3VTB4JILJTLPGBZQ6CIZQDI4X5CW6UPRVI7ZG7H3H5DR \ / AMOS7 \ YOURUM ::
+#\[7]QOIKRRLWLICBQ6MXUO353BD4L3DGAI45DKYZZCIRF43GNEMAIOAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

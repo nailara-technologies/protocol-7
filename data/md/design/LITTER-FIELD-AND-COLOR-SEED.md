@@ -5,7 +5,7 @@ marked. tags : **[ verified ]** calculated or tested in that session,
 **[ code ]** read in existing files, **[ design ]** agreed idea,
 **[ convention ]** a choice among equals.
 
-rule of choice [ owner ] : absent a better reason, the alignment already
+rule of choice [ Taeki ] : absent a better reason, the alignment already
 present is kept ; how it got there is of no concern to the logic from there
 on. what still fits without another rule belongs, what needs an exception is
 its own seed. a seed counts only where it could have failed.
@@ -150,8 +150,8 @@ its own seed. a seed counts only where it could have failed.
 - `atom-delta-term` : three digit foreground reads the same digits for r, g
   and b, always gray.
 
-#,,.,,..,,,,.,..,,,,,,,..,,.,,,,.,.,.,.,.,...,..,,...,...,.,,,,,,,..,,.,,,,..,
-#GHROUVCCYXJWY2XGJFB7YG5ZE47QMQKPBMXBVCMHINWA5ZNXOVJ7CKQPHKD3TF6535AQ32YVF5VT6
-#\\\|KEAUOP3FDJDUYU73PVBHAC3XOFIVREHGJ3J5KH47PMLTDTEA6PS \ / AMOS7 \ YOURUM ::
-#\[7]CV5UOBZ3HUA363FVWO7227VFSW7GRT6P263RTOWWNCT2BE227EDI 7  DATA SIGNATURE ::
+#,,.,,...,,.,,.,,,..,,...,...,,..,,.,,,,,,,.,,..,,...,...,.,.,.,,,..,,..,,...,
+#GYP7K7HHND2HNLZ3Z6WQDZW6RDAKZXBFHI7VFQDN52DJEIBYXSBO63PAVCX73KZPDENNVZ7GM5S44
+#\\\|JPJWXDA7AOLWY3MS4OYFZVIWH5QQ6FEFZTF72NI6D5JW6WB2KKI \ / AMOS7 \ YOURUM ::
+#\[7]SPDC54U5K6FGCW5UKWUYZBZNWZLF2ZENZCXJ5JFUPPJIEHG3FSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

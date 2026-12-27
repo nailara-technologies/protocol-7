@@ -137,7 +137,7 @@ one place for address knowledge, kept locally.
   local and instant, no prefetch needed
 - its city \ country data follows later the same way. other zenki may use
   it too [ smtpd, nameserv, log enrichment ]
-- **propagation between the geoloc zenki** [ owner, 2026-10-23 ] : one
+- **propagation between the geoloc zenki** [ Taeki, 2026-10-23 ] : one
   server fetches the public table, its peers pull it over the zenka
   network -- fast-wired neighbours first [ srv-U -> srv-A ]. modelled on
   nameserv's zone sync [ 4CJ : a serving host, peers, a writer grant keyed
@@ -146,7 +146,7 @@ one place for address knowledge, kept locally.
   version [ two name servers must not answer one resolver differently ].
   a table travels with its BMW checksum and the source's version ; a peer
   keeps its previous table when a new one does not match
-- **every server may fetch, phase offset** [ owner ] : each has its own
+- **every server may fetch, phase offset** [ Taeki ] : each has its own
   slot in the interval [ from its host-root id, a checksum modulo the
   interval, plus jitter ]. at its slot a server first asks its peers for a
   newer version and takes that ; only when none has one does it fetch,
@@ -154,7 +154,7 @@ one place for address knowledge, kept locally.
   first ] ; when one server's path to the source is blocked, the next slot
   fetches instead -- a lazy fallback without failover logic. the newest
   source version wins, so all servers converge on one
-- **a new version is announced at once** [ owner ] : whoever got it
+- **a new version is announced at once** [ Taeki ] : whoever got it
   notifies its peers [ version, source, BMW checksum -- not the table ] ;
   a peer without it pulls right away and announces it to its own peers, so
   the table spreads in minutes [ like a dns primary's NOTIFY ]. the slot
@@ -205,7 +205,7 @@ AS.
 - a fallback server for unknown \ unlisted regions ; the region -> server
   map is host config of the zone, not code
 
-### beyond region : context-dependent selection [ owner, 2026-10-23 ]
+### beyond region : context-dependent selection [ Taeki, 2026-10-23 ]
 
 region is one input among several. the answer is chosen from the servers
 able to serve the name, ordered by a policy over :
@@ -251,8 +251,8 @@ able to serve the name, ordered by a policy over :
   then compares against that user's sessions only ] -- not decided
 - the AS table source and its licence, checked before the first download
 
-#,,..,,..,...,,,,,,.,,,,,,,,,,.,.,...,,,.,..,,..,,...,...,...,,,.,,,,,,..,,,,,
-#GGUTMMQQDX2IH23HL4QQBURVBRWBSCBWG3UK7NW76D742WEKAYZ4OX5NFQ3H3PRSSF6JO2CE6F7U2
-#\\\|Y4UELGPNLIIBXXSPUAE2RVBA5YATNEJRJPGDFXMZPCOQMEKS3SQ \ / AMOS7 \ YOURUM ::
-#\[7]ALDNCZXDQAWBBV2FKJZTF3DBVS3VNAREFXPWUAE7C7JWUZDLLYAI 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,,,,,,.,,.,.,...,,..,..,,...,,,.,..,,...,...,.,.,,,,,,,.,...,,,,,
+#ZOLQZAZSM6TQKV6N4QCRBHLEZO25QOU3YOWUWBRWKMDTRFUNVRC6VPHHNEEUOALZVKVEXNYSV7Z3K
+#\\\|L4VWLORL3FQZO6F63XO7PUKCGFYG6LFZG2VMT5TBUC2DVEN74D7 \ / AMOS7 \ YOURUM ::
+#\[7]FAUNDQTEMTESBWVXK2X2IYSRGSMVNN65EDFGHCXXXN6UOG4SRKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

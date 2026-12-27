@@ -3,7 +3,7 @@
 status : design study, 2026-12-22. no implementation is implied. examples use
 host-a, host-b, session-a, speaker-a, and voice-a as generic names.
 
-source basis : the owner decisions in
+source basis : the Taeki decisions in
 `data/scratchpad/brief-channels-categories-notes.md`, the existing channels and
 stream code, and the related pixel-surface, spatial-audio, semantic-backchannel,
 update-channel, remote-desktop, and speech designs listed at the end.
@@ -335,7 +335,7 @@ A new ticker sentence becomes speech only through `ticker -> speech`. The
 original sender never calls the speech renderer and does not need speech access
 or speech-specific retry logic. The feed ticker follows exactly the same path.
 Its sentences optionally speak after the priority-selected delay only while the
-owner has not read or dismissed them and their classes are not skipped.
+Taeki has not read or dismissed them and their classes are not skipped.
 
 Ticker presentation publishes reaction updates keyed to the source event. The
 existing shown, fading, and dismissed stream events supply useful presentation
@@ -716,8 +716,8 @@ Tests :
 - `data/tasks/media-site-plugins.md`
 - `data/tasks/transcript-sections-and-dedup.md`
 
-#,,,,,...,...,...,,,,,..,,.,,,,,,,..,,.,.,..,,..,,...,..,,.,,,,..,.,,,..,,...,
-#FQECC3W62EAOGA2T2FY33Y43WG5KQQRU443VU5Y7KIL5I7YWTBTVVEZLWAVCXGPHWVSAODYHVKLS2
-#\\\|CXJWJDC6GAURTIQKGQ4KJOP5XGG4OAZ2ICL36B7RW5E6544JDZL \ / AMOS7 \ YOURUM ::
-#\[7]DTQOOVHRTXEAZ6XTUV5WOFMBXDQ5CH6VYDLDWEJKOUMRWJGIMGAI 7  DATA SIGNATURE ::
+#,,..,...,,,,,..,,.,.,,,.,...,.,,,.,,,.,,,,.,,..,,...,...,.,.,,..,,.,,.,,,,,.,
+#PNGP6QY6UPJ7QQQHDDPTLLRTIPVMRSJB5GHHV2C7G4WZ2AADLF4LS6KB3VJS6H3YZNGMFLVFLWQHO
+#\\\|E3J2PRNBEJEGJ5QQSW6J4ALG47OWJ5H7FJHZLZS3V6GRV5OXLHN \ / AMOS7 \ YOURUM ::
+#\[7]VCFUEIBFQ2QD2AZTKLCILTYL7FPW6EYRADHWK3DT4VDCZAMMBACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

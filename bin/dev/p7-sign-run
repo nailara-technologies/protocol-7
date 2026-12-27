@@ -105,6 +105,11 @@ sub state_write {
     speak_event(qw| resolved |)
         if $was eq qw| awaiting-approval |
         and ( $state->{'status'} // '' ) ne $was;
+    if ( $was eq qw| awaiting-approval | ) {
+        my $now = $state->{'status'} // '';
+        speak_outcome(qw| sign-signing |)  if $now eq qw| signing |;
+        speak_outcome(qw| sign-declined |) if $now eq qw| denied |;
+    }
     $state->{'updated'} = time();
     my $tmp = "$state_path.tmp";
     open( my $fh, '>:raw', $tmp ) or return;
@@ -164,6 +169,21 @@ sub speak_event {
     open( STDOUT, '>', '/dev/null' );
     open( STDERR, '>', '/dev/null' );
     exec( qw| p7c tts.speak-event |, join( ' ', @args ) ) or exit(1);
+}
+
+## one spoken outcome : signing after an approval, declined on a no ##
+sub speak_outcome {
+    my $kind = shift;
+    my $id   = join '-', qw| sign |, $kind, $state->{'run_id'} // '',
+        $state->{'started'}, $PID;
+    $id =~ s{[^\w.:-]}{}g;
+    my $pid = fork();
+    return if not defined $pid or $pid;
+    open( STDOUT, '>', '/dev/null' );
+    open( STDERR, '>', '/dev/null' );
+    exec( qw| p7c tts.speak-event |,
+        join( ' ', "kind=$kind", 'id=' . substr( $id, -80 ) ) )
+        or exit(1);
 }
 
 sub finish {
@@ -593,8 +613,8 @@ finish(
     qw| report | => $report
 );
 
-#,,,,,,,,,..,,..,,.,.,,..,,,,,.,,,..,,...,.,.,..,,...,...,...,,,,,..,,,,,,.,,,
-#YQTA3M4RW7O6OUU2M6LVWK3NHZAIVCAMMLKKUOV3QFVLXIRULIHRDBDUPVITJZM7KMFCMOAQ3JTQ4
-#\\\|CC4E4M3TPJEMWTJBIOVFWJINUR7IMVNOTK72FSXJTLL2C4ILW4R \ / AMOS7 \ YOURUM ::
-#\[7]K5W2HNKFURCTEYDV72P5ISIAE2TI7GI74ZJ2O3LP6BHJ5Z3GXMAY 7  DATA SIGNATURE ::
+#,,,,,...,...,...,...,,..,..,,.,.,..,,..,,,,.,..,,...,...,...,,.,,,.,,.,.,,,.,
+#33Y3YI2JKGUWNVIXGP5RGLG4DEARU66G2RFADF37QXTLLVHWHCTKJBNUCMDXCA7AJ4V33DVOJC4ZY
+#\\\|Y3BVGMGJV25BVGK3UFLSGROC6VM35CUY4ATUBTAX7664TL5ZTNO \ / AMOS7 \ YOURUM ::
+#\[7]Q2TQNGXA6TVGGOJOLR3UZ4VIYASZJPJ2KNCUE7BA2C3NM7GEY6AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

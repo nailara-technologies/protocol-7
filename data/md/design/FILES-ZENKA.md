@@ -3,7 +3,7 @@
 draft 2026-10-22. design only -- no code, config or todo changes come with
 this file. source : todo J5F [ data/yaml/todo/base.yaml, the 'prefer a
 dedicated file-access zenka' entry ] and the owner's direction for this
-session. owner decisions taken as given : the name is `files` [ `file.*`
+session. Taeki decisions taken as given : the name is `files` [ `file.*`
 is already the call space of the base.file.* modules through base.
 aliasing, and 'files' fits free lists ], a separate user-facing zenka
 named `file-view`, attachment groups with nesting, and [ follow-up the
@@ -355,7 +355,7 @@ files.fetch        <G> <member path>      -> content [ e.g. <G>/<G2>/<H> ]
   or a task ]. it can never widen what its parent allows. a member
   attached to `coding` sitting in a group for `@coding-workers` is still
   fetchable by `coding` only. widening is a fresh attach [ open question
-  6 asks whether the owner wants real widening ].
+  6 asks whether the Taeki wants real widening ].
 - **membership rights** : only the group's creator [ or a manager through
   file-view ] adds and removes members. adding requires that the adder
   could already fetch \ manage the member, so a group never turns
@@ -962,7 +962,7 @@ in it. no stage invents an N7FS feature inside files.
         [ random access for FUSE, no reorder \ truncation, no nonce reuse
         by construction -- the link-upgrade nonce reuse of 2026-10-05 is
         the reason to fix this in the format ].
-      - **in-process access** [ owner ] : a Tie'd handle \ scalar or a
+      - **in-process access** [ Taeki ] : a Tie'd handle \ scalar or a
         memory mapping for the decrypted form, where setting up the
         mapping is protected again [ a key handle from the vault agent,
         bound to that process and fetch ]. plaintext then exists in that
@@ -978,7 +978,7 @@ in it. no stage invents an N7FS feature inside files.
           limit : perl copies strings freely, so zeroizing in pure perl is
           best effort ; a guarantee needs the plaintext buffer in XS \ C
           managed memory, handing out only the bytes read.
-      - **reuse the data zenka** [ owner : the infrastructure exists ;
+      - **reuse the data zenka** [ Taeki : the infrastructure exists ;
         not read when this design was written ] :
         - `data.mount.shm.*` : SHM \ file mappings via Sys::Mmap, paged
           with an index -- the base for the decrypted mapping.
@@ -1034,7 +1034,7 @@ in it. no stage invents an N7FS feature inside files.
           device arriving is a natural trigger : attach an N7FS disk from
           a known medium, and a hardware token as the entropy factor of a
           security level [ question 18 ] -- its removal drops the level.
-        - **N7FS automounts** [ owner ] : udev sees the medium, fs mounts
+        - **N7FS automounts** [ Taeki ] : udev sees the medium, fs mounts
           it, N7FS attaches the disk. the disk is recognized by its N7FS
           identity [ signed disk record, witness ], never by label or
           filesystem uuid [ both are trivially copied ]. an unknown disk
@@ -1096,8 +1096,8 @@ is a separate design if wanted ] ; the STRM unknown-total extension ;
 the N7FS format steps themselves [ release, references, stream writes,
 record kinds ] -- named here as gaps, designed in N7FS.
 
-#,,.,,,,.,..,,..,,.,.,,,.,.,.,...,.,,,,..,.,,,..,,...,..,,..,,,,.,,.,,.,.,..,,
-#77RW2VZP654M34GMNDJ5GG3Z4FZWGUPDOEQ6G7G5TCCIVJGEYDCKBM4YXIXUYRPVKYTT745BPKSHC
-#\\\|LQAZLY4B6N55OJBS2VE3QGN24F4FMPA5FQMIN7FWAQXW5NBYNSI \ / AMOS7 \ YOURUM ::
-#\[7]KWEP3YSVJE6V346PCGX7CBMHUME3RYJFCKEQO3TDUBNYCRTJ3MDI 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,...,.,.,...,.,,,,.,,,.,,...,,,.,..,,...,...,,.,,.,.,,,,,.,.,,.,,
+#N5TPOHZH6XSBYAUMLC3L2XMXEQXIJIJ4JX2GZIBRLZFZRZRZQFA5TQJMF2SLWFCMDT7LI54VJG7AM
+#\\\|UAUP4MVM54N53M5YM2BSHKTM2I5CQ3XXZMCNLLJJTHSSELRI4NL \ / AMOS7 \ YOURUM ::
+#\[7]7TAN7WUTKJ7ITTDHN2XWYMCH5X2C32GARAULCOCQD5DANAKQTYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,7 +8,7 @@ return FALSE if not defined $code{'channels.client.subscribe'};
 my $ok = <[channels.client.subscribe]>->(
     {   'category' => qw| settings |,
         'channel'  => <settings.cfg.channel>,
-        'owner'    => <settings.cfg.owner>,
+        'subject'  => <settings.cfg.amos_user>,
         'on_event' => qw| settings.receive |,
     }
 );
@@ -20,8 +20,8 @@ my $ok = <[channels.client.subscribe]>->(
 <[settings.sync]>->(qw| request |) if defined $code{'settings.sync'};
 return $ok;
 
-#,,.,,,,.,.,.,,,.,.,,,,,.,,..,...,,..,...,..,,..,,...,.,.,.,,,,,,,..,,,,,,..,,
-#DTG5ZPGPE6FHRUUALDUDLSDAOXTSUVV65RCQHD5656HSJ5Q6RCIKS5LXDZCVD3ZAHPYOR3BEVLG4G
-#\\\|KFE2WDR4T56TEOJLIU4S6PUUWC34FT6HUUMRPAJWEMBFBKPNRDF \ / AMOS7 \ YOURUM ::
-#\[7]O5QCAP6OC6VG7ERSG6XSN76NZINUUGQ4KR7H2Y4UT6NUY7M5TOCY 7  DATA SIGNATURE ::
+#,,,,,...,..,,,..,,,,,,,,,.,,,..,,.,.,...,,.,,..,,...,...,...,..,,.,.,,..,,,.,
+#T7JWEUNZ7RR6344CU3RDZXMHSV4JTBGLRAZBVJR2DREPOP6N55TOFRRHJYV7CIKIWM4LNHQLXRIUK
+#\\\|ELO5IGQL6635I3FL6R6E25MNEDZQO2HVEVDCTGWR2KJB4TJYIBM \ / AMOS7 \ YOURUM ::
+#\[7]NLI2YWRZLJB6QMX4Q7STY6T6JXYN7JRRICIJBWBTLXUYUTZK3QCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

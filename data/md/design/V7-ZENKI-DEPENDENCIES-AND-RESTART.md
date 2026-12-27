@@ -179,7 +179,7 @@ until something on the host or in the config changes.
   starting without it"
 - no extra wait : 'did its attempt end' is a status the dependency
   reaches by its own start-up timeout. `optional_dependencies.wait`
-  [ a per-edge wait ] only if a real case needs it [ owner, B4C ]
+  [ a per-edge wait ] only if a real case needs it [ Taeki, B4C ]
 
 ### A4 : lifecycle of an optional edge
 
@@ -286,7 +286,7 @@ timeout : KILL was sent, a hung process must not keep the backend down.
 
 ### B2 : graceful drain
 
-more time = more graceful [ owner ] : without a systemd stop timeout the
+more time = more graceful [ Taeki ] : without a systemd stop timeout the
 drain can take as long as the work needs, bounded by caps.
 
 - **while active** : `init_restart_timer`, the resolve hook, autostart
@@ -517,8 +517,8 @@ display ; `backend-restart` under systemd [ `systemctl show -p MainPID
   `cfg/zenki/mpv/start.cfg`, `data/lib-path/systemd/system/Protocol-7.service`
 - `bin/test-scripts/test-v7-zenki-optional-dependencies.pl`
 
-#,,.,,,.,,,.,,,,,,,..,,.,,..,,.,,,,.,,.,.,.,.,..,,...,...,,..,...,.,.,,.,,...,
-#54Z42HKNWRPVMNPLVDWXELC6MUAXX5ZZHO4CFIXLMVVNRWT2O2QUMYF5QC3JOAHOGBPIDQ2GQHPIS
-#\\\|EHX7YVV55YL6VUTC7EQL444GP3ABIR6ZWPD7CKJUOYWOZX3V2TK \ / AMOS7 \ YOURUM ::
-#\[7]5IUBSTEIMLYNI4EXXP6JXKAIT3X5ZOA4XSHCW5BRWNWRD7O4GEDY 7  DATA SIGNATURE ::
+#,,,,,...,...,,.,,,,,,...,,,.,,,.,..,,.,,,,..,..,,...,...,,,,,.,.,,.,,.,.,...,
+#YBH3E2F7HJQHK6Q4LQTPWGGTI4AM57WIS737PI74RXRXAM3E7GY3UMUJDFYRX6SITLQYGGGZWNWG2
+#\\\|V6DDPPGVSQKJTEXO45EVKT5VBGUWPSY3LRVNUEQKWIBM6BN7OS5 \ / AMOS7 \ YOURUM ::
+#\[7]42KAPJBSS5T4V3L2VM2KG7QXH6T5VLTBJH6E4BA4R53ISXK45EDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

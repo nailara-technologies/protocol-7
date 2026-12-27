@@ -190,6 +190,18 @@ if ( $command eq qw| commit | ) {
     $state->{'status'} = qw| committed |;
     $state->{'commit'} = $hash;
     state_write( $id, $state );
+    ## spoken : committed, with the file count [ quiet hours exempt ] ##
+    my $files = ()
+        = git_out(qw| diff-tree --no-commit-id --name-only -r HEAD |)
+        =~ m|\n|g;
+    if ( my $pid = fork() // 1 ) { }
+    else {
+        open( STDOUT, '>', '/dev/null' );
+        open( STDERR, '>', '/dev/null' );
+        exec( qw| p7c tts.speak-event |,
+            "kind=commit-done id=commit-$hash count=$files" )
+            or POSIX::_exit(1);
+    }
     say $hash;
     exit 0;
 }
@@ -204,8 +216,8 @@ if ( $command eq qw| show | ) {
 
 fail('p7-commit prepare -op <op> < message | commit <id> | show <id>');
 
-#,,,.,..,,...,,,,,,.,,.,,,...,...,,.,,,..,..,,..,,...,...,..,,,..,..,,,..,.,.,
-#ILSV2ZB5OLJ3LC6KNRSDD6DNTEHZDWNS7LIM7K43RQJQVX767JAJY5S3OXWCJR37I7J74GCUSFBUW
-#\\\|NZ3BMVK74FL2273YLS6JFOAWWRHDILOWOONBH6EQ7MSDKWVG4VT \ / AMOS7 \ YOURUM ::
-#\[7]LDVO7PYUWIDRW4YSETIRG2E4AN7DAFM4ZXGKEA4KI44OX5RIOEBA 7  DATA SIGNATURE ::
+#,,,,,..,,...,.,,,.,,,.,,,,.,,,,,,...,..,,,.,,..,,...,...,,..,...,,,,,.,.,,.,,
+#4PKMWT5L2JYQCZV3VYZJVSRM2EDD5Y5XHZPZOGBVXBIDVDF4GNU2UNYILBGKBGW6KEUJPXQVWYEZO
+#\\\|W555H5FICMUWZVFYMU4ZCIFMSQM2PZLDS2FTH6JMA5O7MTDWC7W \ / AMOS7 \ YOURUM ::
+#\[7]5TUK76VHNM3Z3UJVAJGBT5JZNEX5LZJZLPOTCETA6NA6SK6HWIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

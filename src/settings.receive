@@ -21,15 +21,15 @@ if ( ( $env->{'payload.data'} // '' )
 my ( $user, $diff )
     = <[settings.diff]>->( qw| decode |, $env->{'payload.data'} );
 return FALSE if not defined $user;
-my $owner = <settings.cfg.owner> // '';
+my $amos_user = <settings.cfg.amos_user> // '';
 return FALSE
-    if $owner !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
-    or $user ne $owner;
-my $changed = <[settings.apply]>->( $owner, $diff, qw| remote | );
+    if $amos_user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
+    or $user ne $amos_user;
+my $changed = <[settings.apply]>->( $amos_user, $diff, qw| remote | );
 return ref $changed eq qw| HASH | ? TRUE : FALSE;
 
-#,,,,,,.,,,,,,,,.,.,,,.,.,...,..,,..,,,,.,,,,,..,,...,...,,,.,,,.,.,,,,.,,,.,,
-#5ANZAD5HKW3S34FCJWA6ZBMURZMDAALAMNNT2A6BLJS7JH5ZNPZRSWBHF5XX6VPB6FL4XVGVCCEGM
-#\\\|NNR46UCL4GUEQBZDU7HEC2ZFKKSJCG3GAAUI2O65UQIDC6GCRFS \ / AMOS7 \ YOURUM ::
-#\[7]LHYZJO2ERZ2Y63G2ERGPS3F7P6VHYGWBQJWW4KBIN55UV5L52UAY 7  DATA SIGNATURE ::
+#,,.,,,..,,..,,,.,,..,,,.,,..,..,,,,,,.,,,.,,,..,,...,...,...,,,.,,,.,.,,,.,,,
+#G2N4YKGHYFOJGYQNY7KMCEGS3D2NCKDOHAXHTOY3YD5BXA5MWMF6VPXOQFKWTOATAWT2A7WVVWDYY
+#\\\|J56HL4OB53ZWFMLXPRRR5SHH57QJHUB3DNVACOZMA3SH4GGMQNZ \ / AMOS7 \ YOURUM ::
+#\[7]6JBUGJHAICZ7CGH5Q7MBG22U7422VNKQADNLIAPL537WPRMUJCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -99,7 +99,7 @@ list, `spawn_web_session` by sessions classes [ R4F ]. what it does better
 than cred-mesh today is the caller check through `source_zenka`. that pattern
 moves into `cred-mesh.resolve`. proposal : fold it into cred-mesh, keep
 `credentials.request_session` as a thin alias for one release, then remove
-it [ owner question 2 ].
+it [ Taeki question 2 ].
 
 ## 2. the grant model
 
@@ -169,7 +169,7 @@ at      : <ntime>
   itself at boot. today both holder keys are plaintext base32 at 0600
   [ `fabric.secret`, `holder-identity.secret` ]. the 3W5 link supervisor and
   R4F's machine tokens cannot wait for an unlock phrase after a reboot.
-  how this key is protected is an owner decision [ open question 1 ] ; this
+  how this key is protected is an Taeki decision [ open question 1 ] ; this
   design does not paper over it.
 
 ## 3. the two key-holding children
@@ -373,8 +373,8 @@ code, config or todo changes ; the vault agent's protocol [ Y7O \ B2K ] ;
 HS4's exit attribute fields ; the ssh-agent protocol in the holder ;
 rotation at external providers.
 
-#,,.,,,,,,.,,,.,,,,.,,,,.,.,.,,..,.,,,,,.,.,.,..,,...,...,.,.,..,,..,,.,,,,,.,
-#XJ26IA5NVGDQBOSBYYOKKS3U3GJQTTBVXRY6Z54LU5PLFOTAQM4IMSPNW2JWI4OKEVSXMTSWPXHFO
-#\\\|RF2EJRNZFCKM4M6OBW5GATERRPCPOTVHMMWF6JP6VLIWYJN2FXI \ / AMOS7 \ YOURUM ::
-#\[7]KP6LMTF6CICOSU23VBHL2WUTBWZOOOXA6TSMHMQSYEJZARKAF6DY 7  DATA SIGNATURE ::
+#,,.,,,,,,...,,.,,...,..,,.,.,,..,.,.,...,,..,..,,...,...,.,.,,,,,,..,..,,,.,,
+#4MEP5UILSSGA4GXAHHX2HRJXELXGN4OOWYU5UP3R62NL3RQ2HRB7G3IPVZH6QFTJSKQ4V2UMRW57M
+#\\\|66QLCKALL3F2DHGMIU4BE7VD7OEUNVUGBOVE57AKAPLBYEW7ZCK \ / AMOS7 \ YOURUM ::
+#\[7]IYNISTVPO4D6QNLRS32FEF4U62W5WXZ7B2PLEX55RPTBYYOYKOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

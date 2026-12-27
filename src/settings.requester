@@ -43,16 +43,16 @@ if ( defined $claimed ) {
         or not $trusted{$caller};
     $user = $claimed;
 } elsif ( $kind ne qw| user | ) {
-    return ( undef, 'a zenka names the record owner with user=' );
+    return ( undef, 'a zenka names the record user with user=' );
 }
-return ( undef, 'no valid record owner' )
+return ( undef, 'no valid record user' )
     if $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
     or $user eq qw| cube |
     or $trusted{$user};
 return ( $user, $args );
 
-#,,..,.,.,.,.,,..,,,,,,.,,,,.,.,,,.,,,..,,,..,..,,...,...,,..,,,.,,,.,...,.,.,
-#7A6Q6TBVSXD2Z6G7BFCCJDGFFE7U6DGEV4L26ZKD732VXALVYDXZKTUELB7MPE37YYSYPQZ5QIXMM
-#\\\|DXBA6PFFB4HRO7QWG64H2YGCQ3NPVUMCQNLSQMZ7POMHA73UA4V \ / AMOS7 \ YOURUM ::
-#\[7]IYWAZ5B7AQIRMWKEA2VKHU42K2RORJBFAR4WL4GMMN4JQ57XNADA 7  DATA SIGNATURE ::
+#,,,.,.,,,,.,,...,,.,,,.,,.,.,.,.,,.,,.,,,,..,..,,...,...,,.,,..,,,,.,,.,,.,,,
+#ZGS7YHOKN6IKA55YVVYJF4N5GG2NDUG5V6QOQY6643VOCZGPBDXI3P7V3Z7WRT3USUV3RGJEGQH2Y
+#\\\|6T2GXYLNVYNH5I6IKVKDXF5EJGOG543AXX4A2XF6GBC5XBLZQA3 \ / AMOS7 \ YOURUM ::
+#\[7]ZIYXKNIUD7MVZLGJRAKSZQ2FMD75WRSA75WRX5PKEUXI3IV3XQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

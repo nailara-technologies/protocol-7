@@ -50,7 +50,7 @@ srv-16, 2026-10-31, user taeki 1000:1000 /home/taeki -> 5007:5007
 - ssh : authorized_keys moves with the home, nothing to do
 - crontabs, mail spools, /var/lib entries keyed by name : none on srv-16
 
-## rollback [ owner : part of the first zenka slice, not later ]
+## rollback [ Taeki : part of the first zenka slice, not later ]
 
 - the rollback COMMAND ships with the conversion itself and must work on a
   PARTIAL conversion [ interrupted after any step, crash, power loss ]
@@ -67,8 +67,8 @@ srv-16, 2026-10-31, user taeki 1000:1000 /home/taeki -> 5007:5007
   a half-done chown pass can be reversed exactly
 - the journal stays after a finished conversion until the owner drops it
 
-#,,,.,,,,,,,,,.,.,...,.,,,,.,,.,,,...,...,,..,..,,...,.,,,...,,,.,,,,,...,.,,,
-#U7OZCO4BTZYJEMMTEY3BXXIH276XWZSLUCUBR5UAQNZFMR5K3ZU6ZYPKIIK5CCHYLM54YB45BQQRY
-#\\\|QZ4BGNJV3TFOI4XBFJPJVGZBOUZS4RMVASUH53S6QIO6FJ3DOFK \ / AMOS7 \ YOURUM ::
-#\[7]4PFAOGHV7JD5UMQIZRXFPOJVEQAMBWJ2Q2KT54UZJFUNA5MPOYCQ 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,.,,,,,.,.,,,,..,,,.,.,,,,.,,,,.,..,,...,...,...,,,.,,..,..,,,,,,
+#WUTQKEQ6PKIKW2EC5P6SQLGWJOBMMMPAU5HBUZIKC4BEELKMLYZBDQQLSWRMOFZTXS4VHBL5ANYQW
+#\\\|6F6HFUX35VA46XRVRBXZWJKSGJ4UWABWH4T7HZWMM52ZX7COTOD \ / AMOS7 \ YOURUM ::
+#\[7]UHGIOLLI6XGRK4CNAVB7MK7MR454MYS2AUSGCJMZ6SZFHG2HA4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

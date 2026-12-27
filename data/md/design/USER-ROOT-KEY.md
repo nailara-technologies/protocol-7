@@ -63,7 +63,7 @@ a machine rotates its OWN login key by the succession that is built : old and ne
 the snapshot names the machine's first key, the chain hangs below it. removing the installation
 ends the whole chain, a thief's part too. both rotating = equivocation = alarm, as today.
 
-- the overlap follows the epochs [ owner ] : announced in the current one, the old key ends
+- the overlap follows the epochs [ Taeki ] : announced in the current one, the old key ends
   when it is no longer current or previous AND the new one was used. smooth in normal use
 - only the machine itself replaces its key. one that was off kept its last key and nobody
   moved on without it : it gets in after a year, with a notice, unless it was removed
@@ -110,8 +110,8 @@ user's `.base`, the owner's is not involved there.
 6. update channels
 7. passphrase for base, tokens last
 
-#,,.,,.,.,,,,,,,.,,..,.,.,...,,..,,,.,..,,.,.,..,,...,...,.,,,,,.,.,,,.,.,..,,
-#BAL4PUX5D2HSJO52PMQOOJKCOSXFKFR43BEMV7DV37XBKKB5BWGYB4YUKQYXX4PMDY7EUGPLOVIFS
-#\\\|IYCQAG74W7WOVJDXTGALNM4JNYMAXGQKIIAUAW7MYWUW3FFBWRU \ / AMOS7 \ YOURUM ::
-#\[7]FMBCNQW5RU4LOL2YNYYBA3CZQQHT7FRZNPJRFSFBASRNPWTO3UCQ 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,,,,,,..,.,.,.,.,.,.,,..,...,,,.,..,,...,.,.,..,,..,,,,.,.,.,..,,
+#54AWSF3HZLOD3KXK4RCLEDFUOVPZMRBFGUKCKO4B5MH6ATCJKZF7RPNFPYTWUBREEB2TEF4WHB5AC
+#\\\|6G3NUFKGPYK47RDPB6CUCXPETG7KN6M6OQDE6TAETMMFE5VVSYV \ / AMOS7 \ YOURUM ::
+#\[7]THEDSVZ6L6WU7Z2OY3SDSWYGBAT4MERJVOK6BG3M342YO6IGNACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

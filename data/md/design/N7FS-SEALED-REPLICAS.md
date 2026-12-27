@@ -79,7 +79,7 @@ it is empty.
 - **suite** : one suite, recorded in the format byte. twofish in ctr mode
   inside, chacha20-poly1305 outside, independent keys per layer and per node.
   the outer tag rejects tampering before any twofish work
-- **no aes** : owner decision 2026-11-08, not offered as an option
+- **no aes** : Taeki decision 2026-11-08, not offered as an option
 - **nonces and counters, content** : derived from the chunk index, the
   final-chunk flag and the layer [ owner rule ] ; unique by construction
   only because the key is per node
@@ -231,7 +231,7 @@ locally a plain node is addressed by its plaintext `C`. a blind holder must
 never see that : it could confirm possession of any known file. so the remote
 copy gets a random key, and the sealed map gives `local C -> { blob, offset,
 length, wrapped key }`. this is question 13's `plain_bmw` shape, for anything
-leaving owned hardware [ owner confirmed 2026-11-08 ].
+leaving owned hardware [ Taeki confirmed 2026-11-08 ].
 
 - dedup happens at home, before sealing, through the map
 - **the map is as critical as the keys** : it is itself sealed, journaled and
@@ -595,7 +595,7 @@ stage 4 is the first that gets essential data off the host.
   elsewhere ]. generalized : inversion is the 180 degree case of a PHASE
   OFFSET of scalar waveforms in a clock-synchronized system [ shared ntime
   \ epochs make phase comparable network-wide ] -- the relation of two
-  curves is an angle : 0 resonance [ bind ], 90 QUADRATURE [ owner : a
+  curves is an angle : 0 resonance [ bind ], 90 QUADRATURE [ Taeki : a
   case of its own -- like sine and cosine the pair describes a ROTATION,
   angle and amplitude readable at every moment, i\q style ; the CCW spin of
   the vortex, a rotating radar spoke IS two waves at 90 ], 180 inversion
@@ -639,7 +639,7 @@ stage 4 is the first that gets essential data off the host.
   not -- marked "reconstructed from index", its own checksum, the index
   entry as its parent. never mistakable for the original, above all for
   images that document something [ real events, evidence, records ]. a
-  third path, REPAIRED [ owner ] : data that could not be kept for quality
+  third path, REPAIRED [ Taeki ] : data that could not be kept for quality
   reasons [ irritating rendering defects ] is fixed by a model [ e.g.
   qwen2.1 ] through an implicit shared STYLE TRANSLATION CHAIN -- into a
   shared, normalized intermediate style where the defects do not fit and
@@ -660,7 +660,7 @@ stage 4 is the first that gets essential data off the host.
   stays as the parent in the lineage ]. sustainable because idle
   pipelines go DORMANT [ a miniature in the parent, no resources, waking
   on a tap ] and wrong ones are TRANSFORMED into their corrected version,
-  never left running beside it. a fourth path, DECOMPOSED [ owner ] : when
+  never left running beside it. a fourth path, DECOMPOSED [ Taeki ] : when
   lineage is lost beyond a point, versions sort themselves -- auto-branching
   around quality centres of gravity, style and face mismatches repelling,
   image difference detection bridging [ the difference between two
@@ -735,8 +735,8 @@ stage 4 is the first that gets essential data off the host.
 - does a holder know a blob's priority at all, or does only home decide and
   send explicit move orders
 
-#,,.,,,.,,.,,,.,,,...,.,.,,..,.,,,,..,,,,,...,..,,...,...,.,,,,,,,,.,,,.,,,..,
-#WATGB5J75KASKQNUVAAI2RRQQ5W5PGYHFIR33LRNCDYRANDHMKIBLHLSFGDP52IHWYHWUGQCDNAQ2
-#\\\|RAL5DH5D7FDTHBNVCKHUQZGRP5VPF6DB5EYPUWKCD6GFNKTWXK7 \ / AMOS7 \ YOURUM ::
-#\[7]VAF4YOATPWUXP4B3BPGNPSGEWJ6IR34OEULFWFEM6SA4RXXGRMDA 7  DATA SIGNATURE ::
+#,,.,,...,,..,.,.,.,,,.,,,.,.,.,.,,.,,,,,,,..,..,,...,...,.,,,,,,,,..,,.,,.,.,
+#O7CEDOMKYM2S25JZVNBOSLVM7MBUPVPQRBA23JWNBVRUNAYV57Y2ZCGERHRKVLO2Y4PNCAFV2LAGK
+#\\\|AVXCIZQQFWSZMMQLRG7JUIRFIMIMJYEPAEZS2IJHZJC5ZAPSDJ4 \ / AMOS7 \ YOURUM ::
+#\[7]RDWYQ6Z5UCLBH5WAZWW3EUVDE7VQPG4IDOBGCKERCKQPOC2UPYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

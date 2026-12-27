@@ -11,10 +11,10 @@ and the five built modules `src/base.indexcube.{push,pop,here,depth,reset}`, the
 list of `AMOS-SIGNATURE-FOOTER-BIT-FRAME-HIERARCHY.md` [ the amos-chksum offset as axis
 selector ] with `entropy-at-deduplication-root.md` line 82, and the channel list `f0` ..
 `f4` of `ORBITAL-CYCLE-CLOCK-AND-MAPPING-CANVAS.md`. it adds section 3.5, rewrites
-conflicts 11 and 12 and the link key lines of section 6, and records the owner's answers
+conflicts 11 and 12 and the link key lines of section 6, and records Taeki's answers
 in section 10.
 
-owner decisions taken as fixed : the 3 bits are transient ; the octal mark [ 0 at rest,
+Taeki decisions taken as fixed : the 3 bits are transient ; the octal mark [ 0 at rest,
 1 .. 6 = `+x -x +y -y +z -z`, 7 = up, one way ] ; set = departed, cleared at the
 destination = arrived, loss returns by timeout ; the same bit is a lease ; transport is a
 workload ; chaining competes for the same bits ; every crossing should look alike.
@@ -701,9 +701,9 @@ table ] and 3 [ the chain reading ] are accepted as recommended [ section 10 ]. 
 rule of section 3.5 changes nothing in it : `route_step` knows no coordinates, the bound
 is the caller's, in `neighbour`.
 
-## 10. owner questions
+## 10. Taeki questions
 
-**owner decisions [ 2026-11-17 ] : questions 1 to 12 are ACCEPTED as recommended**, with
+**Taeki decisions [ 2026-11-17 ] : questions 1 to 12 are ACCEPTED as recommended**, with
 these notes :
 
 | question | decision |
@@ -821,8 +821,8 @@ questions 13 to 18 are new, from the lattice, and open.
 - sizes : the unit size, the route width, the queue length of a gate are parameters of a
   definition, no value is proposed here
 
-#,,,.,...,,,.,,..,,,,,,..,,,.,.,,,,,.,,.,,..,,..,,...,...,...,..,,..,,.,.,,..,
-#7IIOFDYMFWXBFXDNWHJTCXHSDNPKIAPRI7ELNBSR5BJFKENRPOQUOSSDR4HY62LBGGZZWW5SCO7AO
-#\\\|LAL62MCVSMBRMVF3XUPXMOCDBQNQDJKQ6EWIBG5MJFOXIUWAOHT \ / AMOS7 \ YOURUM ::
-#\[7]SYKWKYUX5SJXODGVLWVEJCXSRNMZSO5H6YQRXTB53N2QPI7MR2CI 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,.,.,...,.,.,.,,,,.,,.,,,.,.,,,,,..,,...,...,...,.,.,.,.,...,,..,
+#5DV5ERXTGQXJEEBEZMUTT3BSHWA7IOAHB7SRWASP4Y62Q2P4C7QMSL4M3LCUMAUPGW3U3XVA53Q6Y
+#\\\|GVT773L523ZHOBPXPA47QOMEGMG6TYUFZ7GG6VXA5JSMEUPPW2V \ / AMOS7 \ YOURUM ::
+#\[7]ALK4EMHHZVIAOIY3RYZQJIN6FL5VGHB3EW657IEC3KB3CTT5QICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

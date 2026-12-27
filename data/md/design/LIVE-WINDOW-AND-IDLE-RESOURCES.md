@@ -166,7 +166,7 @@ Bird chirps are fast frequency sweeps: they get a vortex instead of a ring.
 The sharp first tone is its tip, the spiral turns with the sweep, and depth is
 time. Detection looks for high pitch with a fast change of frequency.
 
-The bird as pathfinder is the owner's dream image: in a travelling group the
+The bird as pathfinder is Taeki's dream image: in a travelling group the
 smallest leads, its sharp call pierces the path ahead and opens it like a
 tunnel, and the others follow. Like bats and dolphins probing with chirps, the
 chirp probes and clears at once. Whoever follows trusts the path is clear and
@@ -213,8 +213,8 @@ More voices raise the bandwidth when each finds its niche in pitch, time,
 place or signature, they do not drown each other. Audio stays clear of
 perceptual loops, only an alarm may repeat.
 
-#,,..,,,.,,,.,...,,..,..,,,,,,.,,,.,.,.,.,...,..,,...,...,..,,,,.,..,,,,,,,.,,
-#FAEBJCMWVB6CYQ7GODF5BY4HTJECJOKRLTZSBA54K6JG3DXE5PUJ5GGZXWX7RWTX6SSYGNOLVTIBU
-#\\\|G5KLJ6ABXIOLSG25GO5XYYW56XXAZ7632WLZUDO6DI2M4P4UH6I \ / AMOS7 \ YOURUM ::
-#\[7]2CKRXFWEPYFSX7ZZMQAZ5V76T3LFIVLLQM4GK7ZYOS777G2S3CDA 7  DATA SIGNATURE ::
+#,,,.,...,,.,,,.,,,,,,...,.,,,,,.,,.,,..,,..,,..,,...,...,,..,,,,,...,,,.,,,.,
+#HOSM67DPD7CICOPUPR6XVUXUQU345GOXLM4C7CPVBKKW3VE2SIOT7XI4VGMCAOVCWSLU4O4LF66CS
+#\\\|5P3F7QJZKZ7ERZKSML3ALMK6TGIAW5PPOWI3CUPEKYVTYIIYYLY \ / AMOS7 \ YOURUM ::
+#\[7]SBTMTYWX2TNHNPEGSTB3R3XVG3JYYLVBZL5LXWP23FG7FUDCBMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

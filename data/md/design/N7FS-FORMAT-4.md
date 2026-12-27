@@ -12,13 +12,13 @@ the stage that touches it.
 sources : `N7FS-FORMAT-3.md`, `N7FS-SPEC.md`, `N7FS-SEALING.md`,
 `N7FS-SYNC.md`, the modules below `data/lib-path/pm/AMOS7/N7FS/` [ read
 only ], `RESOURCE-ACCOUNTING-UNIFIED.md` [ section 5, canon form ;
-contradiction 12 ; owner question 13 ], `SUBSTRATE-SYNTHESIS.md`
-[ contradictions 16, 17 and 21, owner question 12 ].
+contradiction 12 ; Taeki question 13 ], `SUBSTRATE-SYNTHESIS.md`
+[ contradictions 16, 17 and 21, Taeki question 12 ].
 
-revised the same day, after the owner's answers to questions 1, 5 and 17,
+revised the same day, after Taeki's answers to questions 1, 5 and 17,
 the K3.1 review of the synthesis, and two commits :
 
-- **decided** [ owner ] : this canon form is also the ledger journal form,
+- **decided** [ Taeki ] : this canon form is also the ledger journal form,
   unless a better matching one is found [ 1 ] ; both disk upgrade paths are
   offered, through the epoch window and in place with stable addresses [ 5 ] ;
   receipts move to the new form before the ledger's stage 2 [ 17 ]
@@ -119,7 +119,7 @@ four findings that shape the design :
 ## 2. the canonical form
 
 one form for every record : the **canon form**. it is also the form of the
-ledger journal [ owner, question 1 ; `RESOURCE-ACCOUNTING-UNIFIED.md` section
+ledger journal [ Taeki, question 1 ; `RESOURCE-ACCOUNTING-UNIFIED.md` section
 5 defines no bytes of its own any more ], so one parser serves the n7fs
 records, the ledger journal and any later log. what is shared is the parser
 and the signed envelope, not the rules of a journal [ section 2.5 ].
@@ -392,7 +392,7 @@ dual reader or re-seal, per side :
 | side | choice | why |
 |---|---|---|
 | holders | **maps-only conversion, per holder, in either direction** | content blobs carry no json [ finding 4 ]. only the map, shards, tree table, manifest index and chunks, the sealed journal and the head are written again. no second copy of the data on any holder |
-| disks | **dual reader, then `upgrade` 3 -> 4, by one of two paths** [ owner, question 5 ] | path A, through the epoch window : the built path, the new form in the next epoch, every address changes its epoch part. path B, in place : new records under the same names, addresses stable, a rollback designed here [ section 4.3 ] |
+| disks | **dual reader, then `upgrade` 3 -> 4, by one of two paths** [ Taeki, question 5 ] | path A, through the epoch window : the built path, the new form in the next epoch, every address changes its epoch part. path B, in place : new records under the same names, addresses stable, a rollback designed here [ section 4.3 ] |
 | holder side code | **dual acceptance** of request tokens and relay lists | a holder must understand the new token before home sends the first one |
 | home state | read both, write new | small files, rewritten by their next change |
 
@@ -448,7 +448,7 @@ scrub receipt and a passed drill in the new form.
 ### 4.3 disks
 
 `n7fs upgrade <disk>` gains the step 3 -> 4, registered like 2 -> 3. the
-owner decided that **both** paths are offered [ question 5 ] :
+Taeki decided that **both** paths are offered [ question 5 ] :
 
     n7fs upgrade <disk>               path A : through the epoch window
     n7fs upgrade <disk> -in-place     path B : in place, addresses stable
@@ -666,7 +666,7 @@ converts the current map, it does not restore an old one.
 
 the root file : new roots are `P7RK\x02`. an existing root is rewritten by
 `root convert`, which already changes only the wrapping. offline copies in the
-old form stay readable ; whether they are made again is owner question 8.
+old form stay readable ; whether they are made again is Taeki question 8.
 
 ### 4.5 proving that old and new mean the same
 
@@ -861,7 +861,7 @@ seal-root binding, the vault registry note, the root file suite 2.
 - receipts and drills are checked over stored bytes : a re-ordered or
   re-spaced copy with the same meaning is refused
 - a root file of suite 1 opens, `root convert` writes suite 2, both open
-- **this stage lands before the ledger's stage 2** [ owner, question 17 ] :
+- **this stage lands before the ledger's stage 2** [ Taeki, question 17 ] :
   the ledger's `store` proof reader then reads receipts in the canon form
   and never holds a json reader
 
@@ -969,9 +969,9 @@ the `exact` rule through `AMOS7::cell::time`, `epoch-num` under `exact`.
 
 ## 6. what this unblocks
 
-- **the ledger never needs a json boundary** [ owner, question 17 ]. stage 3
+- **the ledger never needs a json boundary** [ Taeki, question 17 ]. stage 3
   moves receipts to the canon form before the ledger's stage 2 ; the
-  ledger's contradiction 12 and its owner question 13 are closed, and
+  ledger's contradiction 12 and its Taeki question 13 are closed, and
   synthesis contradiction 16 with them
 - **one envelope** for n7fs, the ledger and a later log [ decided, question
   1 ] : one parser, one signature rule, one address rule. each journal keeps
@@ -998,9 +998,9 @@ the `exact` rule through `AMOS7::cell::time`, `epoch-num` under `exact`.
 - conversion does not make old bytes unrecoverable : previous epochs, trash
   and backups keep json until they are released, as format 3 says of release
 
-## 8. owner questions
+## 8. Taeki questions
 
-1. **decided** [ owner, 2026-11-16 ] : this canon form is also the ledger
+1. **decided** [ Taeki, 2026-11-16 ] : this canon form is also the ledger
    journal form, with its stored label line, padding to the longest key and
    optional body of rows, unless a better matching one is found
    [ section 2.5 ].
@@ -1012,7 +1012,7 @@ the `exact` rule through `AMOS7::cell::time`, `epoch-num` under `exact`.
    longest key of the kind and version.
 4. **key spelling.** `root-id` as the ledger writes keys [ proposed ], or
    `root_id` as n7fs writes them today ?
-5. **decided** [ owner, 2026-11-16 ] : both paths are offered, through the
+5. **decided** [ Taeki, 2026-11-16 ] : both paths are offered, through the
    epoch window and in place with stable addresses [ section 4.3 ]. which of
    them the live store takes is question 18.
 6. **the id record.** keep the format 1 record as the frozen anchor, read by
@@ -1041,7 +1041,7 @@ the `exact` rule through `AMOS7::cell::time`, `epoch-num` under `exact`.
     registry already has, at its next save ?
 16. **JSON::XS afterwards.** drop it from the dependency profiles after
     stage 8, or keep it for `Prior` ?
-17. **decided** [ owner, 2026-11-16 ] : receipts move to the new form
+17. **decided** [ Taeki, 2026-11-16 ] : receipts move to the new form
     [ stage 3 ] before the ledger's stage 2. the ledger never needs a json
     boundary.
 
@@ -1064,8 +1064,8 @@ new in this revision :
     `AMOS7::cell::time` in the same step, or does it stay on floats until
     its own task ?
 
-#,,.,,,,.,.,.,..,,,.,,..,,..,,...,,.,,..,,..,,..,,...,...,..,,...,,,,,.,.,,.,,
-#ZGUDZ3CXAYDDMT7FP7KUW2YV6TEBBPNZ6VFNEHPBXMQZ3EZQROHND6WQDHDCYRPEUOQDRYB65KBZC
-#\\\|Q6Z7CLFKUCADQSLXZYJYTTEA2FK6D6CEBIS45AFJ572ED4G2MTW \ / AMOS7 \ YOURUM ::
-#\[7]C4GAM2E6I5L5OHFXA7HO3DWARR3MOH4OQH6ZQXHQY2P46AASJIAY 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,,.,,..,,,,.,.,.,,..,.,,,.,.,,,,,..,,...,..,,.,,,,,.,,,,,,,,,,.,,
+#T5V36TQKTXUP75GWLUQVTQHYRXM4D34EC6FY4G56FULIQVUJCXHRAZFJ3JRYDJHWONNREVQHL666M
+#\\\|JYG6ATCIDITEBBDY5WW6DLA7AJY4SDYINZN64FP2SEHP33VBBFK \ / AMOS7 \ YOURUM ::
+#\[7]DIAUB6BGU4LWKWO36GVLXLHMXEM35HVGJKQ4PO3BK3NUAJHCOWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

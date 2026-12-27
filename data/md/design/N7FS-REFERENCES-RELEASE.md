@@ -5,7 +5,7 @@ repair, conversion 2 -> 3, journal witness, release, reclaim, permanent
 tombstones, release-epoch, hard-linked conversion and `-prune` ], documented
 as built in `N7FS-FORMAT-3.md`. journal checkpoints and crypto-shredding remain
 design for later stages.
-builds on `N7FS-FORMAT-2.md`, the owner's answer of 2026-10-22 in
+builds on `N7FS-FORMAT-2.md`, Taeki's answer of 2026-10-22 in
 `FILES-ZENKA.md` [ point 14 ] and the
 `references/<ntime-dec>/<amos>/<bmw>/addr` layout of `N7FS-SPEC.md`.
 
@@ -109,7 +109,7 @@ through `upgrade` \ `confirm` as before. the first journal entry is a
 it cannot be detected, and it says so. every existing source gets a reference,
 marked as converted.
 
-## decisions [ owner, 2026-11-07 ]
+## decisions [ Taeki, 2026-11-07 ]
 
 1. **a reference's holder** : free text, the files zenka uses its handles. the
    store key vouches for it, not the holder
@@ -120,8 +120,8 @@ marked as converted.
 6. **build order** : journal + references, then release and reclaim, then
    hard-linked conversion and `-prune`. the journal is the base of the rest
 
-#,,,,,,,.,...,,..,,..,.,.,..,,.,,,.,.,.,.,,.,,..,,...,...,..,,...,.,.,,.,,,,.,
-#FIA7JMWYOCPV7GP7ULLVY74KDAV3VZRYHOQJUQSX4D57NU2442IINBCO6GKAZ3B3WD6UR4JEIZOOW
-#\\\|L4DJK7KTULNEMJSLRXFQCBB4JC6GMPRFHWXVSJBPHMA4RLPTGGG \ / AMOS7 \ YOURUM ::
-#\[7]VU3D5A4WHKOJPUY25OLH4DDA53EOY5S3OI7ELP4JQL7KXFZSOYCI 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,,,.,,,.,,,.,,..,,..,,,,,..,,,..,..,,...,...,.,.,.,,,,..,.,,,..,,
+#7TWQRN2FFBYCQAQ5LS4JIAEWU6TRTYTBZL4DW2ZVEJ2BV267AA25GWZYS2FQUWOKWW7IFGSX6O75K
+#\\\|4Q4BTI44O262EX5OSWCR7EZHU5SDBYQDILGHN6RFTXE63N57QVT \ / AMOS7 \ YOURUM ::
+#\[7]IH6TWYO22HENFIVIDMMCNVSUEOOGSK7XYMBOJZ57FPFHEDYM3ABQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

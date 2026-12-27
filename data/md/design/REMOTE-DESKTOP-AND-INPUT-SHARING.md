@@ -1017,7 +1017,7 @@ prove.
 - question 4 awaits confirmation of the x11vnc-first proposal.
 - question 6 leaves the starting per-host cpu ceilings and the exact
   photographic-detail versus text-sharpness tradeoff to workload tuning.
-- question 7 still needs an owner decision on narrowly permissioned uinput on
+- question 7 still needs an Taeki decision on narrowly permissioned uinput on
   the owned laptops and a Windows-side companion for full WSLg support.
 
 ## adapter status : vnc-adapter
@@ -1042,8 +1042,8 @@ redaction, presence-gone, idle stop, and control grants. the generic camera
 display is the first live test target. live X11 marker behavior, real local-input
 revocation, and authenticated p7 reachability remain live-zenka acceptance steps.
 
-#,,..,.,.,,.,,.,,,,,.,..,,,.,,,,,,,..,.,,,..,,..,,...,...,,,,,.,,,,,.,,,.,,,,,
-#HK5JWIESRXCP4KHRTLG3UFCWFTGUEOB3STHANFMW7LAFMCBWJ3T3HZM2PTR6ITTCVVBSUQDZLQ5OS
-#\\\|VJIQ4EZGRVEEKJDISQ6DTZHHFL5QLKF57MGQ5QRJGDMXHJDZ6QH \ / AMOS7 \ YOURUM ::
-#\[7]4YG5M6CSF6M67XEED2MXWDYA3JXETSZQB4TFUPNWSAZDWHMFDGBY 7  DATA SIGNATURE ::
+#,,,.,..,,,..,..,,.,.,.,,,.,.,,.,,,.,,,,,,.,.,..,,...,...,..,,...,,..,...,,,,,
+#5YBSHP5Y5PBM5TOBCOGPBEH2XMEMU7E4JS6AD2RN7YM5FMXQCL7D7DF2WNSVA77MPW2L5NMTFS7SC
+#\\\|KZU2NEBK3SZVIOCCOILK7BDN25EFA4F25YUNQDM4CIWOOB73EFC \ / AMOS7 \ YOURUM ::
+#\[7]J4ZBJM4UI5G5L4MPCMVS7QWNLJ2RSN2UYMYKZR2LC6ENU7I2L2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

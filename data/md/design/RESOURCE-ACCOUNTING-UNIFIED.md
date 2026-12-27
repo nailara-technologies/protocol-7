@@ -1,9 +1,9 @@
 # resource accounting, unified : one ledger shape behind NRT \ NRD
 
 status : design only [ 2026-11-16, revised the same day after the K3.1 review,
-the owner position on pool authorization, and the owner's answers to questions
+Taeki's position on pool authorization, and Taeki's answers to questions
 15, 16, 19, 22 and 23 ; revised again after the K3.1 review of
-`SUBSTRATE-SYNTHESIS.md` and the owner's answers on `N7FS-FORMAT-4.md` ].
+`SUBSTRATE-SYNTHESIS.md` and Taeki's answers on `N7FS-FORMAT-4.md` ].
 nothing here is built. stage 1 at the end is the first buildable piece ;
 everything marked `owner` waits for a decision.
 
@@ -16,7 +16,7 @@ the AMOS 7 checksum is 32 bits wide ; stage 1a waits for the shared canon
 parser [ format 4 stage 1 ] ; receipts are in the canon form before stage 2,
 so the ledger never reads json.
 
-added 2026-11-17 : the owner's idea set of 2026-11-16 as sections 15 to 22
+added 2026-11-17 : Taeki's idea set of 2026-11-16 as sections 15 to 22
 [ remainders, nested units, clean units and trunks, shadow accounts, buffer
 pools, fairness curves, the design test ; section 22 is the map and the
 conflicts ], questions 35 to 47. stage 1a is built [ 026ef76c2 ] and
@@ -84,7 +84,7 @@ two properties carry most of the design :
   2026-11-16 ]. a usage is authorized when it matches a category whose share
   still has room in the frame. the same proportions bound how fast an account
   or a pool can be emptied
-- **everything is prepaid at the moment of the transaction** [ owner, same
+- **everything is prepaid at the moment of the transaction** [ Taeki, same
   day ]. what is not covered waits until the pool's value covers it. waiting
   time, never overdraft, never debt
 
@@ -146,7 +146,7 @@ lost : it flows on or back, and the next cycle distributes again.
   boundaries [ `N7FS-FORMAT-4.md` section 4.6 ]
 - **the NRT index** : `value of proven offered resources at current rates /
   weighted accounts`, a reported statistic. it mints nothing by itself and
-  never divides by a raw head count. what it may bound is an owner question
+  never divides by a raw head count. what it may bound is an Taeki question
 
 ## 3. accounts
 
@@ -166,7 +166,7 @@ an account is an address with a balance. four kinds, one record form :
   shares ], so nobody grants it, anybody can fill it, and its rules cannot be
   changed : a changed definition is another pool. a pool's categories come
   from **task template requirements**, or from the occurrence of a **workload
-  that matches** the category [ owner ]. what sits in a pool is work that was
+  that matches** the category [ Taeki ]. what sits in a pool is work that was
   already translated into drops, and it is translated back by spending on the
   pool's categories
 - **slot** : the account of one requirement inside a pool. its address is the
@@ -177,7 +177,7 @@ an account is an address with a balance. four kinds, one record form :
   the only negative balance, it changes only by an `issue`, and it is not a
   debt of anybody
 
-**a transaction is itself a small pool** [ owner ] : by default one benefactor
+**a transaction is itself a small pool** [ Taeki ] : by default one benefactor
 and one supplier of tokens, any number of either. a transfer between two
 accounts is the smallest case of the same thing, so "do drops only move
 through pools" is a matter of perspective, not a rule to enforce. what a slot
@@ -247,7 +247,7 @@ needs are met in full before large ones get more.
 **slots.** a slot is a requirement inside a pool, and a waiting dependency for
 whatever needs its result. reservations are made towards it, by a key
 signature or by a share with room left in the cycle. each slot states two
-choices [ owner ] :
+choices [ Taeki ] :
 
 - `buy = complete` : nothing is paid and nothing is triggered until the whole
   requirement is covered. for all-or-nothing work, and it keeps every
@@ -276,12 +276,12 @@ a slot is paid out to the provider on proof, up to what it holds, at the rate
 version fixed in the slot. what an ended slot still holds returns the same
 way a surplus does.
 
-**work in kind** [ owner ] : an account that gives work instead of drops is
+**work in kind** [ Taeki ] : an account that gives work instead of drops is
 paid normally from the slot. the payment is then directed to the task it gave
 the work to, and recorded as a completed donation. two transactions, no new
 drops, and the giver's history shows a donation that was really made.
 
-**outside vendors** [ owner ] : for the vendor a slot is a hard dependency that
+**outside vendors** [ Taeki ] : for the vendor a slot is a hard dependency that
 never involves NRT. a zenka converts to the vendor's currency or payment
 method and places the order. this is an edge to the outside and has its own
 threats [ section 10 ].
@@ -362,7 +362,7 @@ kind ] :
   exactly one `-` row, the account of `pub`, and any number of `+` rows.
   several givers never sign one record together : each reserves towards a
   slot, and the saturated slot is the one authority that moves all their
-  rows at once. that is "a transaction is itself a small pool" [ owner ]
+  rows at once. that is "a transaction is itself a small pool" [ Taeki ]
   written down : one benefactor and one supplier by default, any number of
   either through a slot
 - an `issue` has one `-` row, the network account
@@ -374,7 +374,7 @@ filled it ], `issue` [ network account to an account ], `park` and `thaw`
 [ section 6 ].
 
 **canon form.** the ledger defines no bytes of its own. every record is in
-the canon form of `N7FS-FORMAT-4.md` section 2 [ owner, 2026-11-16 : the
+the canon form of `N7FS-FORMAT-4.md` section 2 [ Taeki, 2026-11-16 : the
 format 4 canon form is the ledger journal form, unless a better matching one
 is found ]. what that fixes, in short, and where to read the exact rule :
 
@@ -553,7 +553,7 @@ next check, not a proof of the frames in between.
   copies are **evidence**, not state [ section 5 ] : `verify -proofs` needs
   them, a replay of balances does not. it never writes into an n7fs tree
 - receipts are in the canon form when the reader is built : format 4 stage 3
-  lands before ledger stage 2 [ owner ]. the reader checks a receipt's
+  lands before ledger stage 2 [ Taeki ]. the reader checks a receipt's
   signature over its stored bytes with the same parser that reads the
   journal, and no json reader exists in the ledger at any stage
 
@@ -611,9 +611,9 @@ non-exclusive groups of section 3.
    reported, over weighted accounts.
 2. **issuance : proof of work, earned work, or none.** NRT.NRD mints a token as
    a new account by proof of work ; task cube, osf-cache and the transport
-   note pay for useful work ; the owner position says work put into a pool is
+   note pay for useful work ; Taeki's position says work put into a pool is
    translated into drops. -> not resolved here. one `issue` record kind, one
-   supply counter ; what may trigger an issue is owner question 2 [ work in kind
+   supply counter ; what may trigger an issue is Taeki question 2 [ work in kind
    does not : answer 15 ]. the
    NRT.NRD proof of work derives its key from the last valid state of a
    global chain, which this design does not have ; kept as an account cost it
@@ -623,7 +623,7 @@ non-exclusive groups of section 3.
    opened with 4200 drops.
 4. **identity.** NRT.NRD accounts carry a signed username and dates ; the
    token architecture wants a template user whose proportion is the
-   authorization. -> with the owner position both hold : keys where a balance
+   authorization. -> with Taeki's position both hold : keys where a balance
    is kept, and the pool's share as the authorization everywhere else.
 5. **money or not.** NRT.NRD : a currency with free transfer, tradable
    outside. token architecture : "untakeable, not claimable", "not payment".
@@ -677,7 +677,7 @@ non-exclusive groups of section 3.
     takes the five scores as given weights and does not compute them. which
     numbers are meant is the owner's.
 
-17 to 29 : what the owner idea set of 2026-11-16 met in this document
+17 to 29 : what the Taeki idea set of 2026-11-16 met in this document
 itself, with a proposed resolution each, stand in section 22.
 
 ## 10. threats
@@ -734,7 +734,7 @@ itself, with a proposed resolution each, stand in section 22.
   altered ; share budgets and slot rules are checked by everyone who replays ;
   a rate becomes active only in a later frame. what does not hold : `issue`
   is unbounded in stage 1, and an offline head anchor shows a rollback but
-  stops nothing. a separate key for `rate` \ `issue` is owner question 25
+  stops nothing. a separate key for `rate` \ `issue` is Taeki question 25
 - **clock** : section 5, fail closed
 - **address grinding** : prefixes authorize nothing. a 7 character AMOS
   prefix is 32 bits, cheap to grind and expected to repeat among some tens
@@ -1017,16 +1017,16 @@ quotes ;
 7 witness and worker sets, after a membership design ; 8 real issuance ;
 9 the bridge.
 
-the owner idea set of 2026-11-16 adds to this list without renumbering it
+the Taeki idea set of 2026-11-16 adds to this list without renumbering it
 [ section 22 ] : the remainder rule and the design test join 1b, with the
 checks 31 to 35 of section 21 ; buffer pools, fairness curves and shadow
 accounts join 4 ; layers, gates, clean units and trunks join 6.
 
-## 12. owner questions
+## 12. Taeki questions
 
 status marks : **answered** = by the owner ; **proposed** = this document
 offers an answer from the owner's rules or the irrigation principle, the
-owner has not confirmed it ; **narrowed** ; **open**.
+Taeki has not confirmed it ; **narrowed** ; **open**.
 
 1. **answered** [ naming rule ] : lowercase, nested, `AMOS7::NRT` as a
    namespace root. open only : the picks for the new pieces in section 11.
@@ -1128,7 +1128,7 @@ new, from the second review and the canon form :
     go through a slot [ proposed ]. or is a record with several signatures
     wanted, which the canon form does not carry ?
 
-new, from the owner idea set of 2026-11-16 [ sections 15 to 22 ] :
+new, from the Taeki idea set of 2026-11-16 [ sections 15 to 22 ] :
 
 every question below carries a recommendation ; a plain "yes" takes it.
 
@@ -1232,11 +1232,11 @@ before the first ledger that is meant to last.
 ### 2. issuance
 
 - **recommend** : keep exactly one way for drops to appear, the `issue`
-  record against the network account. the owner's answer 15 rules out work
+  record against the network account. Taeki's answer 15 rules out work
   in kind as its trigger ; what remains is question 2. keep the NRT.NRD proof
   of work, if at all, as the cost of opening an account
 - **reasoning** : NRT.NRD's proof of work creates "an account of its own" ;
-  the owner position describes drops as translated work. both fit one record
+  Taeki's position describes drops as translated work. both fit one record
   kind and one supply counter
 - **trade-off** : proof of work as written derives its signing key from the
   last state of a global chain. this design has no global chain, so the
@@ -1437,7 +1437,7 @@ test in the records themselves, so a stage 1 ledger cannot be taken for more
 than it is.
 
 
-**after the owner's answers to 15, 16, 19, 22, 23** [ same day ] :
+**after Taeki's answers to 15, 16, 19, 22, 23** [ same day ] :
 
 - finding 2 is closed further : a share is a local reservation, so drops do
   not sit in a pool waiting to be drawn ; they enter a slot only at
@@ -1454,7 +1454,7 @@ than it is.
   converting zenka is an outward bridge [ section 10, questions 12, 26, 30 ]
 
 
-**after the K3.1 review of `SUBSTRATE-SYNTHESIS.md` and the owner's answers
+**after the K3.1 review of `SUBSTRATE-SYNTHESIS.md` and Taeki's answers
 on `N7FS-FORMAT-4.md`** [ same day ]. the verdicts stand in the synthesis,
 section 10 ; these are the findings that changed this document :
 
@@ -1473,7 +1473,7 @@ closed ; stage 1a waits for format 4 stage 1, stage 2 for format 4 stage 3.
 
 ## 15. remainders of proportional splits [ owner 2026-11-16, for stage 1b ]
 
-sections 15 to 21 fold the owner's idea set of 2026-11-16 into the design ;
+sections 15 to 21 fold Taeki's idea set of 2026-11-16 into the design ;
 section 22 maps each idea to its place and lists the conflicts. stage 1a
 [ `AMOS7::NRT`, `bin/nrt`, 026ef76c2 ] is built and not changed by any of
 it : every rule below lands in 1b or a later stage.
@@ -1500,7 +1500,7 @@ floor of its exact part, and what the floors leave over is handed to nobody :
   resolve it
 
 this is the carry of section 2, one step up. it is one pattern at every
-scale [ owner ] :
+scale [ Taeki ] :
 
 | scale | what is divided | what is left | where it waits | when it moves on |
 |---|---|---|---|---|
@@ -1562,12 +1562,12 @@ next rate version ] and counts there. where no successor exists it stays
 stated in the `close` record and is named to the accounting parent as
 units. proposed, question 36.
 
-**the token question** [ owner : does a pool that reaches 4200 drops become a
+**the token question** [ Taeki : does a pool that reaches 4200 drops become a
 token record ? ]. inside one layer : no, the token stays the counting unit
 and no record is written at 4200. the place where 4200 drops do become one
 thing is the layer boundary of section 16.
 
-## 16. nested units [ owner idea, not decided ; stage 6 ]
+## 16. nested units [ Taeki idea, not decided ; stage 6 ]
 
 **the idea.** the token of a layer is the drop of its parent layer :
 
@@ -1664,7 +1664,7 @@ separate axes, and both are exact :
   child states its place in the parent's frame without arithmetic of its
   own
 
-**what it brings** [ owner ] : efficiency [ most records never leave their
+**what it brings** [ Taeki ] : efficiency [ most records never leave their
 layer ; a parent holds one row per child per frame ], portability [ a child
 runs on its lock while it is cut off and reconciles at the gate ],
 localization [ spatial and temporal compartments are domains with a bound
@@ -1681,7 +1681,7 @@ changed.
 
 **why.** an odd amount is a fingerprint : 17 351 drops seen on two sides of a
 boundary are the same payment with near certainty. kept local, the
-remainders buffer that entropy out, and only clean values cross [ owner ].
+remainders buffer that entropy out, and only clean values cross [ Taeki ].
 a **compartment** is a ledger domain ; a boundary is every edge between two
 domains, up the tree or to a parallel branch.
 
@@ -1730,7 +1730,7 @@ values it may carry : about `log2( number of allowed values )` bits.
 | rule for what may cross | allowed values up to N | leak per frame |
 |---|---|---|
 | any amount | N | about log2 N |
-| prime amounts only [ owner, hypothetical ] | about N / ln N | about log2 N - log2 ln N : little less |
+| prime amounts only [ Taeki, hypothetical ] | about N / ln N | about log2 N - log2 ln N : little less |
 | whole units, `k x U` | N / U | log2( N / U ) |
 | whole units, `k` capped at `c` per frame | c + 1 | log2( c + 1 ) |
 | one unit every frame, or none | 2 | 1 bit |
@@ -1756,7 +1756,7 @@ aggregate stays.
 **a layer edge is the smallest gate** : `U` is one parent drop, that is `R`
 child drops, and the gate of section 16 is this gate.
 
-**trunks** [ owner : "wormholes" ]. a **trunk** is a standing pair of gates
+**trunks** [ Taeki : "wormholes" ]. a **trunk** is a standing pair of gates
 between two regions that are not parent and child :
 
 - value moves on the nearest layer both regions share : a transaction of
@@ -1907,7 +1907,7 @@ completes at a proven cost of `c` drops :
 both are transactions of the new reason `buffer`. the customer pays exactly
 `p`, the service receives exactly `c`, the buffer moves by `p - c`, and the
 three add up in every case. a gain in the network's favour fills the
-buffer and stays local to the intent it came from [ owner ]. only a slot
+buffer and stays local to the intent it came from [ Taeki ]. only a slot
 and a pool are ever debited, never a key account.
 
 `c` is a **proven** number : the proven units at the slot's rate version
@@ -1943,7 +1943,7 @@ the same `W` frames. a promise is a **reservation in the buffer** :
   `floor( free buffer / b )` units, and with a volume of `v` units per frame
   the firm **horizon** is `floor( free buffer / ( v x b ) )` frames
 - parallel orders add their exposure, so the size of the buffer bounds how
-  far ahead agreements can go [ owner ]. the earmark is the worst case and
+  far ahead agreements can go [ Taeki ]. the earmark is the worst case and
   adds up linearly ; many independent orders vary less than that, and a
   statistical earmark is a later curve [ question 41 ]
 - the horizon shrinks smoothly with the fill level and reaches zero with
@@ -1981,7 +1981,7 @@ three states and says which :
   promised under, so "open and waiting" does not exist past it [ rule 12 ]
 
 **overflow lowers the price, with hysteresis.** a buffer above its capacity
-gives the excess back through the price [ owner ] : the irrigation
+gives the excess back through the price [ Taeki ] : the irrigation
 overflow, applied to a rate. the definition states a band around the
 capacity, `low < high`, and a **step** :
 
@@ -2019,7 +2019,7 @@ edge [ the proposed answer to 30, unchanged ].
 **the aim.** curves for pricing, overflow return, latency and priority that
 balance incentives and keep the sum total : they move when and to whom
 drops flow, they never create or remove one, and they never siphon value
-from one group to another [ owner ].
+from one group to another [ Taeki ].
 
 **two overflows, kept apart.** section 4 describes a pool that **refuses**
 what is offered above its capacity : the offer is a local reservation, so
@@ -2054,12 +2054,12 @@ rewarded through cheaper workloads, in proportion to their use. that is
 one way long-term users and new accounts are balanced without a transfer
 between them.
 
-**public pools overflow back to the users** [ owner ], never a permanent
+**public pools overflow back to the users** [ Taeki ], never a permanent
 drain. a public pool at capacity refuses further fills [ section 4 ], and
 what it holds above capacity returns by the rule above. new accounts
 profit too, most when many join quickly while the commons is full.
 
-**new accounts fill public pools proportionally higher** [ owner idea ]. an
+**new accounts fill public pools proportionally higher** [ Taeki idea ]. an
 **entry curve** : the public part of a share is multiplied by a factor that
 starts above one for a new account and sinks to one over a stated number
 of frames, in even steps.
@@ -2116,7 +2116,7 @@ that needs a source of its own is refused by the zero sum.
 
 **the test.** a clean design looks good starting at zero and saturated, and
 proportionally smooth in between, with time as the horizontal axis
-[ owner ]. it becomes an **acceptance property** of every stage from 1b on :
+[ Taeki ]. it becomes an **acceptance property** of every stage from 1b on :
 a rule that moves drops is not accepted until a simulation has run it from
 empty to saturated and back, and the properties below held in every frame.
 
@@ -2171,7 +2171,7 @@ style head [ no json ].
 a property that cannot hold for a rule is a finding about the rule, not
 about the test.
 
-**the same simulation drives the picture** [ owner ]. every series can be
+**the same simulation drives the picture** [ Taeki ]. every series can be
 drawn and animated in true proportions : the curves that balance each
 other are the picture, so clean and self-sustaining is visible at a
 glance. the view reads the series the tests assert on and computes nothing
@@ -2208,7 +2208,7 @@ checks of section 11 :
 the simulation's home [ a module beside the test script, its name with the
 1b task ] and the view are new files of their own ; no file of 1a changes.
 
-## 22. owner idea set 2026-11-16 : where each idea landed, and what it met
+## 22. Taeki idea set 2026-11-16 : where each idea landed, and what it met
 
 source : the owner's notes of 2026-11-16 late [ remainders downward ]. decided
 direction unless marked idea.
@@ -2315,8 +2315,8 @@ from the contradictions of section 9.
     things : what a pool refuses never left the giver ; what a pool holds
     above its capacity returns by use.
 
-#,,.,,,,,,.,,,,..,,.,,,..,...,.,,,,..,,,.,,,.,..,,...,...,.,.,...,,.,,.,.,.,.,
-#HLGIVWGONC2XFT33MXXPLHDV6VA2LWMCEPXRGGPK3KKVOSQMLLRJOO5W5PNHRONKM77UG4QW6E3MY
-#\\\|IJURQW4FDGW4BW2CM4P7GJVBYI2BOCKH5QH7GKJXSP6OOCAMBES \ / AMOS7 \ YOURUM ::
-#\[7]4H5FK2AAXVLTIDYQ2OVI622EBA4WZZCEYUHCFV5ADLQVCEH6A4BY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,,,,,..,,,.,,.,,,,.,.,.,,,,,...,..,,...,...,,.,,.,,,...,.,.,,.,,
+#XRHB4DOUBHJMZ4ERB5OOPSSU6FELEFSLV3L6OWZRB7C37B7XLEDTYM35MZXDHXYIF4DDJCNIZR7EW
+#\\\|U5DQZI7IDYENAJCVG2QOGJ7QXSLCJY4OZ3AESA3K772AEY3QK5R \ / AMOS7 \ YOURUM ::
+#\[7]XBDB7BLJO64UTD5WWFESADJ575QKDPVLYXZO4ZR5F7QDSUTPFYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

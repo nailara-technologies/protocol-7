@@ -114,6 +114,16 @@ tts.cfg.pattern.0650.say   = checksum verified
 tts.cfg.event.sign-request.class      = signing
 tts.cfg.event.sign-request.priority   = user-blocking
 tts.cfg.event.sign-request.template   = sign-request
+## after a request : your answer heard back, then the commit ##
+tts.cfg.event.sign-signing.class      = signing
+tts.cfg.event.sign-signing.priority   = user-command
+tts.cfg.event.sign-signing.template   = sign-signing
+tts.cfg.event.sign-declined.class     = signing
+tts.cfg.event.sign-declined.priority  = user-command
+tts.cfg.event.sign-declined.template  = sign-declined
+tts.cfg.event.commit-done.class       = signing
+tts.cfg.event.commit-done.priority    = user-command
+tts.cfg.event.commit-done.template    = commit-done
 tts.cfg.event.user-question.class    = user-question
 tts.cfg.event.user-question.priority = user-blocking
 tts.cfg.event.user-question.template = user-question
@@ -147,6 +157,11 @@ tts.cfg.template.sign-request.1   = fixed a signing request is waiting
 tts.cfg.template.sign-request.2   = fixed@count with
 tts.cfg.template.sign-request.3   = count count
 tts.cfg.template.sign-request.4   = unit count file files
+tts.cfg.template.sign-signing.1   = fixed signing
+tts.cfg.template.sign-declined.1  = fixed declined
+tts.cfg.template.commit-done.1    = count count
+tts.cfg.template.commit-done.2    = unit count file files
+tts.cfg.template.commit-done.3    = fixed committed
 tts.cfg.template.user-question.1 = fixed a
 tts.cfg.template.user-question.2 = label type question-type
 tts.cfg.template.user-question.3 = fixed question is waiting for you
@@ -401,8 +416,8 @@ modules.load = auth.client net protocol io.unix ui stream_child format.json \
 
 [zenka.loop]
 
-#,,..,..,,...,,..,.,,,,,.,..,,,,.,,..,..,,,,.,..,,...,...,,,.,...,,,.,,..,...,
-#VVMH3EXEETYJL72SQSDXIEAFXGDUE5WG233Y5XRYVESDFOLJKHSJ5I4BEZ6RA77T2GRF74GPFWZ3W
-#\\\|WZHQEZQNFLDAITZBXUH7TLUHGC5DJ5IJ6XGRWA7JZWTCEDW6ABU \ / AMOS7 \ YOURUM ::
-#\[7]ZROQ5JBKDN5ENHNEJ34CAE54I7Y4J3OD7IUFNVZYRLBER5RRPABA 7  DATA SIGNATURE ::
+#,,,.,...,..,,,.,,,,,,...,...,,,,,,.,,...,,.,,..,,...,...,...,,.,,,,,,,..,,,,,
+#TTJRYPFRBJZ6LYR4NEXAINKZFEONK6MKSYDSFDMY5V6GVFWJX4N44XEP7BHSDJ7S6TC2BOBERCUBO
+#\\\|A2SHLJKKBCGIN2J5PNSKDLVKTAZMRRDXHRWF3GHDXUXP4B3NYL6 \ / AMOS7 \ YOURUM ::
+#\[7]KA7N5RCNNGAUB2ZNT2EWAZXW4P36Z7C3KS72MCHHMR3GY5AAMCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

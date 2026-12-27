@@ -17,14 +17,14 @@ my $lease = <channels.speech.lease> // {};
 my $held  = $lease->{'host'}        // '';
 return $held
     if length $held
-    and ( $lease->{'owner'} // '' ) eq $amos_user
-    and ( $lease->{'until'} // 0 ) > $now
+    and ( $lease->{'holder'} // '' ) eq $amos_user
+    and ( $lease->{'until'}  // 0 ) > $now
     and ref $hosts->{$held} eq qw| HASH |
     and ( $hosts->{$held}{'state'} // '' ) eq qw| present |;
 return <[channels.presence.current]>->($amos_user);
 
-#,,.,,...,.,,,.,.,,,,,.,,,.,,,,,.,,,.,,,.,.,,,..,,...,...,...,,,.,.,,,...,,..,
-#UYJO5BSCW454K7YJXKMHB3VVDZKDSGIIPK7M4D7FXL6JQTIELV7T4SEHNF5E6XROXDANU3Q3UGHYW
-#\\\|KUHQMYMLNLFLVGQM6JV2A5MQQQF2FMU5EUBF5VZ2TWANLVADOEO \ / AMOS7 \ YOURUM ::
-#\[7]LENWOIEAUOEXPAEZJR42H7XOTDZMGHSTPXYJP24N3NAYZRGO56AQ 7  DATA SIGNATURE ::
+#,,,,,...,,,,,,,.,..,,,.,,,,.,.,,,.,.,.,,,,,,,..,,...,...,.,,,..,,,,,,.,.,..,,
+#4W53YR5YLE2ABHYAPAZOVXGV6I3ZJ4ZHEQV5AGJF5PG6CHETNKGDAJNHEINKSUPY54BD2BQYQGTYS
+#\\\|ZPT3YWMW4VU6ZARNAIDDBO57JLBS7AXSDP4A52OTADSFNOQM3UI \ / AMOS7 \ YOURUM ::
+#\[7]IWHOA7CBQQVSVEWFPOBDCNWSUHOS3UBKB46ZS3AY36RL3UFDUYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

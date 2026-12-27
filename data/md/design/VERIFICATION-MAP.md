@@ -153,7 +153,7 @@ not new here, the records are older : `multi-resonant-unified-architecture.md`
 - the whole body has **eleven** members : five for set, five for clear, and one that
   holds the secret which is which and routes between them. the direction alternates
   with the even or odd count of the votes so far. until the last vote nothing can be
-  read early, and the whole can still be dropped [ owner, `vterm.subbit` : -5 .. 0 .. +5 ]
+  read early, and the whole can still be dropped [ Taeki, `vterm.subbit` : -5 .. 0 .. +5 ]
 - a declared bit is itself a vote in the next layer, as often as wanted. 35 bits, five
   rows of seven, is the same shape as an amos checksum
 
@@ -255,8 +255,8 @@ the checksum above notices. content is sealed before it is split.
 - is the answer time of a spinning disk short enough to rule out asking a friend
 - how the write log is kept for devices that other systems write to
 
-#,,..,,..,..,,..,,.,,,,,,,.,,,.,.,..,,.,.,..,,..,,...,...,...,..,,..,,...,..,,
-#NKHHLWY7EJL3AMTXLXABGQZUMJGWQULWDOR2QYKKQ5UHJGOSJMHKOVLKY2KMNENF5Z6TZULLNUTLY
-#\\\|72ZRL3YNQUA567SJ55RGJJE2NQ44OZWYAGN435KPITZLMFYWSBO \ / AMOS7 \ YOURUM ::
-#\[7]UEQHAZ3UP64X5ZOVQMXCUFQGPCL4XNSWL5NXIWWKBAL5Y5PJTKDA 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,,,.,,.,,,,,,.,,,..,,,.,,,,,,,,,,..,,...,...,..,,.,.,..,,..,,...,
+#5YCZMKPVVXZM6NQRZHTKEFUA23C5TROJHCO6EWJIZDKCJELGMXUDED26RRHOHMVMSEWXMBYYQVGRK
+#\\\|SYFQNAAVG7SMDGZ33C5RBOJASM7TWIWBBG4SZFPUKNKYLR52M37 \ / AMOS7 \ YOURUM ::
+#\[7]VAD4HV2EE6MDMQMWLEVI2PIZCZBLE2XHISSFSP6CBBDGF5C3JUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
