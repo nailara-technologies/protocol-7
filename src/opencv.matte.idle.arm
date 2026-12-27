@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = opencv.matte.idle.arm
+# descr = arm the worker cleanup after a matte pass
+
+my $state = <[opencv.grab-select.state]>;
+return TRUE if not $state->{'matte_idle'} or not defined $state->{'worker'};
+if ( defined $state->{'matte_idle_timer'} ) {
+    my $active = eval { $state->{'matte_idle_timer'}->is_active };
+    return TRUE if $active;
+}
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| opencv-matte-idle |,
+        'state' => ( $state->{'interval_matte_idle'} //= {} ),
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+$state->{'matte_idle_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| opencv.matte.idle.tick |,
+        'data'    => {},
+        'desc'    => 'opencv matte worker idle cleanup',
+    }
+);
+return defined $state->{'matte_idle_timer'};
+
+0;
+
+#,,,.,,..,,,.,,,,,...,..,,..,,...,..,,.,,,,..,..,,...,...,...,.,,,,.,,,,,,,..,
+#7KNXJHHEINTKBQVHQEO4G7U3ILAPNED6O6MKNYKYXG3D3CINYBQRQHO3KPGO6DX2DSUTUG2Y2G3ZU
+#\\\|AVMKEGWXIFYLUJIZJXOCRK2XEWGYKJZHU6PV34SK3TKKOC7DD3E \ / AMOS7 \ YOURUM ::
+#\[7]NMPHO763TBKXPJDOCH754J5EAKF42EJNSX3GUABJHQYP6KUGYQBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

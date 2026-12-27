@@ -1,0 +1,119 @@
+## [:< ##
+
+# name  = opencv.cmd.matte
+# param = <image> [ box | class | salient ] [ matte options ]
+# descr = generic BiRefNet image and object mattes
+
+my $params = shift // {};
+my $usage
+    = 'usage : opencv.matte <absolute-image-path> [ box=x,y,w,h | '
+    . 'class=<yolox-class> | salient ] [ bg=indigo|alpha|<r,g,b> ] [ '
+    . 'pad=<factor> ] [ soft=<0..1> ] [ feather=<px> ] [ grow=<-n..n> '
+    . '] [ decontaminate=1 ]';
+my $raw = $params->{'args'} // '';
+my $split_at
+    = $raw
+    =~ m{\s+(?=(?:box|class|bg|pad|soft|feather|grow|decontaminate)=|salient(?:\s|$))}
+    ? $LAST_MATCH_START[0]
+    : length $raw;
+my $image_path   = substr $raw, 0, $split_at;
+my $options_text = substr $raw, $split_at;
+my @args         = grep {length} split m|\s+|, $options_text;
+return { 'mode' => qw| false |, 'data' => $usage }
+    if $image_path !~ m|^/|
+    or not -f $image_path
+    or not -r $image_path;
+my %options = (
+    'selector'      => qw| salient |,
+    'bg'            => qw| alpha |,
+    'pad'           => 1.15,
+    'soft'          => 0.5,
+    'feather'       => 0,
+    'grow'          => 0,
+    'decontaminate' => 0,
+);
+
+foreach my $option (@args) {
+    if ( $option =~ m{^(?:box=|class=)} or $option eq qw| salient | ) {
+        return { 'mode' => qw| false |, 'data' => $usage }
+            if $options{'selector'} ne qw| salient |;
+        $options{'selector'} = $option;
+        next;
+    }
+    my ( $key, $value ) = split m|=|, $option, 2;
+    return { 'mode' => qw| false |, 'data' => $usage }
+        if not defined $value
+        or not exists $options{$key}
+        or $key eq qw| selector |;
+    $options{$key} = $value;
+}
+return { 'mode' => qw| false |, 'data' => $usage }
+    if $options{'selector'} =~ m|^class=(.*)$| && $1 !~ m|^[a-z][a-z ]*$|;
+if ( $options{'selector'} =~ m|^box=(.*)$| ) {
+    my @box = split m|,|, $1;
+    return {
+        'mode' => qw| false |,
+        'data' => 'box expects x,y,w,h with positive size'
+        }
+        if @box != 4
+        or grep { !m|^-?\d+(?:\.\d+)?$| } @box;
+    return {
+        'mode' => qw| false |,
+        'data' => 'box expects x,y,w,h with positive size'
+        }
+        if $box[2] <= 0
+        or $box[3] <= 0;
+} elsif ( $options{'selector'} !~ m{^(?:salient|class=)} ) {
+    return { 'mode' => qw| false |, 'data' => $usage };
+}
+return { 'mode' => qw| false |, 'data' => $usage }
+    if $options{'bg'} !~ m{^(?:indigo|alpha|\d{1,3},\d{1,3},\d{1,3})$};
+if ( $options{'bg'} =~ m|,| ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'background channels are 0..255'
+        }
+        if grep { $ARG > 255 } split m|,|, $options{'bg'};
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'pad must be a number of at least 1'
+    }
+    if $options{'pad'} !~ m|^\d+(?:\.\d+)?$|
+    or $options{'pad'} < 1;
+return { 'mode' => qw| false |, 'data' => 'soft must be between 0 and 1' }
+    if $options{'soft'} !~ m{^(?:0(?:\.\d+)?|1(?:\.0+)?)$};
+return {
+    'mode' => qw| false |,
+    'data' => 'feather must be a positive pixel number'
+    }
+    if $options{'feather'} !~ m|^\d+(?:\.\d+)?$|;
+return { 'mode' => qw| false |, 'data' => 'grow must be an integer' }
+    if $options{'grow'} !~ m|^-?\d+$|;
+return { 'mode' => qw| false |, 'data' => 'decontaminate expects 0 or 1' }
+    if $options{'decontaminate'} !~ m|^[01]$|;
+return {
+    'mode' => qw| false |,
+    'data' => 'matte needs a deferred reply'
+    }
+    if not defined $params->{'reply_id'};
+
+my $path  = unpack 'H*', $image_path;
+my $state = <[opencv.grab-select.state]>;
+push $state->{'batch'}->@*,
+    {
+    'kind' => qw| single |,
+    'args' =>
+        ":generic-matte $path @options{qw| selector bg pad soft feather grow decontaminate |}",
+    'reply_id' => $params->{'reply_id'},
+    };
+<[opencv.grab-select.pump]>;
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,,,,.,,,,,.,..,,..,,.,.,..,,...,,,.,.,,,.,.,..,,...,...,..,,,,,,.,,,.,,,..,,
+#52Z6XGOMGSB5HCXXPPZXNOXXIQH7G2TKEFSYI6QR7TZC4OWWYPJN2S4QXY7G4MC32SQ2P6SXGD642
+#\\\|5QSPXJ5ESJSDIFGMT5HMZQUHB3IEBDPZYL5DGINN4HHBR77NTPC \ / AMOS7 \ YOURUM ::
+#\[7]LEVZX52OKAQZTE7TDLLGOLNYRLRWQQEPPQVUXL3PWO7ZDF46GIBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

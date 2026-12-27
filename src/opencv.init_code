@@ -23,15 +23,16 @@ eval {
     // <opencv.data_dir> . qw| /faces |;
 <opencv.track_crop_dir> = <opencv.cfg.track_crop_dir>
     // <opencv.data_dir> . qw| /track-frames |;
+<opencv.matte_dir>         = <opencv.data_dir> . qw| /matte |;
 <opencv.ring.hand_path>    = <opencv.data_dir> . qw| /ring-hand.p7 |;
 <opencv.face.cosine_limit> = 0.363;
 <[file.make_path]>->(
     $ARG, 0750, <system.amos-zenka-user>, <system.amos-zenka-user>
     )
     for (
-    <opencv.model_dir>, <opencv.record_dir>,
-    <opencv.crop_dir>,  <opencv.face_crop_dir>,
-    <opencv.track_crop_dir>
+    <opencv.model_dir>,      <opencv.record_dir>,
+    <opencv.crop_dir>,       <opencv.face_crop_dir>,
+    <opencv.track_crop_dir>, <opencv.matte_dir>
     );
 
 <opencv.model.file> = {
@@ -40,6 +41,7 @@ eval {
     'sface'   => 'face_recognition_sface_2021dec.onnx',
     'nudenet' => '320n.onnx',
     'depth'   => 'depth_anything_v2_small_int8.onnx',
+    'segment' => 'birefnet_lite_fp16.onnx',
 };
 <opencv.model.pin> = {
     'yunet' => '772INB2ESO53U2XGJONBNF2Y7JCVD4VWHCHEJE'
@@ -52,6 +54,8 @@ eval {
         . 'OZWCEPISFJYPTDXD2NQDPI5TYMFHMRTBRXSVTL2',
     'depth' => 'E2BJTZ5IPCYM3JINTORLHZ24GE234C2ZZUHYMA'
         . 'VC6HYKATRZND6ZHDCIXL2DODQMMVM6XAM77T362',
+    'segment' => 'BO55J5XJFX6U5STQYZ6H6M3YX7PZC5YOUCAXUR'
+        . 'MGZSMGAJ2AH4RXH6JPIVYMJYZH5MEBF5BH7EFZ2',
 };
 
 <opencv.python.source> = <<'PYTHON_END';
@@ -69,6 +73,7 @@ MODEL_URLS = {
     'sface': 'https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx',
     'nudenet': 'https://huggingface.co/deepghs/nudenet_onnx/resolve/main/320n.onnx',
     'depth': 'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_int8.onnx',
+    'segment': 'https://huggingface.co/onnx-community/BiRefNet_lite/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model_fp16.onnx',
 }
 MODEL_NAMES = {
     'yunet': 'face_detection_yunet_2023mar.onnx',
@@ -76,6 +81,7 @@ MODEL_NAMES = {
     'sface': 'face_recognition_sface_2021dec.onnx',
     'nudenet': '320n.onnx',
     'depth': 'depth_anything_v2_small_int8.onnx',
+    'segment': 'birefnet_lite_fp16.onnx',
 }
 
 
@@ -198,7 +204,25 @@ def _faces(image, model_dir, score_threshold):
     return faces, 'yunet+sface', path + ' ' + sface_path
 
 
-def _cats_yolo(image, model_dir, score_threshold, model_override=None):
+COCO_LABELS = [
+    'person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train',
+    'truck', 'boat', 'traffic light', 'fire hydrant', 'stop sign',
+    'parking meter', 'bench', 'bird', 'cat', 'dog', 'horse', 'sheep', 'cow',
+    'elephant', 'bear', 'zebra', 'giraffe', 'backpack', 'umbrella', 'handbag',
+    'tie', 'suitcase', 'frisbee', 'skis', 'snowboard', 'sports ball', 'kite',
+    'baseball bat', 'baseball glove', 'skateboard', 'surfboard',
+    'tennis racket', 'bottle', 'wine glass', 'cup', 'fork', 'knife', 'spoon',
+    'bowl', 'banana', 'apple', 'sandwich', 'orange', 'broccoli', 'carrot',
+    'hot dog', 'pizza', 'donut', 'cake', 'chair', 'couch', 'potted plant',
+    'bed', 'dining table', 'toilet', 'tv', 'laptop', 'mouse', 'remote',
+    'keyboard', 'cell phone', 'microwave', 'oven', 'toaster', 'sink',
+    'refrigerator', 'book', 'clock', 'vase', 'scissors', 'teddy bear',
+    'hair drier', 'toothbrush'
+]
+
+
+def _cats_yolo(image, model_dir, score_threshold, model_override=None,
+               class_name='cat'):
     path = model_override or _model_path(model_dir, 'yolo')
     if not os.path.isfile(path):
         return None
@@ -223,9 +247,12 @@ def _cats_yolo(image, model_dir, score_threshold, model_override=None):
     strides = np.concatenate(strides, 0)
     prediction[:, :2] = (prediction[:, :2] + grids) * strides
     prediction[:, 2:4] = np.exp(prediction[:, 2:4]) * strides
+    if class_name not in COCO_LABELS:
+        raise RuntimeError('unknown yolox class : ' + class_name)
+    class_id = COCO_LABELS.index(class_name)
     rects, scores = [], []
     for row in prediction:
-        score = float(row[4] * row[20])    # coco class 15 = cat
+        score = float(row[4] * row[5 + class_id])
         if score < score_threshold:
             continue
         center_x, center_y, box_width, box_height = [float(value) / ratio for value in row[:4]]
@@ -237,7 +264,7 @@ def _cats_yolo(image, model_dir, score_threshold, model_override=None):
     for index in np.asarray(indexes).reshape(-1) if len(indexes) else []:
         cats.append({'rect': rects[int(index)], 'landmarks': [],
                      'angles': {}, 'score': scores[int(index)]})
-    return cats, 'yolox-coco-cat', path
+    return cats, 'yolox-coco-' + class_name, path
 
 
 def _cats_haar(image, score_threshold):
@@ -883,9 +910,25 @@ def _union_crop(rects, width, height, margin, aspect_limit):
             int(round(box_height))]
 
 
+def _cat_in_inset(rect, width, height, overlays):
+    # kind 1 boxes are second-camera pictures : their cats are not in the room
+    x, y, box_width, box_height = rect
+    area = max(1.0, box_width * box_height)
+    for box in overlays or []:
+        if len(box) != 5 or box[4] != 1:
+            continue
+        left, top = box[0] * width, box[1] * height
+        right, bottom = left + box[2] * width, top + box[3] * height
+        overlap = max(0.0, min(x + box_width, right) - max(x, left)) * \
+            max(0.0, min(y + box_height, bottom) - max(y, top))
+        if overlap / area >= 0.6:
+            return True
+    return False
+
+
 def _rect_sharpness(image, rects, masks=None):
     # laplacian variance over the cat pixels only [ union mask : overlaps once ]
-    # masks : overlay boxes in frame fractions [ logo, clock ] left out
+    # masks : overlay boxes in frame fractions [ logo, clock, inset ] left out
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     height, width = gray.shape[:2]
     mask = np.zeros(gray.shape, dtype=bool)
@@ -895,7 +938,8 @@ def _rect_sharpness(image, rects, masks=None):
         bottom = min(height, int(y + box_height))
         if right > left and bottom > top:
             mask[top:bottom, left:right] = True
-    for fx, fy, fw, fh in masks or []:
+    for box in masks or []:
+        fx, fy, fw, fh = box[:4]
         mask[int(fy * height):int((fy + fh) * height),
              int(fx * width):int((fx + fw) * width)] = False
     if not mask.any():
@@ -1084,8 +1128,219 @@ def _box_match(edge_mean, gray_median, known, box):
             float(same[steady].mean()) if steady.any() else 0.0)
 
 
+def _inset_frame_ok(gray, edges, box, settings):
+    # every unclipped side is a thin line against both neighbouring pictures
+    height, width = gray.shape
+    x, y, box_width, box_height = box
+    coverage_level = float(settings.get('inset_line_coverage', 0.55))
+    contrast_level = float(settings.get('inset_frame_contrast', 12))
+    picture_level = float(settings.get('inset_picture_difference', 18))
+    checked_sides, picture_sides = 0, 0
+    for side in ('top', 'bottom', 'left', 'right'):
+        clipped = ((side == 'top' and y <= 1)
+                   or (side == 'bottom' and y + box_height >= height - 1)
+                   or (side == 'left' and x <= 1)
+                   or (side == 'right' and x + box_width >= width - 1))
+        if clipped:
+            continue
+        checked_sides += 1
+        if side in ('top', 'bottom'):
+            yy = y if side == 'top' else y + box_height - 1
+            if yy < 8 or yy + 8 > height:
+                return False
+            line = gray[yy - 1:yy + 2, x:x + box_width].mean(axis=0)
+            inner = gray[yy + 3:yy + 8, x:x + box_width].mean(axis=0) \
+                if side == 'top' else \
+                gray[yy - 8:yy - 3, x:x + box_width].mean(axis=0)
+            outer = gray[yy - 8:yy - 3, x:x + box_width].mean(axis=0) \
+                if side == 'top' else \
+                gray[yy + 3:yy + 8, x:x + box_width].mean(axis=0)
+            coverage = (edges[yy - 1:yy + 2, x:x + box_width] > 0) \
+                .max(axis=0).mean()
+        else:
+            xx = x if side == 'left' else x + box_width - 1
+            if xx < 8 or xx + 8 > width:
+                return False
+            line = gray[y:y + box_height, xx - 1:xx + 2].mean(axis=1)
+            inner = gray[y:y + box_height, xx + 3:xx + 8].mean(axis=1) \
+                if side == 'left' else \
+                gray[y:y + box_height, xx - 8:xx - 3].mean(axis=1)
+            outer = gray[y:y + box_height, xx - 8:xx - 3].mean(axis=1) \
+                if side == 'left' else \
+                gray[y:y + box_height, xx + 3:xx + 8].mean(axis=1)
+            coverage = (edges[y:y + box_height, xx - 1:xx + 2] > 0) \
+                .max(axis=1).mean()
+        # one surface edge has a neighbour only on one side. a room continuing
+        # across the line has the same local picture in both five-pixel bands
+        if coverage < coverage_level:
+            return False
+        contrasts = [float(np.median(np.abs(line - inner))),
+                     float(np.median(np.abs(line - outer)))]
+        if min(contrasts) < contrast_level:
+            return False
+        if float(np.median(np.abs(inner - outer))) >= picture_level:
+            picture_sides += 1
+    # two independent picture changes avoid one coincidental brightness edge.
+    # a rectangle clipped to two frame edges needs both available sides to differ
+    return checked_sides > 0 and picture_sides >= min(2, checked_sides)
+
+
+def _inset_candidates(gray, settings, edges=None):
+    # an inset is a persistent bordered rectangle around a different picture
+    height, width = gray.shape
+    frame_area = float(width * height)
+    smallest = float(settings.get('inset_min_area', 0.03))
+    biggest = float(settings.get('inset_max_area', 0.20))
+    if edges is None:
+        edges = cv2.Canny(gray, 60, 160)
+    edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    contours = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)[0]
+    boxes = []
+    for contour in contours:
+        x, y, box_width, box_height = [int(v) for v in cv2.boundingRect(contour)]
+        area = box_width * box_height / frame_area
+        if not smallest <= area <= biggest:
+            continue
+        if box_width < width * 0.12 or box_height < height * 0.12:
+            continue
+        centre_x, centre_y = x + box_width / 2.0, y + box_height / 2.0
+        if not ((centre_x < width * 0.45 and x + box_width <= width * 0.55)
+                or (centre_x > width * 0.55 and x >= width * 0.45)):
+            continue
+        if not ((centre_y < height * 0.45 and y + box_height <= height * 0.55)
+                or (centre_y > height * 0.55 and y >= height * 0.45)):
+            continue
+        perimeter = cv2.arcLength(contour, True)
+        corners = cv2.approxPolyDP(contour, 0.025 * perimeter, True)
+        if len(corners) != 4 or not cv2.isContourConvex(corners):
+            continue
+        if cv2.contourArea(corners) < 0.78 * box_width * box_height:
+            continue
+        points = corners.reshape(4, 2).astype(np.float32)
+        vectors = np.roll(points, -1, axis=0) - points
+        angles = []
+        for index in range(4):
+            a, b = vectors[index - 1], vectors[index]
+            denominator = float(np.linalg.norm(a) * np.linalg.norm(b))
+            if denominator < 1e-6:
+                break
+            angles.append(abs(float(np.dot(a, b))) / denominator)
+        if len(angles) != 4 or max(angles) > 0.25:
+            continue
+        boxes.append([x, y, box_width, box_height])
+    if boxes:
+        boxes = [box for box in boxes
+                 if _inset_frame_ok(gray, edges, box, settings)]
+        if boxes:
+            return boxes
+    # clipped borders join room contours : direct line coverage tolerates small
+    # gaps, with the frame supplying the two outer sides of the rectangle
+    line_coverage = float(settings.get('inset_line_coverage', 0.55))
+    line_choices = []
+    ranges = {
+        'rt': (np.arange(int(width * 0.45), int(width * 0.90)),
+               np.arange(int(height * 0.12), int(height * 0.55))),
+        'lt': (np.arange(int(width * 0.10), int(width * 0.55)),
+               np.arange(int(height * 0.12), int(height * 0.55))),
+        'rb': (np.arange(int(width * 0.45), int(width * 0.90)),
+               np.arange(int(height * 0.45), int(height * 0.88))),
+        'lb': (np.arange(int(width * 0.10), int(width * 0.55)),
+               np.arange(int(height * 0.45), int(height * 0.88)))}
+
+    def span_mean(values, starts, ends):
+        sums = np.concatenate(([0.0], np.cumsum(values, dtype=np.float64)))
+        return (sums[ends] - sums[starts]) / (ends - starts)
+
+    for corner, (xs, ys) in ranges.items():
+        xx, yy = np.meshgrid(xs, ys)
+        right, top = corner in ('rt', 'rb'), corner in ('rt', 'lt')
+        box_width = width - xx if right else xx
+        box_height = yy if top else height - yy
+        area = box_width * box_height / frame_area
+        horizontal = np.zeros(xx.shape, dtype=np.float64)
+        vertical = np.zeros(xx.shape, dtype=np.float64)
+        for row, y in enumerate(ys):
+            band = (edges[y:y + 3] > 0).max(axis=0) if not top else \
+                (edges[max(0, y - 2):y + 1] > 0).max(axis=0)
+            starts = xs if right else np.zeros_like(xs)
+            ends = np.full_like(xs, width) if right else xs + 1
+            horizontal[row] = span_mean(band, starts, ends)
+        for column, x in enumerate(xs):
+            band = (edges[:, x:x + 3] > 0).max(axis=1) if right else \
+                (edges[:, max(0, x - 2):x + 1] > 0).max(axis=1)
+            starts = np.zeros_like(ys) if top else ys
+            ends = ys + 1 if top else np.full_like(ys, height)
+            vertical[:, column] = span_mean(band, starts, ends)
+        density = np.minimum(horizontal, vertical)
+        valid = ((area >= smallest) & (area <= biggest)
+                 & (box_width >= width * 0.12) & (box_height >= height * 0.12)
+                 & (density >= line_coverage))
+        if not valid.any():
+            continue
+        score = np.where(valid, density + area * 1e-7, -1.0)
+        row, column = np.unravel_index(np.argmax(score), score.shape)
+        x, y = int(xs[column]), int(ys[row])
+        box = [x, 0, width - x, y] if top and right else \
+            [0, 0, x, y] if top else [x, y, width - x, height - y] if right \
+            else [0, y, x, height - y]
+        line_choices.append((float(density[row, column]),
+                             float(area[row, column]), box))
+    if line_choices:
+        boxes.append(max(line_choices, key=lambda item: (item[0], item[1]))[2])
+    unique = []
+    for box in sorted(boxes, key=lambda item: item[2] * item[3], reverse=True):
+        if not any(_overlap(box, kept)[0] > 0.9 for kept in unique):
+            unique.append(box)
+    return [box for box in unique if _inset_frame_ok(gray, edges, box, settings)]
+
+
+def _inset_state(grays, box, settings):
+    x, y, box_width, box_height = box
+    mx, my = max(2, int(box_width * 0.06)), max(2, int(box_height * 0.06))
+    x0, x1 = x + mx, x + box_width - mx
+    y0, y1 = y + my, y + box_height - my
+    if x1 <= x0 or y1 <= y0:
+        return 'live'
+    inside = [gray[y0:y1, x0:x1].astype(np.float32) for gray in grays]
+    if float(np.median([part.mean() for part in inside])) < float(
+            settings.get('inset_black_level', 24)):
+        return 'black'
+    outside_mask = np.ones(grays[0].shape, dtype=bool)
+    outside_mask[y:y + box_height, x:x + box_width] = False
+    inner_diff, outer_diff = [], []
+    for first, second, gray_a, gray_b in zip(
+            inside, inside[1:], grays, grays[1:]):
+        inner_diff.append(float(np.mean(np.abs(first - second))))
+        a = gray_a.astype(np.float32)[outside_mask]
+        b = gray_b.astype(np.float32)[outside_mask]
+        outer_diff.append(float(np.mean(np.abs(a - b))))
+    quiet = float(np.median(inner_diff)) if inner_diff else 255.0
+    moving = float(np.median(outer_diff)) if outer_diff else 0.0
+    frozen_level = float(settings.get('inset_frozen_level', 1.8))
+    main_level = float(settings.get('inset_main_level', 2.5))
+    if moving >= main_level and quiet <= max(frozen_level, moving * 0.35):
+        return 'frozen'
+    return 'live'
+
+
+def _segment_insets(grays, first, end, settings):
+    # temporal edges find the frame even when live content breaks its contour
+    minimum = int(settings.get('inset_min_frames', 3))
+    if end - first < minimum:
+        return []
+    stack = np.stack([cv2.Canny(gray, 60, 160) for gray in grays[first:end]])
+    persist = float(settings.get('inset_persist', 0.5))
+    edges = (np.mean(stack > 0, axis=0) >= persist).astype(np.uint8) * 255
+    candidates = _inset_candidates(grays[first], settings, edges)
+    if not candidates:
+        return []
+    box = max(candidates, key=lambda item: item[2] * item[3])
+    return [{'kind': 'inset', 'rect': box,
+             'state': _inset_state(grays[first:end], box, settings)}]
+
+
 def grab_overlay(paths, settings):
-    # stream overlays [ logo, clock ] over a frame list : per scene segment
+    # stream overlays [ logo, clock, camera inset ] per scene segment
     # [ a camera cut starts one ] boxes in frame fractions, found from a window
     # of frames around it, confirmed per segment by its own edges
     settings = settings or {}
@@ -1155,22 +1410,39 @@ def grab_overlay(paths, settings):
             bottom = min(1.0, (y + box_height) / float(height) + pad)
             fractions.append([round(left, 4), round(top, 4),
                               round(right - left, 4), round(bottom - top, 4)])
+        insets = _segment_insets(grays, first, end, settings)
+        for inset in insets:
+            x, y, box_width, box_height = inset['rect']
+            inset['rect'] = [round(x / float(width), 4),
+                             round(y / float(height), 4),
+                             round(box_width / float(width), 4),
+                             round(box_height / float(height), 4)]
+        # a small inset is never reclassified as a paintable logo
+        fractions = [box for box in fractions if not any(
+            _overlap([box[0] * width, box[1] * height,
+                      box[2] * width, box[3] * height],
+                     [inset['rect'][0] * width, inset['rect'][1] * height,
+                      inset['rect'][2] * width, inset['rect'][3] * height])[1]
+            > 0.7 for inset in insets)]
         # first \ count in list places : an unread frame belongs to the segment
         # it sits in
         last = places[end] if end < len(places) else len(paths)
         start = 0 if first == 0 else places[first]
         result['segments'].append({'first': start, 'count': last - start,
                                    'state': state, 'boxes': fractions,
-                                   'scene': scenes[end - 1]})
+                                   'insets': insets, 'scene': scenes[end - 1]})
     return result
 
 
 def _clear_overlays(image, crop, cats, overlays, aspect_limit):
-    # the crop never carries an overlay box : cut the crop away from it, or
-    # paint the box with the median around it when a cat sits under it
+    # paintable overlays stay out of the crop : camera insets pass untouched
     height, width = image.shape[:2]
     boxes = []
-    for fx, fy, fw, fh in overlays or []:
+    for box in overlays or []:
+        # kind 1 is a camera inset : mask it, never cut or paint its picture
+        if len(box) == 5 and box[4] == 1:
+            continue
+        fx, fy, fw, fh = box[:4]
         boxes.append([fx * width, fy * height, fw * width, fh * height])
     x, y, box_width, box_height = [float(value) for value in crop]
     rect = [x, y, x + box_width, y + box_height]
@@ -1237,6 +1509,178 @@ def _clear_overlays(image, crop, cats, overlays, aspect_limit):
             part[y0:y1, x0:x1] = np.median(pixels, axis=0).astype(part.dtype)
     return {'rect': [left, top, right - left, bottom - top], 'clear': status,
             'part': part, 'boxes': painted}
+
+
+def _suppress_neighbours(matte, rect, neighbours, target_index):
+    height, width = matte.shape
+    for index, other in enumerate(neighbours or []):
+        if index == target_index or _overlap(other, rect)[1] > 0.5:
+            continue
+        x, y, box_width, box_height = other
+        left = max(0, int(math.floor(x)))
+        top = max(0, int(math.floor(y)))
+        right = min(width, int(math.ceil(x + box_width)))
+        bottom = min(height, int(math.ceil(y + box_height)))
+        matte[top:bottom, left:right] = 0.0
+    return matte
+
+
+def _matte_alpha(crop, rect, model_dir, neighbours=None, target_index=0):
+    path = _model_path(model_dir, 'segment')
+    if not os.path.isfile(path):
+        raise RuntimeError('segment model missing : run opencv.set-up')
+    onnxruntime = _ensure_onnxruntime(model_dir)
+    session = _cached('segment', path, lambda: onnxruntime.InferenceSession(
+        path, providers=['CPUExecutionProvider']))
+    # birefnet processor : 1024 square bilinear rgb, rescale then imagenet norm
+    resized = cv2.resize(crop, (1024, 1024), interpolation=cv2.INTER_LINEAR)
+    rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+    rgb = (rgb - np.asarray([0.485, 0.456, 0.406], np.float32)) / np.asarray(
+        [0.229, 0.224, 0.225], np.float32)
+    blob = np.transpose(rgb, (2, 0, 1))[np.newaxis].astype(np.float32)
+    input_name = session.get_inputs()[0].name
+    logits = session.run(['output_image'], {input_name: blob})[0]
+    matte = 1.0 / (1.0 + np.exp(-np.clip(np.squeeze(logits), -40, 40)))
+    matte = cv2.resize(matte.astype(np.float32), (crop.shape[1], crop.shape[0]),
+                       interpolation=cv2.INTER_LINEAR)
+    matte = np.clip(matte, 0.0, 1.0)
+    matte = _suppress_neighbours(matte, rect, neighbours, target_index)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(
+        (matte >= 0.5).astype(np.uint8))
+    x, y, box_width, box_height = [int(round(value)) for value in rect]
+    touching = np.zeros(matte.shape, dtype=bool)
+    touching[max(0, y):min(matte.shape[0], y + box_height),
+             max(0, x):min(matte.shape[1], x + box_width)] = True
+    choices = [index for index in range(1, count)
+               if np.any((labels == index) & touching)]
+    if not choices:
+        return np.zeros(matte.shape, dtype=np.float32)
+    chosen = max(choices, key=lambda index: stats[index, cv2.CC_STAT_AREA])
+    # keep faint connected fur around the selected solid component
+    _, soft_labels = cv2.connectedComponents((matte >= 0.05).astype(np.uint8))
+    soft_ids = np.unique(soft_labels[(labels == chosen) & (soft_labels != 0)])
+    if not len(soft_ids):
+        return np.zeros(matte.shape, dtype=np.float32)
+    support = np.isin(soft_labels, soft_ids)
+    return np.where(support, matte, 0.0).astype(np.float32)
+
+
+def _adjust_alpha(alpha, request):
+    soft = float(request.get('soft', 0.5))
+    if soft == 0.0:
+        alpha = (alpha >= 0.5).astype(np.float32)
+    elif soft != 0.5:
+        alpha = np.power(alpha, 1.0 / (2.0 * soft)).astype(np.float32)
+    grow = int(request.get('grow', 0))
+    if grow:
+        size = abs(grow) * 2 + 1
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+        operation = cv2.dilate if grow > 0 else cv2.erode
+        alpha = operation(alpha, kernel)
+    feather = float(request.get('feather', 0))
+    if feather > 0:
+        sigma = feather * max(alpha.shape) / 1024.0
+        alpha = cv2.GaussianBlur(alpha, (0, 0), sigma)
+    return np.clip(alpha, 0.0, 1.0).astype(np.float32)
+
+
+def _decontaminate(crop, alpha):
+    inner = alpha >= 0.999
+    edge = (alpha > 0.0) & (alpha < 0.999)
+    if not inner.any() or not edge.any():
+        return crop
+    distance, labels = cv2.distanceTransformWithLabels(
+        (~inner).astype(np.uint8), cv2.DIST_L2, 3,
+        labelType=cv2.DIST_LABEL_PIXEL)
+    inner_y, inner_x = np.nonzero(inner)
+    nearest = crop[inner_y[labels[edge] - 1], inner_x[labels[edge] - 1]]
+    result = crop.astype(np.float32)
+    blend = alpha[edge, np.newaxis]
+    result[edge] = crop[edge].astype(np.float32) * blend + nearest * (1.0 - blend)
+    return np.clip(result, 0, 255).astype(np.uint8)
+
+
+def _mask_square(alpha, pad):
+    points = cv2.findNonZero((alpha > 0.001).astype(np.uint8))
+    if points is None:
+        height, width = alpha.shape
+        return [0, 0, min(width, height)]
+    x, y, box_width, box_height = cv2.boundingRect(points)
+    height, width = alpha.shape
+    side = min(max(box_width, box_height) * pad, width, height)
+    left = min(max(0.0, x + box_width / 2.0 - side / 2.0), width - side)
+    top = min(max(0.0, y + box_height / 2.0 - side / 2.0), height - side)
+    return [int(round(left)), int(round(top)), int(round(side))]
+
+
+def grab_matte(request, model_dir):
+    image = cv2.imread(request['path'], cv2.IMREAD_COLOR)
+    if image is None:
+        raise RuntimeError('cv2 could not decode frame : ' + request['path'])
+    height, width = image.shape[:2]
+    for fx, fy, fw, fh in request.get('insets', []):
+        left = max(0, int(math.floor(fx * width)))
+        top = max(0, int(math.floor(fy * height)))
+        right = min(width, int(math.ceil((fx + fw) * width)))
+        bottom = min(height, int(math.ceil((fy + fh) * height)))
+        image[top:bottom, left:right] = 0
+    pad = float(request.get('pad', 1.15))
+    if pad < 1.0:
+        raise RuntimeError('pad must be at least 1')
+    frame_area = float(width * height)
+    selected = []
+    for number, rect in enumerate(request['rects'], 1):
+        if request.get('cat', 'all') != 'all' and number != int(request['cat']):
+            continue
+        minimum = float(request.get('minimum_area', 0.06))
+        if request.get('cat', 'all') == 'all' and rect[2] * rect[3] < minimum * frame_area:
+            continue
+        selected.append((number, rect))
+    results = []
+    for number, rect in selected:
+        x, y, box_width, box_height = rect
+        side = min(max(box_width, box_height) * max(1.3, pad), width, height)
+        left = min(max(0.0, x + box_width / 2.0 - side / 2.0), width - side)
+        top = min(max(0.0, y + box_height / 2.0 - side / 2.0), height - side)
+        left, top, side = int(round(left)), int(round(top)), int(round(side))
+        crop = image[top:top + side, left:left + side].copy()
+        local_rect = [x - left, y - top, box_width, box_height]
+        neighbours = [[item[0] - left, item[1] - top, item[2], item[3]]
+                      for item in request['rects']]
+        alpha = _matte_alpha(crop, local_rect, model_dir, neighbours, number - 1)
+        alpha = _adjust_alpha(alpha, request)
+        if request.get('decontaminate', 0):
+            crop = _decontaminate(crop, alpha)
+        left, top, side = _mask_square(alpha, pad)
+        crop = crop[top:top + side, left:left + side]
+        alpha = alpha[top:top + side, left:left + side]
+        coverage = float(alpha.mean()) * 100.0
+        if request.get('bg') == 'alpha':
+            output = np.dstack((crop, np.rint(alpha * 255).astype(np.uint8)))
+        else:
+            background = np.asarray(request.get('bg', [60, 12, 8]), np.float32)
+            output = np.rint(crop.astype(np.float32) * alpha[:, :, np.newaxis]
+                             + background * (1.0 - alpha[:, :, np.newaxis]))
+            output = np.clip(output, 0, 255).astype(np.uint8)
+        path = os.path.join(request['output_dir'],
+                            '%s-%d.png' % (request['frame'], number))
+        if not cv2.imwrite(path, output):
+            raise RuntimeError('cannot write matte image : ' + path)
+        results.append({'path': path, 'cat': number, 'width': side,
+                        'height': side, 'coverage': coverage})
+    return results
+
+
+def image_matte(request, model_dir):
+    if request.get('class'):
+        image = cv2.imread(request['path'], cv2.IMREAD_COLOR)
+        if image is None:
+            raise RuntimeError('cv2 could not decode image : ' + request['path'])
+        detected = _cats_yolo(image, model_dir, 0.25,
+                              class_name=request['class'])
+        request['rects'] = [item['rect'] for item in detected[0]]
+    request['minimum_area'] = 0.0
+    return grab_matte(request, model_dir)
 
 
 def _depth_anything(image, model_dir):
@@ -1572,7 +2016,7 @@ def _draw_ground(image, result, rects, debug_path):
 
 
 def _ground_from_depth(image, depth, rects, settings, debug_path, focal=None,
-                       vanishing_normal=None):
+                       vanishing_normal=None, insets=None):
     settings = settings or {}
     original_height, original_width = image.shape[:2]
     work_width = min(original_width, int(settings.get('work_width', 480)))
@@ -1582,6 +2026,9 @@ def _ground_from_depth(image, depth, rects, settings, debug_path, focal=None,
     scale_x, scale_y = work_width / original_width, work_height / original_height
     scaled_rects = [[x * scale_x, y * scale_y, w * scale_x, h * scale_y]
                     for x, y, w, h in rects]
+    scaled_insets = [[x * work_width, y * work_height,
+                      w * work_width, h * work_height] for x, y, w, h in insets or []]
+    scaled_masks = scaled_rects + scaled_insets
     diagonal = math.hypot(work_width, work_height)
     initial_focal = float(focal or settings.get('focal', 0.85 * diagonal))
     if focal is None:
@@ -1593,7 +2040,7 @@ def _ground_from_depth(image, depth, rects, settings, debug_path, focal=None,
     focal = vp['focal']
     mask = np.ones((work_height, work_width), dtype=bool)
     mask[:int(work_height * 0.2)] = False
-    for x, y, box_width, box_height in scaled_rects:
+    for x, y, box_width, box_height in scaled_masks:
         pad = 0.03 * max(box_width, box_height)
         x0 = max(0, int(math.floor(x - pad)))
         y0 = max(0, int(math.floor(y - pad)))
@@ -1657,7 +2104,7 @@ def _ground_from_depth(image, depth, rects, settings, debug_path, focal=None,
             fit = _fit_ground_plane(samples, iterations, threshold, seed, normal)
     if fit is None:
         result['reason'] = 'no stable ground plane'
-        _draw_ground(small, result, scaled_rects, debug_path)
+        _draw_ground(small, result, scaled_masks, debug_path)
         return result
     model = fit['model']
     normal = model[:3]
@@ -1694,9 +2141,46 @@ def _ground_from_depth(image, depth, rects, settings, debug_path, focal=None,
         result['reason'] = 'ground fit below use threshold'
     else:
         result['status'] = 'ok'
-    _draw_ground(small, result, scaled_rects, debug_path)
+    _draw_ground(small, result, scaled_masks, debug_path)
     result['homography'] = full_homography.tolist()
     return result
+
+
+def _ground_inset_records(output_dir, frames):
+    # the sibling overlay record maps inset fractions onto ground list places
+    path = os.path.join(output_dir, 'select.overlay')
+    if not os.path.isfile(path):
+        return []
+    places = {}
+    for index, frame in enumerate(frames):
+        name = os.path.basename(frame['path']).rsplit('.', 1)[0]
+        places.setdefault(name, index)
+    records = []
+    with open(path, encoding='utf-8') as source:
+        for line in source:
+            parts = line.strip().split()
+            if len(parts) < 4 or parts[0] not in places:
+                continue
+            try:
+                count = int(parts[1])
+            except ValueError:
+                continue
+            for token in parts[4:]:
+                fields = token.split(',')
+                if not token.startswith('inset=kind:inset,state:') or len(fields) != 6:
+                    continue
+                state = fields[1].split(':', 1)[1]
+                try:
+                    rect = [float(fields[2].split(':', 1)[1])] + [
+                        float(value) for value in fields[3:]]
+                except ValueError:
+                    continue
+                if state not in ('live', 'black', 'frozen') or any(
+                        value < 0 or value > 1 for value in rect):
+                    continue
+                records.append({'first': places[parts[0]], 'count': count,
+                                'kind': 'inset', 'state': state, 'rect': rect})
+    return records
 
 
 def grab_ground(frames, model_dir, settings):
@@ -1723,6 +2207,7 @@ def grab_ground(frames, model_dir, settings):
             starts.append(index)
     bounds = list(zip(starts, starts[1:] + [len(grays)]))
     output_dir = settings['output_dir']
+    inset_records = _ground_inset_records(output_dir, frames)
     for first, end in bounds:
         representative = places[(first + end - 1) // 2]
         frame = frames[representative]
@@ -1740,8 +2225,11 @@ def grab_ground(frames, model_dir, settings):
             cv2.imwrite(debug_path, np.zeros((240, 480, 3), np.uint8))
         else:
             depth = _depth_anything(image, model_dir)
+            insets = [record['rect'] for record in inset_records
+                      if record['first'] <= representative
+                      < record['first'] + record['count']]
             segment = _ground_from_depth(image, depth, frame['rects'], settings,
-                                         debug_path)
+                                         debug_path, insets=insets)
             segment.update({'first': start, 'count': last - start,
                             'debug': debug_path})
         segment['frame'] = os.path.basename(frame['path'])
@@ -1782,6 +2270,8 @@ def grab_select(image_path, model_dir, settings):
     # fragments below a share of the frame are no cat [ paws, lift noise ]
     smallest = float(settings.get('min_area', 0.006)) * width * height
     cats = [cat for cat in cats if cat['rect'][2] * cat['rect'][3] >= smallest]
+    cats = [cat for cat in cats if not _cat_in_inset(
+        cat['rect'], width, height, settings.get('overlay'))]
     rects = [[float(value) for value in cat['rect']] for cat in cats]
     result = {'width': int(width), 'height': int(height), 'detector': detector,
               'plain_count': len(plain), 'lift_run': lifted_run,
@@ -1797,7 +2287,7 @@ def grab_select(image_path, model_dir, settings):
         aspect_limit = float(settings.get('aspect_limit', 2.0))
         box = _union_crop(rects, width, height, float(settings.get('margin', 0.13)),
                           aspect_limit)
-        # overlay boxes [ found or a hand mask ] stay out of the crop
+        # logos and hand masks stay out of crops, insets stay untouched
         avoid = list(settings.get('mask') or []) + list(settings.get('overlay') or [])
         cleared = _clear_overlays(image, box, rects, avoid, aspect_limit)
         x, y, box_width, box_height = cleared['rect']
@@ -1859,8 +2349,8 @@ PYTHON_END
 
 0;
 
-#,,,,,.,.,..,,,,,,,,.,,.,,.,,,,,,,...,,,.,,,.,..,,...,...,..,,,,.,,.,,,,.,,..,
-#MVEOGRFUKWDPAS6AZD7HKY5PFCEX2FBWJCQ465NIHRWO2R436V4DXEZMGDPATZMJ236RGFT24KM5K
-#\\\|M3452QAWIU42PLQKLRV2RP4RHI32SGJLT2XSNMOF6RRO4B34Y3K \ / AMOS7 \ YOURUM ::
-#\[7]WAUBPZFSODUN5MW3FL4JP4NVWD3EWW5PWRZSWJAS5OE7RDQRDYCQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,,,.,,..,.,,,,,.,...,,,.,.,.,,,.,..,,...,..,,...,,.,,...,..,,,..,
+#2PZQYPWZOL7VA3RAWIJA66U5RB6H4WITRIVQPKTEGE65PMSURNKVOVREIE6ZEIG5GOMSGT4TMAHEW
+#\\\|3J6ARRYRB3WD4RAELUUGQAGKF2T3UI52UHI5QL2EZGDMGL46GHW \ / AMOS7 \ YOURUM ::
+#\[7]4NUGIJWHGQ5XKXSQ64EK36EW7YAZMLCELUP5EQQEQFRX422JWACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

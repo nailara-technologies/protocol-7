@@ -18,7 +18,16 @@ if ( $mode ne qw| true | and $mode ne qw| size | ) {
     return <[mpv.grab.overlay.finish]>->( $job, "re-crop : opencv : $why" );
 }
 my %tokens;
-my %count = map { $ARG => 0 } qw| none cut paint skip error |;
+my %count      = map { $ARG => 0 } qw| none cut paint skip error |;
+my $cat_tokens = sub {
+    my $reply = shift;
+    my @rects = map {
+        join ',',
+            map { int( $ARG + 0.5 ) }
+            $ARG->{'rect'}->@*
+    } $reply->{'cats'}->@*;
+    return ( scalar @rects, @rects ? join( ';', @rects ) : '-' );
+};
 foreach my $block ( split m{\n\n(?=frame )}, $text ) {
     my ( $head, $body ) = split m|\n|, $block, 2;
     my ($path) = ( $head // '' ) =~ m{^frame (/\S+)$} or next;
@@ -28,12 +37,29 @@ foreach my $block ( split m{\n\n(?=frame )}, $text ) {
     my $reply = <[mpv.grab.select.parse_reply]>->( $body // '' );
     if ( defined $reply and ( $body // '' ) =~ m{^clear skip$}m ) {
         $count{'skip'}++;
+        my ( $cats, $rects ) = $cat_tokens->($reply);
         $tokens{$name} = {
             'crop'     => '',
             'croprect' => '',
             'clear'    => qw| skip |,
             'overlay'  => $set->{'avoided'} // $set->{'boxes'},
             'reason'   => qw| overlay-cat |,
+            'cats'     => $cats,
+            'rects'    => $rects,
+        };
+        next;
+    }
+    if ( defined $reply and not $reply->{'cats'}->@* ) {
+        $count{'none'}++;
+        $tokens{$name} = {
+            'crop'     => '',
+            'croprect' => '',
+            'clear'    => qw| none |,
+            'overlay'  => $set->{'avoided'} // $set->{'boxes'},
+            'sharp'    => sprintf( '%.3f', $reply->{'sharpness'} ),
+            'reason'   => qw| inset-only |,
+            'cats'     => 0,
+            'rects'    => qw| - |,
         };
         next;
     }
@@ -43,12 +69,15 @@ foreach my $block ( split m{\n\n(?=frame )}, $text ) {
     }
     my $clear = $reply->{'clear'} // qw| none |;
     $count{$clear}++;
+    my ( $cats, $rects ) = $cat_tokens->($reply);
     $tokens{$name} = {
         'crop'     => $reply->{'crop'}->{'path'} =~ s{^.*/}{}r,
         'croprect' => join( ',', $reply->{'crop'}->{'rect'}->@* ),
         'clear'    => $clear,
         'overlay'  => $set->{'avoided'} // $set->{'boxes'},
         'sharp'    => sprintf( '%.3f', $reply->{'sharpness'} ),
+        'cats'     => $cats,
+        'rects'    => $rects,
     };
 }
 my $written = <[mpv.grab.select.index_tokens]>->( $job->{'dir'}, \%tokens );
@@ -63,8 +92,8 @@ $job->{'recropped'} = \%count;
 );
 return <[mpv.grab.overlay.finish]>->($job);
 
-#,,,,,...,,.,,,.,,.,,,.,,,.,.,,,,,,.,,...,..,,..,,...,...,,.,,...,.,,,.,.,,.,,
-#YPLWRFMR6YMUKL3EXXCGM3Q2M67G45WXQ7NXIWPUP2G7VBBOTPO25YME4VRKBL3MCNLTTMA5OORS4
-#\\\|JNA62QWFZW2UPL4NFHEHE6LEF4QHD72CBE5Q76724WD3AZTETAO \ / AMOS7 \ YOURUM ::
-#\[7]LJHLFGKSHZPK43HKRUEN4GFC34EAJSBDXE67U6YQD6LDNQYMWOCQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,,,,,,.,...,,,,,.,.,...,.,,,,.,,..,,...,...,...,..,,.,,,...,,..,
+#YZO3CDQJ5QWGN36NUHLKZREB7WQLY67MPWGEQNF7ZQT3BK3JPMFXPC2LFDHDAGF6OS72XIGVOCFAM
+#\\\|VEPTE4WPNSHCISSQFMQ6DMQATAANDDTTKQUDO4XEAOPZT2QXEC3 \ / AMOS7 \ YOURUM ::
+#\[7]CV2CYNDPE3NPGFXAHU7ZTDAGKXHNV4LA75IDAYDPPO5URXBXQQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

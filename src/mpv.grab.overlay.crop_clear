@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = mpv.grab.overlay.crop_clear
-# descr = a kept frame's crop holds no overlay box [ painted counts as clear ]
+# descr = a crop clears paintable overlay boxes [ camera insets pass untouched ]
 # param = <dir> <index frame> -> TRUE | FALSE
 
 ## overlay=- : checked, none found. a frame without overlay= in a dir that  ##
@@ -18,7 +18,9 @@ my @crop = split m|,|, $frame->{'croprect'} // '';
 return FALSE if @crop != 4 or grep { not m{^\d+$} } @crop;
 
 foreach my $box ( split m|;|, $boxes ) {
-    my ( $fx, $fy, $fw, $fh ) = split m|,|, $box;
+    my @values = split m|,|, $box;
+    next if @values == 5 and $values[4] == 1;
+    my ( $fx, $fy, $fw, $fh ) = @values;
     return FALSE if not defined $fh;
     my ( $left,  $top ) = ( $fx * $width, $fy * $height );
     my ( $right, $bottom )
@@ -31,8 +33,8 @@ foreach my $box ( split m|;|, $boxes ) {
 }
 return TRUE;
 
-#,,.,,,,,,...,...,,..,.,,,.,.,,.,,.,.,.,,,.,,,..,,...,..,,...,,,,,,..,,..,..,,
-#CQIJQHG7DYZM6WRVT3I767H3DW2UQY7LWMJJEWKC6FNHSEVCY6QYKKX2RSZILNFUTGZD3HGKLLQLG
-#\\\|JFLZV2C3IS4PANMLEXT7QNDC45BP4AOT5LKN4CTRKPCKE4NPI4Q \ / AMOS7 \ YOURUM ::
-#\[7]VAV2BYWVQWPHHTQIQQAVDG4Q3AUUJRANBIYI6TXPODHDGKPVV2CQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,,.,,,..,,.,,..,,.,,,,..,.,.,.,.,..,,...,...,.,.,,.,,.,,,,.,,..,,
+#3YR3S4PU6XKK4T6QJQRPDTH2W32Y7VJYX5AVZSQJWOLJBD4SVUMIWS3LKZC6CI6BYPUMXF5OQOPCI
+#\\\|UTHORNSWI67IVFUEXUAJEZ344ZWIRFOZV5O6WCRAWXZKPDO6UYV \ / AMOS7 \ YOURUM ::
+#\[7]LDX2MDGWY2FUL4ALHBJ7HBGSGIKXW7COEO4RMVJ7IOE27ZQMQADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -30,10 +30,13 @@ my @lines  = sprintf 'grab-overlay : %u frame%s read, %u unread',
     $result->{'unread'} // 0;
 foreach my $segment ( ( $result->{'segments'} // [] )->@* ) {
     my $first = $job->{'paths'}->[ $segment->{'first'} ] // next;
-    push @lines, sprintf 'segment %s : %u frame%s : %s : %s',
+    my $line  = sprintf 'segment %s : %u frame%s : %s : %s',
         $first =~ s{^.*/}{}r =~ s{\.[a-z]+$}{}r, $segment->{'count'},
         <[base.cnt_s]>->( $segment->{'count'} ), $segment->{'state'},
         $segment->{'boxes'};
+    $line .= sprintf ' : inset %s %s', $ARG->{'state'}, $ARG->{'rect'}
+        foreach $segment->{'insets'}->@*;
+    push @lines, $line;
 }
 my $count = $job->{'recropped'};
 push @lines,
@@ -55,8 +58,8 @@ push @lines,
 );
 return TRUE;
 
-#,,.,,...,,,,,,..,,.,,.,,,,,,,.,,,.,,,,..,,.,,..,,...,...,.,.,,,.,,,.,...,,..,
-#JJ5QTMSZGH5C5NMKF4WCHJQ6BFJREETQPHMZSJ5AJW7EFHDM5R4KLT3IFPENT2LYYM42NIKTDMACA
-#\\\|D57VSN64UOZESL5ABDHQB7QAZMFEO5Y3K5OYW6B7ZQ4T4FQXKND \ / AMOS7 \ YOURUM ::
-#\[7]Y3LNFHJJT2UOVU7NBOZXFWFY466VZEDNHPIOYBS4KBNUNU7UG6BQ 7  DATA SIGNATURE ::
+#,,.,,..,,..,,..,,,,,,,.,,,..,.,,,,.,,.,,,.,.,..,,...,...,.,,,,,,,,..,,,.,,,.,
+#HWEK367Q6LDLOICV3MGPOQ32NL4ZGPB6PDHIAW7ECCOPL5RQE23SGY3L3XMLGDBXN67WSJJOQUEZW
+#\\\|NWFJWJDMKWKONZWATB2I4PSF6ANNURN2PBV5UBFJWQZUG42RGLB \ / AMOS7 \ YOURUM ::
+#\[7]LU4QHEQSCTSK5CYJZJJKAWLE6V54QLV56LE76UTYYGLFMO77PCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

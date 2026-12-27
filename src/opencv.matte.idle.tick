@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = opencv.matte.idle.tick
+# descr = stop the matte worker after its idle delay
+
+my $state = <[opencv.grab-select.state]>;
+delete $state->{'matte_idle_timer'};
+return <[opencv.matte.idle.arm]>
+    if defined $state->{'in_flight'}
+    or $state->{'queue'}->@*
+    or $state->{'batch'}->@*;
+delete $state->{'matte_idle'};
+return TRUE if not defined $state->{'worker'};
+return <[opencv.grab-select.worker.gone]>->('matte idle');
+
+0;
+
+#,,..,,,,,,,.,,.,,..,,...,,,,,.,,,,.,,,..,.,,,..,,...,...,,,.,.,,,.,,,..,,,..,
+#ZY5YFM5FQH7ZO3NWKV7OS7O2CTG5BCHJ62MXY76NQCGJ4XHBOYCV7BSBLBVGHMKSDMRZZF7FCMHI6
+#\\\|VJSFAJKEEN6EYQAM2OHHST7QQQDWHDOWFYPRFDHIRR6GYXBVFKO \ / AMOS7 \ YOURUM ::
+#\[7]DS4VJP2FYOCDWRSC5TSHWQDUDTDDUJO5VZLUTVHVRTGM7DFT5OAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

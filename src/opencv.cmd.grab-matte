@@ -1,0 +1,87 @@
+## [:< ##
+
+# name  = opencv.cmd.grab-matte
+# param = <session> <frame> [ cat and matte options ]
+# descr = BiRefNet mattes of selected cats in a grabbed frame
+
+## inference runs in the grab-select worker child. the source grab session ##
+## stays read-only. replies are deferred behind live grab-select frames    ##
+
+my $params = shift // {};
+my $usage
+    = 'usage : opencv.grab-matte <session> <frame-id> [ cat=<n|all> ] [ '
+    . 'bg=indigo|alpha|<r,g,b> ] [ pad=<factor> ] [ soft=<0..1> ] [ '
+    . 'feather=<px> ] [ grow=<-n..n> ] [ decontaminate=1 ]';
+my @args = split m|\s+|, $params->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => $usage }
+    if @args < 2
+    or $args[0] !~ m|^[A-Za-z0-9_-]+$|
+    or $args[1] !~ m|^[A-Za-z0-9_-]+$|;
+my %options = (
+    'cat'           => qw| all |,
+    'bg'            => qw| indigo |,
+    'pad'           => 1.15,
+    'soft'          => 0.5,
+    'feather'       => 0,
+    'grow'          => 0,
+    'decontaminate' => 0,
+);
+foreach my $option ( @args[ 2 .. $#args ] ) {
+    my ( $key, $value ) = split m|=|, $option, 2;
+    return { 'mode' => qw| false |, 'data' => $usage }
+        if not defined $value
+        or not exists $options{$key};
+    $options{$key} = $value;
+}
+return { 'mode' => qw| false |, 'data' => $usage }
+    if $options{'cat'} ne qw| all | && $options{'cat'} !~ m|^[1-9]\d*$|;
+return { 'mode' => qw| false |, 'data' => $usage }
+    if $options{'bg'} !~ m{^(?:indigo|alpha|\d{1,3},\d{1,3},\d{1,3})$};
+if ( $options{'bg'} =~ m|,| ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'background channels are 0..255'
+        }
+        if grep { $ARG > 255 } split m|,|, $options{'bg'};
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'pad must be a number of at least 1'
+    }
+    if $options{'pad'} !~ m|^\d+(?:\.\d+)?$|
+    or $options{'pad'} < 1;
+return { 'mode' => qw| false |, 'data' => 'soft must be between 0 and 1' }
+    if $options{'soft'} !~ m{^(?:0(?:\.\d+)?|1(?:\.0+)?)$};
+return {
+    'mode' => qw| false |,
+    'data' => 'feather must be a positive pixel number'
+    }
+    if $options{'feather'} !~ m|^\d+(?:\.\d+)?$|;
+return { 'mode' => qw| false |, 'data' => 'grow must be an integer' }
+    if $options{'grow'} !~ m|^-?\d+$|;
+return { 'mode' => qw| false |, 'data' => 'decontaminate expects 0 or 1' }
+    if $options{'decontaminate'} !~ m|^[01]$|;
+return {
+    'mode' => qw| false |,
+    'data' => 'grab-matte needs a deferred reply'
+    }
+    if not defined $params->{'reply_id'};
+
+my $state = <[opencv.grab-select.state]>;
+push $state->{'batch'}->@*,
+    {
+    'kind' => qw| single |,
+    'args' => ":matte $args[0] $args[1] "
+        . "@options{qw| cat bg pad soft feather grow decontaminate |}",
+    'reply_id' => $params->{'reply_id'},
+    };
+<[opencv.grab-select.pump]>;
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,.,,...,..,,...,,,.,.,.,,.,,...,..,,.,,,.,,,..,,...,...,..,,.,,,...,.,,,,,.,
+#6AGD32HNVFBCSQ5JFLDFYEAXNTB65QJO4VOAA4XHN2E5W3ZIMGUBSZZCSKGF6HW4E27ORBO5NQGR4
+#\\\|XZBZOP6Z5G2DOPTQLD4H3GZB3R7PB4MEBAVFHL3RN6KCJQL76ZA \ / AMOS7 \ YOURUM ::
+#\[7]ST3PVWCI6FG2S4E6IYT7LZQ3MGHLXFR6WE5UNIRNKCZA5UITWKCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

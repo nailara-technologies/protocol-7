@@ -1,0 +1,163 @@
+## [:< ##
+
+# name  = opencv.grab-matte.run
+# param = <session> <frame-id> <cat> <bg> <pad> <soft> <feather> <grow> <decontaminate>
+# descr = read grab rects and run BiRefNet cat mattes in the worker
+
+## runs in the grab-select worker only. select.index and select.overlay are ##
+## inputs, never outputs. inset fractions come from the matching scene row  ##
+
+my ($session, $frame_id, $cat,  $bg, $pad,
+    $soft,    $feather,  $grow, $decontaminate
+) = @ARG;
+my $grab_root  = <opencv.cfg.grab_root> // qw| /var/protocol-7/mpv/grab |;
+my $source_dir = "$grab_root/$session";
+my $index_path = "$source_dir/select.index";
+return { 'mode' => qw| false |, 'data' => 'select.index not found' }
+    if $session  !~ m|^[A-Za-z0-9_-]+$|
+    or $frame_id !~ m|^[A-Za-z0-9_-]+$|
+    or not -f $index_path;
+open( my $index_fh, '<:encoding(UTF-8)', $index_path )
+    or return {
+    'mode' => qw| false |,
+    'data' => "cannot read select.index [ \l$OS_ERROR ]"
+    };
+my ( @names, $selected );
+
+while ( my $line = readline $index_fh ) {
+    chomp $line;
+    my ( $name, $verdict, $rest ) = split m| |, $line, 3;
+    next if not defined $verdict;
+    push @names, $name;
+    next if $name ne $frame_id;
+    foreach my $token ( split m| |, $rest // '' ) {
+        my ( $key, $value ) = split m|=|, $token, 2;
+        $selected->{'rects'} = $value if $key eq qw| rects |;
+    }
+    $selected->{'name'} = $name;
+}
+close $index_fh;
+return { 'mode' => qw| false |, 'data' => 'frame not found in select.index' }
+    if not defined $selected;
+return { 'mode' => qw| false |, 'data' => 'frame has no cat rects' }
+    if not defined $selected->{'rects'};
+my @rects;
+foreach my $text ( split m|;|, $selected->{'rects'} ) {
+    my @rect = split m|,|, $text;
+    return {
+        'mode' => qw| false |,
+        'data' => 'bad cat rect in select.index'
+        }
+        if @rect != 4
+        or grep { !m|^-?\d+(?:\.\d+)?$| } @rect;
+    @rect = map { $ARG + 0 } @rect;
+    return {
+        'mode' => qw| false |,
+        'data' => 'bad cat rect in select.index'
+        }
+        if $rect[2] <= 0
+        or $rect[3] <= 0;
+    push @rects, \@rect;
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'cat number is outside the rect list'
+    }
+    if $cat ne qw| all | and $cat > @rects;
+my $frame_path = "$source_dir/$frame_id.png";
+return { 'mode' => qw| false |, 'data' => 'frame image not found' }
+    if not -f $frame_path;
+
+my %places;
+$places{ $names[$ARG] } = $ARG foreach 0 .. $#names;
+my @insets;
+my $overlay_path = "$source_dir/select.overlay";
+if ( open( my $overlay_fh, '<:encoding(UTF-8)', $overlay_path ) ) {
+    while ( my $line = readline $overlay_fh ) {
+        chomp $line;
+        my @parts = split m|\s+|, $line;
+        next if @parts < 4 or not exists $places{ $parts[0] };
+        my $first = $places{ $parts[0] };
+        next
+            if $parts[1] !~ m|^\d+$|
+            or $places{$frame_id} < $first
+            or $places{$frame_id} >= $first + $parts[1];
+        foreach my $token ( @parts[ 4 .. $#parts ] ) {
+            next if $token !~ m|^inset=kind:inset,state:[^,]+,rect:|;
+            my @fields = split m|,|, $token;
+            next if @fields != 6;
+            my @rect = ( $fields[2] =~ s|^rect:||r, @fields[ 3 .. 5 ] );
+            next if grep { !m|^\d*\.?\d+$| or $ARG < 0 or $ARG > 1 } @rect;
+            push @insets, [ map { $ARG + 0 } @rect ];
+        }
+    }
+    close $overlay_fh;
+}
+
+my $available = <[opencv.memory-available]> // 0;
+return {
+    'mode' => qw| false |,
+    'data' => sprintf 'matte : not enough memory [ '
+        . '%d GB available, 9 GB needed ]',
+    int( $available / 1024 )
+    }
+    if $available < 9 * 1024;
+<[opencv.model.verify]>->('segment')
+    or return {
+    'mode' => qw| false |,
+    'data' => 'segment model missing or invalid : run opencv.set-up'
+    };
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+my $output_dir = <opencv.matte_dir> . "/$session";
+<[file.make_path]>->(
+    $output_dir, 0750, <system.amos-zenka-user>, <system.amos-zenka-user>
+);
+return {
+    'mode' => qw| false |,
+    'data' => 'matte output directory not writable'
+    }
+    if not -d $output_dir or not -w $output_dir;
+my @background
+    = $bg eq qw| alpha |  ? qw| alpha |
+    : $bg eq qw| indigo | ? ( 60, 12, 8 )
+    :                       reverse split m|,|, $bg;
+my $request = {
+    'path'          => $frame_path,
+    'frame'         => $frame_id,
+    'output_dir'    => $output_dir,
+    'rects'         => \@rects,
+    'insets'        => \@insets,
+    'cat'           => $cat,
+    'bg'            => $bg eq qw| alpha | ? qw| alpha | : \@background,
+    'pad'           => $pad + 0,
+    'soft'          => $soft + 0,
+    'feather'       => $feather + 0,
+    'grow'          => $grow + 0,
+    'decontaminate' => $decontaminate + 0,
+};
+my $result;
+eval {
+    $result = Inline::Python::py_call_function( '__main__', 'grab_matte',
+        $request, <opencv.model_dir> );
+    1;
+} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+return {
+    'mode' => qw| false |,
+    'data' => 'no cat rect covers 6 percent of the frame'
+    }
+    if not $result->@*;
+my @lines = map {
+    sprintf '%s : cat %d %dx%d alpha %.2f%%',
+        @{$ARG}{qw| path cat width height |},
+        $ARG->{'coverage'}
+} $result->@*;
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+0;
+
+#,,.,,.,,,,..,.,,,.,,,,,,,,.,,,,,,.,.,...,,.,,..,,...,...,..,,.,,,.,.,,,,,,..,
+#UEZW7JH6G4A6BKYGDANSY3OIK73GGMAZCJJJPO4BOHX4J4HDBK552NQJCSZXTIZ7O3CXE3LRYMPT2
+#\\\|RG7PTGXGL6XL6AJ3MTNJEVLM5YNGFHPYYGLECRT6IJ7CECJZ4CU \ / AMOS7 \ YOURUM ::
+#\[7]J5MM6ZP7XHY372E55YSD7GEIOBWMGO45CE4DQLWRXEOL6JJ57MBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,7 +8,8 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer load-times buffer-erase \
                       features-detect features-match \
                       faces-detect faces-extract faces-compare \
-                      cats-detect grab-select grab-select-batch grab-overlay grab-ground nsfw-detect objects-detect \
+                      cats-detect grab-select grab-select-batch grab-overlay grab-ground grab-matte matte \
+                      nsfw-detect objects-detect \
                       batch-detect batch-extract batch-stop video-tracks pages \
                       set-up ring view filter-apply transform-warp view-snapshot \
                       view-close view-keep-open current snapshot child.reload child.commands
@@ -66,6 +67,18 @@ opencv.cfg.grab_overlay.crop_min_height = 96
 opencv.cfg.grab_overlay.inpaint_radius  = 3
 opencv.cfg.grab_overlay.inpaint_dilate  = 1
 opencv.cfg.grab_overlay.cat_overlap     = 0.15
+## camera insets : closed persistent frame around a different picture. ##
+## every unclipped side needs coverage, contrast to both bands, and a  ##
+## picture change                                                      ##
+opencv.cfg.grab_overlay.inset_min_area           = 0.03
+opencv.cfg.grab_overlay.inset_max_area           = 0.20
+opencv.cfg.grab_overlay.inset_persist            = 0.5
+opencv.cfg.grab_overlay.inset_line_coverage      = 0.55
+opencv.cfg.grab_overlay.inset_frame_contrast     = 12
+opencv.cfg.grab_overlay.inset_picture_difference = 18
+opencv.cfg.grab_overlay.inset_black_level        = 24
+opencv.cfg.grab_overlay.inset_frozen_level       = 1.8
+opencv.cfg.grab_overlay.inset_main_level         = 2.5
 ## ground calibration : one representative frame per brief 86 scene segment ##
 opencv.cfg.grab_ground.cut_level         = 34
 opencv.cfg.grab_ground.work_width        = 480
@@ -79,6 +92,12 @@ base.interval.cfg.type.opencv-grab-select-frame.cap_jitter = 4
 ## a ground pass : one deadline for a whole session's depth runs ##
 base.interval.cfg.type.opencv-grab-select-ground.minutes    = 13
 base.interval.cfg.type.opencv-grab-select-ground.cap_jitter = 13
+## a matte pass : several 1024 square BiRefNet runs on one frame ##
+base.interval.cfg.type.opencv-grab-select-matte.minutes    = 13
+base.interval.cfg.type.opencv-grab-select-matte.cap_jitter = 13
+## release the segment session and its worker after an idle matte pass ##
+base.interval.cfg.type.opencv-matte-idle.minutes    = 13
+base.interval.cfg.type.opencv-matte-idle.cap_jitter = 13
 opencv.cfg.page_min_area = 0.12
 opencv.cfg.page_axis_tolerance = 12
 opencv.cfg.page_corner_tolerance = 18
@@ -151,8 +170,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,.,,..,,,,.,.,,,...,,..,,,.,,..,,,.,..,,,,.,.,.,...,...,,..,,,.,,,.,.,.,...,
-#XDJHOELKL7KBGG4BRYIE6HQW2B3QRWOHOOMKLQXHZXEPNXNWMXYXKDQDJJEFZRPGUEPBXFF4FBIGG
-#\\\|AY5KVIXHDDYIR4FGDQ7LNZDT3BE7IDPDLJELAA4X6T63YARKJEA \ / AMOS7 \ YOURUM ::
-#\[7]UZ6CUIG5UEHJLGFASPWKD7JF33GQIDY22YZIVDTWBE4LPZFE7WBA 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,...,,,.,,.,,.,.,..,,,,,,,,.,.,.,.,.,...,...,,,.,,,.,...,...,,,,,
+#DSYZXGW7KY5YQCFGKIFHTXOFIJMTT6CJ3SRBX4XJRD7WQ43PDN6FSUZS2MNH6LYXC43XTJUTBPXDO
+#\\\|QEY6YTRQD5L5WNLZOSRGLXWA5HPW2DG7LM42KDYA5KBSUI7DOFZ \ / AMOS7 \ YOURUM ::
+#\[7]LPDZ6K2LV5INH4EJYZEMPE6VXQQSLPPYICOYVFQTSEPYLQ2LVABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

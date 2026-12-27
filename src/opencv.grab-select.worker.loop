@@ -47,6 +47,21 @@ READ: while (TRUE) {
                 $reply = <[opencv.grab-ground.run]>->($1);
                 return 1;
             }
+            if ( ( $args // '' )
+                =~ m{^:matte (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+)$}
+            ) {
+                $reply = <[opencv.grab-matte.run]>->(
+                    $1, $2, $3, $4, $5, $6, $7, $8, $9
+                );
+                return 1;
+            }
+            if ( ( $args // '' )
+                =~ m{^:generic-matte (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+)$}
+            ) {
+                $reply = <[opencv.matte.run]>
+                    ->( $1, $2, $3, $4, $5, $6, $7, $8 );
+                return 1;
+            }
             my $parsed = <[opencv.grab-select.parse]>->( $args // '' );
             $reply = $parsed->{'error'} // <[opencv.grab-select.run]>->(
                 $parsed->{'frame'}, $parsed->{'settings'}
@@ -75,8 +90,8 @@ POSIX::_exit(0);
 
 0;
 
-#,,.,,,,,,,,.,,.,,...,,..,..,,.,,,.,.,..,,...,..,,...,...,..,,.,,,,..,,,.,.,.,
-#WJ4EJYTKCC4ROKH6LJ7CMOFTXP2HSR367QAMJP4HLACKHIRRHDS2HNSQLQKF3MMSHXAFHAS7YKFMM
-#\\\|NNMUFJJJTTWFM7WEPW5SRIFQXZB73MYQK4LMZL6BGOCMKWKJ6AK \ / AMOS7 \ YOURUM ::
-#\[7]3X7D6CVDCWBGNY6P3OWS5F2QD62EBZVPEQYHDX274OIIQXJXT2AY 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,,.,.,,,,.,,,,,,,,,,,..,,,.,,,,,..,,...,...,,..,,..,,,.,,..,...,
+#7V5VHQWCBGIRZTBC34VURZQSL36FGEW3YRZCVKQVHQCBVOXI3XVF2LW6NQTZS7THNXRY3ZTOHC2EU
+#\\\|6EUZ5P3RZMDVOEZIUAYXCRGFDNUBBZ6KJZKHTNYI6A64KMYZOR4 \ / AMOS7 \ YOURUM ::
+#\[7]X37S3SF3HOG3CT5A5W35QBVSOXZ5QT4GELZBDA7PTP7SNEXAC2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

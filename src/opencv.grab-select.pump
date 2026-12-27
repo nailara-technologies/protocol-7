@@ -14,6 +14,7 @@ while ( not defined $state->{'in_flight'} ) {
     if ( not defined $item ) {
         <[base.zenki.resume_ondemand_timeout]>->(qw| opencv-grab-select |)
             if delete $state->{'idle_paused'};
+        <[opencv.matte.idle.arm]>;
         return TRUE;
     }
     if (    not defined $state->{'worker'}
@@ -33,13 +34,22 @@ while ( not defined $state->{'in_flight'} ) {
     }
     $item->{'id'}         = $state->{'next_id'}++;
     $state->{'in_flight'} = $item;
-    ## a ground pass covers a whole session : its own longer deadline ##
+    ## ground and matte passes need longer than one detection frame ##
     my $ground = ( $item->{'args'} // '' ) =~ m|\A:ground |;
-    my $delay  = <[base.interval.next]>->(
-        {   'type' => $ground ? qw| opencv-grab-select-ground |
+    my $matte  = ( $item->{'args'} // '' ) =~ m{\A:(?:matte|generic-matte) };
+    if ($matte) {
+        $state->{'matte_idle_timer'}->cancel
+            if defined $state->{'matte_idle_timer'};
+        delete $state->{'matte_idle_timer'};
+        delete $state->{'matte_idle'};
+    }
+    my $delay = <[base.interval.next]>->(
+        {     'type' => $matte ? qw| opencv-grab-select-matte |
+            : $ground ? qw| opencv-grab-select-ground |
             : qw| opencv-grab-select-frame |,
-            'state' => $ground ? ( $state->{'interval_ground'} //= {} )
-            : ( $state->{'interval'} //= {} )
+            'state' => $matte ? ( $state->{'interval_matte'} //= {} )
+            : $ground ? ( $state->{'interval_ground'} //= {} )
+            :           ( $state->{'interval'}        //= {} )
         }
     );
     $item->{'timer'} = <[event.add_timer]>->(
@@ -73,8 +83,8 @@ return TRUE;
 
 0;
 
-#,,..,..,,,,.,,,.,...,,..,.,.,.,.,.,,,,.,,,,,,..,,...,..,,,.,,.,,,,,.,..,,.,,,
-#XHGIQOYVFCSELKSELXOYI27DDRCMUGQWNK2TYCWFX2O6BEKD4PSVGSFJQ7SFO6I6KKCY56FCGEZHW
-#\\\|D47I7J2EREJHQXVAL5YRXTAKJAQ7NABP7M7UAKBR4JU7PJODQS3 \ / AMOS7 \ YOURUM ::
-#\[7]LUHAOCW7XBXBHL3TFQCYCZO2BNNWPZV3TRNVH2H3EEBZ7O2EMKDI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,..,..,,,..,...,,,,,,,.,,.,,,,,,..,,...,..,,..,,.,.,,,,,...,.,.,
+#I6RSLEHTAYHF3IQFFQADFREMG6KEA62BRPRT3PWR53VYS3SKABRHYU7KRH5FF3UEXADWMHRHUYOCE
+#\\\|HTBPWNOPVR6PV6EWAQAAFKMM5JLOQRUDONHPJQIWFFLUHQKSXXS \ / AMOS7 \ YOURUM ::
+#\[7]JCROQFCW7WQK3JAXNCW6RFZ7F6TPS6EV3F5UR7IMBHDFDTVYOUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

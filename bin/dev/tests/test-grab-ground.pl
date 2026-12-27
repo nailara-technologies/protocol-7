@@ -169,6 +169,12 @@ without_mask = _ground_from_depth(image, noisy, [], settings,
                                   vanishing_normal=normal)
 say(fit['samples'] < without_mask['samples'],
     'mask : cat rect samples stay out of the plane fit')
+inset_masked = _ground_from_depth(image, noisy, [], settings,
+                                 os.path.join(tmp, 'synthetic-inset-mask.jpg'),
+                                 focal=focal, vanishing_normal=normal,
+                                 insets=[[0.65, 0.55, 0.3, 0.35]])
+say(inset_masked['samples'] < without_mask['samples'],
+    'mask : inset samples stay out of the plane fit like cats')
 say(os.path.getsize(os.path.join(tmp, 'synthetic-grid.jpg')) > 1000,
     'debug : fitted floor grid image written')
 fallback = _ground_from_depth(image, noisy, [cat], settings,
@@ -221,6 +227,13 @@ def stub_vanishing(frame, initial_focal):
             'source': 'vanishing', 'normal': normal}
 plain_depth = _depth_anything
 plain_vanishing = _vanishing_focal
+with open(os.path.join(tmp, 'select.overlay'), 'w', encoding='utf-8') as record:
+    record.write('segment-1 6 undetermined - '
+                 'inset=kind:inset,state:black,rect:0.65,0.55,0.3,0.35\n')
+records = _ground_inset_records(tmp, paths)
+say(len(records) == 1 and records[0]['kind'] == 'inset' and
+    records[0]['state'] == 'black' and records[0]['first'] == 1,
+    'ground record : per-scene inset kind state rect and list place read')
 _depth_anything = stub_depth
 _vanishing_focal = stub_vanishing
 segmented = grab_ground(paths, '/unused', {'output_dir': tmp, 'work_width': width,
@@ -383,8 +396,8 @@ ok( !defined $code{'mpv.grab.ground.parse'}->('not a ground reply'),
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,.,,,.,.,..,,.,.,,..,...,,,.,..,,,,,,..,,..,,...,...,.,,,.,.,.,.,.,.,,,,,
-#HWTFIUDQB7T3L7CPUUYJDWUUWHFELVMVPLXRLC2PVCYUFPPTBVFOMUMEUXWJUSW7F4R6LYRZJZUR6
-#\\\|3EZRREOFZL2JUKGI44PQVMQRYJNGUL2X45ST4XHW2IS6VG7BVSA \ / AMOS7 \ YOURUM ::
-#\[7]FD2KXQJFPHSMER4KSWZQCFRUHPX7YKS5TGLAYSX6FK26Y7KMIOAI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,...,,,.,,,.,...,...,,..,.,.,,,.,..,,...,...,,,,,,..,...,,.,,,..,
+#6CFXZMNBWM72SUGUT6CUP2FDCLOTNQU3Q6JZ5OKFUZ5VX65WD6EEEXPYTSNBKCZ43WIEBEEA34P7Y
+#\\\|YVEEXDOUM2MVRAX7ZDSFCIVYDA6VOLHHLAO542HIB2I4KGTNO7F \ / AMOS7 \ YOURUM ::
+#\[7]3O2E5Q5BNW2ZHD55E7X5SPPFZUJEIOQCJ5FQZ7VUMQS7MFAT4IDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

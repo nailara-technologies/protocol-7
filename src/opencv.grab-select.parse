@@ -13,8 +13,8 @@ return {
         'mode' => qw| false |,
         'data' => 'usage : opencv.grab-select <frame> [ min=N ] [ '
             . 'lift=auto|0|1 ] [ crop=<path>|0 ] [ score=F ] [ '
-            . 'mask=x,y,w,h[;..] ] [ overlay=x,y,w,h[;..]|- ] [ '
-            . 'rects=x,y,w,h[;..] ]'
+            . 'mask=x,y,w,h[;..] ] [ overlay=x,y,w,h[,1][;..]|- ] '
+            . '[ rects=x,y,w,h[;..] ]'
     }
     }
     if not defined $frame
@@ -48,12 +48,14 @@ foreach my $option (@option_list) {
         $settings{'overlay'} = [];
     } elsif ( $key eq qw| overlay | and $value =~ m{^[0-9.,;]+$} ) {
         ## found stream overlays [ frame fractions ] : sharpness mask ##
-        ## unless a hand mask is given, the crop stays clear of them  ##
+        ## unless a hand mask wins. fifth 1 = inset                   ##
+        ## [ crop and paint leave it alone ]                          ##
         my @boxes;
         foreach my $part ( split m|;|, $value ) {
             my @box = split m|,|, $part;
             return { 'error' => $bad }
-                if @box != 4
+                if ( @box != 4 and @box != 5 )
+                or ( @box == 5 and $box[4] != 1 )
                 or grep { not m{^\d*\.?\d+$} or $ARG > 1 } @box;
             push @boxes, [ map { $ARG + 0 } @box ];
         }
@@ -89,8 +91,8 @@ return { 'frame' => $frame, 'settings' => \%settings };
 
 0;
 
-#,,..,,..,.,.,,..,,,,,,,.,,.,,,,,,,..,.,,,..,,..,,...,...,.,.,,..,...,.,.,,,,,
-#DNK4IH3OC4BLCD73773KFG22PM46UHULQDE2G7D3L7IZI6QWNLWKB6ARTMFAHSBJ4WPW6NN4JY6IU
-#\\\|H3QOZS4OMOHNFIF2CT5TNNPZHJSBASWQLMRIUV55MYGRGWNB6MD \ / AMOS7 \ YOURUM ::
-#\[7]BB6GPOXJVJOIMR2ZHLWY5JGLOAPOJ5HFD3WLLP2IZEFZWMA7FCDY 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,.,.,..,,,,,,,,,,.,.,..,,..,,..,,..,,...,...,..,,...,,..,..,,.,.,
+#V34NONKAYWF5O45IO4BTLQAFKLK2WCK7EFMHDJ3E4OBT3B7ZR3YTFSMLSOPL2NNX5DMKJZJ2375KK
+#\\\|Z32QUFWNN7BU2WSULNDPJGR3TOTKGGLO4CURLTOMBBVZYIY6VRF \ / AMOS7 \ YOURUM ::
+#\[7]VASJAEVTRT2JHH2XQNA6IXGHQI3YBJ5DNVDPDPRMSFDJAXREYYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

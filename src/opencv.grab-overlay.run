@@ -8,8 +8,8 @@
 ## [ a few seconds for a few hundred frames, never inside the zenka loop ]. ##
 ## listfile : one frame path per line. reply lines : frames N unread M \    ##
 ## segment <first> <count> <found|none|undetermined> <x,y,w,h[;..] in frame ##
-## fractions|-> scene=<g,..>  first counts the read frames from 0, in list  ##
-## order                                                                    ##
+## fractions|-> scene=<g,..> [ inset=<live|black|frozen>@x,y,w,h ] first    ##
+## counts the read frames from 0, in list order                             ##
 
 my $list_path = shift;
 return { 'mode' => qw| false |, 'data' => 'list file not found' }
@@ -34,7 +34,9 @@ my %settings = map { $ARG => $cfg->{$ARG} + 0 }
     qw| cut_level window persist steady_ratio scene_floor corner_zone
     edge_band max_area edge_density bright match level_match pad consensus
     crop_min_width crop_min_height inpaint_radius inpaint_dilate
-    cat_overlap |;
+    cat_overlap inset_min_area inset_max_area inset_min_frames inset_persist
+    inset_line_coverage inset_frame_contrast inset_picture_difference
+    inset_black_level inset_frozen_level inset_main_level |;
 
 ## the same worker serves the re-crop after this detection : install the   ##
 ## overlay crop policy here, with its thresholds from grab_overlay config. ##
@@ -53,8 +55,9 @@ def _clear_overlays(image, crop, cats, overlays, aspect_limit):
     settings = globals().get('_overlay_crop_settings', {})
     min_width = float(settings.get('crop_min_width', 96))
     min_height = float(settings.get('crop_min_height', 96))
-    boxes = [[fx * width, fy * height, fw * width, fh * height]
-             for fx, fy, fw, fh in overlays or []]
+    boxes = [[box[0] * width, box[1] * height,
+              box[2] * width, box[3] * height]
+             for box in overlays or [] if not (len(box) == 5 and box[4] == 1)]
     x, y, box_width, box_height = [float(value) for value in crop]
     rect = [x, y, x + box_width, y + box_height]
 
@@ -161,15 +164,20 @@ foreach my $segment ( ( $result->{'segments'} // [] )->@* ) {
             map { sprintf '%.4f', $ARG }
             $ARG->@*
     } $segment->{'boxes'}->@*;
-    push @lines, sprintf 'segment %d %d %s %s scene=%s',
+    my $line = sprintf 'segment %d %d %s %s scene=%s',
         $segment->{'first'}, $segment->{'count'}, $segment->{'state'},
         length $boxes ? $boxes : '-',
         join( ',', $segment->{'scene'}->@* );
+    foreach my $inset ( ( $segment->{'insets'} // [] )->@* ) {
+        $line .= sprintf ' inset=%s@%s', $inset->{'state'}, join ',',
+            map { sprintf '%.4f', $ARG } $inset->{'rect'}->@*;
+    }
+    push @lines, $line;
 }
 return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
 
-#,,..,..,,,,,,.,,,,,,,.,,,,..,..,,,..,.,.,.,,,..,,...,...,...,,.,,,,.,,,.,.,,,
-#4BQT2AFUM2OBIOFNOQWEV4CKXRQS7UWCJ7UIU4BF3OCUG3NLBYT3QJQXNYSY3KXDADKIAMQTZB4PC
-#\\\|55WJVHZE7OPPNYJFMRZRNVDJYJIN732Z57H4X5QCUZ5CIMTLLYM \ / AMOS7 \ YOURUM ::
-#\[7]GSOTEEU42QEI7ZNDYSRZZ36AMAXGMNL4LCNX3C443CR474KOOMCI 7  DATA SIGNATURE ::
+#,,..,,..,...,...,,.,,,,.,..,,...,.,.,,,,,.,.,..,,...,.,,,.,.,,..,.,,,...,..,,
+#S2DJMQFKLDA4CELGJQTV5DW2HV33NHBPSNSTIYOVKFSTSRXOWI3HCD7QM3JXKYDCHIBERDGQC5SGU
+#\\\|T7LUS7XFXNXHF6GT2NHZXYCYJSNUYLRQIUVWM2UDBRREQWOJUFJ \ / AMOS7 \ YOURUM ::
+#\[7]WZ6EEFOZDI2BEN6HNIDVLTBU73ODA7PICU747CZVOLB7DYDQZSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

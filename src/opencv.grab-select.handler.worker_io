@@ -31,6 +31,8 @@ while ( $worker->{'buffer'} =~ m|\A(\d+) (\S+) (\d+)\n| ) {
     ## a late answer of a frame that timed out is dropped ##
     next if not defined $flight or $flight->{'id'} != $id;
     delete $state->{'in_flight'};
+    $state->{'matte_idle'} = TRUE
+        if ( $flight->{'args'} // '' ) =~ m{\A:(?:matte|generic-matte) };
     <[opencv.grab-select.answer]>->(
         $flight, { 'mode' => $mode, 'data' => $text }
     );
@@ -45,8 +47,8 @@ return TRUE;
 
 0;
 
-#,,.,,...,,.,,.,,,,..,...,.,,,,,,,.,.,.,.,..,,..,,...,...,.,.,.,.,.,,,,,,,..,,
-#3ZOOTN3HVSMV32QBMDH4LD7PWDFIXYW4JOBUYRDOJP6K6J4S4VR4PHH4NIMAKTUWCF6YQVLLT5CZA
-#\\\|6CDSKJDCY56MT7VDH2SU24TJECFWP5HCQZXLNPIPK25W6MA7UGM \ / AMOS7 \ YOURUM ::
-#\[7]YVGAL3D4BKND27OIYHT5UGHAGHW3ACJYCYCXM7TX2VEJ275VEKAQ 7  DATA SIGNATURE ::
+#,,,.,...,.,,,,,,,,..,...,..,,.,.,.,.,,..,,.,,..,,...,...,.,.,,,.,.,,,.,.,,..,
+#VXDPKADOCNLZ7XHVDJ75JXURW2VSYBX4EE2IWQ5OWUMU7RE3OCO4P2XL2SI64NXPLEI5OLHFI7GSG
+#\\\|QGGGRIRPPVNSGG76EZ5KXCTQKW24VBPFVQW4U6KW256TEP4QOKN \ / AMOS7 \ YOURUM ::
+#\[7]UCWJ2T7UQE6VKKKQVSPVMWLEUAOU4PONMNP7DEPAXEQABZ7ZKECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

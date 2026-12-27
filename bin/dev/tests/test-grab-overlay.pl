@@ -195,6 +195,75 @@ result = grab_overlay(paths, {})
 say(result['unread'] == 1 and sum(s['count'] for s in result['segments']) == len(paths),
     'gap : an unread frame stays inside its segment')
 
+def inset_frames(name, mode, plan):
+    paths = []
+    frozen = rng.randint(20, 230, (230, 380, 3)).astype(np.uint8)
+    for index, (seed, corner) in enumerate(plan):
+        image = scene(seed) + rng.randint(0, 9, (720, 1280, 3)).astype(np.uint8)
+        if corner:
+            x, y = ((870, 0) if corner == 'rt' else (0, 490))
+            content = np.zeros((230, 380, 3), np.uint8)
+            if mode == 'live':
+                content = rng.randint(15, 245, content.shape).astype(np.uint8)
+            elif mode == 'frozen':
+                content = frozen.copy()
+            image[y:y + 230, x:x + 380] = content[:min(230, 720 - y),
+                                                  :min(380, 1280 - x)]
+            cv2.rectangle(image, (x, y), (x + 379, y + 229),
+                          (245, 245, 245), 5)
+        path = os.path.join(tmp, '%s_%03d.jpg' % (name, index))
+        cv2.imwrite(path, image)
+        paths.append(path)
+    return paths
+
+for mode in ('live', 'black', 'frozen'):
+    paths = inset_frames(mode, mode, [(31, 'rt')] * 8)
+    result = grab_overlay(paths, {})
+    records = [inset for segment in result['segments'] for inset in segment['insets']]
+    say(len(records) == 1 and records[0]['kind'] == 'inset' and
+        records[0]['state'] == mode,
+        'inset %s : persistent picture frame found, state recorded %s' %
+        (mode, [(item['state'], item['rect']) for item in records]))
+    if records:
+        rect = records[0]['rect']
+        say(rect[0] > 0.65 and rect[1] < 0.02 and 0.03 < rect[2] * rect[3] < 0.20,
+            'inset %s : top right rect in frame fractions %s' % (mode, rect))
+
+paths = inset_frames('inset-move', 'live', [(32, 'rt')] * 5 + [(33, 'lb')] * 5)
+segments = grab_overlay(paths, {})['segments']
+say(len(segments) == 2 and all(len(s['insets']) == 1 for s in segments) and
+    segments[0]['insets'][0]['rect'][0] > 0.6 and
+    segments[1]['insets'][0]['rect'][0] < 0.1,
+    'inset moving corners : each scene segment records its own rect')
+paths = inset_frames('inset-none', 'live', [(34, None)] * 8)
+say(all(not s['insets'] for s in grab_overlay(paths, {})['segments']),
+    'inset absent : no persistent rectangle record')
+
+def still_room_frames(kind):
+    paths = []
+    r = np.random.RandomState(70)
+    image = r.randint(65, 135, (720, 1280, 3)).astype(np.uint8)
+    image = cv2.GaussianBlur(image, (31, 31), 0)
+    if kind == 'wall':
+        cv2.rectangle(image, (0, 0), (500, 190), (210, 210, 210), 4)
+    elif kind == 'mat':
+        cv2.rectangle(image, (860, 500), (1279, 719), (190, 190, 190), 4)
+    else:
+        cv2.rectangle(image, (950, 30), (1230, 210), (190, 190, 190), 4)
+        cv2.line(image, (950, 30), (1010, 0), (190, 190, 190), 4)
+        cv2.line(image, (1230, 30), (1280, 0), (190, 190, 190), 4)
+        cv2.line(image, (1230, 210), (1280, 160), (190, 190, 190), 4)
+    for index in range(8):
+        path = os.path.join(tmp, 'still-room-%s_%03d.jpg' % (kind, index))
+        cv2.imwrite(path, image)
+        paths.append(path)
+    return paths
+
+for kind in ('wall', 'mat', 'box'):
+    paths = still_room_frames(kind)
+    say(all(not s['insets'] for s in grab_overlay(paths, {})['segments']),
+        'inset still room : %s geometry with a continuing picture is refused' % kind)
+
 # crops : a cut away from the box, a cat under it skipped, texture inpainted
 image = np.full((600, 1000, 3), 100, np.uint8)
 cv2.putText(image, 'kittenz', (810, 570), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (255, 255, 255), 3)
@@ -233,6 +302,11 @@ say(small['clear'] == 'paint', 'crop : a cut below the configured usable size is
 _install_overlay_crop({})
 cleared = _clear_overlays(image, [100, 100, 300, 200], [[150, 150, 100, 100]], overlay, 2.0)
 say(cleared['clear'] == 'none' and cleared['part'] is None, 'crop : no box in the crop -> none')
+inset_overlay = [[0.68, 0.0, 0.32, 0.32, 1]]
+cleared = _clear_overlays(image, [600, 0, 400, 300], [[650, 250, 100, 100]],
+                          inset_overlay, 2.0)
+say(cleared['clear'] == 'none' and cleared['part'] is None,
+    'inset crop : no cutting or inpainting of the second camera picture')
 
 # grab_select with rects given : no model, overlay kept out of crop + sharpness
 frame = scene(11)
@@ -253,8 +327,22 @@ say(len(masked['scene']) == 16, 'select : a 4x4 scene grid')
 hand = grab_select(path, '/nonexistent', {'rects': rect, 'overlay': [[0.0, 0.0, 0.1, 0.1]],
                                          'mask': fractions, 'crop_path': os.path.join(tmp, 'hand.png')})
 say(abs(hand['sharpness'] - masked['sharpness']) < 1e-6, 'select : a hand mask wins over found boxes')
+room_and_inset = grab_select(path, '/nonexistent', {
+    'rects': [[100.0, 400.0, 200.0, 200.0], [900.0, 20.0, 200.0, 150.0]],
+    'overlay': inset_overlay, 'crop_path': os.path.join(tmp, 'room-and-inset.png')})
+say(len(room_and_inset['cats']) == 1 and room_and_inset['cats'][0]['rect'][0] == 100,
+    'inset select : a second-camera cat is dropped before ranking')
+only_inset = grab_select(path, '/nonexistent', {
+    'rects': [[900.0, 20.0, 200.0, 150.0]], 'overlay': inset_overlay,
+    'crop_path': os.path.join(tmp, 'only-inset.png')})
+say(not only_inset['cats'] and only_inset['crop'] is None,
+    'inset select : an inset-only frame has no room crop')
 
 sample = os.environ.get('OLDSAMPLE')
+expect_inset = False
+if not sample and os.path.isdir('/var/protocol-7/mpv/grab/33p4h6udlgx76fy'):
+    sample = '/var/protocol-7/mpv/grab/33p4h6udlgx76fy'
+    expect_inset = True
 if sample and os.path.isfile(os.path.join(sample, 'select.index')):
     names = [line.split()[0] for line in open(os.path.join(sample, 'select.index'))
              if line.split()[1:2] == ['kept']]
@@ -268,8 +356,20 @@ if sample and os.path.isfile(os.path.join(sample, 'select.index')):
     started = time.time()
     result = grab_overlay(found, {})
     print('# oldsample : %d frames, %d segments, %.1f s' % (len(found), len(result['segments']), time.time() - started))
+    if expect_inset:
+        records = [inset for segment in result['segments'] for inset in segment['insets']]
+        say(any(inset['rect'][0] > 0.6 and inset['rect'][1] < 0.05
+                for inset in records), 'real session : the clipped top right inset is found read-only')
+    inset_counts = {'live': 0, 'black': 0, 'frozen': 0, 'none': 0}
+    for s in result['segments']:
+        state = s['insets'][0]['state'] if s['insets'] else 'none'
+        inset_counts[state] += s['count']
+    print('# insets : live %(live)d black %(black)d frozen %(frozen)d none %(none)d' % inset_counts)
     eras = {}
     for s in result['segments']:
+        for inset in s['insets']:
+            print('# inset segment %d count %d kind %s state %s rect %s' %
+                  (s['first'], s['count'], inset['kind'], inset['state'], inset['rect']))
         for place in range(s['first'], s['first'] + s['count']):
             era = os.path.basename(found[place]).split('_')[0]
             key = ' '.join(','.join('%.2f' % v for v in b) for b in s['boxes']) or s['state']
@@ -287,8 +387,9 @@ foreach my $line ( split m|\n|, $python_out ) {
     elsif ( $line =~ m{^FAIL - (.*)$} ) { ok( FALSE, "python : $1" ) }
     else                                { say "# $line" }
 }
-ok( $python_out =~ m{ok   - select : a hand mask},
-    'python : the driver ran to its end'
+ok( $python_out =~ m{ok   - inset select : an inset-only frame}
+        && $python_out !~ m{Traceback},
+    'python : the driver ran through inset selection without an exception'
 );
 
 ## perl : stubs ##
@@ -343,6 +444,14 @@ ok( $code{'opencv.grab-select.parse'}
 );
 ok( $code{'opencv.grab-select.parse'}->("$frame rects=1,2,3")->{'error'},
     'parse : a rect needs four numbers' );
+$parsed = $code{'opencv.grab-select.parse'}
+    ->("$frame overlay=0.68,0,0.32,0.32,1");
+ok( !$parsed->{'error'} && $parsed->{'settings'}{'overlay'}[0][4] == 1,
+    'parse : the fifth overlay value marks kind inset' );
+ok( $code{'opencv.grab-select.parse'}->("$frame overlay=0.68,0,0.32,0.32,2")
+        ->{'error'},
+    'parse : an unknown overlay kind is refused'
+);
 
 ## parse_reply : clear + scene ##
 my $reply
@@ -369,6 +478,16 @@ ok( $op->{'frames'} == 5
 );
 ok( !defined $code{'mpv.grab.overlay.parse'}->('error x'),
     'overlay.parse : junk = undef' );
+my $inset_parse
+    = $code{'mpv.grab.overlay.parse'}
+    ->(   "frames 4 unread 0\nsegment 0 4 undetermined - scene="
+        . join( ',', (50) x 16 )
+        . " inset=black\@0.6800,0.0000,0.3200,0.3200\n" );
+ok( $inset_parse->{'segments'}[0]{'insets'}[0]{'kind'} eq 'inset'
+        && $inset_parse->{'segments'}[0]{'insets'}[0]{'state'} eq 'black'
+        && $inset_parse->{'segments'}[0]{'insets'}[0]{'rect'} =~ m{^0\.68},
+    'overlay.parse : kind state and rect of an inset record'
+);
 
 ## scene_cut ##
 ok( $code{'mpv.grab.overlay.scene_cut'}->( [ (50) x 16 ], [ (120) x 16 ] ),
@@ -408,6 +527,10 @@ ok( $code{'mpv.grab.overlay.crop_clear'}->(
 ok( $code{'mpv.grab.overlay.crop_clear'}
         ->( $dir, { %frame, 'overlay' => '-' } ),
     'crop_clear : overlay=- passes'
+);
+ok( $code{'mpv.grab.overlay.crop_clear'}
+        ->( $dir, { %frame, 'overlay' => '0.68,0,0.32,0.32,1' } ),
+    'crop_clear : an inset may remain in the crop untouched'
 );
 open my $touch, '>', "$dir/select.overlay" or die $OS_ERROR;
 close $touch;
@@ -683,11 +806,85 @@ ok( $code{'mpv.grab.overlay.avoided'}->( '0,0.8,0.2,' . '0.2', '-' ) eq
     'avoided : mask alone, checked none, nothing'
 );
 
+## inset flow : undetermined logo state does not suppress the inset record ##
+my $isid = 'insettest1';
+my $idir = "$tmp/$isid";
+mkdir $idir or die $OS_ERROR;
+$data{'mpv'}{'grab'}{'sessions'}{$isid} = { 'dir' => $idir, 'select' => {} };
+open $index, '>:encoding(UTF-8)', "$idir/select.index" or die $OS_ERROR;
+foreach my $name (qw| i_1 i_2 |) {
+    open my $fh, '>', "$idir/$name.png" or die $OS_ERROR;
+    close $fh;
+    my $rects
+        = $name eq 'i_1'
+        ? '100,400,200,200;900,20,200,150'
+        : '900,20,200,150';
+    print {$index} "$name kept reason=first cats=2 sharp=50 "
+        . "crop=$name.cats.png rects=$rects size=1280x720\n";
+}
+close $index;
+@sent = ();
+$call = { 'args' => $isid, 'reply_id' => 'inset-reply' };
+$code{'mpv.cmd.grab-overlay'}->();
+my $inset_reply
+    = "frames 2 unread 0\nsegment 0 2 undetermined - scene="
+    . join( ',', (50) x 16 )
+    . " inset=live\@0.6800,0.0000,0.3200,0.3200\n";
+$code{'mpv.grab.overlay.handler.reply'}->(
+    {   'mode'   => 'size',
+        'data'   => $inset_reply,
+        'params' => $sent[-1]{'reply'}{'params'}
+    }
+);
+ok( $data{'mpv'}{'grab'}{'sessions'}{$isid}{'select'}{'overlay'} eq
+        '0.6800,0.0000,0.3200,0.3200,1',
+    'inset reply : live selection carries the '
+        . 'marked inset despite logo undetermined'
+);
+open my $overlay_record, '<', "$idir/select.overlay" or die $OS_ERROR;
+my $overlay_record_text
+    = do { local $INPUT_RECORD_SEPARATOR = undef; <$overlay_record> };
+close $overlay_record;
+ok( $overlay_record_text
+        =~ m{inset=kind:inset,state:live,rect:0\.6800,0\.0000,0\.3200,0\.3200},
+    'inset reply : select.overlay records kind state and rect'
+);
+open $list_fh, '<', "$idir/overlay-recrop.list" or die $OS_ERROR;
+@recrop = <$list_fh>;
+close $list_fh;
+ok( @recrop == 2
+        && $recrop[0] =~ m{overlay=0\.6800,0\.0000,0\.3200,0\.3200,1 },
+    'inset reply : both old frames are re-cropped against the inset'
+);
+$code{'mpv.grab.overlay.handler.recrop'}->(
+    {   'mode' => 'size',
+        'data' => "frame $idir/i_1.png\nsize 1280 720\nplain 2\nlift "
+            . "0\nsharpness 9.000\ncrop $idir/i_1.cats.png "
+            . "50,350,300,300\nclear none\ncat 100,400,200,200 0.0 "
+            . "plain\n\nframe $idir/i_2.png\nsize 1280 720\nplain "
+            . "1\nlift 0\nsharpness 0.000\n",
+        'params' => $sent[-1]{'reply'}{'params'}
+    }
+);
+$frames = $code{'mpv.grab.select.read_index'}->($idir);
+%by     = map { $ARG->{'name'} => $ARG } @{$frames};
+ok( $by{'i_1'}{'cats'} == 1
+        && $by{'i_1'}{'rects'} eq '100,400,200,200'
+        && $by{'i_1'}{'clear'} eq 'none',
+    'inset recrop : the room cat stays and the inset cat leaves the index'
+);
+ok( $by{'i_2'}{'cats'} == 0
+        && $by{'i_2'}{'rects'} eq '-'
+        && $by{'i_2'}{'reason'} eq 'inset-only'
+        && !length $by{'i_2'}{'crop'},
+    'inset recrop : an inset-only frame has no ranked cat or crop'
+);
+
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,.,.,...,.,,,,..,.,.,,,.,.,.,.,.,.,.,..,,...,...,,..,..,,.,,,,.,,..,,
-#DWNZUTLUBKLZG3ZLDNA2F6WOFKCA3X4M647QG5SIPBGJ6JX57KYP65SEJKVQ6ORWGINN362M66OTS
-#\\\|7N5HQ3IVL6KXNA4SEOKOF7KZGWO5VDW6UADIQSMIH35RPESBV6Q \ / AMOS7 \ YOURUM ::
-#\[7]VPQ372HWN25SOFBXKCI7P23GZDKXWOFQ64EPNCQB67RUJRMXHWBA 7  DATA SIGNATURE ::
+#,,..,,..,,,,,...,...,,,,,.,,,.,,,,..,..,,.,,,..,,...,...,..,,..,,,..,,,.,..,,
+#MAO6AAU2RXPRABYARXM2CCX4QMZC4LVLIU5GSRZTCCC2C45OVVMKWRSH6HQEJJMTTOT5I3X6VN2FA
+#\\\|OANDZBT5FPEJ6FZINQ336R7RPYGNIG5WKP5RV7OUA4NTWEJQL6Z \ / AMOS7 \ YOURUM ::
+#\[7]52X6JTMKHLHXQU5TZ7OLOOPSHV6TMS7ZYGK2LDAX5ETIJLGV5WCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

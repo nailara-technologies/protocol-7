@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = mpv.grab.overlay.parse
-# descr = opencv.grab-overlay reply lines -> { frames, unread, segments => [ { first count state boxes scene } ] }
+# descr = overlay reply -> scene segments with logo boxes and inset records
 # param = <reply text> -> hash | undef
 
 ## boxes stay the reply string                                          ##
@@ -13,22 +13,32 @@ foreach my $line ( split m|\n|, $text ) {
     if ( $line =~ m{^frames (\d+) unread (\d+)$} ) {
         @{$result}{qw| frames unread |} = ( $1 + 0, $2 + 0 );
     } elsif ( $line
-        =~ m{^segment (\d+) (\d+) (found|none|undetermined) ([0-9.,;]+|-) scene=(\d+(?:,\d+){15})$}
+        =~ m{^segment (\d+) (\d+) (found|none|undetermined) ([0-9.,;]+|-) scene=(\d+(?:,\d+){15})(.*)$}
     ) {
-        push $result->{'segments'}->@*,
-            {
+        my $segment = {
             'first' => $1 + 0,
             'count' => $2 + 0,
             'state' => $3,
             'boxes' => $4,
             'scene' => [ map { $ARG + 0 } split m|,|, $5 ],
-            };
+        };
+        my $tail = $6;
+        while ( $tail =~ m{ inset=(live|black|frozen)\@([0-9.,]+)}g ) {
+            push $segment->{'insets'}->@*,
+                {
+                'kind'  => qw| inset |,
+                'state' => $1,
+                'rect'  => $2,
+                };
+        }
+        $segment->{'insets'} //= [];
+        push $result->{'segments'}->@*, $segment;
     }
 }
 return defined $result->{'frames'} ? $result : undef;
 
-#,,..,.,.,,,.,,,,,,..,,,,,,..,..,,,,,,.,,,,.,,..,,...,...,,,.,...,...,.,.,,,.,
-#ECVPWRX22NCYWEJRNOAGLZQNSLPDV5ONP2AE4ZRUVDAJR4SP2UIWHIAWKDB75CORW7WKJAXEWBWSE
-#\\\|DOKWDLAXWJD4YV7JDRA5D5JCSNR4RA7THAJBZULIZIXHJJGRDBN \ / AMOS7 \ YOURUM ::
-#\[7]ULDBIMDNQTX53VEINMCP7QDNBQVBY2F3UHDEOKORQKYDEGCJWMBQ 7  DATA SIGNATURE ::
+#,,..,...,,.,,,..,,,.,.,.,...,,..,.,.,,,,,,.,,..,,...,...,.,.,...,,,,,,.,,..,,
+#TNR2JLCQKZTSWF65VN6ZNUTAYNFOAQPFPUSFW24J727ZESQVOXYLVXQLSAFUFXV6YGVCGBS6AN6AM
+#\\\|STEKIDQMAXCK2OWR6HVNJBDYWOIBUZMTZPXI2V2FEQ7UXM6OHVG \ / AMOS7 \ YOURUM ::
+#\[7]V4YD6P3G7UQZ73U3G7VUVFWFCAXIBD53CX2RZTKFE4PJ5VSU7WAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -24,21 +24,35 @@ if ( not defined $parsed ) {
 $job->{'result'} = $parsed;
 
 ## frame name -> boxes of its segment [ undetermined segments stay out ] ##
+my $transport = sub {
+    my $segment = shift;
+    my @boxes   = $segment->{'boxes'} ne qw| - | ? $segment->{'boxes'} : ();
+    push @boxes, $ARG->{'rect'} . ',1' foreach $segment->{'insets'}->@*;
+    return @boxes ? join( ';', @boxes ) : '-';
+};
 my ( %assign, @lines );
 foreach my $segment ( $parsed->{'segments'}->@* ) {
     my $first = $job->{'paths'}->[ $segment->{'first'} ] // next;
     ( my $first_name = $first ) =~ s{^.*/}{};
     $first_name =~ s{\.[a-z]+$}{};
-    push @lines, sprintf "%s %d %s %s\n", $first_name, $segment->{'count'},
+    my $line = sprintf '%s %d %s %s', $first_name, $segment->{'count'},
         $segment->{'state'}, $segment->{'boxes'};
-    next if $segment->{'state'} eq qw| undetermined |;
+    foreach my $inset ( $segment->{'insets'}->@* ) {
+        $line .= sprintf ' inset=kind:inset,state:%s,rect:%s',
+            $inset->{'state'}, $inset->{'rect'};
+    }
+    push @lines, "$line\n";
+    next
+        if $segment->{'state'} eq qw| undetermined |
+        and not $segment->{'insets'}->@*;
+    my $boxes = $transport->($segment);
     foreach my $index (
         $segment->{'first'} .. $segment->{'first'} + $segment->{'count'} - 1 )
     {
         my $path = $job->{'paths'}->[$index] // next;
         ( my $name = $path ) =~ s{^.*/}{};
         $name =~ s{\.[a-z]+$}{};
-        $assign{$name} = { 'path' => $path, 'boxes' => $segment->{'boxes'} };
+        $assign{$name} = { 'path' => $path, 'boxes' => $boxes };
     }
 }
 $job->{'assign'} = \%assign;
@@ -61,21 +75,22 @@ my $session
 my $last = $parsed->{'segments'}->[-1];
 if (    defined $session
     and defined $last
-    and $last->{'state'} ne qw| undetermined | ) {
+    and ( $last->{'state'} ne qw| undetermined | or $last->{'insets'}->@* ) )
+{
     my $select = $session->{'select'};
     my $was    = $select->{'overlay'} // 'unset';
-    $select->{'overlay'} = $last->{'boxes'};
+    my $boxes  = $transport->($last);
+    $select->{'overlay'} = $boxes;
     <[base.logs]>->(
-        1, '[%s] grab overlay : %s',
-        $job->{'sid'},
-        $last->{'boxes'} eq '-' ? 'no overlay' : "boxes $last->{'boxes'}"
-    ) if $was ne $last->{'boxes'};
+        1,             '[%s] grab overlay : %s',
+        $job->{'sid'}, $boxes eq '-' ? 'no overlay' : "boxes $boxes"
+    ) if $was ne $boxes;
 }
 return <[mpv.grab.overlay.finish]>->($job) if not $job->{'recrop'};
 return <[mpv.grab.overlay.recrop]>->($job);
 
-#,,..,,..,,..,,,,,.,.,.,.,.,,,,,.,.,,,,,.,,,,,..,,...,...,,,.,.,,,,,,,,.,,.,,,
-#6BPAYT6CCYL4VRPN3PYNAFHLANVJK74UAAYPEOWQYOQD73IFTA4W7VDGZLSQ5EECA7D2VUVVNWONM
-#\\\|57I53QPHZ2LBTCJKNN4NP4SPKKNFTVLVUN6Q5QFY5PPPIW4TQTR \ / AMOS7 \ YOURUM ::
-#\[7]VCR4AXLE5DBGLEYNEIYIL3EQ7UMI7XF7RJ7GFLUFVGQMFXIBA4CI 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,,,,,,..,,,.,.,,,...,,.,,...,,..,..,,...,...,..,,,.,,...,,..,,,,,
+#GVCJ5LDTWS2Q326FA4LZRJ73NLTEV6V5VWPAOTMMRHY23MLX7LMZT5QXWZKWO7BJFKAYDSRZGJQUS
+#\\\|3ROSICYA5BFDJYZTFG5V6JRPBCYB7GX35V5Z6FKTTEJFSERDKLJ \ / AMOS7 \ YOURUM ::
+#\[7]ITJKO72SHJACZMDWTDGIXEZ337GYZKSKIKM4EIHAZJ6TXMRY2AAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

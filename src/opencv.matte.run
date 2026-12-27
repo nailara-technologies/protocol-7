@@ -1,0 +1,125 @@
+## [:< ##
+
+# name  = opencv.matte.run
+# param = <hex image path> <selector> <bg> <pad> <soft> <feather> <grow> <decontaminate>
+# descr = run generic BiRefNet mattes in the grab-select worker
+
+my ( $hex_path, $selector, $bg, $pad, $soft, $feather, $grow, $decontaminate )
+    = @ARG;
+my $image_path = pack 'H*', $hex_path // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'image path must be absolute and readable'
+    }
+    if $image_path !~ m|^/|
+    or not -f $image_path
+    or not -r $image_path;
+my @rects;
+my $class = '';
+if ( $selector =~ m|^box=(.*)$| ) {
+    my @box = split m|,|, $1;
+    return {
+        'mode' => qw| false |,
+        'data' => 'box expects x,y,w,h with positive size'
+        }
+        if @box != 4
+        or grep { !m|^-?\d+(?:\.\d+)?$| } @box;
+    return {
+        'mode' => qw| false |,
+        'data' => 'box expects x,y,w,h with positive size'
+        }
+        if $box[2] <= 0
+        or $box[3] <= 0;
+    @rects = ( [ map { $ARG + 0 } @box ] );
+} elsif ( $selector =~ m|^class=(.*)$| ) {
+    $class = $1;
+    return { 'mode' => qw| false |, 'data' => 'bad yolox class' }
+        if $class !~ m|^[a-z][a-z ]*$|;
+} elsif ( $selector ne qw| salient | ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'matte expects box class or salient'
+    };
+}
+
+my $available = <[opencv.memory-available]> // 0;
+return {
+    'mode' => qw| false |,
+    'data' => sprintf 'matte : not enough memory [ '
+        . '%d GB available, 9 GB needed ]',
+    int( $available / 1024 )
+    }
+    if $available < 9 * 1024;
+if ( length $class ) {
+    <[opencv.model.verify]>->('yolo')
+        or return {
+        'mode' => qw| false |,
+        'data' => 'yolo model missing or invalid : run opencv.set-up'
+        };
+}
+<[opencv.model.verify]>->('segment')
+    or return {
+    'mode' => qw| false |,
+    'data' => 'segment model missing or invalid : run opencv.set-up'
+    };
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+my $output_dir = <opencv.matte_dir> . qw| /files |;
+<[file.make_path]>->(
+    $output_dir, 0750, <system.amos-zenka-user>, <system.amos-zenka-user>
+);
+return {
+    'mode' => qw| false |,
+    'data' => 'matte output directory not writable'
+    }
+    if not -d $output_dir or not -w $output_dir;
+my ($name) = $image_path =~ m|([^/]+)$|;
+$name =~ s|\.[^.]*$||;
+$name =~ s|[^A-Za-z0-9_-]+|_|g;
+$name = qw| matte | if not length $name;
+my @background
+    = $bg eq qw| alpha |  ? qw| alpha |
+    : $bg eq qw| indigo | ? ( 60, 12, 8 )
+    :                       reverse split m|,|, $bg;
+my $request = {
+    'path'          => $image_path,
+    'frame'         => $name,
+    'output_dir'    => $output_dir,
+    'rects'         => \@rects,
+    'cat'           => qw| all |,
+    'bg'            => $bg eq qw| alpha | ? qw| alpha | : \@background,
+    'pad'           => $pad + 0,
+    'soft'          => $soft + 0,
+    'feather'       => $feather + 0,
+    'grow'          => $grow + 0,
+    'decontaminate' => $decontaminate + 0,
+    'class'         => $class,
+};
+$request->{'rects'} = [ [ 0, 0, 0, 0 ] ] if $selector eq qw| salient |;
+my $result;
+eval {
+    if ( $selector eq qw| salient | ) {
+        my $size = Inline::Python::py_call_function( '__main__', 'image_size',
+            $image_path );
+        $request->{'rects'} = [ [ 0, 0, $size->[0], $size->[1] ] ];
+    }
+    $result = Inline::Python::py_call_function( '__main__', 'image_matte',
+        $request, <opencv.model_dir> );
+    1;
+} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+return { 'mode' => qw| false |, 'data' => 'no matte output produced' }
+    if not $result->@*;
+my @lines = map {
+    sprintf '%s : matte %d %dx%d alpha %.2f%%',
+        @{$ARG}{qw| path cat width height |},
+        $ARG->{'coverage'}
+} $result->@*;
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+0;
+
+#,,,,,.,.,,,,,,.,,..,,,,,,.,.,.,.,,.,,.,,,,,,,..,,...,...,,,.,,,,,.,.,...,...,
+#UBL5RZVSHR43MJGLMSSYDHLLAEGQTKZU3SYTPBI5II34XYIB7NTEJCUYI2KUB75XM67UNYCM6MHDS
+#\\\|FJ6ACHF2Q6TSXXXNOELMUCIDWFY46TNZIIYRRGTAWKQM6F2VK5W \ / AMOS7 \ YOURUM ::
+#\[7]UP6AMRY2WT5DQMA5XVJFENX5P6IT4MEUQKR2BMMFWCJVFBD5UYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
