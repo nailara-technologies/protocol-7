@@ -9,15 +9,15 @@ return FALSE if not defined $code{'channels.client.presence_subscribe'};
 return <[channels.client.presence_subscribe]>->(
     {   'category' => qw| speech |,
         'channel'  => qw| speech |,
-        'owner'    => <tts.cfg.speech.amos_user> // <system.AMOS-user>
+        'subject'  => <tts.cfg.speech.amos_user> // <system.AMOS-user>
             // qw| amos |,
         'on_event' => qw| tts.speech.receive |,
         'on_gone'  => qw| tts.speech.presence_gone |,
     }
 );
 
-#,,.,,.,.,.,.,,.,,,.,,..,,,..,,.,,,.,,.,.,..,,..,,...,...,,..,..,,.,.,.,.,...,
-#K3BJLLUHBBXK5MQE4QAYNJYUNATJ2T7IK4WBSLKS4IUCFE4TVHHIV7L6WF23UOGOMPYMBAWJNTDLW
-#\\\|KRTGW426J4C7WBFPO72ZZLHMRBEZGNQJYUVINRU6JT6E44CPHFX \ / AMOS7 \ YOURUM ::
-#\[7]ETOMGGXVLATPO44HE67KJQ64C6XCGQ6BGJOKQIC6XW6DSQPP5UAI 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,,,,,..,,..,,..,,..,,,,.,,.,,..,,..,,...,...,,,.,..,,..,,.,,,,..,
+#WSQ322J565RWVF2RAPVO3PXVIWYTYECGPHNVRVHPFF3H7M2HHM4SVMR7UD7SSWFY3MYQ5ZXQMJA66
+#\\\|MIDKZQ3RBAW32C4ZBGNRIMG2OMUPOFQRVQ4EX2QCURF2XU36ECH \ / AMOS7 \ YOURUM ::
+#\[7]SGXARM4DA6LZ24I6S7Q3HIBCV4WMBV2U2QPX6POVK2ITQNN7LMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

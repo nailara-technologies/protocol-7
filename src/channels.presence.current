@@ -2,12 +2,12 @@
 
 # name  = channels.presence.current
 # descr = selected host from per-host race-free cube presence snapshots
-# param = <owner>
+# param = <subject>
 # return = host or undef for gone \ unknown
 
-my $owner = shift // '';
-return undef if $owner !~ m|\A[\w.*-]{1,64}\z|;
-my $hosts = ( <channels.presence> // {} )->{$owner};
+my $subject = shift // '';
+return undef if $subject !~ m|\A[\w.*-]{1,64}\z|;
+my $hosts = ( <channels.presence> // {} )->{$subject};
 return undef if ref $hosts ne qw| HASH |;
 my @present = grep {
     ref $hosts->{$ARG} eq qw| HASH |
@@ -19,8 +19,8 @@ my ($host)
     @present;
 return $host;
 
-#,,,.,..,,,,,,,,.,,,.,,.,,.,,,,,,,...,,,,,..,,..,,...,...,,,.,.,.,,,,,,,,,..,,
-#BDQRFBAXHHVRMCZCDAPCGHBPIHMA4T4ISUSSFTMVZEPY3ELMUT4Z3ZYINM6FUZ3AACZ7LJSRMO5DS
-#\\\|HGV74XLN6ON5E5WVG2C3MEFVET57RWB62QBOQRLE3N7LZ4K6E4U \ / AMOS7 \ YOURUM ::
-#\[7]OVOVCT22ZBEC7VZH4UJTOTWRYFJ6VEMLF6RVZRWENQSBONORO6BI 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,,,,,,..,,,,,,.,,..,,,.,,,.,,.,,,..,,...,...,,.,,,..,,.,,,,.,.,.,
+#MSK7WIV52NJ3ZOCS6WODYH45FONTXHUD34SIJ3FTUURTWV3HYQB6U6M6VT7C2LAUNO5X76Y74PD7M
+#\\\|GBCXKAPQCETTQE37TOVDRMF7SGWSMPGBDHJUYZ3GR7THLWW4KXC \ / AMOS7 \ YOURUM ::
+#\[7]I665TZFLLKR5XBF32G2YDPAI3TZAF7OO4NEMOZIBELUU5DZMKGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

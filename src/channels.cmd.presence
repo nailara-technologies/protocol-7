@@ -1,36 +1,36 @@
 ## [:< ##
 
 # name  = channels.cmd.presence
-# descr = record a cube owner presence snapshot for one host
-# param = <owner> <host> <state> <ntime> <source-host>
+# descr = record a cube subject presence snapshot for one host
+# param = <subject> <host> <state> <ntime> <source-host>
 
-my ( $owner, $host, $state, $ntime, $src ) = split m{\s+},
+my ( $subject, $host, $state, $ntime, $src ) = split m{\s+},
     ( $call->{'args'} // '' );
 return { 'mode' => qw| false |, 'data' => 'presence arguments refused' }
-    if ( $owner // '' ) !~ m|\A[\w.*-]{1,64}\z|
+    if ( $subject // '' ) !~ m|\A[\w.*-]{1,64}\z|
     or ( $host  // '' ) !~ m|\A[\w.-]{1,64}\z|
     or ( $state // '' ) !~ m{\A(?:present|gone|unknown)\z}
     or ( $ntime // '' ) !~ m|\A\d+\z|;
 $host = lc($host);
-my $old = ( <channels.presence> // {} )->{$owner}{$host};
+my $old = ( <channels.presence> // {} )->{$subject}{$host};
 return { 'mode' => qw| true |, 'data' => 'older' }
     if defined $old and $old->{'ntime'} > $ntime;
 
 my $speech = defined $code{'channels.speech.target'};
-my $before = $speech ? <[channels.speech.target]>->($owner) : undef;
+my $before = $speech ? <[channels.speech.target]>->($subject) : undef;
 <channels.presence> //= {};
-<channels.presence>->{$owner}{$host} = {
+<channels.presence>->{$subject}{$host} = {
     'state' => $state,
     'ntime' => $ntime,
 };
 if ($speech) {
-    my $after = <[channels.speech.target]>->($owner);
+    my $after = <[channels.speech.target]>->($subject);
     <[channels.speech.retarget]>->( $before, $after )
         if ( $before // '' ) ne ( $after // '' );
 }
 my $local = lc( <system.node.name> // qw| local | );
 if ( ( $src // '' ) eq $local ) {
-    my $args = join ' ', $owner, $host, $state, $ntime, $local;
+    my $args = join ' ', $subject, $host, $state, $ntime, $local;
     foreach my $dst (<[channels.hosts]>) {
         next if $dst eq $local;
         my $target = ( <channels.cfg.host_command> // {} )->{$dst}
@@ -44,8 +44,8 @@ if ( ( $src // '' ) eq $local ) {
 }
 return { 'mode' => qw| true |, 'data' => qw| recorded | };
 
-#,,.,,..,,,..,..,,...,..,,,.,,,.,,,..,.,,,,,.,..,,...,..,,,,,,.,.,,..,...,,.,,
-#AM6EPN7YZDZBX644FC3YO2XF3SSNSNIB2CKKEPWCDAMZ4SLVYCRXW7MIIUWITDWH6U44LNBRWKSRY
-#\\\|ZQOSP5SEW4IXO7LACIGOXCKRU6K5VHWDLXK2YHOQEB2UWSZ3E67 \ / AMOS7 \ YOURUM ::
-#\[7]5UMELSWJR7XNK3XHAM7OG5CIH36V5XG6WCNLP3ZKDKERW2EOHOBY 7  DATA SIGNATURE ::
+#,,..,...,.,,,,,,,,.,,,.,,,,,,,.,,,..,,.,,,..,..,,...,...,..,,,.,,...,.,,,,,,,
+#KTQW3HH6HTSEMWPSJ6YVMWMJZAZXBHSPKR2MIFGEURT3YDVMNGN4VNWSWAZK64CAGNPUQMQ5ITIF4
+#\\\|N7KNJCPKJJAL4B35YRBUDMDY2KPBOEJFZ5TP3FDTHJ26DGCRPZ2 \ / AMOS7 \ YOURUM ::
+#\[7]56HKSY7OHPDHJGFAA2AVNJLFCLQWU7MC7OBCGLQFE6JPWOM466DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

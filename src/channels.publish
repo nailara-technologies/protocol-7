@@ -60,10 +60,13 @@ my $forward_events = <channels.forward.events> //= {};
 $forward_events->{ $env->{'event.id'} } //= $env;
 <[channels.forward.submit]>->($env);
 
-my $owner   = <channels.cfg.owner> // '';
-my $current = length $owner ? <[channels.presence.current]>->($owner) : undef;
-my $local   = lc( <system.node.name>               // qw| local | );
-my $fanout  = ( <[channels.lane.category]>->($cat) // {} )->{'fanout'};
+my $amos_user = <channels.cfg.amos_user> // '';
+my $current
+    = length $amos_user
+    ? <[channels.presence.current]>->($amos_user)
+    : undef;
+my $local  = lc( <system.node.name>               // qw| local | );
+my $fanout = ( <[channels.lane.category]>->($cat) // {} )->{'fanout'};
 foreach my $sub_id ( keys %{ <channels.event_subscriptions> // {} } ) {
     my $sub = <channels.event_subscriptions>->{$sub_id};
     next if ref $sub ne qw| HASH | or not $sub->{'present'};
@@ -77,12 +80,12 @@ foreach my $sub_id ( keys %{ <channels.event_subscriptions> // {} } ) {
 }
 
 ## fanout categories : the originating host sends to every known host of ##
-## the owner once [ forwarded copies keep origin.host ]                  ##
+## the amos user once [ forwarded copies keep origin.host ]              ##
 if ( $fanout and ( $env->{'origin.host'} // $local ) eq $local ) {
     my %seen = map { ( split( '@', $ARG, 2 ) )[1] // '' => 1 }
         $env->{'forward.path'}->@*;
     my %known = map { $ARG => 1 } (
-        keys %{ ( <channels.presence> // {} )->{$owner} // {} },
+        keys %{ ( <channels.presence> // {} )->{$amos_user} // {} },
         keys %{ <channels.cfg.host_command> // {} },
         ( defined $code{'channels.hosts'} ? <[channels.hosts]> : () )
     );
@@ -121,8 +124,8 @@ if (    ( $env->{'origin.host'} // $local ) eq $local
 }
 return TRUE;
 
-#,,,,,..,,,,.,.,,,,.,,.,.,,,,,,,.,.,,,,..,.,.,..,,...,...,...,.,,,.,.,.,.,.,,,
-#J2FXINYM5MWLW7ZG7QFTAQ4BWRPPVPIQVJFCULFVOVY2ZAMBV27VA4S6BYYSULNN5BMYHRJZU5Y3O
-#\\\|CWHWIQOTQMYDR3FQ26YVJ4Q56SE3VVLWOWFHWJENJUCBIVA3FAE \ / AMOS7 \ YOURUM ::
-#\[7]2YZSKXWIUHJ7453BGFUOFQTQ4QQSDT2GPZQXMZC3MLA36BDSP6CY 7  DATA SIGNATURE ::
+#,,,.,...,,..,,.,,.,.,,,.,..,,.,.,,.,,,..,,,.,..,,...,...,,..,,,.,.,.,...,,.,,
+#FRSPZRTPMT2VURYARZFHAHIG7OBVG63WMLHYW2C5TMXETM7OIHXNMOSTZ6AGP5AYQV7JKANTPTM6K
+#\\\|EL5TXMSYUTDR3ZN7PEMZO3CB2LK6V2BEGMMC34F55CTWNXCNEFB \ / AMOS7 \ YOURUM ::
+#\[7]WM57MZSOKV3V6ZJM7DNR4A4YBSY7YSWSXIHLBSV5E3GSNHIUJ6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -45,9 +45,11 @@ my $bucket
     :                                         qw| normal |;
 return qw| disabled | if not( $rule->{'enabled'}{$bucket} // 1 );
 
-my $owner = <channels.cfg.owner> // '';
+my $amos_user = <channels.cfg.amos_user> // '';
 my $selected
-    = length $owner ? <[channels.presence.current]>->($owner) : undef;
+    = length $amos_user
+    ? <[channels.presence.current]>->($amos_user)
+    : undef;
 return qw| elsewhere |
     if defined $selected
     and $selected ne lc( <system.node.name> // qw| local | );
@@ -67,8 +69,8 @@ delete <channels.forward.failed>->{$id}{ $rule->{'destination'} };
 <[channels.state.save]>;
 return qw| forwarded |;
 
-#,,,.,,.,,.,,,,..,,..,..,,,..,,.,,.,,,,,,,.,.,..,,...,.,.,...,,..,...,,.,,...,
-#72VDSKTSBQEAU3G6RTII6DPP3URUUA6ZPZGZTC7XIJDFBW63LUPBCUP35JLFCPSKNNPUV552KTJGU
-#\\\|QO7IOF2T4EA6APKR72SFTGOMDJE3WURGGFEDL4TRHWHVHA4CGKP \ / AMOS7 \ YOURUM ::
-#\[7]AE3DOLRUCMKIONFTT2KITP4KHC2JSOPL5DLUNALFYT556BGVAYDQ 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,,..,,,.,,,.,.,,,,.,,,,,,.,.,..,,..,,...,...,..,,...,...,.,.,.,.,
+#YRC5GCZF6PUMU7TDXLW7CMA7BKAOA22VWMKDNHHGNQ4PYZF3O6IMCK5DXHISMY2PTPIOF2TAO2YVQ
+#\\\|RMI4PTEQVOACFD4KP42Z7NLVFH2QRLJ7RB533TK6PMUYAJFQE5K \ / AMOS7 \ YOURUM ::
+#\[7]KKJON2YJYBPIOBJX3QWFT3BA2TORKFYYXSZM6KCVUJBRTC72XWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

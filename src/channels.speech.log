@@ -29,7 +29,7 @@ my @fields = (
     [ 'ref'   => $env->{'payload.ref'} ],
     [ 'voice' => $env->{'speech.voice'} ],
     [ 'host'  => $arg->{'host'} // lc( <system.node.name> // qw| local | ) ],
-    [ 'context'  => <channels.cfg.owner> ],
+    [ 'context'  => <channels.cfg.amos_user> ],
     [ 'priority' => $env->{'priority'} ],
     [ 'classes'  => join( ',', @{ $env->{'content.classes'} // [] } ) ],
     [ 'path'     => join( ',', @{ $env->{'forward.path'}    // [] } ) ],
@@ -53,8 +53,8 @@ shift @{<channels.speech.history_tail>}
 ) if defined $code{'file.zenka_dir.write'};
 return $line;
 
-#,,.,,,.,,,,,,..,,.,,,,.,,,..,...,...,.,,,,,,,..,,...,...,...,,.,,,..,.,.,..,,
-#URO5N6XTTUIAKSO3PEHGJMZ22JOBVIUHA7MGWBN2MQKPBRGMVPKUA4AOFF5QZAMOJZEWCL6MAFFKU
-#\\\|RBLMRZGJJUQ42TRTL2FKUZ6BKEJACPUVJI7WBXOEQP4UIJHACUK \ / AMOS7 \ YOURUM ::
-#\[7]SGNELPBNV2NSLRRDU4IAYDWT7WPJZLHNSWZQB2X47XZ4NNPWCADA 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,..,,.,.,,,,,,..,...,.,.,,..,,.,,..,,...,...,,,.,.,.,,.,,,.,,,..,
+#ORMS3YIH3SYHV72T73NPHDUYSI7GZK6YYYTVB35C7K3UHQUBRH4JVUVWB7DQ34PFHAQXWWROH7TSG
+#\\\|DHDVV4CK33TF6EZDRJ2IZDU2ZCGCR56IMWUIALAEP5NW6DCBX2R \ / AMOS7 \ YOURUM ::
+#\[7]U24OBP5ZGP77CRAP5E4VIUC4XB5JIRFGSRG6CWQMBPZKRDJS3CDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

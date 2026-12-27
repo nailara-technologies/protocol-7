@@ -6,20 +6,21 @@
 
 my $arg = shift;
 return FALSE if ref $arg ne qw| HASH |;
+my $subject = $arg->{'subject'} // return FALSE;
 <channels.client.presence_args> //= {};
-<channels.client.presence_args> { $arg->{'owner'} } = $arg;
+<channels.client.presence_args> {$subject} = $arg;
 return <[protocol-7.command.send.local]>->(
     {   'command'   => qw| cube.subscribe-presence |,
-        'call_args' => { 'args' => $arg->{'owner'} },
+        'call_args' => { 'args' => $subject },
         'reply'     => {
             'handler' => qw| channels.client.presence_reply |,
-            'params'  => { 'owner' => $arg->{'owner'} },
+            'params'  => { 'subject' => $subject },
         },
     }
 ) ? TRUE : FALSE;
 
-#,,,.,..,,,..,,,,,.,,,,..,.,,,.,,,.,.,,,.,,,.,..,,...,...,...,,,,,,.,,...,,.,,
-#36GRRDXPD52KL5AY3KBGUFKMIORFKEED73EUN7NW5WFYJIRZ5R4AS3UFOKYYVSPAVX5TNRSPLU77M
-#\\\|L745L7R7QP2B6PZ4WFXVK5C6XR6CHAG5RYMNRLLXPQWYGCNRREN \ / AMOS7 \ YOURUM ::
-#\[7]WXYWFW7U52A3VZLGBG6QX7B6576PQC536K4RLQULGMJOIOVLDACQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,..,,,..,...,...,,..,..,,.,.,,.,,.,.,...,...,.,.,.,.,,,,,,..,.,.,
+#65CMJ3ZHP4S5KWMQW3WIPQQPQ3ZITCG7IICPZ5NXA4KYRHFJQJJSQ7777CS5AXS2WCNZDN5HBW7DS
+#\\\|WUORCEYZPYCK22W4A6RGGH2JGW64TCYPCN2U3YM5OFC5XGFPPPW \ / AMOS7 \ YOURUM ::
+#\[7]4OPES3SUVPRPYZGLS7ND3572BYRH3P4VKRVBRR62UAVZU3XKE2DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

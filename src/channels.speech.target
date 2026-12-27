@@ -7,7 +7,7 @@
 # return = host or undef [ gone \ unknown everywhere : retain ]
 
 my ( $amos_user, $now ) = @ARG;
-$amos_user //= <channels.cfg.owner> // '';
+$amos_user //= <channels.cfg.amos_user> // '';
 return undef if $amos_user !~ m|\A[\w.*-]{1,64}\z|;
 $now //= <[base.ntime]>;
 my $hosts = ( <channels.presence> // {} )->{$amos_user};
@@ -23,8 +23,8 @@ return $held
     and ( $hosts->{$held}{'state'} // '' ) eq qw| present |;
 return <[channels.presence.current]>->($amos_user);
 
-#,,,.,,,.,,,.,,..,.,,,,,,,...,.,.,,,,,,..,,..,..,,...,...,.,,,..,,,,.,,..,..,,
-#FU6SLYB6YATPAEYNVJNPMLQ3AQCY7I23RS7BA5OMJ6YOS6CD42LD6NRXMNW6EB3DVNX6FIFHT4XKE
-#\\\|QQQ6XWXVCN4OKOS6OZ5LWOVX5HTIRU6ELJRC4SJIAFL5A4EBILL \ / AMOS7 \ YOURUM ::
-#\[7]TZVYRQQ3656P3OT5VTGHVOUGPIVICRHTIA7Z4XWDKBT2QF3FZ6CY 7  DATA SIGNATURE ::
+#,,.,,...,.,,,.,.,,,,,.,,,.,,,,,.,,,.,,,.,.,,,..,,...,...,...,,,.,.,,,...,,..,
+#UYJO5BSCW454K7YJXKMHB3VVDZKDSGIIPK7M4D7FXL6JQTIELV7T4SEHNF5E6XROXDANU3Q3UGHYW
+#\\\|KUHQMYMLNLFLVGQM6JV2A5MQQQF2FMU5EUBF5VZ2TWANLVADOEO \ / AMOS7 \ YOURUM ::
+#\[7]LENWOIEAUOEXPAEZJR42H7XOTDZMGHSTPXYJP24N3NAYZRGO56AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

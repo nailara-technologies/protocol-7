@@ -2,18 +2,19 @@
 
 # name  = channels.client.presence_apply
 # descr = apply one cube presence state and report it to channels
-# param = { owner, state, ntime }
+# param = { subject, state, ntime }
 
 my $arg = shift;
 return FALSE if ref $arg ne qw| HASH |;
-my $sub = <channels.client.presence_args> { $arg->{'owner'} } // return FALSE;
-my $host  = lc( <system.node.name> // qw| local | );
-my $state = $arg->{'state'} // qw| unknown |;
+my $subject = $arg->{'subject'} // return FALSE;
+my $sub     = <channels.client.presence_args> {$subject} // return FALSE;
+my $host    = lc( <system.node.name> // qw| local | );
+my $state   = $arg->{'state'} // qw| unknown |;
 <[protocol-7.command.send.local]>->(
     {   'command'   => qw| cube.channels.presence |,
         'call_args' => {
             'args' => join( ' ',
-                $arg->{'owner'}, $host, $state,
+                $subject, $host, $state,
                 $arg->{'ntime'} // <[base.ntime]>, $host ),
         },
     }
@@ -26,7 +27,7 @@ if ( $state eq qw| present | ) {
 }
 
 ##  the subscriber stops its own output when presence leaves this host  ##
-$code{ $sub->{'on_gone'} }->( $arg->{'owner'}, $state )
+$code{ $sub->{'on_gone'} }->( $subject, $state )
     if defined $sub->{'on_gone'} and defined $code{ $sub->{'on_gone'} };
 if ( defined <channels.client.subscriptions> { $sub->{'category'} } ) {
     my $cmd = <channels.client.subscriptions> { $sub->{'category'} }{'cmd'};
@@ -35,8 +36,8 @@ if ( defined <channels.client.subscriptions> { $sub->{'category'} } ) {
 }
 return TRUE;
 
-#,,,.,,,.,.,,,,..,,.,,,,,,...,,.,,.,,,,..,,.,,..,,...,..,,,..,,,.,..,,,,,,...,
-#VARCDKCKNQU5DMIROPMKFNVUDIM7U4BYZ3UWPEMTOGSEWVQENN22KA62XFJAKXMUAFA2P4GV3DREC
-#\\\|6QEHNR5VIDNFWPOEFIQSB44TQTI5QZNLEUPBMF7EZMQ55QVWXUC \ / AMOS7 \ YOURUM ::
-#\[7]K3APZ6G6JYAMQAPLKC22RPPNVYXT3JYEKNGDSHXOIRHKJHUZOMBA 7  DATA SIGNATURE ::
+#,,,.,...,.,,,,.,,,.,,,,.,.,.,,..,..,,.,,,...,..,,...,...,..,,,.,,.,.,.,,,,,.,
+#GZGQCZMNQK5QM3LY7EVGHZC277433ZY6YB7ZGXH4UBBSYPKKFBIVXJXKYAKQ4L75MADHA5BHZ5CGU
+#\\\|EEHNQTJVHR3E7KWPDCAB76RY6USJMISCY5LZFPDRR5ZRNU5YEFI \ / AMOS7 \ YOURUM ::
+#\[7]U4B3MLJRYIIJWJNK4HNJGP7EMC2NK3YFKJAZASETPL6QI3ZWK4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

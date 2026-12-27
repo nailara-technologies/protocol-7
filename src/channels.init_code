@@ -33,11 +33,15 @@
 <channels.lane_stats>   //= {};
 <channels.lane_waiters> //= {};
 
-##  categorized forwarding, reactions and owner presence  ##
+##  categorized forwarding, reactions and amos user presence  ##
 <[channels.forward.cfg_defaults]>;
 <channels.event_subscriptions> //= {};
 <channels.presence>            //= {};
-<channels.cfg.owner>           //= <system.AMOS-user> // qw| amos |;
+if ( !defined <channels.cfg.amos_user> and defined <channels.cfg.owner> ) {
+    <channels.cfg.amos_user> = <channels.cfg.owner>;
+    <[base.logs]>->( 1, 'channels: legacy owner setting read once' );
+}
+<channels.cfg.amos_user> //= <system.AMOS-user> // qw| amos |;
 
 ##  speech references, interaction lease and listening log  ##
 <[channels.speech.cfg_defaults]>;
@@ -115,8 +119,8 @@ foreach my $channel_path ( keys <channels.all_channels>->%* ) {
 
 0;
 
-#,,,,,,,.,,,.,...,.,.,...,,..,..,,,,.,,,,,,..,.,.,...,...,,..,.,,,,,,,,,.,...,
-#DBLAJ6WNRDGBF3QR4X5EHIPSCAV4LTRBBSI4OWWNSGXTSISK7FSJ6SZ3RK46Y3Q67PCSJMQCEFIAK
-#\\\|ELY5CGFKFAULCLCQ2BKQD3XDADEI7YY5HORPQEHYSUOS4J5QI6Y \ / AMOS7 \ YOURUM ::
-#\[7]LRCKXRXLX3IQ63LYFSPFM3NERCFCP2D3NBYBWJVM2YXSGQG4F4AI 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,...,..,,,,.,.,.,..,,,,,,..,,,..,.,.,...,...,..,,,,,,,.,,,.,,,..,
+#TICFCPTSUSGLUQYWW24I756BWLWT5NM76NVYS35GCOEJDD7W6ALVNYSJ3NPELSR3XOAFN66BZYYKE
+#\\\|73USX2UFT7TPNVR5QF7SYFQCNBWNHY2MULPDCVZQ4VV4UMONUPT \ / AMOS7 \ YOURUM ::
+#\[7]4V4UHD6BQVOCJHQHVZUWT2OTX33VTMPQC642VDYPXGUVJW3CNICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,162 @@
+#!/usr/bin/perl
+
+use v5.32;
+use strict;
+use warnings;
+use English qw| -no_match_vars |;
+
+my $apply = 0;
+my ( $rule_path, $report_path );
+my @files;
+
+while (@ARGV) {
+    my $arg = shift @ARGV;
+    if ( $arg eq qw| -options | or $arg eq qw| -h | ) {
+        usage();
+        exit 0;
+    } elsif ( $arg eq qw| -dry | ) {
+        $apply = 0;
+    } elsif ( $arg eq qw| -apply | ) {
+        $apply = 1;
+    } elsif ( $arg eq qw| -rules | ) {
+        $rule_path = shift @ARGV // fail('missing rule file');
+    } elsif ( $arg eq qw| -report | ) {
+        $report_path = shift @ARGV // fail('missing report path');
+    } elsif ( $arg =~ m{\A-} ) {
+        fail("unknown option : $arg");
+    } else {
+        push @files, $arg;
+    }
+}
+
+fail('no rule file given')   if not defined $rule_path;
+fail('no input files given') if not @files;
+my $rules = load_rules($rule_path);
+open( my $report_fh, '>:raw', $report_path )
+    or fail("cannot write $report_path : $OS_ERROR")
+    if defined $report_path;
+
+my %total = map { $ARG => 0 } qw| replaced kept ambiguous |;
+foreach my $path (@files) {
+    open( my $fh, '<:raw', $path ) or fail("cannot read $path : $OS_ERROR");
+    my @lines = readline $fh;
+    close $fh or fail("cannot close $path : $OS_ERROR");
+
+    my %count = map { $ARG => 0 } qw| replaced kept ambiguous |;
+    foreach my $line_nr ( 0 .. $#lines ) {
+        my $old  = $lines[$line_nr];
+        my $new  = replace_line( $old, $rules );
+        my $kind = classify_line( $old, $new, $rules );
+        next if not defined $kind;
+        $count{$kind}++;
+        $total{$kind}++;
+        printf "%s:%d:%s:%s", $path, $line_nr + 1, $kind, $old;
+        print "\n" if $old !~ m{\n\z};
+        print {$report_fh} sprintf( "%s:%d:%s", $path, $line_nr + 1, $old )
+            if $kind eq qw| ambiguous | and defined $report_fh;
+        $lines[$line_nr] = $new if $kind eq qw| replaced |;
+    }
+    printf "%s:replaced=%d kept=%d ambiguous=%d\n",
+        $path, @count{qw| replaced kept ambiguous |};
+
+    next if not $apply;
+    open( my $out_fh, '>:raw', $path )
+        or fail("cannot write $path : $OS_ERROR");
+    print {$out_fh} @lines;
+    close $out_fh or fail("cannot close $path : $OS_ERROR");
+}
+close $report_fh
+    or fail("cannot close $report_path : $OS_ERROR")
+    if defined $report_fh;
+printf "total:replaced=%d kept=%d ambiguous=%d\n",
+    @total{qw| replaced kept ambiguous |};
+
+sub load_rules {
+    my $path = shift;
+    open( my $fh, '<:raw', $path ) or fail("cannot read $path : $OS_ERROR");
+    my @terms;
+    my @keep;
+    my %replace;
+    my $line_nr = 0;
+    while ( my $line = readline $fh ) {
+        $line_nr++;
+        $line =~ s{\r?\n\z}{};
+        next if $line =~ m{\A\s*(?:\#|\z)};
+        if ( $line =~ m{\A\s*term\s*=\s*(.*?)\s*\z} ) {
+            fail("$path:$line_nr:empty term") if not length $1;
+            push @terms, $1;
+        } elsif ( $line =~ m{\A\s*keep\s*=\s*(.*?)\s*\z} ) {
+            my $regex = eval {qr{$1}};
+            fail("$path:$line_nr:invalid keep pattern : $EVAL_ERROR")
+                if $EVAL_ERROR;
+            push @keep, $regex;
+        } elsif ( $line =~ m{\A\s*replace\.(.+?)\s*=\s*(.*?)\s*\z} ) {
+            fail("$path:$line_nr:empty replacement term") if not length $1;
+            $replace{$1} = $2;
+        } else {
+            fail("$path:$line_nr:unknown rule");
+        }
+    }
+    close $fh or fail("cannot close $path : $OS_ERROR");
+    fail("$path:no terms defined") if not @terms;
+    return { 'terms' => \@terms, 'keep' => \@keep, 'replace' => \%replace };
+}
+
+sub classify_line {
+    my ( $old, $new, $rules ) = @ARG;
+    return undef
+        if not grep { index( $old, $ARG ) >= 0 } $rules->{'terms'}->@*;
+    return qw| kept |      if grep { $old =~ $ARG } $rules->{'keep'}->@*;
+    return qw| ambiguous | if $new eq $old;
+    return qw| ambiguous |
+        if grep {
+        index( $old, $ARG ) >= 0
+            and not exists $rules->{'replace'}{$ARG}
+        } $rules->{'terms'}->@*;
+    return qw| replaced |;
+}
+
+sub replace_line {
+    my ( $line, $rules ) = @ARG;
+    return $line if grep { $line =~ $ARG } $rules->{'keep'}->@*;
+    ## one pass, longest phrase first : 'the project owner' wins over ##
+    ## 'owner', a replacement is never replaced again, same every run ##
+    my $map = $rules->{'replace'};
+    return $line if not %{$map};
+    my $alt = join '|', map {quotemeta}
+        sort { length $b <=> length $a or $a cmp $b } keys %{$map};
+    $line =~ s|($alt)|$map->{$1}|g;
+    return $line;
+}
+
+sub usage {
+    print <<'USAGE';
+usage : term-replace -rules <file> [-dry|-apply] [-report <file>] <files...>
+
+options :
+  -rules <file>   native term rules [ required ]
+  -dry            list replaced, kept and ambiguous lines [ default ]
+  -apply          write deterministic replacements only
+  -report <file>  write ambiguous lines with paths and line numbers
+  -options        show this usage text
+
+rule format :
+  term = <literal text>
+  replace.<literal text> = <replacement>
+  keep = <perl regular expression>
+
+blank lines and lines starting with # are ignored. keep rules take precedence.
+tracked lines without a complete deterministic replacement stay ambiguous.
+USAGE
+}
+
+sub fail {
+    my $message = shift;
+    die "term-replace : $message\n";
+}
+
+#,,..,,,.,.,,,...,..,,,.,,,..,,,,,,.,,..,,,,.,..,,...,...,.,.,.,.,,,,,..,,,,,,
+#3GX6H3TTLMLGTDVBXZP5KMQ2NMHSI4A2F6DQ57QLESJZ7PEQFFN6ZI4DUDLLGIL5J7LROB334DLE6
+#\\\|BBUVPCHZN4M3HQW5CHFY6XFI6H277BFEXFCOMN5IQGL6WGKC6BT \ / AMOS7 \ YOURUM ::
+#\[7]AJU74DGS7OC4Q7MB4EDO57DDVFNVZHG5TOJJ4B6EWJXFD2UKQABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

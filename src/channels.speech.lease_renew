@@ -12,7 +12,7 @@ return undef if ( $kind // '' ) !~ m{\A(?:read|dismissed)\z};
 return undef if ( $host // '' ) !~ m|\A[\w.-]{1,64}\z|;
 <[channels.speech.cfg_defaults]> if ref <channels.speech.lease> ne qw| HASH |;
 $now //= <[base.ntime]>;
-my $amos_user = <channels.cfg.owner>                        // '';
+my $amos_user = <channels.cfg.amos_user>                    // '';
 my $hosts     = ( <channels.presence> // {} )->{$amos_user} // {};
 return <[channels.speech.target]>->( $amos_user, $now )
     if ( ( $hosts->{ lc $host } // {} )->{'state'} // '' ) ne qw| present |;
@@ -32,8 +32,8 @@ my $after = <[channels.speech.target]>->( $amos_user, $now );
     if ( $before // '' ) ne ( $after // '' );
 return $after;
 
-#,,,.,.,,,,..,.,,,.,.,.,.,...,..,,..,,,,.,,,,,..,,...,...,.,,,,.,,,,.,.,.,...,
-#AJJNS5FUW5L2RES22MSNLV2IHCLVHUBHZZ2TTYIC3FC3PQYQPQE676IH4CXV2W3IZNIN5GL5K7RZO
-#\\\|WGWTELAOYQDMC7NCEFCAI7IOWK26Y3PRPCYBZ32PKM44BZEJ7QD \ / AMOS7 \ YOURUM ::
-#\[7]HUO6U5KCYI7ELCBFLW74VJ2E7Q57XZSS4M7ATSBXWTFHJGRBHADQ 7  DATA SIGNATURE ::
+#,,,,,,..,...,...,,,,,,,.,,..,,.,,...,...,,.,,..,,...,...,,.,,,,.,..,,.,.,.,,,
+#6XVPGYAXDO3V7UAXGVOTJCNX6ANDBEDBVUKTXFR55FBCBZHLERCPZCB2MIAL2QUDDPYOEIKOS4LDW
+#\\\|2IXYYARRNIOZODGQ4KEW45K62UQWA5YJLCA4NMHWPYRT7D3ZE55 \ / AMOS7 \ YOURUM ::
+#\[7]BVU3TTAHZKXNYLEIWL7IF74N33AJ4KPVCC7NGMHILMMHZU2LX2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
