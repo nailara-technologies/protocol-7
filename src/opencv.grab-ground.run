@@ -1,0 +1,105 @@
+## [:< ##
+
+# name  = opencv.grab-ground.run
+# param = <listfile>
+# descr = python depth and robust ground fits of scene-cut frame segments
+
+## runs in the grab-select worker child only. list lines are frame paths ##
+## and their existing cat rects. one representative frame per scene-cut  ##
+## segment gives one pose record and one fitted-grid debug image         ##
+
+my $list_path = shift;
+return { 'mode' => qw| false |, 'data' => 'list file not found' }
+    if not defined $list_path or not -f $list_path;
+( my $output_dir = $list_path ) =~ s{/[^/]+$}{};
+return { 'mode' => qw| false |, 'data' => 'debug directory not writable' }
+    if not -d $output_dir or not -w $output_dir;
+open( my $list_fh, '<:encoding(UTF-8)', $list_path )
+    or return {
+    'mode' => qw| false |,
+    'data' => "cannot read list file [ \l$OS_ERROR ]"
+    };
+my @frames;
+while ( my $line = readline $list_fh ) {
+    chomp $line;
+    my ( $path, $rect_text ) = split m|\s+rects=|, $line, 2;
+    next if not defined $rect_text or $path !~ m{^/} or not -f $path;
+    my @rects;
+    if ( $rect_text ne qw| - | ) {
+        @rects = map { [ split m|,|, $ARG ] } split m|;|, $rect_text;
+        return { 'mode' => qw| false |, 'data' => "bad cat rects : $path" }
+            if grep {
+            $ARG->@* != 4
+                or grep { !m{^-?\d+(?:\.\d+)?$} }
+                $ARG->@*
+            } @rects;
+    }
+    ## numbers for python : split gives text, text * float fails there ##
+    @rects = map {
+        [ map { $ARG + 0 } $ARG->@* ]
+    } @rects;
+    push @frames, { 'path' => $path, 'rects' => \@rects };
+}
+close $list_fh;
+return { 'mode' => qw| false |, 'data' => 'list file has no frames' }
+    if not @frames;
+<[opencv.model.verify]>->('depth')
+    or return {
+    'mode' => qw| false |,
+    'data' => 'depth model verification failed : run opencv.set-up'
+    };
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+
+my $cfg = <opencv.cfg.grab_ground>;
+$cfg = {} if ref $cfg ne qw| HASH |;
+my %settings = map { $ARG => $cfg->{$ARG} + 0 }
+    grep { defined $cfg->{$ARG} and $cfg->{$ARG} =~ m{^\d*\.?\d+$} }
+    qw| cut_level work_width ransac_iterations plane_threshold confidence_min |;
+$settings{'output_dir'} = $output_dir;
+my $result;
+eval {
+    $result = Inline::Python::py_call_function( '__main__', 'grab_ground',
+        \@frames, <opencv.model_dir>, \%settings );
+    1;
+} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+
+my $number = sub {
+    my $value = shift;
+    return defined $value ? sprintf '%.6f', $value : '-';
+};
+my @lines = sprintf 'frames %d unread %d', $result->{'frames'},
+    $result->{'unread'};
+foreach my $segment ( $result->{'segments'}->@* ) {
+    my $homography
+        = ref $segment->{'homography'} eq qw| ARRAY |
+        ? join( ',',
+        map { sprintf '%.9g', $ARG } $segment->{'homography'}->@* )
+        : '-';
+    my $reason = $segment->{'reason'} // '';
+    $reason =~ s|\s+|_|g;
+    $reason = '-' if not length $reason;
+    ## counts arrive as '-' when python has none : record 0 ##
+    $segment->{$ARG} = 0
+        for grep { ( $segment->{$ARG} // '' ) !~ m|\A\d+\z| }
+        qw| first count vp_pairs inliers samples |;
+    push @lines,
+        sprintf
+        'segment %d %d status=%s confidence=%s pitch=%s roll=%s fov=%s '
+        . 'height=1 homography=%s vp_focal=%s vp_pairs=%d inliers=%d '
+        . 'samples=%d residual=%s focal_source=%s debug=%s frame=%s '
+        . 'reason=%s', @{$segment}{qw| first count status |},
+        map { $number->( $segment->{$ARG} ) } qw| confidence pitch roll fov |,
+        $homography,
+        $number->( $segment->{'vp_focal'} ),
+        @{$segment}{qw| vp_pairs inliers samples |},
+        $number->( $segment->{'residual'} ),
+        @{$segment}{qw| focal_source debug frame |}, $reason;
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+#,,,,,,,.,.,,,...,,.,,.,,,,,,,,..,,,,,.,.,,..,..,,...,...,...,.,,,,,.,,..,,..,
+#PR4YXERPKHATCK4TQUMMUYGUKYQU4BWEQTNHK3GYJYD2VC7A347BDNSVNL4EY4OXHH73P3IW6LYF6
+#\\\|JHUCJ4PHFRNYGQWUWXMRSFXERV2K7IGXAPYC4A2UESJPZRAYE7G \ / AMOS7 \ YOURUM ::
+#\[7]XETOJB6UCASCWMSXHLFAEKY5LWNEHUKCUK2ZEBQL6KGQB532PSCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

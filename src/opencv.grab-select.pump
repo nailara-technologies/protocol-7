@@ -33,9 +33,13 @@ while ( not defined $state->{'in_flight'} ) {
     }
     $item->{'id'}         = $state->{'next_id'}++;
     $state->{'in_flight'} = $item;
-    my $delay = <[base.interval.next]>->(
-        {   'type' => qw| opencv-grab-select-frame |,
-            'state' => $state->{'interval'} //= {}
+    ## a ground pass covers a whole session : its own longer deadline ##
+    my $ground = ( $item->{'args'} // '' ) =~ m|\A:ground |;
+    my $delay  = <[base.interval.next]>->(
+        {   'type' => $ground ? qw| opencv-grab-select-ground |
+            : qw| opencv-grab-select-frame |,
+            'state' => $ground ? ( $state->{'interval_ground'} //= {} )
+            : ( $state->{'interval'} //= {} )
         }
     );
     $item->{'timer'} = <[event.add_timer]>->(
@@ -69,8 +73,8 @@ return TRUE;
 
 0;
 
-#,,,,,.,.,...,,,.,,,,,...,.,.,,..,.,,,,,,,..,,..,,...,..,,,..,,,,,...,,..,,..,
-#NV7IONHWQ6WJV4DVJHU5QTACZHVDN3IO4MS427TSEX4SNMRYHYGJN32NSHU4KNSM43E34E4A3XYY4
-#\\\|XRJDUQ43QDFGFM2N4Q74LFSJ7KLLQBCBUS6NIBINJSDD4Y6DHUD \ / AMOS7 \ YOURUM ::
-#\[7]3DAFZJRDHRZPFCZSNKNJBOY73MGRG22WPBLOJLS3BTT3CSCFDQCY 7  DATA SIGNATURE ::
+#,,..,..,,,,.,,,.,...,,..,.,.,.,.,.,,,,.,,,,,,..,,...,..,,,.,,.,,,,,.,..,,.,,,
+#XHGIQOYVFCSELKSELXOYI27DDRCMUGQWNK2TYCWFX2O6BEKD4PSVGSFJQ7SFO6I6KKCY56FCGEZHW
+#\\\|D47I7J2EREJHQXVAL5YRXTAKJAQ7NABP7M7UAKBR4JU7PJODQS3 \ / AMOS7 \ YOURUM ::
+#\[7]LUHAOCW7XBXBHL3TFQCYCZO2BNNWPZV3TRNVH2H3EEBZ7O2EMKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

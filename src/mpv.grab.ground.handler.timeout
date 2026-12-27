@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = mpv.grab.ground.handler.timeout
+# descr = opencv gave no grab-ground answer in time : answer the waiting command
+
+my $seq   = shift->w->data;
+my $state = <mpv.grab.ground_jobs>          // return;
+my $job   = delete $state->{'jobs'}->{$seq} // return;
+$job->{'timer'}->cancel if defined $job->{'timer'};
+<[base.callback.cmd_reply]>->(
+    $job->{'reply_id'},
+    {   'mode' => qw| false |,
+        'data' => 'grab-ground : no opencv answer in time'
+    }
+);
+
+#,,.,,.,.,.,.,,..,,,.,...,,,.,.,,,,.,,.,,,,,,,..,,...,.,.,,.,,.,,,.,.,.,,,.,.,
+#DSQEGPJXB26FZQQ4Y4PEQA2DOC2QR2UMDCBW5Z5JJISCEJC3HM5TCVRPIHNJLZHO5KVOS2RN6MVA6
+#\\\|OPDE7YEMDE2R6DMEONBJZ2OL3EAIZ3H6TRE2PYYOSQHWTKXW4HM \ / AMOS7 \ YOURUM ::
+#\[7]MX3CVTPIUTKOSRZN6EKEJ4JGNXNAJMDPNOEZOQO2I4QVYN6L4WBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

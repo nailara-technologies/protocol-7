@@ -1,0 +1,66 @@
+## [:< ##
+
+# name  = mpv.grab.ground.handler.reply
+# descr = opencv.grab-ground answered : store ground.p7 and report each segment
+
+my $response = shift                           // {};
+my $params   = $response->{'params'}           // {};
+my $state    = <mpv.grab.ground_jobs>          // return;
+my $seq      = $params->{'seq'}                // -1;
+my $job      = delete $state->{'jobs'}->{$seq} // return;
+$job->{'timer'}->cancel if defined $job->{'timer'};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$text = '' if not defined $text or ref $text;
+my $parsed
+    = ( $mode eq qw| true | or $mode eq qw| size | )
+    ? <[mpv.grab.ground.parse]>->($text)
+    : undef;
+
+if ( not defined $parsed ) {
+    ( my $why = $text ) =~ s|\s+| |g;
+    <[base.callback.cmd_reply]>->(
+        $job->{'reply_id'},
+        { 'mode' => qw| false |, 'data' => "grab-ground : opencv : $why" }
+    );
+    return;
+}
+if (not <[mpv.grab.ground.record]>->(
+        $job->{'dir'}, qw| save |, $parsed->{'segments'}
+    )
+) {
+    <[base.callback.cmd_reply]>->(
+        $job->{'reply_id'},
+        {   'mode' => qw| false |,
+            'data' => 'grab-ground : ground.p7 not writable'
+        }
+    );
+    return;
+}
+my @lines = sprintf 'grab-ground : %u frame%s read, %u unread : %s/ground.p7',
+    $parsed->{'frames'}, <[base.cnt_s]>->( $parsed->{'frames'} ),
+    $parsed->{'unread'}, $job->{'dir'};
+foreach my $segment ( $parsed->{'segments'}->@* ) {
+    my $name = $segment->{'frame'} // "segment-$segment->{'first'}";
+    $name =~ s{\.[a-z]+$}{};
+    my $pose
+        = $segment->{'status'} eq qw| unfit |
+        ? '-'
+        : sprintf 'pitch %.3f roll %.3f fov %.3f height 1',
+        @{$segment}{qw| pitch roll fov |};
+    push @lines,
+        sprintf 'segment %s : %u frames : %s : '
+        . 'confidence %.3f : %s : %s : %s',
+        $name, $segment->{'count'}, $segment->{'status'},
+        $segment->{'confidence'}, $pose, $segment->{'reason'} // 'fit stored',
+        $segment->{'debug'} // '-';
+}
+<[base.callback.cmd_reply]>->(
+    $job->{'reply_id'},
+    { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" }
+);
+
+#,,.,,.,.,...,,,,,,..,,,,,.,.,..,,.,.,,..,,,,,..,,...,...,.,,,,..,,..,,,.,,.,,
+#PDEZ7BZGSVJMCLE5AX5NSGBANL4JQRM7OF572GWWYRQLH5PJPOVSQJ7EPQVN34447VYRA5AX5A4YW
+#\\\|OGEZAED42F4CUKKLN6I4APVGZPEBGAQEAASKJHJ7WRKODWM7XEO \ / AMOS7 \ YOURUM ::
+#\[7]4K6XQUNGSBICC6NG6F3LFF53ZYR6SHM27WFDF4ENDUDJJCXTEMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

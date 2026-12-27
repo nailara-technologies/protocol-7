@@ -1,0 +1,92 @@
+## [:< ##
+
+# name  = mpv.grab.ground.record
+# descr = load or save ground calibration in native inline-nested p7 format
+# param = <dir> load | <dir> save <segments> -> segments | TRUE | FALSE
+
+my ( $dir, $op, $segments ) = @ARG;
+return FALSE if not defined $dir or $op !~ m{^(?:load|save)$};
+my $path    = "$dir/ground.p7";
+my @numeric = qw| confidence pitch roll fov height vp_focal vp_pairs inliers
+    samples residual |;
+
+if ( $op eq qw| save | ) {
+    return FALSE if ref $segments ne qw| ARRAY |;
+    my @pairs = (
+        [ 'state.version', 1 ],
+        [ 'state.model',   qw| depth-anything-v2-small-int8 | ]
+    );
+    foreach my $index ( 0 .. $segments->$#* ) {
+        my $segment = $segments->[$index];
+        my $prefix  = sprintf 'segment.%06d', $index;
+        foreach my $field (
+            qw| first count frame status confidence pitch roll fov height
+            vp_focal vp_pairs inliers samples residual focal_source debug
+            reason |
+        ) {
+            next if not defined $segment->{$field} or ref $segment->{$field};
+            my $value = "$segment->{$field}";
+            $value =~ s{[\r\n]+}{ }g;
+            push @pairs, [ "$prefix.$field", $value ];
+        }
+        push @pairs,
+            [ "$prefix.homography", join ' ', $segment->{'homography'}->@* ]
+            if ref $segment->{'homography'} eq qw| ARRAY |
+            and $segment->{'homography'}->@* == 9;
+    }
+    my $text = <[format.inline-nested.encode]>->(
+        \@pairs, { 'compact_plain' => TRUE }
+    );
+    my $bmw = <[chk-sum.bmw.L13-str]>->($text) // return FALSE;
+    push @pairs, [ 'state.bmw', $bmw ];
+    $text = <[format.inline-nested.encode]>->(
+        \@pairs, { 'compact_plain' => TRUE }
+    );
+    open( my $fh, '>:encoding(UTF-8)', $path ) or return FALSE;
+    print {$fh} $text;
+    close $fh or return FALSE;
+    CORE::chmod( 0640, $path );
+    return TRUE;
+}
+
+open( my $fh, '<:encoding(UTF-8)', $path ) or return [];
+my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$fh> };
+close $fh;
+my $decoded = <[format.inline-nested.decode]>->($text);
+return [] if ref $decoded ne qw| ARRAY |;
+my @stored = grep { ref $ARG eq qw| ARRAY | and $ARG->[0] ne 'state.bmw' }
+    $decoded->@*;
+my ($sum_pair)
+    = grep { ref $ARG eq qw| ARRAY | and $ARG->[0] eq 'state.bmw' }
+    $decoded->@*;
+return [] if ref $sum_pair ne qw| ARRAY |;
+my $plain = <[format.inline-nested.encode]>
+    ->( \@stored, { 'compact_plain' => TRUE } );
+return [] if ( <[chk-sum.bmw.L13-str]>->($plain) // '' ) ne $sum_pair->[1];
+my %values = map { $ARG->[0] => $ARG->[1] } @stored;
+my $loaded = [];
+
+foreach my $key ( keys %values ) {
+    next if $key !~ m|^segment\.(\d{6})\.([a-z_]+)$|;
+    my ( $index, $field ) = ( $1 + 0, $2 );
+    $loaded->[$index] //= {};
+    $loaded->[$index]->{$field} = $values{$key};
+}
+foreach my $segment ( grep {defined} $loaded->@* ) {
+    $segment->{$ARG} += 0 foreach grep {
+        defined $segment->{$ARG}
+            and $segment->{$ARG} =~ m{^-?\d+(?:\.\d+)?$}
+    } @numeric;
+    if ( defined $segment->{'homography'} ) {
+        my @matrix = split m| |, $segment->{'homography'};
+        $segment->{'homography'}
+            = @matrix == 9 ? [ map { $ARG + 0 } @matrix ] : undef;
+    }
+}
+return $loaded;
+
+#,,,,,,,.,,,.,...,..,,.,.,.,.,..,,,..,..,,,,,,..,,...,...,,.,,...,,.,,,.,,.,,,
+#ABRRVGXHTXTNVIEYSBWJQ6ISQSJLZRZEYJNBILNUAKFFPXWZX5N7WKOCWARVUMYC3ZIPCJO5EEF3A
+#\\\|A4AVVZ4VULJKZPGLEDICZZ6SAQ4E5BAVML3NJ2TZIQZJR72UGMW \ / AMOS7 \ YOURUM ::
+#\[7]HSINIC3QUQSRYIZX5BGRJJOPFHLBK62FMHRSSHXVJIQ6LCUIZWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

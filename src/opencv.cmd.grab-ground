@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = opencv.cmd.grab-ground
+# param = <listfile>
+# descr = ground camera pose per scene-cut segment
+
+## listfile : '<frame> rects=x,y,w,h;..|-' per line. calibration runs in ##
+## the grab-select worker child and answers deferred. debug images sit   ##
+## beside the list file. reply has one segment line per camera position  ##
+
+my $params = shift // {};
+( my $list_path = $params->{'args'} // '' ) =~ s|^\s+||;
+$list_path =~ s|\s+\z||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.grab-ground <listfile>'
+    }
+    if not length $list_path
+    or $list_path =~ m|\s|;
+return { 'mode' => qw| false |, 'data' => 'list file not found' }
+    if $list_path !~ m{^/} or not -f $list_path;
+return {
+    'mode' => qw| false |,
+    'data' => 'grab-ground needs a deferred reply'
+    }
+    if not defined $params->{'reply_id'};
+
+my $state = <[opencv.grab-select.state]>;
+push $state->{'batch'}->@*,
+    {
+    'kind'     => qw| single |,
+    'args'     => ":ground $list_path",
+    'reply_id' => $params->{'reply_id'},
+    };
+<[opencv.grab-select.pump]>;
+return { 'mode' => qw| deferred | };
+
+#,,.,,,.,,,.,,..,,,,,,,..,,,.,.,,,,,,,,.,,.,,,..,,...,...,...,,,.,...,.,.,...,
+#TNTK4R53DQDDIOJMRCEFBGUQNIT5SWPIS342UKJXEYMQEZWZ4XLO3KHFID26MOPVN5T5JA7Y6FTSS
+#\\\|MEAR5H6J3F2P2GSEYULTAUOGMC7CKUQIYUMRC72Q2RYZJ4JLTRC \ / AMOS7 \ YOURUM ::
+#\[7]4EQWCP5QQCLOLNNF7XYRVBMKVXL46A3SHRUWNGY3VCWQCTWIYECY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

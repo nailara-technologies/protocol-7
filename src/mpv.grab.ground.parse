@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = mpv.grab.ground.parse
+# descr = opencv.grab-ground reply -> frames unread and native segment hashes
+# param = <reply text> -> hash | undef
+
+my $text   = shift // '';
+my $result = { 'segments' => [] };
+foreach my $line ( split m|\n|, $text ) {
+    if ( $line =~ m{^frames (\d+) unread (\d+)$} ) {
+        @{$result}{qw| frames unread |} = ( $1 + 0, $2 + 0 );
+        next;
+    }
+    next if $line !~ m{^segment (\d+) (\d+) (.+)$};
+    my $segment = { 'first' => $1 + 0, 'count' => $2 + 0 };
+    foreach my $token ( split m| |, $3 ) {
+        my ( $key, $value ) = split m|=|, $token, 2;
+        next if not defined $value;
+        $segment->{$key} = $value;
+    }
+    next
+        if ( $segment->{'status'} // '' ) !~ m{^(?:ok|low-confidence|unfit)$};
+    $segment->{$ARG} += 0 foreach grep {
+        defined $segment->{$ARG}
+            and $segment->{$ARG} =~ m{^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$}i
+        } qw| confidence pitch roll fov height vp_focal vp_pairs inliers
+        samples residual |;
+    if ( defined $segment->{'homography'}
+        and $segment->{'homography'} ne qw| - | ) {
+        my @values = split m|,|, $segment->{'homography'};
+        next
+            if @values != 9
+            or grep { !m{^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$}i } @values;
+        $segment->{'homography'} = [ map { $ARG + 0 } @values ];
+    } else {
+        $segment->{'homography'} = undef;
+    }
+    $segment->{'reason'} =~ s|_| |g if defined $segment->{'reason'};
+    push $result->{'segments'}->@*, $segment;
+}
+return defined $result->{'frames'} ? $result : undef;
+
+#,,,.,..,,.,.,..,,,.,,.,.,,..,.,.,,.,,.,,,,.,,..,,...,...,.,.,,,,,,..,,,,,.,,,
+#K3ALFXWQ5ZB3X5XG5UHC6ZHBOYZIKBYGLNCNDQO3JLRVLMWD7TTQGTBXEOEQC5ZWYPRH5UGAK2L46
+#\\\|EHMN4QX2YM57N2GGOH7UVS3QGQ2B3QFA7KSHFCIXBS354YFGKKX \ / AMOS7 \ YOURUM ::
+#\[7]2KYPNUCGLNJWKBWPETHH7JMJARRYJBHW4CINDTLZI5ACDWAK3QBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

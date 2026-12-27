@@ -1,0 +1,81 @@
+## [:< ##
+
+# name       = mpv.cmd.grab-ground
+# param      = <session>
+# descr      = ground camera pose of every grab scene segment
+# route-send = opencv.grab-ground
+
+## kept frames and their cat rects go to the opencv worker. one calibration ##
+## per brief 86 scene-cut segment is stored in ground.p7, with a debug      ##
+## image beside the grabs. low confidence and unfit segments are reported   ##
+## as such                                                                  ##
+my $usage = 'usage : mpv.grab-ground <session>';
+my $sid   = ( $call->{'args'} // '' ) =~ s|^\s+||r =~ s|\s+\z||r;
+return { 'mode' => qw| false |, 'data' => $usage }
+    if not length $sid or $sid =~ m|\s|;
+my $dir = <[mpv.grab.select.session_dir]>->($sid)
+    // return { 'mode' => qw| false |, 'data' => 'no such grab session' };
+my $frames = <[mpv.grab.select.read_index]>->($dir)
+    // return { 'mode' => qw| false |, 'data' => 'no select index' };
+my @lines;
+foreach my $frame ( grep { $ARG->{'verdict'} eq qw| kept | } $frames->@* ) {
+    my $path = <[mpv.grab.overlay.frame_path]>->( $dir, $frame->{'name'} )
+        // next;
+    push @lines, sprintf "%s rects=%s\n", $path, $frame->{'rects'} // '-';
+}
+return { 'mode' => qw| false |, 'data' => 'no kept frame on disk' }
+    if not @lines;
+my $list = "$dir/ground.list";
+open( my $fh, '>:encoding(UTF-8)', $list )
+    or return { 'mode' => qw| false |, 'data' => 'ground.list not writable' };
+print {$fh} @lines;
+close $fh;
+CORE::chmod( 0640, $list );
+
+my $state = <mpv.grab.ground_jobs>;
+if ( not defined $state ) {
+    $state = { 'seq' => 0, 'jobs' => {} };
+    <mpv.grab.ground_jobs> = $state;
+}
+my $seq = ++$state->{'seq'};
+my $job = {
+    'dir'      => $dir,
+    'reply_id' => $call->{'reply_id'},
+    'timer'    => undef,
+};
+$state->{'jobs'}->{$seq} = $job;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| opencv.grab-ground |,
+        'call_args' => { 'args' => $list },
+        'reply'     => {
+            'handler' => qw| mpv.grab.ground.handler.reply |,
+            'params'  => { 'seq' => $seq }
+        }
+    }
+);
+if ( not $sent ) {
+    delete $state->{'jobs'}->{$seq};
+    return { 'mode' => qw| false |, 'data' => 'opencv not reachable' };
+}
+$job->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-grab-ground-wait |, 'state' => {} }
+        ),
+        'handler' => qw| mpv.grab.ground.handler.timeout |,
+        'data'    => $seq,
+        'desc'    => 'mpv : grab ground reply wait'
+    }
+);
+<[base.logs]>->(
+    1, 'grab-ground : %s : %u kept frame%s sent to opencv.grab-ground',
+    $sid,
+    scalar @lines,
+    <[base.cnt_s]>->( scalar @lines )
+);
+return { 'mode' => qw| deferred | };
+
+#,,,,,,,.,..,,...,,.,,..,,...,.,,,,,.,..,,..,,..,,...,...,..,,.,,,,.,,,.,,,..,
+#EQFUGNN3VSHOAWNKZYVDPU2G2E4TR7E3KGTHILLJAAHKRJDEU4PJJQTAMIXVDBG2SIG3KCZRV6CLQ
+#\\\|THEYQW5DRBC3L62REKQTGF4V2YNSKXXX2ZJWTJ4TN7RFQ3L5KTM \ / AMOS7 \ YOURUM ::
+#\[7]JGANIGQK64FF5DWOMMP6KOE6AKHWNWLZ4PWFMSVZMVSBVEAKZSDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

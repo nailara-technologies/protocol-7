@@ -8,7 +8,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer load-times buffer-erase \
                       features-detect features-match \
                       faces-detect faces-extract faces-compare \
-                      cats-detect grab-select grab-select-batch grab-overlay nsfw-detect objects-detect \
+                      cats-detect grab-select grab-select-batch grab-overlay grab-ground nsfw-detect objects-detect \
                       batch-detect batch-extract batch-stop video-tracks pages \
                       set-up ring view filter-apply transform-warp view-snapshot \
                       view-close view-keep-open current snapshot child.reload child.commands
@@ -66,10 +66,19 @@ opencv.cfg.grab_overlay.crop_min_height = 96
 opencv.cfg.grab_overlay.inpaint_radius  = 3
 opencv.cfg.grab_overlay.inpaint_dilate  = 1
 opencv.cfg.grab_overlay.cat_overlap     = 0.15
+## ground calibration : one representative frame per brief 86 scene segment ##
+opencv.cfg.grab_ground.cut_level         = 34
+opencv.cfg.grab_ground.work_width        = 480
+opencv.cfg.grab_ground.ransac_iterations = 192
+opencv.cfg.grab_ground.plane_threshold   = 0.055
+opencv.cfg.grab_ground.confidence_min    = 0.48
 base.interval.cfg.type.opencv-grab-select-frame.start      = 47
 base.interval.cfg.type.opencv-grab-select-frame.factor     = 1
 base.interval.cfg.type.opencv-grab-select-frame.cap        = 47
 base.interval.cfg.type.opencv-grab-select-frame.cap_jitter = 4
+## a ground pass : one deadline for a whole session's depth runs ##
+base.interval.cfg.type.opencv-grab-select-ground.minutes    = 13
+base.interval.cfg.type.opencv-grab-select-ground.cap_jitter = 13
 opencv.cfg.page_min_area = 0.12
 opencv.cfg.page_axis_tolerance = 12
 opencv.cfg.page_corner_tolerance = 18
@@ -142,8 +151,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,.,,.,.,.,.,,,,,,..,,,.,,..,.,,,,,.,,,.,,.,,.,.,...,...,...,.,,,...,,,.,,,.,
-#SYTQ7AKLQSD2I5KSZ2WBVCLYE3LBNTQCDF2Z2IPQP7L7SXPJPVLM3UVJNYHIGBDSBPW374JI3E5EU
-#\\\|VKSXCSAAPQWWZBAB4JMCBIIMPUPA5OVYKGA5RLY2457CP6CTGMJ \ / AMOS7 \ YOURUM ::
-#\[7]TTARVDXZHL5DZE64U2JLR3OUOHLQ667L5WRU2XDAWY4X7JXOMQBY 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,.,,,...,,..,,,.,,..,,,.,..,,,,.,.,.,...,...,,..,,,.,,,.,.,.,...,
+#XDJHOELKL7KBGG4BRYIE6HQW2B3QRWOHOOMKLQXHZXEPNXNWMXYXKDQDJJEFZRPGUEPBXFF4FBIGG
+#\\\|AY5KVIXHDDYIR4FGDQ7LNZDT3BE7IDPDLJELAA4X6T63YARKJEA \ / AMOS7 \ YOURUM ::
+#\[7]UZ6CUIG5UEHJLGFASPWKD7JF33GQIDY22YZIVDTWBE4LPZFE7WBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

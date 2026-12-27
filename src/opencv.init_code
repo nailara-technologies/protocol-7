@@ -39,6 +39,7 @@ eval {
     'yolo'    => 'object_detection_yolox_2022nov.onnx',
     'sface'   => 'face_recognition_sface_2021dec.onnx',
     'nudenet' => '320n.onnx',
+    'depth'   => 'depth_anything_v2_small_int8.onnx',
 };
 <opencv.model.pin> = {
     'yunet' => '772INB2ESO53U2XGJONBNF2Y7JCVD4VWHCHEJE'
@@ -49,6 +50,8 @@ eval {
         . 'S2OE23UKMMSWNBG52CCFK2CI5ACQNONDY5XY7KO',
     'nudenet' => '5G6HRGIAECTPZO7TJF5KJWHBHVMALRQ26GFSSX'
         . 'OZWCEPISFJYPTDXD2NQDPI5TYMFHMRTBRXSVTL2',
+    'depth' => 'E2BJTZ5IPCYM3JINTORLHZ24GE234C2ZZUHYMA'
+        . 'VC6HYKATRZND6ZHDCIXL2DODQMMVM6XAM77T362',
 };
 
 <opencv.python.source> = <<'PYTHON_END';
@@ -65,12 +68,14 @@ MODEL_URLS = {
     'yolo': 'https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/object_detection_yolox/object_detection_yolox_2022nov.onnx',
     'sface': 'https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx',
     'nudenet': 'https://huggingface.co/deepghs/nudenet_onnx/resolve/main/320n.onnx',
+    'depth': 'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_int8.onnx',
 }
 MODEL_NAMES = {
     'yunet': 'face_detection_yunet_2023mar.onnx',
     'yolo': 'object_detection_yolox_2022nov.onnx',
     'sface': 'face_recognition_sface_2021dec.onnx',
     'nudenet': '320n.onnx',
+    'depth': 'depth_anything_v2_small_int8.onnx',
 }
 
 
@@ -1234,6 +1239,516 @@ def _clear_overlays(image, crop, cats, overlays, aspect_limit):
             'part': part, 'boxes': painted}
 
 
+def _depth_anything(image, model_dir):
+    path = _model_path(model_dir, 'depth')
+    if not os.path.isfile(path):
+        raise RuntimeError('depth model missing : run opencv.set-up')
+    onnxruntime = _ensure_onnxruntime(model_dir)
+    session = _cached('depth', path, lambda: onnxruntime.InferenceSession(
+        path, providers=['CPUExecutionProvider']))
+    height, width = image.shape[:2]
+    input_height = 518
+    input_width = max(14, int(round(input_height * width / height / 14.0)) * 14)
+    resized = cv2.resize(image, (input_width, input_height),
+                         interpolation=cv2.INTER_CUBIC)
+    rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+    rgb = (rgb - np.asarray([0.485, 0.456, 0.406], np.float32)) / np.asarray(
+        [0.229, 0.224, 0.225], np.float32)
+    blob = np.transpose(rgb, (2, 0, 1))[np.newaxis].astype(np.float32)
+    input_name = session.get_inputs()[0].name
+    depth = session.run(None, {input_name: blob})[0]
+    return np.squeeze(depth).astype(np.float32)
+
+
+def _vanishing_focal(image, initial_focal):
+    # orthogonal floor \ wall directions give focal length and their horizon
+    height, width = image.shape[:2]
+    diagonal = math.hypot(width, height)
+    scale = 640.0 / max(width, height)
+    if scale < 1.0:
+        small = cv2.resize(image, (int(round(width * scale)),
+                                  int(round(height * scale))),
+                           interpolation=cv2.INTER_AREA)
+    else:
+        small = image
+        scale = 1.0
+    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+    detector = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD)
+    found = detector.detect(gray)[0]
+    if found is None:
+        return {'focal': initial_focal, 'candidate': None,
+                'pairs': 0, 'lines': 0, 'source': 'default'}
+    lines = []
+    for row in found.reshape(-1, 4):
+        x0, y0, x1, y1 = [float(value) / scale for value in row]
+        length = math.hypot(x1 - x0, y1 - y0)
+        if length >= 0.09 * diagonal:
+            lines.append((np.asarray([x0, y0, 1.0]), np.asarray([x1, y1, 1.0]),
+                          length))
+    lines = sorted(lines, key=lambda item: -item[2])[:64]
+    center_x, center_y = width / 2.0, height / 2.0
+    if len(lines) < 6:
+        return {'focal': initial_focal, 'candidate': None,
+                'pairs': 0, 'lines': len(lines), 'source': 'default'}
+    intersections = []
+    for first in range(len(lines)):
+        for second in range(first + 1, len(lines)):
+            line_a = np.cross(lines[first][0], lines[first][1])
+            line_b = np.cross(lines[second][0], lines[second][1])
+            point = np.cross(line_a, line_b)
+            if abs(point[2]) < 1e-8:
+                continue
+            x, y = point[:2] / point[2]
+            distance = math.hypot(x - center_x, y - center_y)
+            if distance < 0.2 * diagonal or max(abs(x), abs(y)) > 1e7:
+                continue
+            intersections.append((x, y, first, second))
+    if not intersections:
+        return {'focal': initial_focal, 'candidate': None,
+                'pairs': 0, 'lines': len(lines), 'source': 'default'}
+    remaining = intersections
+    clusters = []
+    while remaining and len(clusters) < 10:
+        coordinates = np.asarray([[item[0], item[1]] for item in remaining])
+        best = None
+        for item in remaining:
+            tolerance = 0.015 * diagonal + 0.006 * math.hypot(
+                item[0] - center_x, item[1] - center_y)
+            distance = np.linalg.norm(coordinates - np.asarray(item[:2]), axis=1)
+            near = distance <= tolerance
+            used = set(index for supported, close in zip(remaining, near)
+                       if close for index in supported[2:])
+            score = (len(used), int(near.sum()))
+            if best is None or score > best[0]:
+                best = (score, item, near, used)
+        if best[0][0] < 3:
+            break
+        equations = []
+        for index in best[3]:
+            equation = np.cross(lines[index][0], lines[index][1])
+            equations.append(equation / np.linalg.norm(equation[:2]))
+        point = np.linalg.svd(np.asarray(equations), full_matrices=True)[2][-1]
+        remaining = [item for item, close in zip(remaining, best[2]) if not close]
+        if abs(point[2]) < 1e-8:
+            continue
+        x, y = point[:2] / point[2]
+        deviations = []
+        for index in best[3]:
+            delta = lines[index][1] - lines[index][0]
+            angle = abs(math.degrees(math.atan2(delta[1], delta[0]))) % 180.0
+            deviations.append(abs(90.0 - angle))
+        vertical = sum(value <= 25.0 for value in deviations) / len(deviations)
+        clusters.append((x, y, best[3], vertical))
+    focal_candidates = []
+    for first in range(len(clusters)):
+        for second in range(first + 1, len(clusters)):
+            ax, ay, lines_a, vertical_a = clusters[first]
+            bx, by, lines_b, vertical_b = clusters[second]
+            focal2 = -((ax - center_x) * (bx - center_x)
+                       + (ay - center_y) * (by - center_y))
+            if focal2 <= 0:
+                continue
+            focal = math.sqrt(focal2)
+            if 0.35 * diagonal <= focal <= 2.5 * diagonal:
+                horizon = np.cross(np.asarray([ax, ay, 1.0]),
+                                   np.asarray([bx, by, 1.0]))
+                normal = None
+                if vertical_a < 0.5 and vertical_b < 0.5:
+                    normal = np.asarray(
+                        [focal * horizon[0], focal * horizon[1],
+                         center_x * horizon[0] + center_y * horizon[1] + horizon[2]],
+                        dtype=np.float64)
+                    normal /= np.linalg.norm(normal)
+                    if normal[1] < 0:
+                        normal = -normal
+                    pitch = math.degrees(math.atan2(normal[2],
+                                                    math.hypot(normal[0], normal[1])))
+                    roll = math.degrees(math.atan2(normal[0], normal[1]))
+                    if normal[1] <= 0.03 or not 3.0 <= pitch <= 85.0 or abs(roll) > 55.0:
+                        normal = None
+                focal_candidates.append((focal, lines_a | lines_b, normal))
+    if not focal_candidates:
+        return {'focal': initial_focal, 'candidate': None,
+                'pairs': 0, 'lines': len(lines), 'source': 'default',
+                'clusters': [(x, y, len(indices), vertical)
+                             for x, y, indices, vertical in clusters]}
+    def focal_support(center):
+        return [item for item in focal_candidates
+                if abs(item[0] - center) <= 0.06 * center]
+    seed = max(focal_candidates, key=lambda item: (
+        len(focal_support(item[0])), len(item[1])))
+    support = focal_support(seed[0])
+    estimate = float(np.median([item[0] for item in support]))
+    used = set().union(*(item[1] for item in support))
+    accepted = len(used) >= 6
+    normals = [item[2] for item in support if item[2] is not None]
+    normal = None
+    if accepted and normals:
+        normal = np.mean(normals, axis=0)
+        normal /= np.linalg.norm(normal)
+    return {'focal': estimate if accepted else initial_focal,
+            'candidate': estimate, 'pairs': len(support),
+            'lines': len(used), 'source': 'vanishing' if accepted else 'default',
+            'normal': normal,
+            'clusters': [(x, y, len(indices), vertical)
+                             for x, y, indices, vertical in clusters]}
+
+
+def _plane_model(points, vanishing_normal=None, vertical_ray=None):
+    if len(points) < 4:
+        return None
+    matrix = np.asarray(points, dtype=np.float64)
+    try:
+        if vanishing_normal is not None or vertical_ray is not None:
+            affine = np.linalg.lstsq(matrix[:, :3], matrix[:, 3], rcond=None)[0]
+            if vanishing_normal is not None:
+                horizontal = vanishing_normal[:2]
+                norm2 = np.dot(horizontal, horizontal)
+                if norm2 < 1e-12:
+                    return None
+                factor = np.dot(affine[:2], horizontal) / norm2
+                direction = np.asarray([affine[0], affine[1],
+                                        factor * vanishing_normal[2]])
+                normal = vanishing_normal
+            else:
+                if abs(vertical_ray[2]) < 1e-12:
+                    return None
+                forward = -np.dot(affine[:2], vertical_ray[:2]) / vertical_ray[2]
+                direction = np.asarray([affine[0], affine[1], forward])
+                normal = direction / np.linalg.norm(direction)
+            depth_scale = 1.0 / np.linalg.norm(direction)
+            shift = depth_scale * (direction[2] - affine[2])
+            model = np.concatenate((normal, [-depth_scale, -shift]))
+        else:
+            coefficients = np.linalg.lstsq(matrix[:, [0, 1, 3, 4]],
+                                           -np.ones(len(points)), rcond=None)[0]
+            model = np.asarray([coefficients[0], coefficients[1], 1.0,
+                                coefficients[2], coefficients[3]])
+    except np.linalg.LinAlgError:
+        return None
+    norm = np.linalg.norm(model[:3])
+    if norm < 1e-9:
+        return None
+    model = model / norm
+    if model[3] > 0:
+        model = -model
+    depth_scale = -model[3]
+    if depth_scale < 1e-6 or not np.all(np.isfinite(model)):
+        return None
+    normal = model[:3]
+    if normal[1] <= 0.03:
+        return None
+    pitch = math.degrees(math.atan2(normal[2],
+                                    math.hypot(normal[0], normal[1])))
+    roll = math.degrees(math.atan2(normal[0], normal[1]))
+    if not 3.0 <= pitch <= 85.0 or abs(roll) > 55.0:
+        return None
+    return model
+
+
+def _fit_affine_plane(samples, iterations, threshold, seed):
+    # the affine image gradient gives roll even while forward depth stays ambiguous
+    if len(samples) < 24:
+        return None
+    rng = np.random.RandomState(seed)
+    best = None
+    for _ in range(iterations):
+        picked = samples[rng.choice(len(samples), 3, replace=False)]
+        if abs(np.linalg.det(picked[:, :3])) < 1e-10:
+            continue
+        try:
+            affine = np.linalg.solve(picked[:, :3], picked[:, 3])
+        except np.linalg.LinAlgError:
+            continue
+        residual = np.abs(samples[:, :3].dot(affine) - samples[:, 3])
+        inliers = residual < threshold
+        count = int(inliers.sum())
+        if best is None or count > best[0]:
+            best = (count, affine)
+    if best is None:
+        return None
+    affine = best[1]
+    for _ in range(4):
+        residual = np.abs(samples[:, :3].dot(affine) - samples[:, 3])
+        inliers = residual < threshold
+        if inliers.sum() < 16:
+            break
+        refined = np.linalg.lstsq(samples[inliers, :3], samples[inliers, 3],
+                                  rcond=None)[0]
+        if not np.all(np.isfinite(refined)):
+            break
+        affine = refined
+    residual = np.abs(samples[:, :3].dot(affine) - samples[:, 3])
+    inliers = residual < threshold
+    if inliers.sum() < 16:
+        return None
+    return {'affine': affine, 'inliers': inliers,
+            'rms': float(np.sqrt(np.mean(residual[inliers] ** 2)))}
+
+
+def _fit_ground_plane(samples, iterations, threshold, seed, vanishing_normal=None,
+                      vertical_ray=None):
+    # affine inverse depth fits n.ray = scale * prediction + shift together
+    if len(samples) < 24:
+        return None
+    rng = np.random.RandomState(seed)
+    best = None
+    for _ in range(iterations):
+        picked = samples[rng.choice(len(samples), 4, replace=False)]
+        if np.linalg.matrix_rank(picked[:, [0, 1, 3, 4]]) < 4:
+            continue
+        model = _plane_model(picked, vanishing_normal, vertical_ray)
+        if model is None:
+            continue
+        residual = np.abs(samples.dot(model))
+        shift = model[4] / model[3]
+        positive = samples[:, 3] + shift > 1e-6
+        inliers = (residual < threshold) & positive
+        count = int(inliers.sum())
+        if best is None or count > best[0]:
+            best = (count, model, inliers)
+    if best is None:
+        return None
+    model = best[1]
+    for _ in range(4):
+        residual = np.abs(samples.dot(model))
+        shift = model[4] / model[3]
+        positive = samples[:, 3] + shift > 1e-6
+        inliers = (residual < threshold) & positive
+        if inliers.sum() < 16:
+            break
+        refined = _plane_model(samples[inliers], vanishing_normal, vertical_ray)
+        if refined is None:
+            break
+        model = refined
+    residual = np.abs(samples.dot(model))
+    shift = model[4] / model[3]
+    positive = samples[:, 3] + shift > 1e-6
+    inliers = (residual < threshold) & positive
+    if inliers.sum() < 16:
+        return None
+    return {'model': model, 'inliers': inliers,
+            'rms': float(np.sqrt(np.mean(residual[inliers] ** 2)))}
+
+
+def _draw_ground(image, result, rects, debug_path):
+    canvas = image.copy()
+    height, width = canvas.shape[:2]
+    for x, y, box_width, box_height in rects:
+        cv2.rectangle(canvas, (int(x), int(y)),
+                      (int(x + box_width), int(y + box_height)), (255, 128, 0), 2)
+    if result['homography'] is not None:
+        inverse = np.linalg.inv(np.asarray(result['homography'], np.float64))
+        for axis in (0, 1):
+            for fixed in range(-8, 9):
+                points = []
+                for value in np.linspace(-8.0, 8.0, 65):
+                    ground = [float(value), float(fixed), 1.0] if axis == 0 else [
+                        float(fixed), float(value), 1.0]
+                    projected = inverse.dot(ground)
+                    if projected[2] <= 1e-8:
+                        points.append(None)
+                        continue
+                    x, y = projected[:2] / projected[2]
+                    points.append((int(round(x)), int(round(y))))
+                for first, second in zip(points, points[1:]):
+                    if first is None or second is None:
+                        continue
+                    if max(abs(first[0]), abs(first[1]), abs(second[0]),
+                           abs(second[1])) > 1000000:
+                        continue
+                    inside, a, b = cv2.clipLine((0, 0, width, height), first, second)
+                    if inside:
+                        color = (70, 220, 70) if fixed == 0 else (60, 150, 60)
+                        cv2.line(canvas, a, b, color, 1, cv2.LINE_AA)
+    label = '%s confidence %.3f' % (result['status'], result['confidence'])
+    if result['reason']:
+        label += ' : ' + result['reason']
+    cv2.rectangle(canvas, (0, 0), (width, 28), (0, 0, 0), -1)
+    cv2.putText(canvas, label[:110], (8, 20), cv2.FONT_HERSHEY_SIMPLEX,
+                0.52, (255, 255, 255), 1, cv2.LINE_AA)
+    if not cv2.imwrite(debug_path, canvas):
+        raise RuntimeError('cannot write ground debug image : ' + debug_path)
+
+
+def _ground_from_depth(image, depth, rects, settings, debug_path, focal=None,
+                       vanishing_normal=None):
+    settings = settings or {}
+    original_height, original_width = image.shape[:2]
+    work_width = min(original_width, int(settings.get('work_width', 480)))
+    work_height = int(round(original_height * work_width / original_width))
+    small = cv2.resize(image, (work_width, work_height), interpolation=cv2.INTER_AREA)
+    depth = cv2.resize(depth, (work_width, work_height), interpolation=cv2.INTER_LINEAR)
+    scale_x, scale_y = work_width / original_width, work_height / original_height
+    scaled_rects = [[x * scale_x, y * scale_y, w * scale_x, h * scale_y]
+                    for x, y, w, h in rects]
+    diagonal = math.hypot(work_width, work_height)
+    initial_focal = float(focal or settings.get('focal', 0.85 * diagonal))
+    if focal is None:
+        vp = _vanishing_focal(small, initial_focal)
+    else:
+        vp = {'focal': initial_focal, 'candidate': None,
+              'pairs': 0, 'lines': 0, 'source': 'given',
+              'normal': vanishing_normal}
+    focal = vp['focal']
+    mask = np.ones((work_height, work_width), dtype=bool)
+    mask[:int(work_height * 0.2)] = False
+    for x, y, box_width, box_height in scaled_rects:
+        pad = 0.03 * max(box_width, box_height)
+        x0 = max(0, int(math.floor(x - pad)))
+        y0 = max(0, int(math.floor(y - pad)))
+        x1 = min(work_width, int(math.ceil(x + box_width + pad)))
+        y1 = min(work_height, int(math.ceil(y + box_height + pad)))
+        mask[y0:y1, x0:x1] = False
+    valid = mask & np.isfinite(depth) & (depth > 1e-6)
+    yy, xx = np.nonzero(valid)
+    stride = max(1, int(work_width * work_height * 0.8 / 5000))
+    xx, yy = xx[::stride], yy[::stride]
+    values = depth[yy, xx].astype(np.float64)
+    if len(values):
+        low, high = np.percentile(values, [2, 98])
+        values = np.clip(values, max(low, 1e-6), max(high, low + 1e-6))
+        values /= max(float(np.median(values)), 1e-6)
+    center_x, center_y = (work_width - 1) / 2.0, (work_height - 1) / 2.0
+    samples = np.column_stack(((xx - center_x) / focal,
+                               (yy - center_y) / focal,
+                               np.ones(len(xx)), values, np.ones(len(xx))))
+    result = {'status': 'unfit', 'confidence': 0.0, 'pitch': None,
+              'roll': None, 'fov': None, 'height': 1.0,
+              'homography': None, 'reason': '', 'inliers': 0,
+              'samples': len(samples), 'residual': None,
+              'vp_focal': vp['candidate'], 'vp_pairs': vp['pairs'],
+              'focal_source': vp['source']}
+    vp_normal = vp.get('normal')
+    iterations = int(settings.get('ransac_iterations', 192))
+    threshold = float(settings.get('plane_threshold', 0.055))
+    seed = int(settings.get('seed', 90))
+    fit = None
+    if vp_normal is not None:
+        fit = _fit_ground_plane(samples, iterations, threshold, seed, vp_normal)
+    vertical_rays = []
+    clusters = sorted((item for item in vp.get('clusters', []) if item[3] >= 0.5),
+                      key=lambda item: (-item[3], -item[2]))
+    for x, y, support, vertical in clusters:
+        ray = np.asarray([(x - center_x) / focal, (y - center_y) / focal, 1.0])
+        ray /= np.linalg.norm(ray)
+        if any(np.dot(ray, other) > 0.998 for other in vertical_rays):
+            continue
+        vertical_rays.append(ray)
+        if len(vertical_rays) >= 6:
+            break
+    for ray in vertical_rays:
+        candidate = _fit_ground_plane(samples, iterations, threshold, seed,
+                                      vertical_ray=ray)
+        if candidate is None:
+            continue
+        score = (int(candidate['inliers'].sum()), -candidate['rms'])
+        if fit is None or score > (int(fit['inliers'].sum()), -fit['rms']):
+            fit = candidate
+    geometry_fit = fit is not None
+    if fit is None:
+        affine_fit = _fit_affine_plane(samples, iterations, threshold, seed)
+        if affine_fit is not None:
+            affine = affine_fit['affine']
+            roll = math.atan2(affine[0], affine[1])
+            pitch = math.radians(float(settings.get('fallback_pitch', 32.0)))
+            normal = np.asarray([math.sin(roll) * math.cos(pitch),
+                                 math.cos(roll) * math.cos(pitch), math.sin(pitch)])
+            fit = _fit_ground_plane(samples, iterations, threshold, seed, normal)
+    if fit is None:
+        result['reason'] = 'no stable ground plane'
+        _draw_ground(small, result, scaled_rects, debug_path)
+        return result
+    model = fit['model']
+    normal = model[:3]
+    pitch = math.degrees(math.atan2(normal[2],
+                                    math.hypot(normal[0], normal[1])))
+    roll = math.degrees(math.atan2(normal[0], normal[1]))
+    axis_x = np.cross(np.asarray([0.0, 0.0, 1.0]), normal)
+    axis_x /= np.linalg.norm(axis_x)
+    axis_y = np.cross(normal, axis_x)
+    basis = np.vstack((axis_x, axis_y, normal))
+    camera = np.asarray([[focal, 0.0, center_x],
+                         [0.0, focal, center_y], [0.0, 0.0, 1.0]])
+    homography = basis.dot(np.linalg.inv(camera))
+    full_camera = np.asarray(
+        [[focal / scale_x, 0.0, (original_width - 1) / 2.0],
+         [0.0, focal / scale_y, (original_height - 1) / 2.0],
+         [0.0, 0.0, 1.0]])
+    full_homography = basis.dot(np.linalg.inv(full_camera))
+    inlier_count = int(fit['inliers'].sum())
+    inlier_ratio = inlier_count / max(1, len(samples))
+    confidence = (0.35 + 0.65 * min(1.0, inlier_ratio / 0.55))
+    confidence *= max(0.2, 1.0 - fit['rms'] / 0.12)
+    if not geometry_fit:
+        confidence *= 0.68
+    confidence = max(0.0, min(0.99, confidence))
+    result.update({'pitch': pitch, 'roll': roll,
+                   'fov': math.degrees(2.0 * math.atan(work_width / (2.0 * focal))),
+                   'height': 1.0, 'homography': homography.tolist(),
+                   'inliers': inlier_count, 'residual': fit['rms'],
+                   'confidence': confidence})
+    if not geometry_fit or confidence < float(settings.get('confidence_min', 0.48)) \
+            or inlier_ratio < 0.16:
+        result['status'] = 'low-confidence'
+        result['reason'] = 'ground fit below use threshold'
+    else:
+        result['status'] = 'ok'
+    _draw_ground(small, result, scaled_rects, debug_path)
+    result['homography'] = full_homography.tolist()
+    return result
+
+
+def grab_ground(frames, model_dir, settings):
+    # one depth fit per scene-cut segment, never once per grabbed frame
+    settings = settings or {}
+    grays, places = [], []
+    for place, frame in enumerate(frames):
+        gray = _overlay_frame(frame['path'], int(settings.get('work_width', 480)))
+        if gray is None:
+            continue
+        if grays and gray.shape != grays[0].shape:
+            gray = cv2.resize(gray, (grays[0].shape[1], grays[0].shape[0]))
+        grays.append(gray)
+        places.append(place)
+    result = {'frames': len(grays), 'unread': len(frames) - len(grays),
+              'segments': []}
+    if not grays:
+        return result
+    scenes = [_scene_grid(gray) for gray in grays]
+    starts = [0]
+    for index in range(1, len(grays)):
+        if _scene_cut(scenes[index - 1], scenes[index],
+                      float(settings.get('cut_level', 34))):
+            starts.append(index)
+    bounds = list(zip(starts, starts[1:] + [len(grays)]))
+    output_dir = settings['output_dir']
+    for first, end in bounds:
+        representative = places[(first + end - 1) // 2]
+        frame = frames[representative]
+        start = 0 if first == 0 else places[first]
+        last = places[end] if end < len(places) else len(frames)
+        name = os.path.basename(frame['path']).rsplit('.', 1)[0]
+        debug_path = os.path.join(output_dir, 'ground-%06d-%s.jpg' % (start, name))
+        image = cv2.imread(frame['path'], cv2.IMREAD_COLOR)
+        if image is None:
+            segment = {'first': start, 'count': last - start,
+                       'status': 'unfit', 'confidence': 0.0,
+                       'reason': 'representative frame unreadable',
+                       'debug': debug_path, 'height': 1.0, 'inliers': 0,
+                       'samples': 0, 'vp_pairs': 0, 'focal_source': 'default'}
+            cv2.imwrite(debug_path, np.zeros((240, 480, 3), np.uint8))
+        else:
+            depth = _depth_anything(image, model_dir)
+            segment = _ground_from_depth(image, depth, frame['rects'], settings,
+                                         debug_path)
+            segment.update({'first': start, 'count': last - start,
+                            'debug': debug_path})
+        segment['frame'] = os.path.basename(frame['path'])
+        result['segments'].append(segment)
+    return result
+
+
 def grab_select(image_path, model_dir, settings):
     # one grabbed frame : cat rects [ plain, dark-region lift ], union crop,
     # sharpness from the original pixels [ the lift inflates the laplacian ]
@@ -1344,8 +1859,8 @@ PYTHON_END
 
 0;
 
-#,,,.,...,.,.,,,.,,,,,...,,,.,,.,,,.,,,,.,...,..,,...,...,,,,,..,,,,,,.,,,,.,,
-#ZHEE2HCAKVUC2OAA5ZYAJYDRCTCYZOGINOQUCQTX3SRKR3MQZXUYVGDCIULTDT35TQ2LIDY5WRVCK
-#\\\|XB644OYUNQFMZARO4GTTV6WKNPT6YEUQJWVUGPI3T3H5LF5K474 \ / AMOS7 \ YOURUM ::
-#\[7]7F5A7KBVQ2TWUDORVMWNZBQ7YYI2WSBJHCUOOK7WY4LDZV7QBQCQ 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,,,,,,.,,.,,.,,,,,,,...,,,.,,,.,..,,...,...,..,,,,.,,.,,,,.,,..,
+#MVEOGRFUKWDPAS6AZD7HKY5PFCEX2FBWJCQ465NIHRWO2R436V4DXEZMGDPATZMJ236RGFT24KM5K
+#\\\|M3452QAWIU42PLQKLRV2RP4RHI32SGJLT2XSNMOF6RRO4B34Y3K \ / AMOS7 \ YOURUM ::
+#\[7]WAUBPZFSODUN5MW3FL4JP4NVWD3EWW5PWRZSWJAS5OE7RDQRDYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

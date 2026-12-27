@@ -29,7 +29,7 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       clear-profile reposition snapshot-save snapshot-restore \
                       src-ver src-age quality screenshot \
                       grab-start grab-stop grab-list grab-now \
-                      grab-vision grab-best grab-rank grab-render grab-overlay \
+                      grab-vision grab-best grab-rank grab-render grab-overlay grab-ground \
                       grab-watch-add grab-watch-list grab-watch-remove
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka   ##
@@ -179,6 +179,11 @@ base.interval.cfg.type.mpv-grab-overlay-wait.start      = 144
 base.interval.cfg.type.mpv-grab-overlay-wait.factor     = 1.2
 base.interval.cfg.type.mpv-grab-overlay-wait.cap        = 233
 base.interval.cfg.type.mpv-grab-overlay-wait.cap_jitter = 13
+## ground calibration can load the depth model and fit every camera segment ##
+base.interval.cfg.type.mpv-grab-ground-wait.start      = 987
+base.interval.cfg.type.mpv-grab-ground-wait.factor     = 1
+base.interval.cfg.type.mpv-grab-ground-wait.cap        = 987
+base.interval.cfg.type.mpv-grab-ground-wait.cap_jitter = 55
 ## automatic stream captures : one headless probe, opencv before vision, ##
 ## then the best 3 frames of the last select sessions as assertion refs  ##
 base.interval.cfg.type.mpv-grab-watch.minutes = 13
@@ -353,8 +358,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,..,,,,,,,,,,,.,..,,,..,,,.,,..,.,.,.,,,,,,,..,,...,...,,..,,..,,,,,..,,..,,
-#L37LGFESZ5RKU3TQT5XVPCF5SMPOQSVRIXBZ55MUHO554UM5MGYDPDBUSSEIKHEQ25DB466FS6JJC
-#\\\|RQOFQNRCCEXWXGY7NXD5RA5PEJGSAGBIKGKH5IGX4U47YQQTLLW \ / AMOS7 \ YOURUM ::
-#\[7]3XIRAZX33D5ZJC6HIZDUA673SEERLLIVS3D5XYX3KX6YLJD6U4DI 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,.,,,..,,,..,,,,,,,,,..,,,.,,,,.,..,,...,...,.,,,,,.,..,,.,.,,.,,
+#I3BOWBXMSNN5HUX2I357JNO6L5L3Q4N2RGZT2WI25ESLX3FKJCPYTQYGLGFVVPOMNBBOEZF7GLPB4
+#\\\|PAIYV77WRIRKFLRZ3PTZPYMDEE3PNUGXPNGIOHVY2HJOU57OJ6V \ / AMOS7 \ YOURUM ::
+#\[7]3D7O5UIZP5G7UGRPQ2H5BC4D2RSO5TPXJOH6WO2OUDLP5LJPPQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
