@@ -31,13 +31,23 @@ if (    defined $entry
         <[tts.player.held_feed]>;
     }
 } elsif ( not defined $entry and not length $handle->{'pend_in'} ) {
-    <[stream_child.write]>->( $handle, $held->{'noise'} );
+    ## top the noise up to a fixed lead over the wall clock : a late tick ##
+    ## never runs the output dry, a slow output fills the pipe and stops  ##
+    my $lead = <tts.cfg.player.ahead_ms> // 400;
+    $lead = 400 if $lead !~ m|\A\d{1,4}\z|;
+    my $ahead = ( $held->{'fed'} // 0 ) / $held->{'byte_rate'}
+        - ( <[base.time.steady]> - ( $held->{'opened'} // 0 ) );
+    my $want = $lead / 1000 - $ahead;
+    $want = 1 if $want > 1;
+    <[stream_child.write]>->(
+        $handle, <[tts.player.noise]>->( $held, $want )
+    ) if $want > 0.013;
 }
 <[tts.player.stream_arm]>;
 return TRUE;
 
-#,,,,,,,.,,,,,.,,,,,.,..,,..,,.,,,.,,,...,,,.,..,,...,...,,,,,,..,.,,,,,,,.,.,
-#G6JRBEWO544V57DPHWHZRMRSRMQTDM24KM5ZKPQN4HLCCYMY6MY7LA4F6FN7N4ONM254ZUSMJHGJS
-#\\\|CHGSZATPOISS47RFPOEZA55S3LYWSR3FZLC5EVMI3WXGO4RJ7IJ \ / AMOS7 \ YOURUM ::
-#\[7]K7FERBFK56U4EGZQSW2WW2CLIQYXNDF7TIERZZ5VR6DXWSDXCODI 7  DATA SIGNATURE ::
+#,,,,,,..,,..,,.,,,,,,...,,..,,,.,...,..,,,..,..,,...,...,,,,,,,.,.,.,,,,,.,,,
+#LLID6E5N5XIKX54JTIKNNG2QRDCP6YRAY53EOXOJGSTBCVMCOMCXHIJVC6MUHXX3ROVF7NRW3PRPW
+#\\\|JECIIK7RMXWF3C3NSO3MRHTHKBGCUJOBL2XY6HLFFEB7PVFDS56 \ / AMOS7 \ YOURUM ::
+#\[7]OWKERJKZQPL6SMAV55WCCE7BVLLWOU4D2HRW4SCDF4EW4GW3MUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

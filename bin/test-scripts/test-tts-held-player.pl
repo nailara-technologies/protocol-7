@@ -431,6 +431,8 @@ sub kill_held {
     ok( index( capture($h), $pcm ) < 0,
         'the complete stopped phrase never reaches the player' );
     my $before = length capture($h);
+    ## time passed : the lead over the wall clock is gone, noise tops it up ##
+    $data{'tts'}{'player'}{'held'}{'opened'} -= 13;
     stream_step();
     ok( wait_capture( $h, $before + 1 ) && @CHILDREN == 1,
         'the same stream accepts noise after stop'
@@ -533,8 +535,8 @@ say '# immediate audible cut, root before drop_privs and real file modes,';
 say '# CORE::stat cache checks, event watcher ordering and child reaping';
 exit( $fail ? 1 : 0 );
 
-#,,,.,,..,...,.,.,.,,,.,.,,,.,,.,,,..,,,.,.,,,..,,...,...,...,.,,,,,,,.,.,,,.,
-#CX3JQU43OXAIS5FYIN3QLPD6UI4H64BGHNDHVGBTYCQHDQQHRVVFAXYHIWUOJJUUSQALOWJ6VLKRQ
-#\\\|GWVK4NHMDMTOQ4W3UJSJ4FWCCFY4DEF2FHFSLN3J3MG6TDTX7O7 \ / AMOS7 \ YOURUM ::
-#\[7]EF245OEQTYDI7NAPTXBMFBOUTTNW6BK2Q7BWEBEHDHR23BIUPWAQ 7  DATA SIGNATURE ::
+#,,.,,,..,...,,,,,.,.,.,,,.,.,.,,,...,.,.,.,.,..,,...,...,,,,,.,.,,..,.,.,,..,
+#AAN5YMB3BH63JBYMT72BYLUVGB66DHA7FTS2BSKZZUSLNPHUSBOXXSS5SNIJ4T73X2PIVPTKWD2F2
+#\\\|LDFGV6DVGISSXMVDTCGA5QEEAQM4MGX4L24Y46WPDKRS2VCABPM \ / AMOS7 \ YOURUM ::
+#\[7]4QZFDYN4TEU33DUX4D7W33MEWF3SG2SUOKJMDYWF2OH4V6ZYGEAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

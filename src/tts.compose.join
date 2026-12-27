@@ -15,7 +15,8 @@ return FALSE if ( $p->{'format'} // '' ) ne qw| s16le |;
 my $frame = 2 * ( $p->{'channels'} || 1 );
 my $fade  = int(
     ( $p->{'rate'} || 22050 ) * ( <tts.cfg.compose.fade_ms> // 8 ) / 1000 );
-my $audio = '';
+my $audio = <[tts.player.noise]>
+    ->( $p, ( <tts.cfg.compose.lead_ms> // 233 ) / 1000 );
 
 foreach my $s ( @{ $rec->{'segments'} // [] } ) {
     my $sr = $refs->{$s} // return FALSE;
@@ -108,8 +109,8 @@ $rec->{'composed'}        = TRUE;
 <[tts.play.pump]>;
 return TRUE;
 
-#,,,,,,..,,,.,...,,,,,,,.,.,,,,..,..,,,,,,.,,,..,,...,...,.,,,,,,,..,,.,,,,,,,
-#KJJPWV5FQH6HPXAOBO4LDCRTYGE3BTB2FZJ4J3HHLMZPIZXICO45YOLGDNT7P3XTARH2YFGDAGVF6
-#\\\|VVHLXOMAK4KUD6F7N6YFVE4AFKZHY5D3VWU7A6GIHYQOR72TIFC \ / AMOS7 \ YOURUM ::
-#\[7]TN6H5WCQWBH4ZVA2BBYGJRHDEVF7T4OX4XJDKYVGQLCAGFLLZGAA 7  DATA SIGNATURE ::
+#,,,,,,..,..,,,,,,...,,,,,.,,,...,,,,,,.,,.,.,..,,...,...,...,...,,,.,..,,.,,,
+#LLES3LJEJMMPUDHM6FK6BKHWDZEEFIEKQBN3TINMNHMQPK7VBK4KY7OE2X43QG3Z3OUBNCAED6U4C
+#\\\|Q3MVKONYFCZE2GAUIWTG2TPNOKL4FFXRVB4ECMXPFRJXRRYA5IM \ / AMOS7 \ YOURUM ::
+#\[7]5OXBK5Q4WGW6VLX7ABFQOG7UB3PCSY3GZMUXVXSIJRUUC2DNWGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

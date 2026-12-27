@@ -34,6 +34,16 @@ my $R = $m->('R');
 ## markers are ours alone ##
 $text =~ s|[\x{E000}-\x{E0FF}]| |g;
 
+## explicit pauses survive normalization as private internal markers ##
+$text =~ s|\.\.\.|\x{E002}E\x{E003}|g;
+$text =~ s|\x{2026}|\x{E002}E\x{E003}|g;
+$text =~ s{\[pause(?:\s+(\d+(?:\.\d+)?|\.\d+))?\]}{
+    my $seconds = $1;
+    defined $seconds && ( $seconds < 0.05 || $seconds > 5 )
+        ? ' '
+        : "\x{E002}" . ( $seconds // 'D' ) . "\x{E003}"
+}ige;
+
 ## key material [ multiline ] before line structure is lost ##
 $text
     =~ s{-----BEGIN[^\n-]{0,60}-----.*?(?:-----END[^\n-]{0,60}-----|\z)}{ $R }gs;
@@ -121,7 +131,7 @@ $text = $spoken->{'text'};
 ## default-deny normalization : markers are not read aloud ##
 $text =~ s|\x{E000}R\x{E001}| redacted value |g;
 $text =~ s|\x{E000}[A-Z]\x{E001}| |g;
-$text =~ s|[^\p{L}\p{N}\s.,!?'\x{2019}:-]| |g;
+$text =~ s|[^\p{L}\p{N}\s.,!?'\x{2019}:\x{E002}\x{E003}-]| |g;
 $text =~ s|\b\d{7,}\b| |g;
 $text =~ s{(?<=\s)[-:'.,]+(?=\s)}{ }g;
 $text =~ s{([.,!?:])[.,!?:]+}{$1}g;
@@ -137,8 +147,8 @@ return {
     'relative' => $spoken->{'relative'} ? TRUE : FALSE
 };
 
-#,,,,,,..,,..,,,,,...,,,.,..,,,..,.,,,.,,,,..,..,,...,...,,..,.,.,...,,,,,,,,,
-#PZ6OH4755FBERRLW66WV3VOKMORIIEOKL4B77J2Q5J4AHYVM7GEAGX22TEU3ERV5IXVXOQZHLLZPG
-#\\\|EOSZ736UQKLRESY552AIBNLR6PMSTKPXSRY2UDRLVDVNE34V76P \ / AMOS7 \ YOURUM ::
-#\[7]3DUCEDNAPRR6NE62HKH7DMNR2IDE7RY6CVWH7MZHC3F2WFFBUICQ 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,.,.,.,,,.,.,,..,..,,.,,,.,,,,..,..,,...,..,,,..,,,.,.,.,,,,,..,,
+#D4HIAHJJ76ULVXOKNW27MERMZW5E56DJP4WIROI2X3AXRFPA623WCPZAH34FN3EY64KQLQPDBTXEE
+#\\\|S2FFRHSB3R6OUDYOCXUCNB44DOGFJ4G6BTSD44MH2T7IU2STIV4 \ / AMOS7 \ YOURUM ::
+#\[7]RMSMR5EBB2BPFNVFOGFBKI3D5UGFQCTVQ2TFJ5RWRQTC4PK7QWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

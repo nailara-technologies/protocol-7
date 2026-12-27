@@ -209,6 +209,7 @@ sub fresh {
             }
         },
         'default_voice' => 'cpu-female',
+        'compose'       => { 'lead_ms' => 0 },
         'allow'         => {
             'coding' => 'user-blocking user-command',
             'claude' => 'user-command',
@@ -422,6 +423,98 @@ fresh();
     );
     ok( defined $real_key->( "\x{2764} wide", $p ),
         'wide characters are encoded before bmw'
+    );
+}
+
+##[ explicit pauses, lead-in noise and marker-free inference ]################
+
+{
+    my $dir = fresh(
+        'chunk_chars' => 230,
+        'compose'     => {
+            'lead_ms'           => 233,
+            'pause_ellipsis_ms' => 610,
+            'pause_max_ms'      => 5000
+        }
+    );
+    $data{'tts'}{'cfg'}{'backend'}{'stub'}{'repeat'} = 1;
+    my @plain = $code{'tts.text.split'}
+        ->('First sentence. Second sentence! Third sentence?');
+    ok( @plain == 1
+            && $plain[0]{'text'} eq
+            'First sentence. Second sentence! Third sentence?',
+        'plain sentence ends stay together in one render chunk'
+    );
+    my @marked = $code{'tts.text.split'}->(
+        $san->(
+                  'First sentence... Second sentence '
+                . '[pause 1.3] Third sentence.'
+        )->{'text'}
+    );
+    ok( @marked == 3
+            && $marked[0]{'pause_after_ms'} == 610
+            && $marked[1]{'pause_after_ms'} == 1300,
+        'ellipsis and timed pause split chunks with their durations'
+    );
+    my @unicode = $code{'tts.text.split'}
+        ->( $san->("First sentence\x{2026} Second sentence.")->{'text'} );
+    ok( @unicode == 2 && $unicode[0]{'pause_after_ms'} == 610,
+        'unicode ellipsis is the same explicit pause'
+    );
+
+    my $r = $submit->(
+        'First sentence... Second sentence [pause 1.3] Third sentence.',
+        'zenka-a'
+    );
+    run_idle();
+    my $changed = $submit->(
+        'First sentence... Second sentence [pause 1.4] Third sentence.',
+        'zenka-a'
+    );
+    ok( $r->{'reference'} ne $changed->{'reference'},
+        'pause length changes the cache key'
+    );
+    $data{'tts'}{'cfg'}{'compose'}{'pause_ellipsis_ms'} = 700;
+    my $new_default = $submit->(
+        'First sentence... Second sentence [pause 1.3] Third sentence.',
+        'zenka-a'
+    );
+    $data{'tts'}{'cfg'}{'compose'}{'pause_ellipsis_ms'} = 610;
+    ok( $r->{'reference'} ne $new_default->{'reference'},
+        'configured ellipsis length changes the cache key'
+    );
+    ok( @BACKEND == 3, 'three explicit-pause chunks rendered' );
+    ok( join( ' | ', @BACKEND ) eq
+            'First sentence | Second sentence | Third sentence.',
+        'backend chunks contain the expected plain sentences [ '
+            . join( ' | ', @BACKEND ) . ' ]'
+    );
+    ok( !grep( {m{\[pause|\.\.\.|\x{2026}}} @BACKEND ),
+        'marker text never reaches the backend'
+    );
+    my $file = $code{'tts.cache.path'}->( $r->{'reference'} );
+    open my $fh, '<:raw', $file or die;
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $pcm = <$fh>;
+    close $fh;
+    my $lead_samples     = int( 22050 * 0.233 );
+    my $ellipsis_samples = int( 22050 * 0.610 );
+    my $pause_samples    = int( 22050 * 1.3 );
+    my $spoken_samples   = 0;
+    $spoken_samples += length $BACKEND[$ARG] foreach 0 .. 2;
+    my $expected_samples
+        = $lead_samples
+        + $ellipsis_samples
+        + $pause_samples
+        + $spoken_samples;
+    ok( length($pcm) == 2 * $expected_samples,
+        'joined audio contains the lead, ellipsis and exact 1.3 s pause [ '
+            . length($pcm)
+            . ' bytes ]'
+    );
+    my @lead = unpack 's<*', CORE::substr( $pcm, 0, 2 * $lead_samples );
+    ok( @lead == $lead_samples && ( grep { $ARG != 0 } @lead ) > 0,
+        'every phrase starts with nonzero faint noise'
     );
 }
 
@@ -1350,8 +1443,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,.,,,.,.,.,.,.,.,.,.,,.,,.,.,.,,,,,,,..,,...,...,,.,,,,,,.,,,...,...,
-#U62SFSCWUCPJYKKXUIX3QLM3GGRP2PGURU7BODRK7AEX63UDEMCZPCDLUDYGNUTH4ME7YZ32PZVEW
-#\\\|TAKSXG2WNQXAM2HJTXWJBROCSKF2RSGTCDA2PBXY7MXN6EX3MQE \ / AMOS7 \ YOURUM ::
-#\[7]COAC3KISO7JO6QLLIUVJNORJDBCRQSPP5LMK2SBGMSASTK5AFQAY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,,..,...,..,,,,.,,,,,.,.,,.,,...,..,,...,.,.,...,,,,,.,,,,..,,,,,
+#V257H5X3MNT3BC6TMQQAH2AEMRUWXFD6NS76S3RO6GEJQ5RFZKJMMEEY7QHKSZ7UNAHHRIYVHKUL6
+#\\\|7YN7YVAY2TM2E3FKTM7QLM4PEAMOTBTGEWLMJ6EMPLV2BDWWCUF \ / AMOS7 \ YOURUM ::
+#\[7]3D6VQGG4RKQF6HEKIH5N3V6T4OSOLMSO62AH24V464EEGEQHOGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

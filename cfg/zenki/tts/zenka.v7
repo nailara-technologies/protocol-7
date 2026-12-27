@@ -29,9 +29,11 @@ tts.cfg.amos_user = <system.AMOS-user> unix-<system.AMOS-user>
 ## one open raw stream : faint noise between phrases, 0 = per-phrase mpv ##
 tts.cfg.player.held         = 1
 tts.cfg.player.hold_minutes = 13
-tts.cfg.player.noise        = 40
+tts.cfg.player.noise        = 300
+tts.cfg.player.keepalive_hz = 13
 tts.cfg.player.lead_ms      = 700
 tts.cfg.player.latency_ms   = 130
+tts.cfg.player.ahead_ms     = 400
 
 tts.cfg.voice.cpu-female.kind     = built-in
 tts.cfg.voice.cpu-female.backend  = cpu
@@ -154,7 +156,10 @@ tts.cfg.template.media-available.3 = fixed available
 tts.cfg.vocab.question-type = choice decision confirm password review
 tts.cfg.vocab.zenka-names   = coding kimi acquire models httpd notify
 tts.cfg.vocab_numbers       = 99
-tts.cfg.compose.fade_ms     = 8
+tts.cfg.compose.fade_ms           = 8
+tts.cfg.compose.pause_ellipsis_ms = 610
+tts.cfg.compose.lead_ms           = 233
+tts.cfg.compose.pause_max_ms      = 5000
 
 ## interaction-leased speaking targets [ phase 4 ] : only explicit AMOS     ##
 ## user interactions register or renew a session. peer ids are generic host ##
@@ -384,8 +389,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,.,,,,,,.,,,,..,,.,,,,,,.,.,,,,,,.,,,..,,..,..,,...,...,,..,,..,..,,,..,,,,,
-#IRXS6D2T47G6PSCPJ7WHUN6WHII6RHKHJBRLNDXLDLHTKNQ6NCUP3CV6EQTYV3JNQYOUYAQJZ4JTQ
-#\\\|DZQIO2F6QX3FHKESJTXDQF3T4H6RNV2VGCMXHTZDQ3PLUSXOOB5 \ / AMOS7 \ YOURUM ::
-#\[7]XGPS6F4R3EYZKUVHVUSKS6HPVVCDSBC7DROD73THOJE32LI2H4BI 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,..,,.,.,,,.,,..,.,,,,,.,,,.,.,.,..,,...,...,...,,,.,,.,,,,.,,.,,
+#3O35GGDN5BKUSDM6S2YI3TWVZFHY4VSGW6O46FH23KC3ZE6QOGWYSWX4Z646MWKXSGVSGN7VIIX6S
+#\\\|FNEIMDXTUJP6AFEXN56M4CCQSU657I4QAWSWOTVTC5GLNERLBEF \ / AMOS7 \ YOURUM ::
+#\[7]7VTT7L6CN5YUYWVHIT6F5JHOYBULRLDKDU5BQFG6NOP6EJIJAKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

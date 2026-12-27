@@ -59,7 +59,12 @@ my $active = <tts.render.active> = {
     'background' => $rec->{'priority'} eq qw| background | ? TRUE : FALSE,
     'serial'     => <[tts.seq]>
 };
+$active->{'buffer'} = <[tts.player.noise]>->(
+    $profile, ( <tts.cfg.compose.lead_ms> // 233 ) / 1000
+);
+return FALSE if not <[tts.render.drain]>->($active);
 <[tts.keepalive]>;
+
 if ( $backend eq qw| s2 | ) {
     $rec->{'stamps'}{'lease_granted'} //= <tts.s2.lease_granted_at>
         if ( ( <tts.s2.server> // {} )->{'mode'} // '' ) eq qw| exclusive |;
@@ -70,8 +75,8 @@ if ( $backend eq qw| s2 | ) {
 }
 return <[tts.render.chunk_start]>->($active);
 
-#,,..,.,,,,..,,..,.,.,,..,,,.,,.,,...,.,.,.,.,..,,...,...,,..,.,.,.,.,..,,...,
-#M77X4QYS3GAPDJ54QWZ5HZMHUTJDHFTD6FPTOYOWPHTFEGKHEJJCXEQEXSZL2SQ5QYUXJTSX6ZS3A
-#\\\|UJDFSA7OSKIZQXS6E5ANDGCSCOLXG2KHYZFHCSQY5Q5RHW7CDED \ / AMOS7 \ YOURUM ::
-#\[7]XVQB3NA2C2KAP67CJFR4RB66AYYNWTEB7TXSTUU2CRVQJMT7ZWAY 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,.,,..,,,.,,.,,...,,.,,,.,,...,..,,...,...,..,,,,,,..,,,,,,..,,
+#NF3XYQR7XVP32T5GH2WDDVIZPXVCA6QD2IKOAZNHPVFTKME5FMVGJCZPZ6LXEFGG6DUUK6VF4VRHY
+#\\\|WQMUIL6KCB5KI5P7BKSX52QODTG7O4OOR3JRVM7IXTC3MFBDSFQ \ / AMOS7 \ YOURUM ::
+#\[7]Y2KCQG5BOQJBIV4F7BLTIM6W7YD24AGJ7SZE6WDIY7KXZH66NMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

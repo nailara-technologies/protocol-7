@@ -68,8 +68,10 @@ if ( defined $rec
             : qw| pending |
         };
     }
-    ## a higher priority raises only the shared scheduling state ##
-    if ( <[tts.rank]>->($prio) < <[tts.rank]>->( $rec->{'priority'} ) ) {
+    ## a higher priority raises only the shared scheduling state an unknown ##
+    ## stored class [ from before a rename ] ranks lowest                   ##
+    if ( ( <[tts.rank]>->($prio) // 13 )
+        < ( <[tts.rank]>->( $rec->{'priority'} ) // 13 ) ) {
         $rec->{'priority'} = $prio;
         <[tts.render.preempt_check]>;
     }
@@ -115,8 +117,8 @@ $rec = <tts.ref>->{$ref} = {
 <[tts.state.save]>;
 return { 'ok' => TRUE, 'reference' => $ref, 'state' => qw| queued | };
 
-#,,.,,,,,,.,,,,,,,,,,,,..,.,.,,,,,.,,,,,,,.,.,..,,...,...,..,,,.,,.,.,.,,,.,.,
-#P5V73BVGUR7HXEIRV26PQQFZ7ZK7SVRPTZW6ZKGDDME6Y5Y7DG6CY32NBSAAMO66P5VHEAWKMZKOO
-#\\\|I5IKJVALFIJF336YRXZXQPGDDY6DTG2BJNMMGEAJPKOXVFRHCHY \ / AMOS7 \ YOURUM ::
-#\[7]7AZZMCR3G5JSDW24DM5RRH3ZV3YA3RUSH4HHPNVDFUOX27MMC2AA 7  DATA SIGNATURE ::
+#,,.,,,..,...,,.,,,..,..,,..,,,,,,,.,,..,,,,.,..,,...,...,...,,,,,,..,,,,,...,
+#NYVTPHB4DKO52NZMKEAO2EJEPUBVQKMGBLMHPRTJ4247CG6LQUX4BPXYRQZHWMZGJEPJHF5BROZSG
+#\\\|DQYGAZHJXE4BCEQ37BLD2JPE333FAOT4D6SKFMRSFQNFARVE3PN \ / AMOS7 \ YOURUM ::
+#\[7]IMEUFPMM2SZQZLQCY76Y4SFDSNI45XFCB2NCUBHDZ2SXIMBLOOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

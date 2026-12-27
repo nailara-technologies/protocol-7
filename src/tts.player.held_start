@@ -65,6 +65,8 @@ if ( not defined $held ) {
         'stream_state'  => {},
         'hold_state'    => {}
     };
+    $held->{'opened'} = <[base.time.steady]>;
+    $held->{'fed'}    = 0;
     <tts.player.held> = $held;
     $new = TRUE;
     <[tts.player.stream_arm]>;
@@ -105,8 +107,8 @@ $held->{'last_use'} = <[base.time.steady]>;
 <[tts.player.held_feed]>;
 return TRUE;
 
-#,,..,,,.,...,,..,..,,.,,,.,,,,,,,.,.,,..,,.,,..,,...,...,...,,.,,..,,.,,,.,,,
-#A37BTNSPJKFSRCYW7UTFZ2WYIFYPZ352MXANYHYXR5FTQJS5UBGVQ6WXTBZXXVDX3DHWKOJGHMKO4
-#\\\|ZFYDJHHHPJLDHT54X2AE7ZIDRVGG6HRTFYLVO74UB3653IAQEG3 \ / AMOS7 \ YOURUM ::
-#\[7]SBC5J4AMJEFKC5OZ65IY67O3DABHL5A62MSHVVGI2XO7RJ73YIAY 7  DATA SIGNATURE ::
+#,,..,.,,,..,,,.,,..,,,,.,.,.,,.,,...,.,.,,..,..,,...,...,,..,.,.,,.,,..,,.,,,
+#ED2ZQUSM4UV55QMY6M5TORQWBDMMSN6VEEQBXG6JMRHT5FW4UGULPVIAKMZKESGRBXUJZ7C2FYIDA
+#\\\|FAWII7K6SLAKY3SDWMDHT23XMDIXGHCASY5EL6NYFIPQA7UVHKR \ / AMOS7 \ YOURUM ::
+#\[7]XM2KKWCXXXUJYBKN6NIFZ2JO4ME4TENJAGVRVSQDG5EP3QP7QKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

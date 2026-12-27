@@ -7,12 +7,30 @@ my ( $held, $seconds ) = @ARG;
 return '' if not defined $held or ( $seconds // 0 ) <= 0;
 my $level = <tts.cfg.player.noise> // 40;
 $level = 40 if $level !~ m|\A\d{1,4}\z|;
-my $samples = int( $held->{'rate'} * $seconds ) * $held->{'channels'};
-return CORE::pack( 's<*',
-    map { int( rand( 2 * $level + 1 ) ) - $level } 1 .. $samples );
+my $frames = int( $held->{'rate'} * $seconds );
+my $chans  = $held->{'channels'} || 1;
+## a tone below hearing keeps wslg awake without a hiss : it treats faint ##
+## noise as silence and lets the channel sleep [ the clipped starts ]     ##
+my $hz = <tts.cfg.player.keepalive_hz> // 13;
 
-#,,.,,,.,,,..,,.,,.,.,..,,,,,,..,,,,.,,..,,,,,..,,...,.,.,,..,...,.,,,.,.,.,.,
-#UVHT4Y7SG5TUPQ47CSALRXV4OCO4OK554YA7AMXL5QGCWKGODURGJQRHK6HBXQZIIYRP6D7YWQDTQ
-#\\\|P4EVHJMLXTXGO7WYSI3PKH3XWZKYUHQLKLEZUEGYIPKGJESFRUU \ / AMOS7 \ YOURUM ::
-#\[7]TTX65JNK3OWAWG3GYDCFA232TKMD5YW6A4LYPJ6FBC5KVRCSWKBY 7  DATA SIGNATURE ::
+if ( $hz =~ m|\A\d{1,3}(?:\.\d+)?\z| and $hz > 0 ) {
+    my $step  = 2 * 3.14159265358979 * $hz / $held->{'rate'};
+    my $phase = $held->{'keepalive_phase'} // 0;
+    my @out;
+    foreach ( 1 .. $frames ) {
+        my $v = int( $level * sin $phase );
+        push @out, ($v) x $chans;
+        $phase += $step;
+    }
+    $held->{'keepalive_phase'} = $phase
+        - 2 * 3.14159265358979 * int( $phase / ( 2 * 3.14159265358979 ) );
+    return CORE::pack( 's<*', @out );
+}
+return CORE::pack( 's<*',
+    map { int( rand( 2 * $level + 1 ) ) - $level } 1 .. $frames * $chans );
+
+#,,,,,..,,.,,,..,,...,..,,...,..,,...,.,,,.,,,..,,...,...,...,...,.,.,,,.,,,.,
+#7Q3OEIGSJYCSRBWMD7T5TZRDJNKQ6DELNWOX3UTU64VVTPBT2EZHKZPZSGJ3TJH7LRWEJ6ZV6CVTC
+#\\\|DNVUM3BNOK2WGCF3S5Z4GYKVUABLUVAPH37DHAS5QB4VALUSY5H \ / AMOS7 \ YOURUM ::
+#\[7]3J2LTOCS6ZIKPKOO3S5ZEAKNAE4EMFIX6AJUJNS4PITD5UQNMABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

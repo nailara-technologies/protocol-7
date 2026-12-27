@@ -4,6 +4,15 @@
 # descr = player notes : held write progress and child exit status
 
 my ( $kind, $info, $handle ) = @ARG;
+## every byte the held player took, noise and phrases : the idle feed keeps ##
+## a fixed lead over the wall clock from this count                         ##
+if ( ( $kind // '' ) eq qw| stdin_write | ) {
+    my $stream = <tts.player.held>;
+    $stream->{'fed'} += ( $info // {} )->{'bytes'} // 0
+        if defined $stream
+        and defined $handle
+        and $stream->{'handle'} == $handle;
+}
 my $active = <tts.play.active> // return;
 return if not defined $active->{'handle'} or $active->{'handle'} != $handle;
 if ( ( $kind // '' ) eq qw| stdin_write | ) {
@@ -34,8 +43,8 @@ return if ( $kind // '' ) ne qw| exit |;
 $active->{'exit'} = ( $info // {} )->{'exit'};
 return;
 
-#,,.,,,.,,.,,,,.,,.,.,,,,,.,,,.,,,,,,,..,,...,..,,...,...,.,,,,,,,,,,,.,,,,.,,
-#2XAYTDLFASKCFH2QMZWGJRYYN3PBXGNQ772I6H4PLXFRQWNGQ2C6QIRDXVQVO2PRGHHES62REU57S
-#\\\|PBVWKQO6I5EATP5KK3PRPT73ZFTPQRECA26IQBFGR56WGE3UWNE \ / AMOS7 \ YOURUM ::
-#\[7]PDQH64XWIUIMPTWOT5Y2OLZMRMKS6MCITYV6R5NKYJIT4R4K3QCY 7  DATA SIGNATURE ::
+#,,..,,..,.,,,,.,,,,.,,.,,...,..,,,,,,..,,,..,..,,...,...,.,,,,,.,..,,..,,,..,
+#7KXELU2DGBV4MERWNCRHWHHBQU4WFVWLA6C2ZEUEZKBZL3VU44EUZXYQAA4FG3CMQA65KUXNNGYLK
+#\\\|UJTEATVIWF7MMURJOENHNDJOXAKQ2YIDD7A7PTWKVQ3THJPOGLQ \ / AMOS7 \ YOURUM ::
+#\[7]JVX6FCDZG4JWWQ53CRYNGSZV6MCNUSDOAEVSPDWD6IAVM4FBD4CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
