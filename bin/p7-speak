@@ -1,0 +1,213 @@
+#!/usr/bin/env perl
+use v5.32;
+use strict;
+use warnings;
+use utf8;
+
+BEGIN {
+    use File::Spec;
+    use Cwd     qw| abs_path |;
+    use FindBin qw| $RealBin |;
+    my $root_path = abs_path(
+        File::Spec->rel2abs(
+            File::Spec->catdir( $RealBin, File::Spec->updir )
+        )
+    );
+    ## project-local AMOS7 pm tree [ option table colours ] ##
+    my $lib_pm = defined $root_path ? "$root_path/data/lib-path/pm" : undef;
+    unshift @INC, $lib_pm if defined $lib_pm and -d $lib_pm;
+}
+use English;
+use IPC::Open3;
+use IO::Select;
+use Symbol               qw| gensym |;
+use Time::HiRes          qw| time sleep |;
+use AMOS7::TERM::Options qw| print_option_list print_option_hint |;
+use constant { TRUE => 5, FALSE => 0 };
+
+my $option_list = <<'EOL';
+ .: p7-speak command line options :.
+
+    <text ..> ..............  speak the text [ pause markers work : '...', [pause 1.3] ]
+    - ......................  speak text read from stdin, one phrase per paragraph
+    -wait ..................  return only once the phrase has played
+    -voice <name> ..........  a voice for this phrase [ default : the zenka default ]
+    -test ..................  speak the voice test phrase
+    -flush .................  cancel queued playback
+    -- .....................  end of options, text follows
+    -options ...............  show this option list
+EOL
+
+my $wait    = FALSE;
+my $test    = FALSE;
+my $flush   = FALSE;
+my $options = TRUE;
+my $voice;
+my @text;
+my @args = @ARGV;
+while (@args) {
+    my $arg = shift @args;
+    if ( $options and $arg eq qw| -- | ) {
+        $options = FALSE;
+    } elsif ( $options and $arg eq qw| -wait | ) {
+        $wait = TRUE;
+    } elsif ( $options and $arg eq qw| -test | ) {
+        $test = TRUE;
+    } elsif ( $options and $arg eq qw| -flush | ) {
+        $flush = TRUE;
+    } elsif ( $options and $arg =~ m{^--?voice(?:=(.*))?\z} ) {
+        $voice = defined $1 ? $1 : shift @args;
+        if ( not defined $voice or $voice !~ m|^[\w.-]{1,103}\z| ) {
+            print STDERR "p7-speak : -voice needs a valid voice name\n";
+            exit 1;
+        }
+    } elsif ( $options and grep { $arg eq $ARG } qw| -options -h -help | ) {
+        print_option_list( $option_list, 'p7-speak' );
+        exit 5;
+    } else {
+        push @text, $arg;
+    }
+}
+
+sub p7c_call {
+    my @command = @ARG;
+    my ( $in, $out );
+    my $error = gensym;
+    my $pid   = eval { open3( $in, $out, $error, 'p7c', @command ) };
+    return ( FALSE, 'protocol-7 is not running' ) if not defined $pid;
+    close $in;
+    my $selector = IO::Select->new( $out, $error );
+    my ( $stdout, $stderr ) = ( '', '' );
+    my $answered = eval {
+        local $SIG{'ALRM'} = sub { die "timeout\n" };
+        alarm 13;
+        while ( my @ready = $selector->can_read ) {
+            foreach my $fh (@ready) {
+                my $read = sysread( $fh, my $bytes, 65536 );
+                $selector->remove($fh) if not $read;
+                if ($read) {
+                    $fh == $out
+                        ? ( $stdout .= $bytes )
+                        : ( $stderr .= $bytes );
+                }
+            }
+        }
+        alarm 0;
+        1;
+    };
+    if ( not $answered ) {
+        kill qw| TERM |, $pid;
+        waitpid $pid, 0;
+        return ( FALSE, 'protocol-7 did not answer' );
+    }
+    waitpid $pid, 0;
+    my $message = length $stderr ? $stderr : $stdout;
+    $message =~ s|^\s+||;
+    $message =~ s|\s+$||;
+    $message = 'protocol-7 is not running' if not length $message;
+    ## replies keep their lines [ tts.status is read line by line ], only ##
+    ## an error message is folded into one readable line                  ##
+    if ( $CHILD_ERROR >> 8 ) {
+        $message =~ s|[\r\n]+| |g;
+        return ( FALSE, $message );
+    }
+    return ( TRUE, $message );
+}
+
+sub fail {
+    my $message = shift;
+    $message =~ s|[\r\n]+| |g;
+    print STDERR "p7-speak : $message\n";
+    exit 1;
+}
+
+sub next_interval {
+    my ( $state, $cfg ) = @ARG;
+    if ( not defined $state->{'current'} ) {
+        $state->{'current'}   = $cfg->{'start'};
+        $state->{'cap_value'} = $cfg->{'cap'} + rand( $cfg->{'cap_jitter'} );
+    }
+    my $delay = $state->{'current'};
+    $delay = $state->{'cap_value'} if $delay > $state->{'cap_value'};
+    $state->{'current'} *= $cfg->{'factor'};
+    return $delay;
+}
+
+sub wait_played {
+    my $reference = shift;
+    my $until     = time + 130;
+    my %interval;
+    ## plays counts finished plays : a cached phrase starts above zero, so ##
+    ## wait for the count to rise past the first reading                   ##
+    my $baseline;
+    while ( time < $until ) {
+        my ( $ok, $status ) = p7c_call( qw| tts.status |, $reference );
+        fail($status) if not $ok;
+        my $plays = $status =~ m{^plays\s*:\s*(\d+)\s*$}m ? $1 : 0;
+        $baseline //= $plays;
+        return TRUE if $plays > $baseline;
+        fail("speech $reference failed")
+            if $status =~ m{^state\s*:\s*failed\s*$}m;
+        fail("speech $reference is no longer available")
+            if $status =~ m{reference unavailable};
+        sleep next_interval(
+            \%interval,
+            {   'start'      => 0.13,
+                'factor'     => 1.2,
+                'cap'        => 2.1,
+                'cap_jitter' => 0.55
+            }
+        );
+    }
+    fail("timed out waiting for speech $reference");
+}
+
+if ($flush) {
+    fail('-flush cannot be combined with text or -test') if @text or $test;
+    my ( $ok, $reply ) = p7c_call(qw| tts.flush |);
+    fail($reply)     if not $ok;
+    print "$reply\n" if length $reply;
+    exit 0;
+}
+fail('-test cannot be combined with text') if $test and @text;
+@text = ('-')            if not @text and not $test and not -t STDIN;
+fail('no text to speak') if not @text and not $test;
+if ($test) {
+    @text = ( 'the kittens are asleep in the gift '
+            . 'box... and the ginger one is dreaming.' );
+}
+my @phrases;
+if ( @text == 1 and $text[0] eq qw| - | ) {
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $input = <STDIN>;
+    fail( 'cannot read stdin : ' . $OS_ERROR )
+        if not defined $input and $OS_ERROR;
+    @phrases = grep {length} map { s|^\s+||r =~ s|\s+$||r }
+        split m|\n[ \t]*\n|, $input // '';
+    fail('no text on stdin') if not @phrases;
+} elsif ( grep { $ARG eq qw| - | } @text ) {
+    fail('stdin cannot be mixed with text');
+} else {
+    @phrases = ( join ' ', @text );
+}
+
+foreach my $phrase (@phrases) {
+    my @command = ( qw| tts.speak |,
+        defined $voice ? ("voice=$voice") : (), $phrase );
+    my ( $ok, $reply ) = p7c_call(@command);
+    fail($reply)     if not $ok;
+    print "$reply\n" if length $reply;
+    if ($wait) {
+        my ($reference) = $reply =~ m{^(?:playing|waiting)\s+\S+\s+(\S+)\z};
+        fail('tts.speak returned no play reference')
+            if not defined $reference;
+        wait_played($reference);
+    }
+}
+exit 0;
+
+#,,..,.,.,.,,,,,,,...,,.,,..,,,,,,.,,,...,,..,..,,...,...,,.,,..,,.,,,,,,,..,,
+#ECYXU3KEL7OY5K6SASSUDXJB6XI2UUP4WIRRBARRWYVZQQPUV3G2NHQZ6QSWZ7I2WF3SN3LDGEFUY
+#\\\|L5OO2M6BUZPCEMBLH5EXFJISNVDICE7UAAKYNINRSE2ORZHK7RZ \ / AMOS7 \ YOURUM ::
+#\[7]S5P3H37LYZGYIBMIHHKLFPDNPYI7MA67EV3WADC7V252MPRWKWBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
