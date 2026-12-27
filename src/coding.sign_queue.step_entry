@@ -5,7 +5,7 @@
 # args   = entry id
 # return = TRUE when its state changed
 #
-# queued -> signing [ p7-sign-run started, the owner approves ] ->
+# queued -> signing [ p7-sign-run started, the AMOS user approves ] ->
 # preparing [ p7-commit prepare ] -> committing [ p7-commit commit ] ->
 # committed. denied \ aborted \ failed signs, a refused prepare or commit,
 # a stale commit or staged files beyond the signed set stop the entry. the
@@ -189,8 +189,8 @@ if ( $st eq qw| committing | ) {
 }
 return FALSE;
 
-#,,,,,,.,,...,...,,,,,,.,,..,,,,.,.,,,.,.,,..,..,,...,...,...,,,.,,.,,...,,..,
-#44SYQT7F3XM72XPQKIGRZH2OO3WV7K3T4GVK5EFQIQKDZAK6MU6B2O2NZDQ4W4M4QUUPTBKRX3IC2
-#\\\|LIFOPJGQONN7VNBIWZTGM7OA3ZWD455GALTEINZPUYEOX5D6BSO \ / AMOS7 \ YOURUM ::
-#\[7]7H3LWJ3HJPIFWO73FZVFCIH45MMCULOTVWHBE6CWOGH5E6H3MIAY 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,,,.,,,,,,,,,,..,,..,.,.,.,,,...,..,,...,..,,,,,,,..,...,.,.,.,.,
+#U4FJCODGZPJCY7FA6HXZIYZZFQHZTEWJLHF6PTB7K672PIV7IJZPLNDLHGK7PKW3KTQO6OJBW6YW2
+#\\\|WYVHKEGTZHTG3T22K3DSPR54BYN47WCQCZ55IEC73CTCA5IKI4U \ / AMOS7 \ YOURUM ::
+#\[7]I2F6ATCUAVYABB5O6S5AEZZCQVLFRSQ6MRBDEOU6V3TEA3R52YAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

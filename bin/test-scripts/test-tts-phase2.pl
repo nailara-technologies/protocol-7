@@ -198,7 +198,7 @@ sub fresh {
                 'kind'    => 'reference',
                 'backend' => 'stub',
                 'model'   => 'm1',
-                'consent' => 'owner recorded consent 2026-12-22',
+                'consent' => 'AMOS user recorded consent 2026-12-22',
                 'ref_sum' => 'A' x 103
             },
             'ref-noconsent' => {
@@ -210,10 +210,10 @@ sub fresh {
         },
         'default_voice' => 'cpu-female',
         'allow'         => {
-            'coding' => 'owner-blocking owner-command',
-            'claude' => 'owner-command',
-            'kimi'   => 'owner-command',
-            'menu'   => 'owner-blocking'
+            'coding' => 'user-blocking user-command',
+            'claude' => 'user-command',
+            'kimi'   => 'user-command',
+            'menu'   => 'user-blocking'
         },
         'voice_select' => 'claude kimi',
         'pattern'      => {
@@ -255,10 +255,10 @@ sub fresh {
         },
         'play' => {
             'max' => {
-                'elf'            => 2,
-                'owner-command'  => 2,
-                'owner-blocking' => 2,
-                'notification'   => 2
+                'elf'           => 2,
+                'user-command'  => 2,
+                'user-blocking' => 2,
+                'notification'  => 2
             }
         },
         %cfg
@@ -330,7 +330,7 @@ sub s2fresh {
         'traits'   => 'female elf-like'
     };
     $t->{'cfg'}{'default_voice'}   = 's2-female';
-    $t->{'cfg'}{'allow'}{'coding'} = 'owner-blocking owner-command';
+    $t->{'cfg'}{'allow'}{'coding'} = 'user-blocking user-command';
     $t->{'cfg'}{'backend'}{'s2'}   = {
         'peak_mb'              => 8000,
         'margin_mb'            => 1000,
@@ -429,7 +429,7 @@ my $say = sub {
     my ( $text, $who, $prio, %o ) = @ARG;
     return $submit->(
         $text, $who,
-        'priority' => $prio // 'owner-command',
+        'priority' => $prio // 'user-command',
         'voice'    => 's2-female',
         %o
     );
@@ -674,7 +674,7 @@ s2fresh();
 
 s2fresh();
 {
-    my $r = $say->( 'urgent words now', 'coding', 'owner-blocking' );
+    my $r = $say->( 'urgent words now', 'coding', 'user-blocking' );
     run_idle();
     my @asks = $models->();
     ok( @asks == 1
@@ -752,7 +752,7 @@ for my $case ( [ 'models refuses', {} ],
     s2fresh( 's2' => $case->[1] );
     delete $data{'tts'}{'cfg'}{'backend'}{'s2'}{'peak_mb'}
         if exists $case->[1]{'peak_mb'};
-    my $r = $say->( 'urgent refused words', 'coding', 'owner-blocking' );
+    my $r = $say->( 'urgent refused words', 'coding', 'user-blocking' );
     run_idle();
     if ( $case->[0] eq 'models refuses' ) {
         ok( scalar( $shares->() ) == 1
@@ -785,7 +785,7 @@ for my $case ( [ 'models refuses', {} ],
 
 s2fresh();
 {
-    my $r = $say->( 'urgent but slow', 'coding', 'owner-blocking' );
+    my $r = $say->( 'urgent but slow', 'coding', 'user-blocking' );
     run_idle();
     $reply->( 'models.gpu-lease-share', 'true' );
     ok( $rec->( $r->{'reference'} )->{'s2_hold'}, 'held' );
@@ -980,7 +980,7 @@ s2fresh();
             && !grep( { $ARG->{'command'} =~ m{release} } @SENT ),
         'stopping : no release while the group lives'
     );
-    my $u = $say->( 'urgent while stopping', 'coding', 'owner-blocking' );
+    my $u = $say->( 'urgent while stopping', 'coding', 'user-blocking' );
     run_idle();
     ok( scalar( $server_kids->() ) == 1
             && $rec->( $u->{'reference'} )->{'render_profile'}{'backend'} eq
@@ -996,7 +996,7 @@ s2fresh();
 }
 s2fresh();
 {    ## crash while an urgent render is held : cpu, one spawn ##
-    my $r = $say->( 'urgent then crash', 'coding', 'owner-blocking' );
+    my $r = $say->( 'urgent then crash', 'coding', 'user-blocking' );
     run_idle();
     $reply->( 'models.gpu-lease-share', 'true' );
     $code{'stream_child.gone'}
@@ -1009,7 +1009,7 @@ s2fresh();
             && scalar( $releases->() ) == 1,
         'crash during a held urgent start : cpu, one spawn, one release'
     );
-    my $r2 = $say->( 'urgent right after', 'coding', 'owner-blocking' );
+    my $r2 = $say->( 'urgent right after', 'coding', 'user-blocking' );
     run_idle();
     ok( scalar( $server_kids->() ) == 1,
         'crash backoff : no immediate respawn'
@@ -1079,7 +1079,7 @@ s2fresh();
 
 s2fresh();
 {    ## timeout : release once, cpu, a late grant changes nothing ##
-    my $r = $say->( 'urgent no answer', 'coding', 'owner-blocking' );
+    my $r = $say->( 'urgent no answer', 'coding', 'user-blocking' );
     run_idle();
     ok( $rec->( $r->{'reference'} )->{'s2_hold'}
             && !$releases->()
@@ -1105,17 +1105,17 @@ s2fresh();
     ok( scalar( $releases->() ) == 1 && !$server_kids->(),
         'late grant after the timeout : ignored, no second release, no spawn'
     );
-    my $r2 = $say->( 'urgent again', 'coding', 'owner-blocking' );
+    my $r2 = $say->( 'urgent again', 'coding', 'user-blocking' );
     run_idle();
     ok( scalar( $shares->() ) == 1,
         'backoff : no new ask right after a timeout' );
 }
 s2fresh();
 {    ## the timeout seen by select itself [ no timer fired ] ##
-    my $r = $say->( 'urgent select timeout', 'coding', 'owner-blocking' );
+    my $r = $say->( 'urgent select timeout', 'coding', 'user-blocking' );
     run_idle();
     $NOW += 4200 * 20;
-    my $other = $say->( 'urgent second', 'coding', 'owner-blocking' );
+    my $other = $say->( 'urgent second', 'coding', 'user-blocking' );
     run_idle();
     ok( scalar( $releases->() ) == 1
             && $rec->( $other->{'reference'} )->{'state'} eq 'ready',
@@ -1125,7 +1125,7 @@ s2fresh();
 s2fresh();
 {    ## ask not sent : cpu at once, nothing pending ##
     $ROUTE_OK = 0;
-    my $r = $say->( 'urgent unroutable', 'coding', 'owner-blocking' );
+    my $r = $say->( 'urgent unroutable', 'coding', 'user-blocking' );
     run_idle();
     $ROUTE_OK = 1;
     ok( !defined $data{'tts'}{'s2'}{'share'}
@@ -1136,7 +1136,7 @@ s2fresh();
 }
 s2fresh();
 {    ## admitted, then the spawn fails : release once, cpu ##
-    my $r = $say->( 'urgent spawn fails', 'coding', 'owner-blocking' );
+    my $r = $say->( 'urgent spawn fails', 'coding', 'user-blocking' );
     run_idle();
     $SPAWN_OK = 0;
     $reply->( 'models.gpu-lease-share', 'true' );
@@ -1152,7 +1152,7 @@ s2fresh();
 }
 s2fresh();
 {    ## shutdown while the answer is pending : one release ##
-    $say->( 'urgent then shutdown', 'coding', 'owner-blocking' );
+    $say->( 'urgent then shutdown', 'coding', 'user-blocking' );
     run_idle();
     $code{'tts.end_code'}->();
     ok( scalar( $releases->() ) == 1 && !defined $data{'tts'}{'s2'}{'share'},
@@ -1161,7 +1161,7 @@ s2fresh();
 }
 s2fresh();
 {    ## shutdown with a shared server : one release ##
-    $say->( 'urgent then shutdown 2', 'coding', 'owner-blocking' );
+    $say->( 'urgent then shutdown 2', 'coding', 'user-blocking' );
     run_idle();
     $reply->( 'models.gpu-lease-share', 'true' );
     $make_ready->();
@@ -1171,7 +1171,7 @@ s2fresh();
 }
 s2fresh();
 {    ## a shared server that ends by itself [ crash ] : one release ##
-    $say->( 'urgent crash after ready', 'coding', 'owner-blocking' );
+    $say->( 'urgent crash after ready', 'coding', 'user-blocking' );
     run_idle();
     $reply->( 'models.gpu-lease-share', 'true' );
     $make_ready->();
@@ -1198,14 +1198,15 @@ s2fresh();
 
 say '';
 say '# live only : real sgl-omni argv and /health, X-Sample-Rate of s2-pro,';
-say '# curl -D /dev/stderr ordering, models lease with owner tts, vram peak,';
+say '# curl -D /dev/stderr ordering, models '
+    . 'lease with AMOS user tts, vram peak,';
 say '# group teardown and actual vram release, pid file modes after the drop';
 say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,..,,,.,,,..,...,..,,.,,,,,.,,,.,,,,,..,,...,..,,,,.,.,,,...,.,,,,,.,
-#UXK2RFC5QQZO36HASQSF7NDTPQGV243PG7O5YHCIMT6UOVHQCNJHKRKPVHMJO7BIC25DHLSQOHWDC
-#\\\|SULFIQZ5AADD4O4HMWSCC7SF2TZFGUNJOTBCKSBVNZWA43GJM2S \ / AMOS7 \ YOURUM ::
-#\[7]RDWK6SFQXC6SA4VDEELWQFFQPLGELV4ZXUKK5ZERD52VTZFHX4DA 7  DATA SIGNATURE ::
+#,,.,,...,.,,,...,..,,.,.,..,,.,.,.,.,,..,.,.,..,,...,...,,,,,,..,,,.,,,,,..,,
+#64HNGG2C32ZCC33LZUDHMLCZTEQTLUUJH7L6WYLE7CSJH47VZOQHWGLJR656AGOWWIZSP5MYHSPMQ
+#\\\|EORVTHJFTKTU24HZ77F4PYKW3EHX7ZZYJ5C37A7VIYDFYV6CU6T \ / AMOS7 \ YOURUM ::
+#\[7]ZULREYUOMDGZN7YUT4H3P5BP4RS4KMB2LFO5WYVRC2QWVXMTKWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

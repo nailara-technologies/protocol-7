@@ -1,16 +1,16 @@
 ## [:< ##
 
 # name  = tts.target.caller
-# descr = trusted interactive owner session and local audio route
+# descr = trusted interactive AMOS user session and local audio route
 
 my $call = shift;
 ## an aliased call carries '<name> kind:<kind>' first [ cube-set ] ##
 my $announced = ( $call->{'args'} // '' )
     =~ m{\A[a-z][\w-]{0,60}\s+kind:(?:zenka|user|child)(?:\s|\z)};
 my $who = <[tts.requester]>->( $call, undef, $announced );
-return { 'ok' => FALSE, 'error' => 'owner only' }
-    if not <[tts.owner]>->( $who->{'id'} )
-    and not <[tts.owner]>->( $who->{'session_user'} );
+return { 'ok' => FALSE, 'error' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( $who->{'id'} )
+    and not <[tts.amos_user]>->( $who->{'session_user'} );
 ## the session comes from the cube alias sid or the own session, never from ##
 ## a caller-sent param [ route_source_sid is set by nobody ]                ##
 my $session = $who->{'sid'} // $call->{'session_id'} // '';
@@ -35,8 +35,8 @@ return {
     'route'   => <tts.cfg.target.route> // "$host.tts",
 };
 
-#,,.,,...,,..,,,.,,.,,,,,,.,.,,..,,..,,..,.,.,..,,...,...,.,,,...,.,.,,..,,,,,
-#HTJB7AQSQUZUAO3EQZNUIKGWTPQXVREUQQ434IF3AZ6PGHFB3NQ74HHQ6NQ7ZCXTRSCHKJBLOBA3U
-#\\\|YWBRGQLATGF7KYOZ2ORUTDRID2OFNPNUKYOODX3P55MN4UH4X7L \ / AMOS7 \ YOURUM ::
-#\[7]DOI4NMC6XA7KRNFSD5RMVW7WIM5HU2DGQ2O3J6KHOREZY6K3ZABA 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,,,.,,,,,,,.,,..,,,.,,,,,..,,.,.,..,,...,...,.,.,.,.,.,.,,..,,.,,
+#RHP3PBI3FQYAU2L5W6NNBJQUZXI2JFTU4X7XXCFTARDMUOEUCIIFNX75FTBPHPAABRSXE5C2ZXYEA
+#\\\|N6D5V7KIPOC6XGDXAE7QEYJUBELO7LHYFXTVV2G47K2PS7KFOGW \ / AMOS7 \ YOURUM ::
+#\[7]ERVZST7QLOFWLXNVYRZEPZ26STFYT2UBB5FIH23P4QVR3FN3QSAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

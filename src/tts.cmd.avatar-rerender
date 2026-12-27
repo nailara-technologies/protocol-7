@@ -4,8 +4,8 @@
 # descr = new candidate generation, current avatar stays
 # param = <zenka> | all
 
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
 my $arg = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
 return {
     'mode' => qw| false |,
@@ -64,8 +64,8 @@ return {
     )
 };
 
-#,,..,,,.,.,.,,,,,.,,,,..,,,.,,..,,..,.,,,,..,..,,...,...,...,,,,,,.,,,.,,.,.,
-#57UMZJQDOUUOI3YTSDKNICLEGN2M7J7E43R4Y43UW2PT3ESXXRA2SEHALBDW2DTMWHLO64EGSMNCQ
-#\\\|5XPCIX27P6BGVEL5XW4EEKTBYASCG2JV2ZESSFAVDBPM6Y7SA7V \ / AMOS7 \ YOURUM ::
-#\[7]YRBH2PBAPM5YFHOAPDQWBDH3QTYF6HJUYJEL4AV7KRAIY24YYGCQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,,..,...,,.,,,.,,,,.,,.,,...,..,,..,,...,...,,,.,..,,..,,..,,...,
+#6DEGGOJICIABP5SCB3HNTMOM4BCWTZPDPMZWEU5HNH6636SECG6N7RTVJUPJYUV5F4MRASQOVMPRU
+#\\\|MR3UXTZP3Q6XVJJKNUIIZA7Q6IBQDB3PX3QVDMP6WQ3ZUZKJEDZ \ / AMOS7 \ YOURUM ::
+#\[7]STJJPJ4KB3UUBQNWEMHVQ7RUMRNJZE2AYMQHRLDPZDOOID3NYUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

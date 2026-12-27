@@ -195,7 +195,7 @@ sub fresh {
                 'kind'    => 'reference',
                 'backend' => 'stub',
                 'model'   => 'm1',
-                'consent' => 'owner recorded consent 2026-12-22',
+                'consent' => 'AMOS user recorded consent 2026-12-22',
                 'ref_sum' => 'A' x 103
             },
             'ref-noconsent' => {
@@ -207,10 +207,10 @@ sub fresh {
         },
         'default_voice' => 'cpu-female',
         'allow'         => {
-            'coding' => 'owner-blocking owner-command',
-            'claude' => 'owner-command',
-            'kimi'   => 'owner-command',
-            'menu'   => 'owner-blocking'
+            'coding' => 'user-blocking user-command',
+            'claude' => 'user-command',
+            'kimi'   => 'user-command',
+            'menu'   => 'user-blocking'
         },
         'voice_select' => 'claude kimi',
         'pattern'      => {
@@ -252,10 +252,10 @@ sub fresh {
         },
         'play' => {
             'max' => {
-                'elf'            => 2,
-                'owner-command'  => 2,
-                'owner-blocking' => 2,
-                'notification'   => 2
+                'elf'           => 2,
+                'user-command'  => 2,
+                'user-blocking' => 2,
+                'notification'  => 2
             }
         },
         %cfg
@@ -301,20 +301,20 @@ my $rec = sub { $data{'tts'}{'ref'}{ shift() } };
 
 my %P3 = (
     'allow' => {
-        'coding' => 'owner-blocking owner-command',
-        'tts'    => 'owner-blocking owner-command'
+        'coding' => 'user-blocking user-command',
+        'tts'    => 'user-blocking user-command'
     },
-    'owner_via_cube' => 1,
-    'event'          => {
+    'amos_user_via_cube' => 1,
+    'event'              => {
         'sign-request' => {
             'class'    => 'signing',
-            'priority' => 'owner-blocking',
+            'priority' => 'user-blocking',
             'template' => 'sign-request'
         },
-        'owner-question' => {
-            'class'     => 'owner-question',
-            'priority'  => 'owner-blocking',
-            'template'  => 'owner-question',
+        'user-question' => {
+            'class'     => 'user-question',
+            'priority'  => 'user-blocking',
+            'template'  => 'user-question',
             'producers' => 'protocol-7-menu'
         },
         'task-failed' => {
@@ -338,7 +338,7 @@ my %P3 = (
             3 => 'count count',
             4 => 'unit count file files'
         },
-        'owner-question' => {
+        'user-question' => {
             1 => 'fixed a',
             2 => 'label type question-type',
             3 => 'fixed question is waiting for you',
@@ -359,10 +359,10 @@ my %P3 = (
     'render'        => { 'max_pending' => 400 },
     'play'          => {
         'max' => {
-            'elf'            => 7,
-            'owner-command'  => 7,
-            'owner-blocking' => 7,
-            'notification'   => 7
+            'elf'           => 7,
+            'user-command'  => 7,
+            'user-blocking' => 7,
+            'notification'  => 7
         }
     }
 );
@@ -421,16 +421,15 @@ my $render_all = sub {
         'repeated sign polling is a duplicate'
     );
     ok( scalar( $queue_for->('signing') ) == 1,
-        'exactly one owner-blocking sign entry'
+        'exactly one user-blocking sign entry'
     );
     my $q = $ev->(
-        'owner-question', 'q-77',
+        'user-question', 'q-77',
         { 'type' => 'decision', 'options' => 2 },
         $who->('protocol-7-menu')
     );
     ok( $q->{'ok'}, 'question from protocol-7-menu accepted' );
-    ok( !$ev->( 'owner-question', 'q-78', {}, $who->('random-zenka') )
-            ->{'ok'},
+    ok( !$ev->( 'user-question', 'q-78', {}, $who->('random-zenka') )->{'ok'},
         'unknown producer refused'
     );
     ok( !$ev->( 'sign-request', 'sign-1', {}, $who->('random-zenka') )
@@ -438,21 +437,21 @@ my $render_all = sub {
         'sign kind refused for a generic zenka'
     );
     my $res = $code{'tts.event.resolve'}
-        ->( 'owner-question', 'q-77', $who->('protocol-7-menu') );
+        ->( 'user-question', 'q-77', $who->('protocol-7-menu') );
     ok( $res->{'ok'} && $res->{'state'} eq 'cancelled',
         'answered question cancels its queued speech'
     );
-    ok( scalar( $queue_for->('owner-question') ) == 0,
+    ok( scalar( $queue_for->('user-question') ) == 0,
         'no question entry left' );
     my $again = $ev->(
-        'owner-question', 'q-77',
+        'user-question', 'q-77',
         { 'type' => 'decision' },
         $who->('protocol-7-menu')
     );
     ok( $again->{'ok'} && $again->{'state'} eq 'resolved',
         'already answered question never speaks again'
     );
-    ok( scalar( $queue_for->('owner-question') ) == 0,
+    ok( scalar( $queue_for->('user-question') ) == 0,
         'still no question entry' );
     my $c = $cmd->( 'speak-event', 'kind=sign-request id=x hello world' );
     ok( $c->{'mode'} eq 'false', 'free text in speak-event refused' );
@@ -480,7 +479,7 @@ my $render_all = sub {
         'a diff slot is refused' );
     my $r = $ev->( 'sign-request', $raw, { 'count' => 'sk-abcdefghijkl' } );
     ok( $r->{'ok'}, 'a bad count value only drops the slot' );
-    $r = $ev->( 'owner-question', 'q-1', { 'type' => 'secret-type' } );
+    $r = $ev->( 'user-question', 'q-1', { 'type' => 'secret-type' } );
     ok( $r->{'ok'}, 'an unknown label value only drops the slot' );
     $render_all->();
     my $all = join "\n", @KEYS, @BACKEND, @LOG, $state_text->($dir);
@@ -606,7 +605,7 @@ my $render_all = sub {
             'false',
         'low-value class has no override'
     );
-    $cmd->( 'speech-override', 'owner-question on' );
+    $cmd->( 'speech-override', 'user-question on' );
     $code{'tts.play.pump'}->();
     ok( !defined $data{'tts'}{'play'}{'active'},
         'another class override does not free signing'
@@ -643,7 +642,7 @@ my $render_all = sub {
     ok( defined $data{'tts'}{'play'}{'active'},
         'timed dnd ends, held plays' );
     player_end();
-    ## resolved owner-blocking held entry never plays ##
+    ## resolved user-blocking held entry never plays ##
     $night->();
     $ev->( 'sign-request', 'sign-5', { 'count' => 5 } );
     $code{'tts.event.resolve'}->( 'sign-request', 'sign-5', $CUBE );
@@ -653,18 +652,18 @@ my $render_all = sub {
         'resolved held request never speaks'
     );
     ## a held entry does not preempt current playback ##
-    $submit->( 'hello there', 'coding', 'priority' => 'owner-command' );
+    $submit->( 'hello there', 'coding', 'priority' => 'user-command' );
     $render_all->();
     my $hr
-        = $submit->( 'hello there', 'coding', 'priority' => 'owner-command' );
+        = $submit->( 'hello there', 'coding', 'priority' => 'user-command' );
     $code{'tts.play.submit'}
-        ->( { 'ref' => $hr->{'reference'}, 'priority' => 'owner-command' } );
-    ok( defined $data{'tts'}{'play'}{'active'}, 'owner command plays' );
+        ->( { 'ref' => $hr->{'reference'}, 'priority' => 'user-command' } );
+    ok( defined $data{'tts'}{'play'}{'active'}, 'AMOS user command plays' );
     $night->();
     $ev->( 'sign-request', 'sign-6', { 'count' => 6 } );
     ok( ( $data{'tts'}{'play'}{'active'}{'priority'} // '' ) eq
-            'owner-command',
-        'held owner-blocking does not preempt'
+            'user-command',
+        'held user-blocking does not preempt'
     );
 }
 
@@ -674,9 +673,9 @@ my $render_all = sub {
     my $dir = fresh(%P3);
     $night->();
     $ev->( 'sign-request', 'sign-1', { 'count' => 2 } );
-    $ev->( 'owner-question', 'q-1', {}, $who->('protocol-7-menu') );
+    $ev->( 'user-question', 'q-1', {}, $who->('protocol-7-menu') );
     $code{'tts.event.resolve'}
-        ->( 'owner-question', 'q-1', $who->('protocol-7-menu') );
+        ->( 'user-question', 'q-1', $who->('protocol-7-menu') );
     $cmd->( 'speech-override', 'failure on' );
     $cmd->( 'dnd',             'on' );
     my $text = $state_text->($dir);
@@ -693,10 +692,10 @@ my $render_all = sub {
     $code{'tts.event.restore'}->();
     ok( scalar( $queue_for->('signing') ) == 1,
         'held sign request restored' );
-    ok( !$queue_for->('owner-question'), 'resolved question stays quiet' );
+    ok( !$queue_for->('user-question'), 'resolved question stays quiet' );
     ok( $data{'tts'}{'override'}{'failure'}, 'override restored' );
     ok( $data{'tts'}{'dnd'}{'until'} == -1,  'dnd restored' );
-    ok( $ev->( 'owner-question', 'q-1', {}, $who->('protocol-7-menu') )
+    ok( $ev->( 'user-question', 'q-1', {}, $who->('protocol-7-menu') )
             ->{'state'} eq 'resolved',
         'resolved memory survives restart'
     );
@@ -830,7 +829,7 @@ my $render_all = sub {
             { 'count' => 3 },
             'a signing request is waiting with three files'
         ],
-        'owner-question' => [
+        'user-question' => [
             { 'type' => 'decision', 'options' => 1 },
             'a decision question is waiting for you with one option'
         ],
@@ -891,8 +890,8 @@ my $render_all = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,.,.,.,,,.,.,.,,,,,.,,,.,.,.,,,,,,..,..,,...,...,.,,,,.,,.,.,,,.,,..,
-#KHLGHQX5D6QFLZTGCPDRTH2DVFGNY6MW3YZLNEILJDUXH5HLVDRB2KUA24GVUN3GMU2V3E7IGCLK4
-#\\\|GAAYDDA3ZMTO25Q42J7BCXWPN6HQ57O2QIBO5IXIECLSXKDI7GB \ / AMOS7 \ YOURUM ::
-#\[7]LK2VQHWNQUEDNLVM6GE2G32QXFTDL7WRT4JAWSUFGYFCWZKYBWDQ 7  DATA SIGNATURE ::
+#,,..,...,..,,,,.,..,,,,,,,.,,,,,,,..,,..,,..,..,,...,...,.,,,,,.,..,,.,.,..,,
+#MD4BULM4OHPJ46Z62E5TYYYN3XWDCGNGAJARVF6I3K2IKYIDKJDBUOHTP6VBDIO6AYKWVYXNUPKKY
+#\\\|BNIK65OLSN7EZENTEVCBARB6RO5XDHM2D3JKZH6RKJFG3IARBEX \ / AMOS7 \ YOURUM ::
+#\[7]BJKVWG67CU2AE46CIIKRSO2DC5RH65IQNIB7A74NN6PRGHEGGSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

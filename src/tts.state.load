@@ -37,11 +37,20 @@ foreach my $line ( CORE::split( m{\n}, $text ) ) {
         $subs{$1}{$2}{$3} = $unesc->($4);
     }
 }
+my $events = <tts.restore.events> // {};
+foreach my $event ( values %{$events} ) {
+    $event->{$ARG} =~ s{\Aowner-question\z}{user-question}
+        for grep { defined $event->{$ARG} } qw| kind class |;
+}
 <tts.ref> //= {};
 my $loaded = 0;
 local <tts.state.loading> = TRUE;
 foreach my $ref ( sort keys %refs ) {
-    my $r       = $refs{$ref};
+    my $r = $refs{$ref};
+    $r->{'priority'} //= '';
+    $r->{'kind'}     //= '';
+    $r->{'priority'} =~ s{\Aowner-(?=blocking|command\z)}{user-};
+    $r->{'kind'}     =~ s{\Aowner-question\z}{user-question};
     my $profile = <[tts.voice.profile]>->( $r->{'voice'} ) // next;
     next if not defined <[tts.rank]>->( $r->{'priority'} );
     next if not length( $r->{'text'} // '' );
@@ -84,8 +93,8 @@ foreach my $rec ( values %{<tts.ref>} ) {
 <[tts.render.kick]> if $loaded;
 return $loaded;
 
-#,,,,,..,,,.,,,.,,,,.,,,.,,,,,,..,..,,...,.,.,..,,...,..,,.,,,..,,,.,,,,,,,..,
-#CJKEKWEA43MG5EUFQ7RQSXMSVTU5JAQ2N6YK7PEUYCWRPRGJCDKSEQPECKLGA7XD2TRUKUXCZGSE2
-#\\\|KCR5OLUVAZ7C375TPNNPKMWPNDFS6RUGJDXUAM426FR4OHPJGH5 \ / AMOS7 \ YOURUM ::
-#\[7]I42V3DNL4OMNIDEDFLB5SO3BOH4KCAQHN75WLHANOAIDBKS3WUBI 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,..,.,,,,..,,.,,...,.,.,..,,.,.,..,,...,...,..,,...,...,.,,,..,,
+#NDEWWUEDSYCZDYZ7UTB5WEFHEJMYZIRWWKCBWA6ASMBE2MLXORTAIXNYRXHRL3C2MZHVEOYDBQMT6
+#\\\|AYS7OPPGYLNP5L2LMJHDDCNA4WO2KXAUVFQNKSCSE74R433SE6M \ / AMOS7 \ YOURUM ::
+#\[7]HB4UIH67IZ36TC4RCMVPKHBDNNT6EW5QMXMZRYHMRWFBQBERSCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

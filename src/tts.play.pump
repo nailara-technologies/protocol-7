@@ -16,10 +16,10 @@ foreach my $entry (
     } @{$queue}
 ) {
     next if <tts.muted>;
-    ## ordinary entries expire at their deadline, owner-blocking stays held ##
+    ## ordinary entries expire at their deadline, user-blocking stays held ##
     if (    defined $entry->{'deadline'}
         and $entry->{'deadline'} < $now
-        and $entry->{'priority'} ne qw| owner-blocking | ) {
+        and $entry->{'priority'} ne qw| user-blocking | ) {
         <[tts.play.drop]>->( $entry, qw| expired | );
         next;
     }
@@ -41,8 +41,8 @@ foreach my $entry (
 <[tts.quiet.wake]> if $held;
 return FALSE;
 
-#,,.,,,..,...,.,,,,..,.,.,,,,,..,,.,.,..,,.,,,..,,...,...,...,,,,,.,.,.,,,.,,,
-#4PVLHAUNJIT5BWOUXZ4TVIVNMINYFYDHGXH5JO4AOWKFQZDPNYVQ7U37HEQDIWVLQOAFXFPAT7VIE
-#\\\|OS6EHANDQJFN3BKFYBSWJ3VBFPJ4I7GMY75SC5N26753PAUGL2V \ / AMOS7 \ YOURUM ::
-#\[7]TFJ5RVLQIPBON23IM345WCUN6EOQFZMTNSRX5RWOTSJQLJUWWMBI 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,...,,..,,,.,..,,,,.,,..,,,,,,..,..,,...,...,...,.,,,,..,..,,...,
+#3S7KT7O352ENYJMYZM72K7HUSJF6C4AMTGAVFOIQHNI7N3FE54IU6CLFX6NGTMCOVC4MNZFFWO4UW
+#\\\|BSRXZXFL6KPQV3G2PATDMU6M7OV7K7X7F2M3DTCMB54FBIUEHDS \ / AMOS7 \ YOURUM ::
+#\[7]V4KN3T5IOCOLWMGZMDT63BAXPBUHRYRV6IX64SKVGKR6NRVBNMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

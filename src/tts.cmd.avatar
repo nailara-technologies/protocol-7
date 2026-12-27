@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = tts.cmd.avatar
-# descr = list avatars or alternatives, choose one [ owner ]
+# descr = list avatars or alternatives, choose one [ AMOS user ]
 # param = [ <zenka> [ <candidate-id> | auto ] ]
 
 my ( $name, $cid )
@@ -10,8 +10,8 @@ return { 'mode' => qw| size |, 'data' => <[tts.avatar.list]> }
     if not length( $name // '' );
 return { 'mode' => qw| size |, 'data' => <[tts.avatar.list]>->($name) }
     if not length( $cid // '' );
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
 my $rec = <[tts.avatar.record.load]>->($name)
     // return { 'mode' => qw| false |, 'data' => 'unknown zenka name' };
 if ( $cid eq qw| auto | ) {
@@ -27,8 +27,8 @@ return {
     if not <[tts.avatar.select]>->( $name, $cid, qw| override | );
 return { 'mode' => qw| true |, 'data' => "$name : $cid [ override ]" };
 
-#,,..,...,.,,,.,.,,.,,,,.,.,,,.,,,,,.,,..,,.,,..,,...,..,,...,..,,.,.,,,.,,,,,
-#B2FW2V7FVSPTRIVBWPDKDHHOJU5HI35544BACEG4TEAX54ZCQGYX7OB4RWSGMHN4EH32JTFWFAPRO
-#\\\|VF2PJ6JK5W4A2KALB7JQLR2BLF6BO76XO3TUBP7HT3ENMNGD7OW \ / AMOS7 \ YOURUM ::
-#\[7]YDUKS4RVQMPDDLOHSKDHY2EZ5ORMDBUWCD64JYBDKUQJ5SRISEBY 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,.,,,.,,,,,,,,..,,,,,,,.,,.,,.,.,..,,...,...,.,.,.,,,,..,...,..,,
+#GA5FKG3HMVP62ZUJBG7XOMAB5BIEQKPKRIKJ5NEJHOYQFQKHKNJPLRWUL3CW2NSY67RZE4ADVSJRE
+#\\\|LK6IOTWP7AZBIK3O5L6E736DQCWFZUUO56AZ22HT2VCRYBBAIC3 \ / AMOS7 \ YOURUM ::
+#\[7]VOPPNESPHTJRNU2MI4ANS77MQ7LSESUAXAN2I7KZV2SZ6YPAUUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

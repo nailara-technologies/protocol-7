@@ -1,14 +1,14 @@
 ## [:< ##
 
 # name  = tts.mute.set
-# descr = global mute : on stops audio now and holds all but owner-blocking
+# descr = global mute : on stops audio now and holds all but user-blocking
 
 my $on = shift;
 if ($on) {
     <tts.muted> = TRUE;
     <[tts.player.stop]>->(qw| muted |);
     <[tts.play.drop]>->( $ARG, qw| muted | )
-        for grep { $ARG->{'priority'} ne qw| owner-blocking | }
+        for grep { $ARG->{'priority'} ne qw| user-blocking | }
         @{ <tts.play.queue> // [] };
 } else {
     <tts.muted> = FALSE;
@@ -17,8 +17,8 @@ if ($on) {
 <[tts.state.save]>;
 return TRUE;
 
-#,,..,..,,,..,,,,,,..,,,.,,,.,..,,,..,.,.,.,,,..,,...,...,,.,,,,.,,,,,,..,,,.,
-#H5N5E2W7CN5LDXD6MG6RLX6LYZ4I6FGZAG64RMINUJPHD7M7KBBFJGTRUQLDRPHOU4ZJSXPUT6G4U
-#\\\|AA5CTNPXRXLRKYGF5SPSYML4UJHVNXDKHRFBY7GBK2X4IL46OOB \ / AMOS7 \ YOURUM ::
-#\[7]TJJBWDYUWKUU73S7C3OK7QX2PWSXS43F52YK7TCC3Y7F3T3NQGBQ 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,.,.,.,.,.,.,..,,,.,,,,.,,..,,.,,..,,...,...,,,.,,.,,,.,,,.,,.,,,
+#UOY5CN7FGXWRDPJWE2CVSIAXTUTRO5YQ2TONFTHUOVHWLEMW56QBCHGZ5QWYVXLQF5BTTHEV5IPHO
+#\\\|OBHVUKOLRZODBW5DVDMRVFGRMJRXCL7RKX7XIHAPWT5N34ZSU7D \ / AMOS7 \ YOURUM ::
+#\[7]BNNXK23HQ7WMMD3DJDAP7MN2IJUODTCB2NZXS7U64NYG4TQR4KAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

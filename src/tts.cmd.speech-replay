@@ -6,9 +6,9 @@
 
 my $who = <[tts.requester]>->( $call, undef, TRUE );
 my $id  = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( $who->{'id'} )
-    and not <[tts.owner]>->( $who->{'session_user'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( $who->{'id'} )
+    and not <[tts.amos_user]>->( $who->{'session_user'} );
 my $ev = ( <tts.speech.events> // {} )->{$id}
     // return { 'mode' => qw| false |, 'data' => 'unknown speech event' };
 my $of = $ev->{'play'} // qw| first |;
@@ -20,8 +20,8 @@ my $p = <[tts.speech.play]>->( $id, $of );
 return { 'mode' => qw| false |, 'data' => $p->{'error'} } if not $p->{'ok'};
 return { 'mode' => qw| true |,  'data' => "replaying $p->{'id'} $id" };
 
-#,,,.,,,,,..,,,.,,,.,,,.,,,..,.,.,...,...,..,,..,,...,...,...,..,,,.,,,.,,,..,
-#BBGYNC6PCU2XDHGPLBFKEW3UERYU47ITMM24XDJ6FDQYG6J5QXSYKCH4W66MTBUOC7SI6KTJVWKHI
-#\\\|XD6GLHQGZP2UM5IQBQTUIEO2XLZVBFGM23CE2IEIRTC6XUTIBXO \ / AMOS7 \ YOURUM ::
-#\[7]SNPJZZJSYQT6CUJP7EXEC2FCN6754P6DG2TGVLPTTESQG55WIAAQ 7  DATA SIGNATURE ::
+#,,..,.,,,...,.,.,,,,,,.,,...,.,.,.,.,,.,,,..,..,,...,..,,,.,,,..,...,...,.,.,
+#HAHOMSQFVB5HKGGPL4EP6GW6J2JJNQWK53TLJF52MWWWBRR4VA5UECP4BBCGANCP7X3M6EWTFI6IS
+#\\\|ZH2P5GPPJVD5RV4GKP7MA5DAPBIMWNBL4XP5EU2DABJOQJHN6H2 \ / AMOS7 \ YOURUM ::
+#\[7]S4FSVUDV7NLB6WSGBROKZEVEVUQSED236BZ5U555YM4M24ZTWGCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

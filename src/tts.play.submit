@@ -21,7 +21,7 @@ return $fail->("render failed : $rec->{'failure'}")
 if ( $rec->{'state'} eq qw| ready | and not <[tts.cache.verify]>->($ref) ) {
     return $fail->('reference unavailable');
 }
-return $fail->('muted') if <tts.muted> and $prio ne qw| owner-blocking |;
+return $fail->('muted') if <tts.muted> and $prio ne qw| user-blocking |;
 
 ## bounded per class ##
 <tts.play.queue> //= [];
@@ -30,12 +30,12 @@ my $max   = ( <tts.cfg.play.max> // {} )->{$prio} // 13;
 my @same  = grep { $ARG->{'priority'} eq $prio } @{$queue};
 my $now   = <[tts.now]>;
 if ( @same >= $max ) {
-    if ( $prio eq qw| owner-blocking | ) {
+    if ( $prio eq qw| user-blocking | ) {
         <[tts.notice.overflow]>;
-        return $fail->('owner-blocking queue full');
+        return $fail->('user-blocking queue full');
     }
-    return $fail->('owner-command queue full')
-        if $prio eq qw| owner-command |;
+    return $fail->('user-command queue full')
+        if $prio eq qw| user-command |;
     ## drop oldest elf, then expired notifications ##
     my ($victim) = sort { $a->{'seq'} <=> $b->{'seq'} }
         grep { $ARG->{'priority'} eq qw| elf | } @{$queue};
@@ -68,8 +68,8 @@ $entry->{'target'} = { %{ $in->{'target'} } }
     if ref $in->{'target'} eq qw| HASH |;
 push @{$queue}, $entry;
 
-## owner-blocking stops lower playback, owner-blocking never interrupts ##
-## itself                                                               ##
+## user-blocking stops lower playback, user-blocking never interrupts ##
+## itself                                                             ##
 my $active = <tts.play.active>;
 if (    defined $active
     and $rank == 1
@@ -86,8 +86,8 @@ return {
     'state' => $entry->{'started'} ? qw| started | : qw| waiting |
 };
 
-#,,,,,,,,,,..,,,.,...,,,,,,..,,..,,..,,,,,,.,,..,,...,...,..,,..,,,.,,,.,,,.,,
-#P3TXYRONRIQAWLO3X5KONRVM7XQOBSW3DTXCQGZW5NFEE6YRGWWY2FL7ZM3RMVN4BLGVDXFTJM6GG
-#\\\|XVRZVLIUIE6YKKR4PK64JFTVFURM4YJNHRAY4S6FWQ3LJUWA75C \ / AMOS7 \ YOURUM ::
-#\[7]7FZVMCSYRLAJPMBJP3QOEIW4P5LIEX3YQZ2EJ74LATH3WPZCTMDI 7  DATA SIGNATURE ::
+#,,,.,,..,...,.,.,,.,,...,,.,,,.,,...,,..,,,,,..,,...,...,..,,.,.,...,..,,,..,
+#XHBH7WRDRHTQULQ2EU4FV4NEZ3DTLLT6RFJ3IQYGUR6SQ5DYI42KJJRHMYKOOTOTBAOU6H6UZRFMI
+#\\\|OSE2PLVQGCCUAN73FLOAUWIHINJKQQIY5TAYD2WTC3XUOM5RX6K \ / AMOS7 \ YOURUM ::
+#\[7]ASDVFR4OJK7ZHYKIZY4O2IOASXPW7BTHKTUFQVMVHF5GCJPJXKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

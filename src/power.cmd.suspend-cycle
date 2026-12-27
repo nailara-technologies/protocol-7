@@ -28,7 +28,7 @@ if ( $action eq qw| status | ) {
     return { 'mode' => qw| true |, 'data' => $text };
 }
 if ( $action eq qw| stop | ) {
-    my $stopped = <[power.suspend-cycle.stop]>->('owner-command');
+    my $stopped = <[power.suspend-cycle.stop]>->('user-command');
     return {
         'mode' => $stopped ? qw| true | : qw| false |,
         'data' => $stopped
@@ -63,8 +63,8 @@ if (    ref $result eq qw| HASH |
 }
 return $result;
 
-#,,..,,,,,...,...,,,.,,,,,.,.,..,,,,.,.,,,.,.,.,.,...,...,,,,,.,.,...,.,,,,,.,
-#6OM3T4IKDXCWFTOLOVYMMLJE2SAGUM4SPZNL2C5P62AH5RFFZGF5I7JG4QBZ6OUXCUEWW7UZPUNKE
-#\\\|PFWLDOPDSXDDU33MMNVWHMWLIDA226GPEIIHUWTPEUU2Q4SNVWB \ / AMOS7 \ YOURUM ::
-#\[7]S6NQNT6ZM4BQHXM2FWUJNR43EWSTGJHC6C6DR4L4ZBVMD5GSFICY 7  DATA SIGNATURE ::
+#,,..,.,,,...,,.,,,.,,,..,.,,,,,,,,..,,,.,...,.,.,...,...,.,,,.,.,,.,,,,.,...,
+#CUPID2TEPPUFBNTZLUWOSNQDZI4OCC4OXGS6TEEZ4SIVOKOTBY6Z4A5EZYAWFU57H4OM2F7PHPW6E
+#\\\|EE23YK5SXGN4QQEWXGVHEQ7DP555XEGTEZCEWQL5V3L5MIEYFPS \ / AMOS7 \ YOURUM ::
+#\[7]GS5V7DMCCWUL4764XT2IFM5NER7L2SKVG7GCYTU6ITGG7NQL34DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

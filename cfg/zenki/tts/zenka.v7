@@ -19,8 +19,9 @@ access.cmd.usr.cube = heart working reload verify-instance commands \
 
 ## voices : built in, or a reference voice with consent and ref_sum        ##
 ## [ bmw 512 base32 of the reference audio ]. the default prefers a female ##
-## elf-like voice, tts.voice swaps it for future renders                   ##
-tts.cfg.owner = <system.AMOS-user>   ## the desktop user owns local playback ##
+## elf-like voice, tts.voice swaps it for future renders  the desktop user ##
+## plays locally, also through p7c on the unix socket                      ##
+tts.cfg.amos_user = <system.AMOS-user> unix-<system.AMOS-user>
 ## mpv --audio-device                                                ##
 ## [ empty = mpv default, auto alsa hw without a user sound server ] ##
 # tts.cfg.audio_device = alsa/plughw:0,0
@@ -42,13 +43,13 @@ tts.cfg.voice.cpu-female.traits   = female light
 tts.cfg.default_voice             = cpu-female
 
 ## who may use which priority class [ others : notification elf ] ##
-tts.cfg.allow.coding = owner-blocking owner-command
-tts.cfg.allow.protocol-7-menu = owner-blocking
-tts.cfg.allow.claude = owner-command
-tts.cfg.allow.kimi   = owner-command
-tts.cfg.allow.cube   = owner-command
-## tts itself renders segments of held owner-blocking events ##
-tts.cfg.allow.tts    = owner-blocking owner-command
+tts.cfg.allow.coding = user-blocking user-command
+tts.cfg.allow.protocol-7-menu = user-blocking
+tts.cfg.allow.claude = user-command
+tts.cfg.allow.kimi   = user-command
+tts.cfg.allow.cube   = user-command
+## tts itself renders segments of held user-blocking events ##
+tts.cfg.allow.tts    = user-blocking user-command
 tts.cfg.voice_select = claude kimi
 tts.cfg.mcp_agents   = claude kimi
 tts.cfg.task_zenki   = coding
@@ -60,8 +61,8 @@ tts.cfg.render.max_pending      = 130
 tts.cfg.render.background_share = 0.7
 tts.cfg.render.buffer_bytes     = 262144
 
-tts.cfg.play.max.owner-blocking = 13
-tts.cfg.play.max.owner-command  = 13
+tts.cfg.play.max.user-blocking = 13
+tts.cfg.play.max.user-command  = 13
 tts.cfg.play.max.notification   = 13
 tts.cfg.play.max.elf            = 7
 
@@ -103,16 +104,16 @@ tts.cfg.pattern.0540.say   = %n% new episodes available
 tts.cfg.pattern.0650.match = checksum %c:checksum% verified
 tts.cfg.pattern.0650.say   = checksum verified
 
-## typed speech events [ tts.speak-event kind= id= slot=.. ] : the kind ##
-## picks class, priority and template here, callers send no text.       ##
-## producers : requester ids beside owner callers. deadline : seconds   ##
+## typed speech events [ tts.speak-event kind= id= slot=.. ] : the kind   ##
+## picks class, priority and template here, callers send no text.         ##
+## producers : requester ids beside AMOS user callers. deadline : seconds ##
 tts.cfg.event.sign-request.class      = signing
-tts.cfg.event.sign-request.priority   = owner-blocking
+tts.cfg.event.sign-request.priority   = user-blocking
 tts.cfg.event.sign-request.template   = sign-request
-tts.cfg.event.owner-question.class    = owner-question
-tts.cfg.event.owner-question.priority = owner-blocking
-tts.cfg.event.owner-question.template = owner-question
-tts.cfg.event.owner-question.producers = protocol-7-menu
+tts.cfg.event.user-question.class    = user-question
+tts.cfg.event.user-question.priority = user-blocking
+tts.cfg.event.user-question.template = user-question
+tts.cfg.event.user-question.producers = protocol-7-menu
 tts.cfg.event.task-failed.class       = failure
 tts.cfg.event.task-failed.priority    = notification
 tts.cfg.event.task-failed.template    = task-failed
@@ -124,10 +125,11 @@ tts.cfg.event.media-available.template = media-available
 tts.cfg.event.media-available.deadline = 780
 tts.cfg.event.media-available.producers = acquire
 
-## quiet hours \ dnd : signing, failure and owner-question are held unless  ##
-## the owner enables their own override [ tts.speech-override <class> on ]  ##
-## low-value classes have none. quiet hours come from notify.quiet.hours of ##
-## the shared notify.map unless tts.cfg.quiet.hours is set                  ##
+## quiet hours \ dnd : signing, failure and user-question are held unless ##
+## the AMOS user enables their own override                               ##
+## [ tts.speech-override <class> on ] low-value classes have none. quiet  ##
+## hours come from notify.quiet.hours of the shared notify.map unless     ##
+## tts.cfg.quiet.hours is set                                             ##
 tts.cfg.class.media-availability.low_value = 1
 
 ## segmented notify templates : ordered fixed segments and typed slots ##
@@ -135,12 +137,12 @@ tts.cfg.template.sign-request.1   = fixed a signing request is waiting
 tts.cfg.template.sign-request.2   = fixed@count with
 tts.cfg.template.sign-request.3   = count count
 tts.cfg.template.sign-request.4   = unit count file files
-tts.cfg.template.owner-question.1 = fixed a
-tts.cfg.template.owner-question.2 = label type question-type
-tts.cfg.template.owner-question.3 = fixed question is waiting for you
-tts.cfg.template.owner-question.4 = fixed@options with
-tts.cfg.template.owner-question.5 = count options
-tts.cfg.template.owner-question.6 = unit options option options
+tts.cfg.template.user-question.1 = fixed a
+tts.cfg.template.user-question.2 = label type question-type
+tts.cfg.template.user-question.3 = fixed question is waiting for you
+tts.cfg.template.user-question.4 = fixed@options with
+tts.cfg.template.user-question.5 = count options
+tts.cfg.template.user-question.6 = unit options option options
 tts.cfg.template.task-failed.1    = fixed a task failed
 tts.cfg.template.task-failed.2    = fixed@zenka in
 tts.cfg.template.task-failed.3    = label zenka zenka-names
@@ -154,8 +156,9 @@ tts.cfg.vocab.zenka-names   = coding kimi acquire models httpd notify
 tts.cfg.vocab_numbers       = 99
 tts.cfg.compose.fade_ms     = 8
 
-## interaction-leased speaking targets [ phase 4 ] : only explicit owner   ##
-## interactions register or renew a session. peer ids are generic host ids ##
+## interaction-leased speaking targets [ phase 4 ] : only explicit AMOS     ##
+## user interactions register or renew a session. peer ids are generic host ##
+## ids                                                                      ##
 tts.cfg.target.enabled        = 1
 tts.cfg.target.max_requests   = 233
 tts.cfg.target.max_contenders = 13
@@ -176,7 +179,7 @@ tts.cfg.mediate.max_held         = 34
 tts.cfg.mediate.max_hold_seconds = 260
 tts.cfg.mediate.aliased          = 0
 
-## zenka \ speaker voices [ phase 5 ] : one elf default, owner mappings by  ##
+## zenka \ speaker voices [ phase 5 ] : one elf default, AMOS user mappings by  ##
 ## tts.zenka-voice <zenka> <voice-id> [ state ] or here. unusable = default ##
 ## tts.cfg.zenka_voice.claude = s2-female
 
@@ -189,10 +192,10 @@ tts.cfg.prerender.status-ready     = ready
 tts.cfg.prerender.status-done      = done
 tts.cfg.prerender.status-failed    = failed
 
-## s2-pro serving [ phase 2 ]. weights are fetched by the owner with  ##
-## fetch-files hf-repo-download into model_dir, never into the repo.  ##
-## without bin \ model_dir the backend is unavailable and every voice ##
-## renders on the cpu voice as in phase 1                             ##
+## s2-pro serving [ phase 2 ]. weights are fetched by the AMOS user with  ##
+## fetch-files hf-repo-download into model_dir, never into the repo.      ##
+## without bin \ model_dir the backend is unavailable and every voice     ##
+## renders on the cpu voice as in phase 1                                 ##
 ## tts.cfg.backend.s2.bin       = /path/to/venv/bin/sgl-omni
 ## tts.cfg.backend.s2.model_dir = /path/to/models/fishaudio-s2-pro
 ## tts.cfg.backend.s2.config    = /path/to/s2pro_tts.yaml
@@ -206,7 +209,7 @@ tts.cfg.backend.s2.model_name  = fishaudio/s2-pro
 ## startup ] : unset = urgent-shared admission always refuses               ##
 ## tts.cfg.backend.s2.peak_mb   = 13000
 tts.cfg.backend.s2.margin_mb   = 1300
-tts.cfg.backend.s2.urgent      = owner-blocking
+tts.cfg.backend.s2.urgent      = user-blocking
 tts.cfg.backend.s2.urgent_start_seconds = 13
 tts.cfg.backend.s2.start_max_seconds    = 260
 tts.cfg.backend.s2.request_max_seconds  = 130
@@ -321,8 +324,8 @@ base.interval.cfg.type.tts-target-wait.cap         = 34
 base.interval.cfg.type.tts-presence-liveness.start  = 21
 base.interval.cfg.type.tts-presence-liveness.factor = 1.3
 base.interval.cfg.type.tts-presence-liveness.cap    = 89
-## below the 780 s on-demand timeout : the wake keeps a held owner-blocking ##
-## entry alive                                                              ##
+## below the 780 s on-demand timeout : the wake keeps a held user-blocking ##
+## entry alive                                                             ##
 base.interval.cfg.type.tts-quiet-wake.start       = 89
 base.interval.cfg.type.tts-quiet-wake.factor      = 1.3
 base.interval.cfg.type.tts-quiet-wake.cap         = 390
@@ -381,8 +384,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,..,.,.,,,,,..,,,..,,.,,,,,,,,.,,..,..,,...,..,,...,...,.,.,,.,,.,.,..,,,,.,
-#XQ2WHOTHGX3EF5LPDVOB3DGZFDFIORMOUAUQ4OQ5SUU7BTYUZO3MGPZQXMC3VXFZ5QNYVKGS34RF6
-#\\\|D4UG24TAEO4ZYKENQCUQBFOZNLZC2PPCQIAXUI7XG25MP2EZVTW \ / AMOS7 \ YOURUM ::
-#\[7]55WL2VAVWRZQITVBYBE554547TB5RC22XA2OVVMKRKQD4S7YZWAA 7  DATA SIGNATURE ::
+#,,.,,,,,,.,,,,..,,.,,,,,,.,.,,,,,,.,,,..,,..,..,,...,...,,..,,..,..,,,..,,,,,
+#IRXS6D2T47G6PSCPJ7WHUN6WHII6RHKHJBRLNDXLDLHTKNQ6NCUP3CV6EQTYV3JNQYOUYAQJZ4JTQ
+#\\\|DZQIO2F6QX3FHKESJTXDQF3T4H6RNV2VGCMXHTZDQ3PLUSXOOB5 \ / AMOS7 \ YOURUM ::
+#\[7]XGPS6F4R3EYZKUVHVUSKS6HPVVCDSBC7DROD73THOJE32LI2H4BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

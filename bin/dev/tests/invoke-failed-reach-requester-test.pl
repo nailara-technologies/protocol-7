@@ -41,7 +41,7 @@ $code{'base.time'}              = sub {$now};
 $code{'protocol-7.route-send'}  = sub { push @sent, $ARG[0] };
 $code{'tts.route_send'}         = sub { push @sent, $ARG[0] };
 $code{'tts.requester'}          = sub { { 'id' => 'invoke' } };
-$code{'tts.owner'}              = sub {0};
+$code{'tts.amos_user'}          = sub {0};
 $code{'tts.now'}                = sub {$now};
 $code{'tts.avatar.record.save'} = sub { push @saved, $ARG[0] };
 $code{'tts.avatar.schedule'}    = sub {1};
@@ -225,8 +225,8 @@ like(
 
 done_testing();
 
-#,,..,.,,,...,.,,,...,...,.,,,..,,...,,..,,,,,..,,...,...,..,,,.,,.,,,.,,,.,,,
-#DYE3PNBYH7TOCBNIE7UTTUJNTBUJWP6YA7LWXF76FEMG6VPET7ERDUI3KKYR6VE2EPBQWLYNCEDCG
-#\\\|LZWD3GRTKQBSJXLKOGRPCQSCKOWVWGBVTQI5NB2C6YFA4AC7E6F \ / AMOS7 \ YOURUM ::
-#\[7]3SGNX7ULPSSVK5ENN4BHLK5MAKMWVKT63UKFAY364QCQXPMEJACA 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,.,,,,.,,..,,,..,.,.,,.,,...,,,.,..,,...,...,,,.,,,.,.,.,,..,.,.,
+#NVQPZUMPVZ2R5HOU6NSSRKONKVB3UUJ24LTRYAD4JH46WU7TCGRRRKPFOZ44DX5RAE4EZ4VSN4ANI
+#\\\|FRF6QYZFUDJC6JH3JPHD7MP4LQYCAIWBOFYQFAW3QTFZSVKBP5G \ / AMOS7 \ YOURUM ::
+#\[7]YF5MW2MCUZV42HF5F5EQS6WWTZENQ2Y44ALWMHMGG5BGOLJ4EABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

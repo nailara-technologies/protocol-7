@@ -22,15 +22,15 @@ foreach my $id ( sort keys %{ <channels.speech.events> // {} } ) {
 }
 my $lease = <channels.speech.lease> // {};
 push @rows, [ "lease.$ARG", $lease->{$ARG} ]
-    foreach grep { defined $lease->{$ARG} } qw| owner host until |;
+    foreach grep { defined $lease->{$ARG} } qw| AMOS user host until |;
 my $text = AMOS7::Switch::format_state( 'channels : speech events', @rows );
 return <[file.zenka_dir.write]>->(
     <channels.cfg.speech.state_file> // qw| speech-state |,
     \$text, '>', 0600, ':encoding(UTF-8)'
 ) ? TRUE : FALSE;
 
-#,,..,.,.,..,,,,,,.,,,,.,,,,.,...,,.,,,.,,.,.,..,,...,...,,.,,..,,..,,,,,,,.,,
-#WPEWJJJR6MF4SXG6Q3X3LTGPG2GF5EZJ5NAFJPA2JQDYLLZFPDPGKWIRYE3M3R6C66KOGJZHCVGMW
-#\\\|OFSTWZFV5BBGM7PHOIG7HLWNYLVOAXVLBONXZMIKW6NNJY5CYPH \ / AMOS7 \ YOURUM ::
-#\[7]K6M5SOYM5WSK56DGHOHQ74S57WNB677DRE72VYM5V7UWYCJB4QCA 7  DATA SIGNATURE ::
+#,,..,..,,.,.,,.,,,.,,,.,,..,,,,.,.,,,,..,.,.,..,,...,...,,.,,..,,...,..,,.,,,
+#3WR6OJKZDMF5YXMMN4YTDWMIIPD2TPAHCOABWCZWOVMZ4U3C5S6DW3KKNV4YZKDXYNEXIBUW3JYSC
+#\\\|HJCLS5XGXOS7BV2MLKQZT72WVB3WFVNKR7NB65PIQUICW6EUCHI \ / AMOS7 \ YOURUM ::
+#\[7]HS65CMR44R5MPEVV4TBBD4Q5IP6R6HF7RXK65PWPHN6VSTL3JEAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

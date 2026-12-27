@@ -464,11 +464,11 @@ my $alpha_answer = sub {
         'distinct asserted once other kittens exist' );
 }
 
-##[ owner override, pin, rerender, restart ]##################################
+##[ AMOS user override, pin, rerender, restart ]##############################
 
 {
     my $r = call_cmd( 'avatar', 'alpha g1-04' );
-    ok( $r->{'mode'} eq 'true', 'owner override accepted' );
+    ok( $r->{'mode'} eq 'true', 'AMOS user override accepted' );
     $r = call_cmd( 'avatar', 'alpha g1-02x' );
     ok( $r->{'mode'} eq 'false', 'unknown candidate refused' );
     call_cmd( 'avatar-rerender', 'alpha' );
@@ -560,7 +560,7 @@ my $alpha_answer = sub {
 ##[ outages, expiry, render gating, vision copies, prompt echo ]##############
 
 {
-    ## viewer hook is withheld without the owner's word that it runs ##
+    ## viewer hook is withheld without the AMOS user's word that it runs ##
     @SENT = ();
     $data{'tts'}{'cfg'}{'avatar'}{'viewer'}{'running'} = 0;
     $code{'tts.avatar.show'}->( { 'requester' => 'beta' }, 'started' );
@@ -698,7 +698,7 @@ my $alpha_answer = sub {
     @SENT = ();
     my $r = $code{'tts.play.submit'}->(
         {   'ref'       => 'R1',
-            'priority'  => 'owner-command',
+            'priority'  => 'user-command',
             'requester' => 'beta',
             'speaker'   => 'claude'
         }
@@ -964,8 +964,8 @@ my $alpha_answer = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,.,,..,,.,,,...,,,,,,..,.,,,...,...,.,,,..,,...,...,..,,...,...,..,,.,.,
-#BXLEPLWTXGU3EOORB4WAOFQQNJXNDW5Z6ZRXII66CQEX2MQJV5UP5AIPDSS4VTGOL3ZPSK6NHVXEC
-#\\\|RJSXNNMDGXRI3YWGGMI46T2YDFTLTKH55TS2R5PG4Q5UWKRXKPW \ / AMOS7 \ YOURUM ::
-#\[7]7NE4W4LLXDGVTGJXNNNZBZD4YZGIVONOFPY4XFXLTGEVJEW4DABY 7  DATA SIGNATURE ::
+#,,,,,...,...,.,.,.,.,,,,,,,.,..,,...,,,.,.,,,..,,...,..,,...,,..,,..,,.,,.,.,
+#Q3KWNGFZEAB44RGDCREIG6K4QML2U5S3WFDAI52TOV4EDZZBG7RLTZZRTUTTY3WRNVLOU7RD3GU5S
+#\\\|OJL5DVVTK5GOAEIET4JT6NYKD3E5BLZN55SXQOQ5U45AXHSWPS4 \ / AMOS7 \ YOURUM ::
+#\[7]FXBFBCMQCFTEXJSAHFYRNL4FRYODRG4QOAYOFYXUQTH6EX2O2UAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -22,7 +22,7 @@ my $data = <[file.zenka_dir.data_path]>;
 <tts.path.cpu_model_dir> = <tts.cfg.backend.cpu.model_dir>
     // ( defined $home ? "$home/.local/share/piper" : undef );
 ## s2 runtime paths only : availability is checked at use time as the zenka ##
-## user. weights live outside the repo [ owner fetch-files ]                ##
+## user. weights live outside the repo [ AMOS user fetch-files ]            ##
 <tts.path.curl>   = <tts.cfg.curl>           // <[file.which]>->('curl');
 <tts.path.s2_bin> = <tts.cfg.backend.s2.bin> // <[file.which]>->('sgl-omni');
 <tts.path.s2_model>  = <tts.cfg.backend.s2.model_dir>;
@@ -35,8 +35,8 @@ my $data = <[file.zenka_dir.data_path]>;
 push @{ <system.callbacks.initialized> //= [] }, sub {<[tts.after_init]>};
 0;
 
-#,,,.,..,,.,.,.,.,,,,,..,,,,,,,,.,,.,,,..,.,,,..,,...,...,..,,,,,,...,.,.,.,,,
-#3736F22JUJP4SW3JEHH4QRM2OP4ZMPZWC5S5SE3HU7INS4EW5G5IWM4AGO4AHCR7SIEPDH7Q2JJWC
-#\\\|YFOVX2QENUSVS4QMDG2UC3PU7AVGXSG5L3WMSV7HXW6I2RE2R3U \ / AMOS7 \ YOURUM ::
-#\[7]6FUNHO4KVMGXKUIWTWK6JQ7UEVUOJUEFE3JU3VE3DWQRZMA33ICI 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,...,,..,,.,,..,,..,,...,.,,,,,.,..,,...,...,,.,,,,,,.,,,.,.,,..,
+#76XYS2B5RWL3ND2SODFHO5KVLXTI7IC4T7Z4C6XZ7FLQF3LUOXK2E7LYVPBXZCPZ3CNZDEZXVIBAW
+#\\\|CIEP6USAWKHJC2P7FD5V6LIGRMI7GL5XYBPVKEMT3GWVP23IH2D \ / AMOS7 \ YOURUM ::
+#\[7]L4R34JK2QHXFYXMU4RPKRQVVPT5TM6USLI6ZVQ2SWKHGUCTD3SCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

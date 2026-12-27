@@ -17,7 +17,7 @@ foreach my $key ( sort keys %{$list} ) {
     next if ref $cfg ne qw| HASH |;
     my $prio = $cfg->{'priority'} // qw| notification |;
     ## an ordinary notification older than a restart has lost its moment ##
-    if ( $prio ne qw| owner-blocking | ) {
+    if ( $prio ne qw| user-blocking | ) {
         <tts.events>->{$key}
             = { %{$e}, 'state' => qw| dropped |, 'created' => <[tts.now]> };
         next;
@@ -50,8 +50,8 @@ foreach my $key ( sort keys %{$list} ) {
 <[tts.state.save]>;
 return $n;
 
-#,,.,,,,,,,.,,.,.,..,,.,,,,,,,,,,,...,,,,,,,.,..,,...,...,,..,.,.,..,,.,,,...,
-#B6QC3PPW3MXNEM3NZVOL6XNOE35DMHL6IZ7X4METEARPLPTPCV3IVJ2QOIUDMDC62XM46U53SPSIG
-#\\\|KT23XGLKTSRH52BTLX3JLKINX5UI72F5GKLTRQ33C5LCHP6V55S \ / AMOS7 \ YOURUM ::
-#\[7]E3VOVMDDKMIOIF5ROKGGJP6CVPZCFNFDMH3TNDVJN3ABZUJE5UDA 7  DATA SIGNATURE ::
+#,,..,..,,...,,,.,,,,,.,,,...,.,,,.,.,,..,,,.,..,,...,...,,..,,,,,,..,,..,.,.,
+#UJ67JCORKCKN2KPDFQKNPYONN2M7IPRBZZ3CCSDEMAGXZUOEBHC42SB6X6FJVY2X6DD7S5QDYPDMK
+#\\\|HQ5NLBSYSATT2QT7JBYKTESBIPHFZTKIDBXTCH4OHDBPVZSZPFB \ / AMOS7 \ YOURUM ::
+#\[7]IX7EF7TGSTOUZ64WTXBJODPY6E54OFQK2ALFYCACACRYQMEVXEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

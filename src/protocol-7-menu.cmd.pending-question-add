@@ -65,7 +65,7 @@ if ( $speech_id =~ m|\A[\w.:-]{1,80}\z| ) {
         {   'command'   => qw| tts.speak-event |,
             'call_args' => {
                 'args' => join( ' ',
-                    qw| kind=owner-question |,
+                    qw| kind=user-question |,
                     "id=$speech_id",
                     length $type ? "type=$type"    : (),
                     $opts        ? "options=$opts" : () )
@@ -84,8 +84,8 @@ return {
     'data' => $question->{'id'}
 };
 
-#,,,,,,,.,,.,,.,.,,.,,...,,..,,,,,.,,,.,.,,,,,..,,...,...,,.,,..,,.,,,,.,,...,
-#7CIWTCVEG4HFSK4VAGZOMIENX7XD5ZAP3P3AVNPDKHZAOGF5DZBGXOFGVAF5VFGSZ657H7XEGCIXA
-#\\\|KQKCJYCCO765HQZH26Z4D5ZUP3LKXWW43MTYIKQBQTZMXAYWVGQ \ / AMOS7 \ YOURUM ::
-#\[7]WCCJ5UVHXYCFM3XEVRRLMVYHNXNCLIO6YZEAANIZRUTXF76DNQAA 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,,,,,..,,,.,,...,,,,,.,.,.,,,.,.,..,,...,...,.,,,,.,,...,.,.,,.,,
+#A32VTVGSJI55BHKWCBKOOFE23K5AJI277A7ENKULMAFDJ3A7QSAXNBWNMQ34FKAKT7CXVUF5R4NDM
+#\\\|45NMXCG7KWEBAL7E2T7BL254QTOIMVFCR7LRG26PXGO4SUY2CT3 \ / AMOS7 \ YOURUM ::
+#\[7]N2JCM75ZWQAODO6PZ3Z6UYNLMWNT77QWTDAH3SPVAKT3QSW2LYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

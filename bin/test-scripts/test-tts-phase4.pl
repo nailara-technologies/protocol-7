@@ -177,18 +177,18 @@ sub fresh {
                         'traits'   => 'female elf-like light',
                     },
                 },
-                'default_voice'  => 'cpu-female',
-                'allow'          => { 'claude' => 'owner-command' },
-                'mcp_agents'     => 'claude',
-                'voice_select'   => 'claude',
-                'owner_via_cube' => 1,
-                'render'         => { 'max_pending' => 100 },
-                'play'           => {
+                'default_voice'      => 'cpu-female',
+                'allow'              => { 'claude' => 'user-command' },
+                'mcp_agents'         => 'claude',
+                'voice_select'       => 'claude',
+                'amos_user_via_cube' => 1,
+                'render'             => { 'max_pending' => 100 },
+                'play'               => {
                     'max' => {
-                        'owner-blocking' => 7,
-                        'owner-command'  => 7,
-                        'notification'   => 7,
-                        'elf'            => 7,
+                        'user-blocking' => 7,
+                        'user-command'  => 7,
+                        'notification'  => 7,
+                        'elf'           => 7,
                     },
                 },
                 'cache' => {
@@ -438,7 +438,7 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
     presence( 'session-a', 'host-a' );
     presence( 'session-b', 'host-b' );
     interact( 'session-a', 'host-a' );
-    my $ref = ready_ref('retained owner notification');
+    my $ref = ready_ref('retained AMOS user notification');
     my $p   = submit_target( $ref, 'session-a', 'host-a' );
     submit_target( $ref, 'session-b', 'host-b' );
     ok( $p->{'state'} eq 'started',
@@ -570,11 +570,11 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
 {
     fresh('host-a');
     local $call
-        = { 'args' => 'audio', 'session_id' => 'direct-owner-session' };
+        = { 'args' => 'audio', 'session_id' => 'direct-amos-user-session' };
     $data{'tts'}{'test'}{'session_user'} = 'cube';
     my $r = $code{'tts.cmd.target-register'}->();
     ok( $r->{'mode'} eq 'true'
-            && $data{'tts'}{'target'}{'presence'}{'direct-owner-session'}
+            && $data{'tts'}{'target'}{'presence'}{'direct-amos-user-session'}
             {'audio'},
         'command registration uses the trusted transport session'
     );
@@ -639,15 +639,15 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
         'another user without a session is refused with the reason'
     );
 
-    $data{'tts'}{'cfg'}{'owner'} = 'guest';
+    $data{'tts'}{'cfg'}{'amos_user'} = 'guest';
     my $queued = scalar @{ $data{'tts'}{'play'}{'queue'} };
     $out = $code{'tts.play.command'}
         ->( $one_other->('p7c-903'), $ref, 'notification', $other, {} );
     ok( $out->{'mode'} ne 'false',
-        'an owner here without a session plays locally' );
+        'an AMOS user here without a session plays locally' );
 
     presence( 'desk-77', 'host-a', 'state' => 'gone', 'audio' => 0 );
-    delete $data{'tts'}{'cfg'}{'owner'};
+    delete $data{'tts'}{'cfg'}{'amos_user'};
     $out = $code{'tts.play.command'}
         ->( $one->('p7c-904'), $ref, 'notification', $who, {} );
     ok( $out->{'mode'} eq 'false', 'a gone desktop session is not chosen' );
@@ -685,7 +685,7 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
     );
 
     ## local direct caller : no alias sid, the spoof must not route it ##
-    $data{'tts'}{'cfg'}{'owner'} = 'taeki';
+    $data{'tts'}{'cfg'}{'amos_user'} = 'taeki';
     my $local_who = {
         'id'           => 'taeki',
         'session_user' => 'taeki',
@@ -703,17 +703,17 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
             values %{ requests() } ),
         'empty sid stays local, a spoofed route_source_sid is ignored'
     );
-    delete $data{'tts'}{'cfg'}{'owner'};
+    delete $data{'tts'}{'cfg'}{'amos_user'};
 
     ## target.caller : a direct registration with a spoofed param ##
     local $call = {
         'args'       => 'audio',
-        'session_id' => 'direct-owner-session',
+        'session_id' => 'direct-amos-user-session',
         'param'      => { 'route_source_sid' => 'spoof-7' },
     };
     my $r = $code{'tts.cmd.target-register'}->();
     ok( $r->{'mode'} eq 'true'
-            && $data{'tts'}{'target'}{'presence'}{'direct-owner-session'}
+            && $data{'tts'}{'target'}{'presence'}{'direct-amos-user-session'}
             && !$data{'tts'}{'target'}{'presence'}{'spoof-7'},
         'target registration ignores a spoofed param route_source_sid'
     );
@@ -737,7 +737,7 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
         'registration alone sends no session query' );
 
     my $ref = ready_ref('speak to a gone session');
-    $data{'tts'}{'cfg'}{'owner'} = 'taeki';
+    $data{'tts'}{'cfg'}{'amos_user'} = 'taeki';
     my $who = {
         'id'           => 'cube',
         'session_user' => 'cube',
@@ -794,7 +794,7 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
         'a presence of another host is left alone'
     );
     ok( $req->{'state'} eq 'expired' && defined $req->{'moved'},
-        'the owner request of the gone session plays here instead'
+        'the AMOS user request of the gone session plays here instead'
     );
     ok( !scalar(
             grep { $ARG->{'session'} eq '4711' }
@@ -819,7 +819,7 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
     );
 
     ## a live presence that never interacts : the bound answers ##
-    delete $data{'tts'}{'cfg'}{'owner'};
+    delete $data{'tts'}{'cfg'}{'amos_user'};
     @REPLIES = ();
     my $ref2 = ready_ref('nobody takes this');
     $out = $code{'tts.play.command'}->(
@@ -839,7 +839,7 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
                     && $ARG->[1]{'data'} =~ m{no target lease}
             } @REPLIES
             ),
-        'past the bound a non-owner hears the reason, nothing hangs'
+        'past the bound a non-AMOS user hears the reason, nothing hangs'
     );
     ## another session holds the lease : the caller past the bound hears ##
     ## 'waiting', the request keeps its place with a new bound           ##
@@ -884,8 +884,8 @@ say '# real presence loss, audible output only at the current leaseholder,';
 say '# real timer event ordering and remote stop acknowledgement timing';
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,,,,.,,,..,,,,,..,,,..,,,.,..,,,.,,,..,..,,...,...,...,,.,,,..,,..,.,,,
-#XPFERGBGMR76BAY3HIASON6ZV4ZIPBK67MMDDB3RAF7VWWHT3CTFE2G6MDZ6JMZ3FMXPGHR7NQ6X6
-#\\\|65JYMJARJYY3G67CHKM3AS27DEOWHLSSOOWKIBM7S2QEZ7ULMDI \ / AMOS7 \ YOURUM ::
-#\[7]RDLFZHLM4PFHSLM7MCRUCZECMNR3KEID7IDAXUQKS62N4K7U4KCY 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,,,,,,,.,,,.,,..,,,.,,,.,,..,,.,,..,,...,..,,..,,.,,,.,.,,.,,,..,
+#AH2IUZGVPVMTVWC2SGECHW3G7CDE3W6UABYJJ55ZGUDABL6PDSUCJEIFBE7YPD4GLH7AKGKFQBBUI
+#\\\|DK5O5KEZ4ZPEI6ZKIMGHNXQUVWLIED4SHVQ25XVVM7KFQYTX5X7 \ / AMOS7 \ YOURUM ::
+#\[7]A2R2FB6KXDD5ZE2HLQOGUBKVNJEVCMVJ64PLMRC6GRHEEKEN7ICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

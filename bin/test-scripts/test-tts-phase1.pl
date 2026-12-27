@@ -198,7 +198,7 @@ sub fresh {
                 'kind'    => 'reference',
                 'backend' => 'stub',
                 'model'   => 'm1',
-                'consent' => 'owner recorded consent 2026-12-22',
+                'consent' => 'AMOS user recorded consent 2026-12-22',
                 'ref_sum' => 'A' x 103
             },
             'ref-noconsent' => {
@@ -210,10 +210,10 @@ sub fresh {
         },
         'default_voice' => 'cpu-female',
         'allow'         => {
-            'coding' => 'owner-blocking owner-command',
-            'claude' => 'owner-command',
-            'kimi'   => 'owner-command',
-            'menu'   => 'owner-blocking'
+            'coding' => 'user-blocking user-command',
+            'claude' => 'user-command',
+            'kimi'   => 'user-command',
+            'menu'   => 'user-blocking'
         },
         'voice_select' => 'claude kimi',
         'pattern'      => {
@@ -255,10 +255,10 @@ sub fresh {
         },
         'play' => {
             'max' => {
-                'elf'            => 2,
-                'owner-command'  => 2,
-                'owner-blocking' => 2,
-                'notification'   => 2
+                'elf'           => 2,
+                'user-command'  => 2,
+                'user-blocking' => 2,
+                'notification'  => 2
             }
         },
         %cfg
@@ -485,14 +485,15 @@ fresh();
     );
     my $nt = $submit->( 'notification words', 'zenka-a' );
     my $ob = $submit->(
-        'owner blocking words',
-        'coding', 'priority' => 'owner-blocking'
+        'AMOS user blocking words',
+        'coding',
+        'priority' => 'user-blocking'
     );
     ok( !@BACKEND, 'nothing renders inside the submitting call' );
     run_idle();
-    ok( "@BACKEND" eq 'owner blocking words notification '
-            . 'words background words',
-        'render order : owner-blocking, notification, background'
+    ok( "@BACKEND" eq 'AMOS user blocking words '
+            . 'notification words background words',
+        'render order : user-blocking, notification, background'
     );
 
     fresh();
@@ -501,20 +502,19 @@ fresh();
     my $x2 = $submit->(
         'shared words', 'claude',
         'route'    => 'mcp',
-        'priority' => 'owner-command'
+        'priority' => 'user-command'
     );
     ok( $x->{'reference'} eq $x2->{'reference'},
         'elevation keeps the reference'
     );
-    ok( $rec->( $x->{'reference'} )->{'priority'} eq 'owner-command',
+    ok( $rec->( $x->{'reference'} )->{'priority'} eq 'user-command',
         'priority raised on the shared render' );
     run_idle();
     ok( $BACKEND[0] eq 'shared words', 'raised render runs first' );
     my $gen
-        = $submit->( 'x words', 'zenka-a', 'priority' => 'owner-blocking' );
+        = $submit->( 'x words', 'zenka-a', 'priority' => 'user-blocking' );
     ok( !$gen->{'ok'} && $gen->{'error'} eq 'priority not allowed',
-        'a generic zenka cannot label owner-blocking'
-    );
+        'a generic zenka cannot label user-blocking' );
 
     ## background preempted by say-now work at a safe boundary ##
     fresh();
@@ -541,11 +541,11 @@ fresh();
         'both renders complete after preemption'
     );
 
-    ## playback order and owner-blocking preemption ##
+    ## playback order and user-blocking preemption ##
     fresh();
     my %r = map {
         $ARG =>
-            $submit->( "$ARG words", 'coding', 'priority' => 'owner-command' )
+            $submit->( "$ARG words", 'coding', 'priority' => 'user-command' )
             ->{'reference'}
     } qw| one two three four |;
     run_idle();
@@ -554,18 +554,17 @@ fresh();
         'ready reference starts playing at once'
     );
     $play->( $r{'two'},   'elf' );
-    $play->( $r{'three'}, 'owner-command' );
-    my $ob1 = $play->( $r{'four'}, 'owner-blocking' );
+    $play->( $r{'three'}, 'user-command' );
+    my $ob1 = $play->( $r{'four'}, 'user-blocking' );
     ok( $data{'tts'}{'play'}{'active'}{'ref'} eq $r{'four'},
-        'owner-blocking preempts lower playback'
-    );
+        'user-blocking preempts lower playback' );
     ok( grep( { $ARG->{'ref'} eq $r{'one'} && $ARG->{'requeued'} }
             @{ $data{'tts'}{'play'}{'queue'} } ),
         'interrupted playback requeued once'
     );
-    my $ob2 = $play->( $r{'two'}, 'owner-blocking' );
+    my $ob2 = $play->( $r{'two'}, 'user-blocking' );
     ok( $data{'tts'}{'play'}{'active'}{'ref'} eq $r{'four'},
-        'owner-blocking does not interrupt owner-blocking'
+        'user-blocking does not interrupt user-blocking'
     );
     my @order;
 
@@ -574,15 +573,15 @@ fresh();
         push @order, $data{'tts'}{'play'}{'active'}{'priority'};
         player_end(0);
     }
-    ok( "@order" eq 'owner-blocking owner-blocking '
-            . 'owner-command notification elf',
+    ok( "@order" eq 'user-blocking user-blocking '
+            . 'user-command notification elf',
         "playback drains by class [ @order ]"
     );
 
     ## second preemption of an already requeued entry does not requeue ##
     ## again                                                           ##
     $play->( $r{'one'}, 'notification' );
-    $play->( $r{'two'}, 'owner-blocking' );
+    $play->( $r{'two'}, 'user-blocking' );
     player_end(0);
     my $first = grep { $ARG->{'ref'} eq $r{'one'} }
         @{ $data{'tts'}{'play'}{'queue'} };
@@ -590,7 +589,7 @@ fresh();
             || $data{'tts'}{'play'}{'active'}{'ref'} eq $r{'one'},
         'requeued entry plays after'
     );
-    $play->( $r{'three'}, 'owner-blocking' );
+    $play->( $r{'three'}, 'user-blocking' );
     player_end(0);
     ok( !grep( { $ARG->{'ref'} eq $r{'one'} }
             @{ $data{'tts'}{'play'}{'queue'} } ),
@@ -616,11 +615,11 @@ fresh();
     ## overflow, expiry, mute ##
     fresh();
     my @refs = map {
-        $submit->( "word $ARG", 'coding', 'priority' => 'owner-command' )
+        $submit->( "word $ARG", 'coding', 'priority' => 'user-command' )
             ->{'reference'}
     } 1 .. 8;
     run_idle();
-    $play->( $refs[0], 'owner-command' );    ## active ##
+    $play->( $refs[0], 'user-command' );    ## active ##
     my $e1  = $play->( $refs[1], 'elf' );
     my $e2  = $play->( $refs[2], 'elf' );
     my $e3  = $play->( $refs[3], 'elf' );
@@ -628,37 +627,36 @@ fresh();
         @{ $data{'tts'}{'play'}{'queue'} };
     ok( @elf == 2 && !grep( { $ARG->{'id'} eq $e1->{'id'} } @elf ),
         'elf overflow drops the oldest elf' );
-    $play->( $refs[4], 'owner-command' );
-    $play->( $refs[5], 'owner-command' );
-    my $oc = $play->( $refs[6], 'owner-command' );
+    $play->( $refs[4], 'user-command' );
+    $play->( $refs[5], 'user-command' );
+    my $oc = $play->( $refs[6], 'user-command' );
     ok( !$oc->{'ok'} && $oc->{'error'} =~ m{full},
-        'owner-command overflow is an error'
+        'user-command overflow is an error'
     );
     player_end(0) while $data{'tts'}{'play'}{'active'};
-    $play->( $refs[1], 'owner-blocking' );    ## active ##
-    $play->( $refs[2], 'owner-blocking' );
-    $play->( $refs[3], 'owner-blocking' );
+    $play->( $refs[1], 'user-blocking' );    ## active ##
+    $play->( $refs[2], 'user-blocking' );
+    $play->( $refs[3], 'user-blocking' );
     @SENT = ();
-    my $obx = $play->( $refs[7], 'owner-blocking' );
+    my $obx = $play->( $refs[7], 'user-blocking' );
     ok( !$obx->{'ok'} && grep( { $ARG->{'command'} eq 'notify.warn' } @SENT ),
-        'owner-blocking overflow : error and a visible notice'
+        'user-blocking overflow : error and a visible notice'
     );
 
     fresh();
     my @q = map {
-        $submit->( "exp $ARG", 'coding', 'priority' => 'owner-command' )
+        $submit->( "exp $ARG", 'coding', 'priority' => 'user-command' )
             ->{'reference'}
     } 1 .. 4;
     run_idle();
-    $play->( $q[0], 'owner-blocking' );
-    $play->( $q[1], 'notification',   'deadline' => $NOW + 4200 * 5 );
-    $play->( $q[2], 'owner-blocking', 'deadline' => $NOW + 4200 * 5 );
+    $play->( $q[0], 'user-blocking' );
+    $play->( $q[1], 'notification',  'deadline' => $NOW + 4200 * 5 );
+    $play->( $q[2], 'user-blocking', 'deadline' => $NOW + 4200 * 5 );
     $NOW += 4200 * 60;
     @REPLIES = ();
     player_end(0);
     ok( $data{'tts'}{'play'}{'active'}{'ref'} eq $q[2],
-        'expired owner-blocking still plays'
-    );
+        'expired user-blocking still plays' );
     player_end(0);
     ok( !$data{'tts'}{'play'}{'active'}
             && !@{ $data{'tts'}{'play'}{'queue'} },
@@ -667,7 +665,7 @@ fresh();
 
     fresh();
     @q = map {
-        $submit->( "mute $ARG", 'coding', 'priority' => 'owner-command' )
+        $submit->( "mute $ARG", 'coding', 'priority' => 'user-command' )
             ->{'reference'}
     } 1 .. 4;
     run_idle();
@@ -683,18 +681,18 @@ fresh();
     ok( !$play->( $q[2], 'notification' )->{'ok'},
         'muted : new ordinary playback refused'
     );
-    my $held = $play->( $q[3], 'owner-blocking' );
+    my $held = $play->( $q[3], 'user-blocking' );
     ok( $held->{'ok'}
             && $held->{'state'} eq 'waiting'
             && !$data{'tts'}{'play'}{'active'},
-        'muted : owner-blocking held'
+        'muted : user-blocking held'
     );
     ok( $rec->( $q[0] )->{'state'} eq 'ready',
         'mute keeps prepared references'
     );
     $code{'tts.mute.set'}->(FALSE);
     ok( $data{'tts'}{'play'}{'active'}{'ref'} eq $q[3],
-        'unmute plays the held owner-blocking request'
+        'unmute plays the held user-blocking request'
     );
 }
 
@@ -758,7 +756,7 @@ fresh();
     ok( $submit->(
             'same text', 'claude',
             'route'    => 'mcp',
-            'priority' => 'owner-command'
+            'priority' => 'user-command'
         )->{'reference'} eq $base,
         'priority and requester do not alter the reference'
     );
@@ -844,7 +842,7 @@ fresh();
     ok( $code{'tts.cmd.play'}->($call)->{'data'} eq 'reference unavailable',
         'unknown reference unavailable' );
     $call = {
-        'args'     => 'priority=owner-blocking hi there',
+        'args'     => 'priority=user-blocking hi there',
         'reply_id' => 17
     };
     ok( $code{'tts.cmd.prepare'}->($call)->{'data'} eq 'priority not allowed',
@@ -926,9 +924,18 @@ fresh();
     );
     player_end(0);
     ## restart : state reload keeps references and owed notices ##
-    my $r3 = $submit->( 'pending words', 'zenka-y' );
+    my $r3 = $submit->( 'pending words', 'coding',
+        'priority' => 'user-command' );
     $code{'tts.state.save'}->();
     $code{'tts.cache.save'}->();
+    my $state_path = "$data{'tts'}{'path'}{'data'}/state/refs.p7";
+    open my $old_state, '<', $state_path or die;
+    my $state_text = do { local $/; <$old_state> };
+    close $old_state;
+    $state_text =~ s{user-command}{owner-command};
+    open my $legacy_state, '>', $state_path or die;
+    print {$legacy_state} $state_text;
+    close $legacy_state;
     my $d   = $data{'tts'}{'path'};
     my $cfg = $data{'tts'}{'cfg'};
     %data = (
@@ -949,6 +956,9 @@ fresh();
     my $loaded = $code{'tts.state.load'}->();
     ok( $loaded == 1 && $rec->( $r3->{'reference'} )->{'state'} eq 'queued',
         'on-demand restart keeps the pending render' );
+    ok( $rec->( $r3->{'reference'} )->{'priority'} eq 'user-command',
+        'legacy persisted priority maps to user-command'
+    );
     ok( $rec->($ref) && $rec->($ref)->{'state'} eq 'ready',
         'on-demand restart keeps the ready reference'
     );
@@ -1066,7 +1076,7 @@ fresh();
     $data{'tts'}{'test'}{'session_user'} = 'cube';
     local $call = { 'args' => 'cpu-male' };
     my $rv = $code{'tts.cmd.voice'}->($call);
-    ok( $rv->{'mode'} eq 'true', 'owner swaps the default voice' );
+    ok( $rv->{'mode'} eq 'true', 'AMOS user swaps the default voice' );
     my $new = $submit->( 'voice words', 'zenka-a' )->{'reference'};
     ok( $new ne $old, 'swap changes future cache keys' );
     ok( $rec->($old)->{'state'} eq 'ready'
@@ -1300,7 +1310,7 @@ fresh();
     ## device errors ##
     fresh();
     my $d
-        = $submit->( 'device words', 'coding', 'priority' => 'owner-command' )
+        = $submit->( 'device words', 'coding', 'priority' => 'user-command' )
         ->{'reference'};
     run_idle();
     $play->( $d, 'notification' );
@@ -1340,8 +1350,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,,,.,.,..,,,..,.,,,,..,..,,,,,,,..,..,,..,,...,...,,..,,,,,,,.,...,...,
-#HYQHSHH5IKSXLQYTA2EN2LB7YI5NCV56BS2NHFNMTONLRAD2V6COAEAE7S3CE2WAADD2KPAFCUCS2
-#\\\|WTC4XNJPP3DT6BSVM7S4UEF4LQI2XDW7A4HJCTY4XMYFSQ4333W \ / AMOS7 \ YOURUM ::
-#\[7]OCNA3HNDOQCCZ3UCBEDYMUY7X77QLBCRQBQPTLUR33M7ZXJWLIBY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,.,.,.,.,.,.,.,.,,.,,.,.,.,,,,,,,..,,...,...,,.,,,,,,.,,,...,...,
+#U62SFSCWUCPJYKKXUIX3QLM3GGRP2PGURU7BODRK7AEX63UDEMCZPCDLUDYGNUTH4ME7YZ32PZVEW
+#\\\|TAKSXG2WNQXAM2HJTXWJBROCSKF2RSGTCDA2PBXY7MXN6EX3MQE \ / AMOS7 \ YOURUM ::
+#\[7]COAC3KISO7JO6QLLIUVJNORJDBCRQSPP5LMK2SBGMSASTK5AFQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

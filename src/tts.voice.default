@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = tts.voice.default
-# descr = current default voice id : owner choice, config, then a female elf-like match
+# descr = current default voice id : AMOS user choice, config, then a female elf-like match
 
 foreach my $id ( <tts.state.default_voice>, <tts.cfg.default_voice> ) {
     return $id if defined $id and defined <[tts.voice.profile]>->($id);
@@ -14,8 +14,8 @@ foreach my $want ( qr{female.*elf|elf.*female}, qr{female} ) {
 }
 return @voices ? $voices[0]->{'id'} : undef;
 
-#,,,.,,.,,..,,..,,,,.,,.,,...,,,,,.,.,,,,,.,.,..,,...,...,..,,.,.,..,,..,,.,.,
-#HXRE4AMBD2JMFB365TUVO3CJRMZ45LZDCOHJBYMORDYEMNGIUDEXPJK263AA6XVOXNCC3VBIJMLKQ
-#\\\|TFNWTYWB7M6WPOVFJWSMGW2RZ5JRFUP4CAMHF765X7QKXXGDFHK \ / AMOS7 \ YOURUM ::
-#\[7]2SL3PB2CNNCTOVESXHOXU22RH6YPXRQSWU56FENGCWWFWWHIMSCY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,.,,,,,,,,.,,...,,,.,...,,,.,..,,..,,...,...,,,,,,.,,,.,,.,.,,.,,
+#52TO23GT4E5PZ4RZ3W6YQDDAR3O4GHACNPL55UXM5X6JYEL2ZZ7W7TDOGVTVBMJ6NFER3PQY6VVUE
+#\\\|SJJXQI242333APJCEI7PKHKIG644N4ANX7EAYZ4QMYNM36BGZJ6 \ / AMOS7 \ YOURUM ::
+#\[7]IZALDB2YZHMNS53M6OPWBE6GEHTKIJFLU6HVQVROPNXWCQ6AKEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

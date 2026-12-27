@@ -1,19 +1,19 @@
 ## [:< ##
 
 # name  = tts.notice.overflow
-# descr = owner-blocking overflow : visible notice, never a silent drop
+# descr = user-blocking overflow : visible notice, never a silent drop
 # route-send = notify.warn
 
-<tts.stats.owner_blocking_overflow>++;
-<[base.logs]>->( 0, 'tts : owner-blocking playback queue full' );
+<tts.stats.user_blocking_overflow>++;
+<[base.logs]>->( 0, 'tts : user-blocking playback queue full' );
 return <[tts.route_send]>->(
     {   'command'   => <tts.cfg.route.warn.command> // qw| notify.warn |,
-        'call_args' => { 'args' => 'tts : owner-blocking speech queue full' }
+        'call_args' => { 'args' => 'tts : user-blocking speech queue full' }
     }
 );
 
-#,,..,.,,,.,,,,,,,.,,,.,.,,.,,.,,,,,.,,.,,,,,,..,,...,...,.,.,...,,..,.,.,...,
-#XTFHTYQF3BXAYIQIDH5NAN6ZGXKGOI7S6EPFJNE4XPBTU6OWGHPRPWCASHHSHEH2BMFL2TBFKCTSC
-#\\\|25WDMA4IYRTCCQAKOUFRARBLNUVNANASSE7SVPKKMJ4AGLJCQ46 \ / AMOS7 \ YOURUM ::
-#\[7]B4DULK6RMGIPLVMCHQOROHFODDXKTLQU62W5OTF2FC5ST6ZVPGAQ 7  DATA SIGNATURE ::
+#,,..,,,,,.,,,,,.,,..,,.,,.,.,.,.,..,,..,,...,..,,...,...,,..,,..,,.,,,,,,.,.,
+#LIGZ6QACH33ZWZFTROBSAUPVGL5QYTBO3QRZDUNDIMM4V3KL5Q3OEEFD4XOSL2Q2AA3QDXYKXFYS6
+#\\\|XS5C7MFSCYCMX6EIMOU5OB6H2NX6G3E752QXJVUGBMJSXLGDVS5 \ / AMOS7 \ YOURUM ::
+#\[7]Z5BURYQPW2RPJNZMB3ME6EMGDHUG5DMNGEDZZUZ52N4M4NSM64DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

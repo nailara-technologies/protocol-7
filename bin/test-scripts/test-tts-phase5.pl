@@ -203,19 +203,19 @@ sub fresh {
                 },
                 'default_voice' => 'cpu-female',
                 'allow'         => {
-                    'claude' => 'owner-command',
-                    'coding' => 'owner-blocking'
+                    'claude' => 'user-command',
+                    'coding' => 'user-blocking'
                 },
-                'mcp_agents'     => 'claude',
-                'voice_select'   => 'claude',
-                'owner_via_cube' => 1,
-                'render'         => { 'max_pending' => 100 },
-                'play'           => {
+                'mcp_agents'         => 'claude',
+                'voice_select'       => 'claude',
+                'amos_user_via_cube' => 1,
+                'render'             => { 'max_pending' => 100 },
+                'play'               => {
                     'max' => {
-                        'owner-blocking' => 7,
-                        'owner-command'  => 7,
-                        'notification'   => 7,
-                        'elf'            => 7,
+                        'user-blocking' => 7,
+                        'user-command'  => 7,
+                        'notification'  => 7,
+                        'elf'           => 7,
                     },
                 },
                 'cache' => {
@@ -378,14 +378,14 @@ sub n_types {
     ok( scalar( plays() ) == 1, 'a repeated wait fires nothing twice' );
 }
 
-##[ owner, owner-blocking, speaker and prepared references ]##################
+##[ AMOS user, user-blocking, speaker and prepared references ]###############
 {
     fresh('host-a');
     my $r = as( 'cube', 'speak',
         'acquire kind:zenka cause=claude.t1 hello there' );
     ok( $r->{'data'} =~ m{\Aheld}, 'announced zenka with a cause is held' );
-    $r = as( 'cube', 'speak', 'cause=claude.t1 owner words' );
-    ok( $r->{'data'} !~ m{\Aheld}, 'the owner is never mediated' );
+    $r = as( 'cube', 'speak', 'cause=claude.t1 AMOS user words' );
+    ok( $r->{'data'} !~ m{\Aheld}, 'the AMOS user is never mediated' );
     $r = as( 'claude', 'speak', 'cause=claude.t1 my own words' );
     ok( $r->{'data'} !~ m{\Aheld}, 'a speaker is never mediated' );
     $r = as( 'acquire', 'speak', 'cause=nobody.t1 orphan words' );
@@ -396,8 +396,8 @@ sub n_types {
     ok( $r->{'data'} !~ m{\Aheld},
         'a cause no speaker may claim speaks directly' );
     $r = as( 'coding', 'speak',
-        'priority=owner-blocking cause=claude.t1 sign now' );
-    ok( $r->{'data'} !~ m{\Aheld}, 'owner-blocking speech is never held' );
+        'priority=user-blocking cause=claude.t1 sign now' );
+    ok( $r->{'data'} !~ m{\Aheld}, 'user-blocking speech is never held' );
     my $p = as( 'acquire', 'prepare', 'cause=claude.t2 prepared words' );
     my ($ref) = $p->{'data'} =~ m{\A(tts\.\S+)};
     run_idle();
@@ -612,7 +612,7 @@ sub n_types {
         'an unknown voice is refused' );
     ok( as( 'cube', 'zenka-voice', 'acquire elf-two' )->{'data'} eq
             'acquire : elf-two',
-        'owner maps a distinct voice to a zenka'
+        'AMOS user maps a distinct voice to a zenka'
     );
     as( 'acquire', 'speak', 'nocache mapped voice words' );
     my ($m) = grep { $ARG->{'ref'} ne $e->{'ref'} } plays();
@@ -644,7 +644,7 @@ sub n_types {
     );
     as( 'cube', 'zenka-voice', 'acquire default' );
     ok( !defined $code{'tts.voice.for_zenka'}->('acquire'),
-        'owner clears a mapping' );
+        'AMOS user clears a mapping' );
     $data{'tts'}{'cfg'}{'zenka_voice'}{'models'} = 'gone-voice';
     ok( $code{'tts.voice.resolve'}->( undef, FALSE, 'models' )->{'id'} eq
             'cpu-female',
@@ -744,7 +744,7 @@ sub n_types {
 {
     fresh('host-a');
     my $r = as( 'acquire', 'speak',
-        'priority=owner-command cause=claude.t6 loud' );
+        'priority=user-command cause=claude.t6 loud' );
     ok( $r->{'mode'} eq 'false'
             && $r->{'data'} eq 'priority not allowed'
             && !keys %{ held() },
@@ -841,8 +841,8 @@ say '# audible summary once for several zenki, '
     . 'held requests across an on-demand exit';
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,.,,,.,,..,..,,,,,,,,.,.,,,.,.,..,,,.,,..,,...,..,,,.,,...,,.,,,.,,,,,,
-#5ABE55UAO2PUHB4AJXWLFB7VN7KG3MRE4AKW2BLIZVVV6MCDWZEHP7WPHYB5V6SHFHX52SXNLQDSK
-#\\\|TH3IS7UBNEXZXVZYEWS3HTC2432YZT7TCWNWJJGHRUXR7NDZ352 \ / AMOS7 \ YOURUM ::
-#\[7]B76QICXJQ77TJTL6EWPM7KFKSUAVOICN2K6F6YC5I7NNE5IEZ4AQ 7  DATA SIGNATURE ::
+#,,,,,.,,,...,,,,,...,...,..,,..,,.,,,,,,,.,,,..,,...,...,,,,,,..,,.,,,,.,,,,,
+#H5DIPQYAI6HMZG3V6KDTDC6IRYDSYS4J5V3ET365WRXS7D2SUWEBRKPOHXHL3PTE4XBACFUQ4M72U
+#\\\|WSAW5JEPORBWUP6YAM3GQX3NZ4DT5JDRPKOL6X74SUS7HUKYRIY \ / AMOS7 \ YOURUM ::
+#\[7]YPQNPIFZNYOM37V3P2ISQAGJ6QBPJZUPT3T4TN5MCH2XYDO5BGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

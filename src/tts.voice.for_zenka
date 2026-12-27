@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name   = tts.voice.for_zenka
-# descr  = mapped voice id of a zenka or speaker [ owner state, then config ]
+# descr  = mapped voice id of a zenka or speaker [ AMOS user state, then config ]
 # return = voice id or undef [ the default voice applies ]
 
 ## stored natively : setting.zenka_voice.<name> in the tts state file, ##
@@ -17,8 +17,8 @@ my $id = ( <tts.state.zenka_voice> // {} )->{$name}
 return undef if not defined $id or $id !~ m|\A[a-z0-9][\w-]{0,40}\z|;
 return $id;
 
-#,,..,..,,...,..,,,..,..,,...,,,,,,..,..,,,,.,..,,...,...,,..,.,.,,,,,,.,,,.,,
-#B4RXNHRQQ5RYYPX6AGAH5CBAY2L3TI47WJ6D7O2S6K4EYFULNLRGNNJLU62W6HU3XHJAU4MJ5FVIK
-#\\\|TBKT54I6XOY4HE7O7X7AZZ6EMYSCZGHMLVHODPVV43TPN6FKRBZ \ / AMOS7 \ YOURUM ::
-#\[7]K3PRPHL5JO4NHT56XYQXPD2MD3AFZZPZJQZEW4HLXGZRQ3UEW6AQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,,..,,..,...,,.,,...,,.,,..,,...,..,,...,...,,.,,..,,,..,,,.,,..,
+#66ISEZTMXRP3WE7CXGQM2YDCTBJT43PFZSX4UVTCXA5G5DDVT2HNJHG7O7RFPWORRV6YKXQKR4KAY
+#\\\|OYMOITAPUVLHIJKFGWIJEACIFKVQXQ24GR2NQSTIUJIV3KV5J5G \ / AMOS7 \ YOURUM ::
+#\[7]3WBVAGM7RZHG32A4MYFYSZVJNMHFB3UPZRFIZZYBVZM4XWBQW6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

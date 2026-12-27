@@ -14,10 +14,11 @@ delete $held->{'hold_timer'};
 return <[tts.player.hold_arm]> if defined <tts.play.active>;
 <tts.player.held> = undef;
 <[tts.player.disarm]>->($held);
+<[base.logs]>->( 1, 'tts : held stream closed after the idle hold' );
 return <[stream_child.stop]>->($handle);
 
-#,,,,,.,,,..,,...,,..,,,.,,.,,,,,,,..,,,.,,,,,..,,...,..,,,.,,.,.,.,.,..,,,,.,
-#W2BUJCMX543RAJV4ASK6ZK76D6ML4MR7UHIWR5PHU75Z66LXRK6N7VS3KWTKP2D26C3XLSR4SNIUE
-#\\\|CCJJJDH6N7NVCBNNY5B7ILC3AFZSGEBLGFO7EYMHROK6DB3CQHV \ / AMOS7 \ YOURUM ::
-#\[7]FRCGULOGETWYO2IZOMUC7ZAW7AGUXN2JTFDU6DXNZRBEKZBOLMCQ 7  DATA SIGNATURE ::
+#,,..,.,.,...,.,,,,,.,.,,,,.,,.,.,...,,..,.,,,..,,...,...,,..,.,.,,..,,..,..,,
+#TSDPW4PUGCDS5K6PNIWU4DFYD2LPY3W37GJ7E5ZC36WKFP6O67MQG7QY2GHKTX7S67IXJ2EIB5MJQ
+#\\\|RTN5C4WUTPXXIYRUQHXRCGSRE7P6RAYMQQRAXZYDSOOEVDVJZ2V \ / AMOS7 \ YOURUM ::
+#\[7]EBUONCFIVLQ42IV47OA25O7BTTNW3HSR2BK5G3AZD4HHXJL2L2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

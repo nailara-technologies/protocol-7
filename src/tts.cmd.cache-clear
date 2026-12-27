@@ -1,10 +1,10 @@
 ## [:< ##
 
 # name  = tts.cmd.cache-clear
-# descr = remove unpinned cache entries [ owner ]
+# descr = remove unpinned cache entries [ AMOS user ]
 
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
 my $ref     = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
 my $index   = <tts.cache.index> // {};
 my @refs    = length $ref ? ($ref) : sort keys %{$index};
@@ -27,8 +27,8 @@ foreach my $r (@refs) {
 <[tts.cache.save]>;
 return { 'mode' => qw| true |, 'data' => "removed $removed" };
 
-#,,,,,,..,..,,,,.,.,.,..,,,..,,,.,...,.,.,.,.,..,,...,...,,,.,...,,,.,.,,,,.,,
-#3FHLOQER626UNK732MDD3Z2CQ237YYTPHYXYQGUASY55U2DPRN5QNABCZPIJQNCW2YPUDKOLSBFFA
-#\\\|BO7KDAPJ4H3AW4LPYSNAUHBHTL4AQZWHVCMCDKECCQXO7DRNZMS \ / AMOS7 \ YOURUM ::
-#\[7]LBFZBNRE6NJ5NPFHV52C56ZK4TOWUOXSMST5SDY5Y7BQMQDDOSCQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,...,...,,..,.,,,.,.,,.,,,.,,.,.,..,,...,..,,.,,,.,,,.,,,.,.,..,,
+#XLA6CDBW4YEGR33YQINUCTMUMRNY3G4IBVENOJDHM63DLFPURQ2HMCPA5ETTHUSME2SUGXUSN467Q
+#\\\|Z4S5WJPIMDCAY3B4F36UW7BP5RGZW4WKKPS3VIHSF5JA755V5QX \ / AMOS7 \ YOURUM ::
+#\[7]Q6RUJYVA3VSQQZ7I52MHL2CCFOH6CVWDR2LRPUVPH2LQ3VJBQEBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

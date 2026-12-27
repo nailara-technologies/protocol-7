@@ -6,9 +6,9 @@
 
 my $who = <[tts.requester]>->( $call, undef, TRUE );
 my $o   = <[tts.args]>->($call);
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( $who->{'id'} )
-    and not <[tts.owner]>->( $who->{'session_user'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( $who->{'id'} )
+    and not <[tts.amos_user]>->( $who->{'session_user'} );
 my $s = <[tts.speech.spec]>->( $o->{'text'}, $o->{'voice'} );
 return { 'mode' => qw| false |, 'data' => "refused $s->{'error'}" }
     if not $s->{'ok'};
@@ -39,8 +39,8 @@ my $bytes = <[channels.envelope.encode]>->($env)
 ) or return { 'mode' => qw| false |, 'data' => 'channels unreachable' };
 return { 'mode' => qw| true |, 'data' => "$env->{'event.id'} $s->{'ref'}" };
 
-#,,,,,.,,,.,.,.,.,,,.,,,,,,,,,,,.,.,.,.,,,,,,,..,,...,.,.,...,,.,,...,..,,.,,,
-#LBS2RO55M2L4RBDKGYVKYB5JHBOITDXQDZR5AGMSMH6Q7TZVI4DV4O7PTLNMKLPINANRGKAUQKZGC
-#\\\|V6G26HXX2QCETYV7GLJ4W5WAF7DOUL7TXGIH74EVUSOHAFS4DIJ \ / AMOS7 \ YOURUM ::
-#\[7]S4IX7Q2EDVPGROITOVA7GWCDZPVUHMUVS3P4WNCN6IWBK4PLAICQ 7  DATA SIGNATURE ::
+#,,,,,...,,,.,..,,,,.,,..,.,,,..,,,..,..,,..,,..,,...,..,,.,,,..,,...,...,...,
+#MIQHPILEFXG54SAFAT6JTYDLA4AE6WLE2ZVO7VJ3OLVZUX2D7KSVC3GVXV3O6OLJFBSTMWSIS6XYI
+#\\\|7DET22R42Y67TTBFMQEHAHIW5KX7JPGGCPVX2GTSBXJMPRPESTI \ / AMOS7 \ YOURUM ::
+#\[7]HITR5VPHL2PYR2KNWRDC2C5Z2ZOP23VJC25ENIIJN4PDL7QDVADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

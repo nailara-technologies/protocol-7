@@ -24,8 +24,8 @@ return { 'mode' => qw| false |, 'data' => 'low-value class : no override' }
     if ref $ccfg eq qw| HASH | and $ccfg->{'low_value'};
 $op //= qw| status |;
 if ( $op eq qw| on | or $op eq qw| off | ) {
-    return { 'mode' => qw| false |, 'data' => 'owner only' }
-        if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+    return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+        if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
     $ov->{$class} = $op eq qw| on | ? TRUE : FALSE;
     <[tts.state.save]>;
     <[tts.play.pump]>;
@@ -37,8 +37,8 @@ return {
     'data' => "$class=" . ( $ov->{$class} ? 'on' : 'off' )
 };
 
-#,,..,,,.,.,,,.,.,..,,...,,..,,..,,..,,.,,,.,,..,,...,...,.,,,.,,,.,.,.,,,,,.,
-#LJQQIPFP7EYQHFK4US3VOGX6Z4PJ7DY5OCU5PLFVACJSMBQ7LLRK7GBDYJKPN3JMWH24M4KBBGFJK
-#\\\|FZWRTQWIXEOYMV3N2H3JT6F4JK3YMOAQZMEDYIFNDJDUYSGMFHY \ / AMOS7 \ YOURUM ::
-#\[7]Y7JJHUN3QYNKW7M2ZGUMVEYFEDVN337MULUMQQOD223EK3A5JGBY 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,,,.,,.,,.,,,...,,.,,,..,,..,...,..,,...,..,,...,,.,,,..,..,,...,
+#IMOKQNDJEMMPCS5CRFGOGXJJGCKADWNRA7LVXLFFV5G4OF7IBZHQKTZT76RY3OZD4XAXU3FW7NEVW
+#\\\|DPKVHQOOILMKPFOXIKJTFHSEAMOIYZGZSDDFUP6R74S2EXXROFW \ / AMOS7 \ YOURUM ::
+#\[7]ORAQYMJBEIWKGVRUK244POCO6M6Z7KD2DCFTX65L7ZVQF4UV7IBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

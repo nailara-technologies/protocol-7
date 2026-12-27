@@ -3,9 +3,9 @@
 # name  = tts.backend.s2.available
 # descr = is the s2 runtime installed : server binary, model dir, curl
 
-## checked at use time as the zenka user [ never in init_code, root ].      ##
-## weights are fetched by the owner [ fetch-files hf-repo-download ], never ##
-## in the repo. absent : unavailable, phase 1 behaviour stays               ##
+## checked at use time as the zenka user [ never in init_code, root ].    ##
+## weights are fetched by the AMOS user [ fetch-files hf-repo-download ], ##
+## never in the repo. absent : unavailable, phase 1 behaviour stays       ##
 my $test = <tts.test.s2_available>;
 return $test->() if ref $test eq qw| CODE |;
 my $why;
@@ -24,8 +24,8 @@ if ( not length( $bin // '' ) or not -x $bin ) {
 <tts.s2.unavailable> = $why;
 return defined $why ? FALSE : TRUE;
 
-#,,.,,..,,..,,,.,,.,,,,..,..,,...,,..,.,.,,,.,..,,...,...,,..,.,.,..,,...,.,.,
-#YUKJDRJTY7U6HRSOR2JO4XJZIF5EMXB3PGCVGGHZDRG25IDSLU3YFRCC3MAWA2E7XK2CHLCKT267I
-#\\\|MI7IC2SYW4B5INQVKS2UWNOP23VC6R3THABPWYJ3JJM4QMWVNLC \ / AMOS7 \ YOURUM ::
-#\[7]YSQNZ7A5NLNAUIHROAXS7MRX2NAHPIC4XZFXSHRQJFAD7B5R3CAA 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,,,.,,..,,,,,...,.,,,.,.,,,,,,,,,..,,...,..,,.,,,,.,,,,.,...,,,.,
+#L2NAS23RBRAO7SGC2LL5DYT3BZZLB26E4LU6MGXYVR36IVYLXYGF64YIGMGORDNXLX6BOQX2RPB3I
+#\\\|DYWOO3L3USINMYF4CKOYQB73HQWM57C2SPAPGM3OBAHSFJFXGOF \ / AMOS7 \ YOURUM ::
+#\[7]XHHICC6JGBW3R32SRSWD3WSEO64KFINGMMKDKM7EFYNHMOFZJCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

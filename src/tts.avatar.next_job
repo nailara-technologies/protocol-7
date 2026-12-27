@@ -60,9 +60,9 @@ foreach my $name ( sort keys %{$all} ) {
     $in_queue += $rendering{$name} // 0;
 }
 
-## renders of one zenka at a time : the invoke queue is shared with the   ##
-## owner, at most render.max_rendering images in the invoke queue at once ##
-## [ default 1 : a small host loads one model copy, not one per job ]     ##
+## renders of one zenka at a time : the invoke queue is shared with the    ##
+## AMOS user, at most render.max_rendering images in the invoke queue at   ##
+## once [ default 1 : a small host loads one model copy, not one per job ] ##
 my $render_free = $in_queue < ( $cfg->{'max_rendering'} || 1 );
 
 ## the active zenka : the one rendering, else the first with work ##
@@ -124,8 +124,8 @@ return undef if $rendering{$active};
 ## score phase : every live candidate rendered or failed ##
 return $score_job->($active);
 
-#,,,.,,,,,,..,,..,.,,,,..,,..,,..,,..,,,.,,,,,..,,...,...,.,,,,,,,.,.,,,,,,.,,
-#5XVGVLGUJ4PFVQM2FEJXK64CNMOMXPPFEYXU3A4LTHSR7M3Z6Y36ZHACS3IG5Y2IYDRUFRF3KZFI6
-#\\\|XOOMMJMLBS5GUVQFILVOGRCM426K5X7SQC4K7X3KAXNMVYPIY4Z \ / AMOS7 \ YOURUM ::
-#\[7]GFRYPNBFTCSMC7FGJMWXZH2MBR6B52K2YCQWAGKLM5KBWE3Q5YDQ 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,,..,,..,.,.,.,.,..,,,.,,.,.,.,,,..,,...,..,,...,,,.,,..,,,.,,,,,
+#DZ5NGUKZYW4T37LAXP46NDDAXIEFYW2DY2VFGHKEAMPOBK4RGED6V7YZYJ7M4ZTPIS3E2R2YQI6MU
+#\\\|BTURGNDODGNRUYPFAGJW2C3SNZW2YTPYKRRCNUA2D4JZPHINGLG \ / AMOS7 \ YOURUM ::
+#\[7]YSHQGEQSZICPP7MUYDUO6C6IEDWUQBHZFIGLTICIKJ3UTM2WAWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

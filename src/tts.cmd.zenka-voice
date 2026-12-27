@@ -1,10 +1,10 @@
 ## [:< ##
 
 # name  = tts.cmd.zenka-voice
-# descr = voice per zenka or speaker [ owner sets ]
+# descr = voice per zenka or speaker [ AMOS user sets ]
 
 ## '' lists mappings, '<zenka>' shows one, '<zenka> <voice-id>' sets it, ##
-## '<zenka> default' clears the owner mapping. future renders only       ##
+## '<zenka> default' clears the AMOS user mapping. future renders only   ##
 my ( $name, $id, @rest )
     = CORE::split( m{\s+}, ( $call->{'args'} // '' ) =~ s{\A\s+}{}r );
 my $state = <tts.state.zenka_voice> //= {};
@@ -31,8 +31,8 @@ if ( not defined $id ) {
             )
     };
 }
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
 if ( $id eq qw| default | ) {
     delete $state->{$name};
 } else {
@@ -49,8 +49,8 @@ return {
     'data' => "$name : " . ( $state->{$name} // 'default' )
 };
 
-#,,,,,.,.,,,.,...,..,,..,,..,,,.,,,..,..,,.,.,..,,...,...,.,,,,.,,,,,,...,.,.,
-#JTCVY2SVM67OJEB7IX2DWMQF7VJ2X43DSAGGYXLCKVF76YDJMWEFOFQDOSS3Y6TXIWT5B3SJ2ZA2Y
-#\\\|QEJLXEC77OQJSWGNMBTL67BJUG2QHRSDSUKHKWEHSV7662IQBI2 \ / AMOS7 \ YOURUM ::
-#\[7]KS2A72ZRJJZOE7MDWWLI7TWHKPMROWXUNP3H3WBESCM3RTJ3SWDQ 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,,.,,...,.,,,.,,,...,,.,,.,.,,,,,..,,...,...,.,.,..,,..,,,..,...,
+#PCDKW4ISMCU2NAWBTSW4QTVX4NCYDIMKVABSBAG5JP3HNUXM6MYQCOBHEOIMVIRVBAPEPMSDVKLHK
+#\\\|PNAJAV46JEHTBIIF73W3SHAJUSIEJUUD35ZSUOTRJT56IE7ZGQR \ / AMOS7 \ YOURUM ::
+#\[7]XGKNWAPWSYEI4PWWMPRDHHGQQ53EYWGUSGQ4Q5LEJT3EXYR4K6BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

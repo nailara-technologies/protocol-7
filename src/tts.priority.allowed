@@ -3,8 +3,8 @@
 # name  = tts.priority.allowed
 # descr = TRUE when the requester may use the priority class
 
-## generic zenki : notification and elf. owner-command and owner-blocking ##
-## need tts.cfg.allow.<requester> listing them [ background : tts only ]  ##
+## generic zenki : notification and elf. user-command and user-blocking  ##
+## need tts.cfg.allow.<requester> listing them [ background : tts only ] ##
 my ( $who, $class ) = @ARG;
 return FALSE if not defined <[tts.rank]>->($class);
 $who //= '';
@@ -15,8 +15,8 @@ my %ok    = map { $ARG => TRUE } qw| notification elf |,
 delete $ok{'background'} if $who ne qw| tts |;
 return $ok{$class} ? TRUE : FALSE;
 
-#,,..,,.,,.,.,..,,,..,.,.,,,,,...,,.,,,,,,,,.,..,,...,...,.,.,..,,,,.,,..,.,.,
-#SMMEBJH5FQNBDNJWS4RCNFN5EMRYYAOSRJ5YJOAP3INSUB4NMCGICZLBACN26JR7NNQT44U5W2ZQW
-#\\\|V2HLJA6R4UKXNQ7GY3OWATWLWUMM762ZYNDC7EN4HGQNEAXDXSO \ / AMOS7 \ YOURUM ::
-#\[7]OVFI6YKQMM64F4OGRN3P2JKT2EFZCEJ2G5MUTFTKILEXU4XT6UAA 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,,,,,,,,...,,.,,.,.,,.,,..,,,.,,..,,...,...,.,,,,,,,,..,..,,.,.,
+#62XV6RIJHHQPW7XAFC4IFHDC5W6B4DUOX5ZWNYHDDZHHEOTREJ6O3XEDQOOTU4QVCQ2NNMLEKGPSM
+#\\\|AOGJBXCYNU2WXUIH7DU3VMJO2OWXQWW34B77NSRSYK7JDQAKAC2 \ / AMOS7 \ YOURUM ::
+#\[7]SEK7GYL2NU25TKTTG4WKTWRHZR5VA4CJO66NAACJJH2WKAVVW2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

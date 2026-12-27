@@ -12,9 +12,9 @@ $session = $call->{'session_id'} // ''
     if not length $session and $who->{'id'} eq qw| cube |;
 $session = '' if $session eq ( <session.id> // '' );
 
-## speech target : the sending session when present with audio, else the ##
-## caller user's own present audio session, else local playback for an   ##
-## owner here, else a refusal with the reason                            ##
+## speech target : the sending session when present with audio, else the    ##
+## caller user's own present audio session, else local playback for an AMOS ##
+## user here, else a refusal with the reason                                ##
 my $local = FALSE;
 if ( length $session and <tts.cfg.target.enabled> ) {
     my $table = <tts.target.presence> // {};
@@ -41,7 +41,7 @@ if ( length $session and <tts.cfg.target.enabled> ) {
             ## another session's presence : ask cube whether it still ##
             ## exists [ async, a gone one is resolved by the reply ]  ##
             <[tts.target.liveness]>->( {} );
-        } elsif ( length $user and <[tts.owner]>->($user) ) {
+        } elsif ( length $user and <[tts.amos_user]>->($user) ) {
             $local   = TRUE;
             $session = '';
         } else {
@@ -80,8 +80,8 @@ if ( defined $entry and defined $call->{'reply_id'} ) {
 }
 return { 'mode' => qw| true |, 'data' => "waiting $p->{'id'} $ref" };
 
-#,,,,,,..,...,.,.,..,,,.,,,.,,,..,,.,,...,.,,,..,,...,..,,.,,,,,,,,..,.,.,..,,
-#5KGYUX4COPJ6PDDG7YDJH23BSV4A4XQ72XKWHEYY6NIYESWUV2KZV4QH6JYF34MI5MUO6P3TR5WK2
-#\\\|ZRF246SPRW2FOOJA5GTV5NAD5S45GMWCKK7QI5HFGJE5SH5572X \ / AMOS7 \ YOURUM ::
-#\[7]5SKBUEPTHZHEUFUB553ZN5G3UEWIBWSXWDYZEFY6LSZKA3JV56AY 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,.,.,,,,,...,,..,,,.,.,.,.,.,,,.,..,,...,...,..,,,,.,,.,,,.,,..,,
+#LQF2WVTLGOFZHG4XOAC73VCRTG4UPNDIT4PBAPDMKOZJBCEE4VA2SERFTZDSWZ5GP7NXCGJ6WGH7U
+#\\\|5BDOPEGOAY77663CABTAEAVN2DTUIMPTADY2CS4SQ6VVQX66U3N \ / AMOS7 \ YOURUM ::
+#\[7]KC4CCYKCH63S5WENYRVB5KZMO3NDL4XAUFHCNY6F6Z7BM7H2BGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

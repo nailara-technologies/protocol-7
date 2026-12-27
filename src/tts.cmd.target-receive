@@ -6,7 +6,7 @@
 my $who = <[tts.requester]>->( $call, undef, TRUE );
 return { 'mode' => qw| false |, 'data' => 'tts route only' }
     if $who->{'id'} ne qw| tts |
-    and not <[tts.owner]>->( $who->{'id'} );
+    and not <[tts.amos_user]>->( $who->{'id'} );
 my %arg;
 foreach my $word ( split m{\s+}, $call->{'args'} // '' ) {
     my ( $key, $value ) = split m|=|, $word, 2;
@@ -21,8 +21,8 @@ return {
     : $r->{'error'},
 };
 
-#,,,,,,.,,,..,,..,..,,...,.,.,,..,,.,,,..,.,,,..,,...,...,..,,,,,,,,,,,,.,...,
-#IFKN7QX7KCBRKNC5NKFU3AS7APDY4OTNMSPG3WOJ4R5Q5XH3M467VX7P5OAFXT2NWOZPKRFIRRMAM
-#\\\|6XW7PZL35TPOSIWVY4MW2KMQX67UO6IYNNZVPQTP5YO3GR3UUSH \ / AMOS7 \ YOURUM ::
-#\[7]6BTDTCOAODKHNPPTDYLIQVKCRWVL7GMHCLCYQFXZN3ELTOVIOYBI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,,,.,...,,,,,.,.,...,,,,,...,,..,..,,...,..,,.,,,,..,,,,,.,,,,.,,
+#3T4UE3SBNIJ53K2R5JSBFAFLUDJFNDPQKGQS7TOWYIVMLLHCY5TFGBWUDOXZIDOCYX3NIQBT6HKX6
+#\\\|4TTOCBQKZ2V2CQV5LXDIWZKQUXB6E4NVY63AXCD33DC7W2VSWCC \ / AMOS7 \ YOURUM ::
+#\[7]P6PAVUNTHCH2FCMVNXK6GXNJV7ZYPY32AJAZ42YQDM3EJM4JAOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

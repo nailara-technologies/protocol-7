@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = tts.amos_user
+# descr = TRUE for AMOS-user-authorized callers
+
+## cube access lines decide who reaches AMOS user commands. a routed call ##
+## counts as AMOS user unless tts.cfg.amos_user_via_cube is 0             ##
+my $who = shift // return FALSE;
+my %amos_user
+    = map { $ARG => TRUE } CORE::split( m{\s+}, <tts.cfg.amos_user> // '' );
+return TRUE if $amos_user{$who};
+return TRUE if $who eq qw| cube | and ( <tts.cfg.amos_user_via_cube> // 1 );
+return FALSE;
+
+#,,,.,.,,,...,,,,,,.,,,,,,.,.,.,,,..,,,..,.,,,..,,...,..,,.,.,..,,,,.,...,.,.,
+#XZEFUEFCQHTS5Y64FSZZZB3MBDRY46I3I3VA4EDPBCYY3Y5C7X33AKFRFCP56DQHVXBPCKYJV3F46
+#\\\|XI4LAFTCMGXI6XOJ4QHRH3SODXA2SLHDE4BWKMAPGVIBHMUCDNC \ / AMOS7 \ YOURUM ::
+#\[7]Y2Z24SAMYMNKTXPOONY2CT3JHA432G4RGFGB4WHJVF3F7VKJVCAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

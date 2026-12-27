@@ -3,13 +3,13 @@
 # name  = tts.cmd.dnd
 # descr = speech do-not-disturb : on [ minutes ] \ off \ status
 
-## held classes wait, owner-enabled work classes still speak, low-value ##
-## classes never do. visual notify delivery is not touched              ##
+## held classes wait, AMOS-user-enabled work classes still speak, low-value ##
+## classes never do. visual notify delivery is not touched                  ##
 my @w  = CORE::split( m{\s+}, $call->{'args'} // '' );
 my $op = shift(@w) // qw| status |;
 if ( $op eq qw| on | or $op eq qw| off | ) {
-    return { 'mode' => qw| false |, 'data' => 'owner only' }
-        if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+    return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+        if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
     if ( $op eq qw| on | ) {
         my $min = shift @w;
         return { 'mode' => qw| false |, 'data' => 'minutes : 1 .. 9999' }
@@ -32,8 +32,8 @@ return {
     'data' => 'speech : ' . ( length $q ? "held [ $q ]" : 'open' )
 };
 
-#,,,,,..,,...,.,,,,,,,.,,,,,,,,.,,...,.,.,.,,,..,,...,...,...,,,.,,,,,,,,,,,,,
-#OTRXR3I657WIKRIL7X4P2SNORS3XQSLCQOUAPLR7VNF6PUNZF2XVB2X3OVNY6ENXP35AU7O5MN4M6
-#\\\|V56FJ5U3LRJXPRZDWY6G5XGF6VKV3F26LFHRSG4T5ZRU3ULABX7 \ / AMOS7 \ YOURUM ::
-#\[7]GO53KJN5AM5VVWJQVHUFAQGARIDNDBEFWHWSITND2QBF5WA4F2CY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,,,,,...,...,,,.,,,,,.,,,,..,,,.,..,,...,,.,,.,.,.,.,.,,,...,,,.,
+#7O2VTVZH6VKP7JWZJSHWDCJBUXMM63525JTPT2GTJU2BNDCIQJBGVPYMRXSDOGRAARD7BC6666GN4
+#\\\|2E3JU3OJX6CNCEYKIXOXJQBACG5C2LMBVRDXW7GHNKMPQX7U5AG \ / AMOS7 \ YOURUM ::
+#\[7]ODF3ZELMI45SLUIEUGYJNG462GA2LILTSSLRF3I7NORLG6NPV6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

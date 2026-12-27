@@ -4,8 +4,8 @@
 # descr = resume cancelled or failed avatar jobs
 # param = <zenka> | all
 
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
 my $arg = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
 my @names
     = $arg eq qw| all | ? sort keys %{ <tts.avatar.rec> // {} } : ($arg);
@@ -34,8 +34,8 @@ foreach my $name ( grep {m|\A[a-z][\w-]{0,60}\z|} @names ) {
 <[tts.avatar.schedule]>->(qw| tts-avatar-render |) if $n;
 return { 'mode' => $n ? qw| true | : qw| false |, 'data' => "resumed : $n" };
 
-#,,,,,...,..,,,.,,,.,,,.,,.,.,.,.,,,.,,,.,,,,,..,,...,...,,..,..,,.,,,...,,..,
-#AZ7IQGCH2L354RSG6MPW6MUXZZ23XMA6EIX3DBD25UEUNSX6KV54W4G4CLKWIUBMQDY7IN7IOTPJU
-#\\\|FXUZ6OTYTU74425GUNCMLU27JI5W3WPJUTZ2QSTPHZSCCD3W5Y2 \ / AMOS7 \ YOURUM ::
-#\[7]MTGSOB7QYNS2MPHCOXJ4L7IZ3BDCS46LF7AZSE4YO6US732JMGDI 7  DATA SIGNATURE ::
+#,,.,,,..,..,,,,,,,.,,.,,,.,,,,.,,..,,.,.,.,.,..,,...,...,,..,..,,,.,,.,,,...,
+#DCBPUUDDFJ3TXB5M4I6H5HE6V7REHE5NI4G4IGD7JL2TSH4JSJ3HMS4BXKGBUQX74JYAM7KK5IYAG
+#\\\|EYR6SJWQMSGSIY53N6I5YQVHFHK3YIVZZ24P6KWW4B4EBQPATEE \ / AMOS7 \ YOURUM ::
+#\[7]L4RFTHU3MITZNK3AXYQO7GPUE4LFNRB2W664RMTESO3ANOKGPYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

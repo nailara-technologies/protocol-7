@@ -42,7 +42,7 @@ if ( not defined $lease ) {
         next
             if not defined $req->{'deadline'}
             or $req->{'deadline'} >= $now
-            or $req->{'priority'} eq qw| owner-blocking |;
+            or $req->{'priority'} eq qw| user-blocking |;
         $req->{'state'} = qw| expired |;
         <[tts.play.reply]>->( $req, FALSE, qw| expired | );
     }
@@ -63,7 +63,7 @@ foreach my $req ( sort { $a->{'seq'} <=> $b->{'seq'} } values %{$requests} ) {
     next if $state !~ m{\A(?:queued|routed|started|waiting)\z};
     if (    defined $req->{'deadline'}
         and $req->{'deadline'} < $now
-        and $req->{'priority'} ne qw| owner-blocking | ) {
+        and $req->{'priority'} ne qw| user-blocking | ) {
         $req->{'state'} = qw| expired |;
         <[tts.play.reply]>->( $req, FALSE, qw| expired | );
         next;
@@ -83,8 +83,8 @@ foreach my $req ( sort { $a->{'seq'} <=> $b->{'seq'} } values %{$requests} ) {
 }
 return TRUE;
 
-#,,..,.,.,,,.,.,,,,,,,,,.,..,,...,,..,,,.,,..,..,,...,...,,,.,...,,,,,,,.,,,,,
-#A4ULWWP24MJH4SJ74CB2I3XEIBXWPR6EFDHV3LBKWRPWZWLEENBFUVAA3YD3BQCWUMUVLPBLQ2TN4
-#\\\|POSPLQJS6YPQ6M6U5JMOGWSAUSYV5ELSFDZQAFCE7DYFAGOJFX7 \ / AMOS7 \ YOURUM ::
-#\[7]NCFYLF53TWOVRWDGDZSVFKHBPVUTXFBUVCJXEEE5AXL4IIVPU2AY 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,.,,,.,,,.,,.,.,.,,,...,.,.,,..,..,,...,..,,,..,..,,,..,,,.,.,.,
+#GRNO6MBT5T3VPU6RDHTFUIW6BMZWHRMMUSLQ6PF4HLZZKLGSG7LE3AIPVTA43UV2TUNYONKRGZK4M
+#\\\|ZKZ757ZVIJNKNSBWMEGUZ32Z73CZH6CROGSFVJGNGMX7VEJ2Y7X \ / AMOS7 \ YOURUM ::
+#\[7]T4TOJLGMMAKD5UGDCC57BHBR7AUFBNEZJNTCFOHGUHDQGDBTV6AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

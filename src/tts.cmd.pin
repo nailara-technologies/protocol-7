@@ -1,10 +1,10 @@
 ## [:< ##
 
 # name  = tts.cmd.pin
-# descr = pin a cached reference [ owner ]
+# descr = pin a cached reference [ AMOS user ]
 
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
 my $ref = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
 my $r   = <[tts.cache.pin]>->( $ref, TRUE );
 return {
@@ -12,8 +12,8 @@ return {
     'data' => $r->{'ok'} ? 'pinned'   : $r->{'error'}
 };
 
-#,,..,.,.,...,,,.,.,.,,..,,,,,,.,,...,,,.,,,.,..,,...,...,...,..,,,..,,,,,.,.,
-#NL6DYDO2EVR6AK75ADB45Z36TBCSO2PFHIXDVVVW7G7FE4ZUQQMKVLO56SKFHHWFIQYRAIZ6F557O
-#\\\|HOMQXSED6V6OME663IS3FPZLK3KVQ63GX333O4VJK5QQAJ33P3I \ / AMOS7 \ YOURUM ::
-#\[7]5F2Q7ILRNSBKFHDZZQC3CTQ2G5YE6SDRVZWHICOY26TQEBY6LYDQ 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,.,,,,,,,,.,.,,,.,,,..,,,.,,..,,..,,...,...,...,...,...,,..,,,,,
+#4MA75G3WJUSMXBONW2JTAFJ67THD2Q5SYY6D3PGICW7DN2EGZINZZW6AY6KZ4SK4NRHN24ENCROQ4
+#\\\|7YWJPBBGDV6PN6BTHVM4V3NNXPVOM7TXL3WQY5E7X4FMLLCHJP5 \ / AMOS7 \ YOURUM ::
+#\[7]V3ZESDWVJ7UNJUA4XBXTLGXIMMSAUQ3EQES22MPEDWD7TUNHT2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

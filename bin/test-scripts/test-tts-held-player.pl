@@ -125,7 +125,8 @@ my ( $CAPTURE, $RELEASE, $SEQ );
     sub cancel { $_[0]->{'cancelled'} = 1 }
 }
 
-$code{'base.logs'} = sub {
+$code{'base.time.steady'} = sub { require Time::HiRes; Time::HiRes::time() };
+$code{'base.logs'}        = sub {
     my ( $lvl, $fmt, @args ) = @ARG;
     push @LOG, sprintf( $fmt, map { $ARG // '' } @args );
     return TRUE;
@@ -180,7 +181,7 @@ $code{'tts.quiet.allows'}       = sub {TRUE};
 $code{'tts.quiet.wake'}         = sub {TRUE};
 $code{'tts.notice.overflow'}    = sub {TRUE};
 $code{'tts.rank'}               = sub {
-    return { 'owner-blocking' => 1, 'notification' => 3 }->{ $ARG[0] } // 3;
+    return { 'user-blocking' => 1, 'notification' => 3 }->{ $ARG[0] } // 3;
 };
 $code{'tts.seq'}        = sub { ++$SEQ };
 $code{'tts.event.mark'} = sub { push @MARKS, [ $_[0], $_[1] ]; TRUE };
@@ -532,8 +533,8 @@ say '# immediate audible cut, root before drop_privs and real file modes,';
 say '# CORE::stat cache checks, event watcher ordering and child reaping';
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,.,,,.,.,,,.,,,,,,,,,,,..,,.,.,...,.,,,..,,...,...,..,,,..,,.,,...,...,
-#FMMWNMUEMQOHMLB5BLQQA2PCHCS4EBCYMNCDTO54SXKI6VER4OY7VH73AFYCZRAKN3YZ2Z4C5T53I
-#\\\|WNSDBO3T3XGEO5FMD2D7QWC6ZQBDQDUI7JQGOGZOADHDRPX2YOC \ / AMOS7 \ YOURUM ::
-#\[7]TYDBHOYRASWD4OAALGLKEPQV6FCEGCACCLVDRGB4Q4LC23PZZKCI 7  DATA SIGNATURE ::
+#,,,.,,..,...,.,.,.,,,.,.,,,.,,.,,,..,,,.,.,,,..,,...,...,...,.,,,,,,,.,.,,,.,
+#CX3JQU43OXAIS5FYIN3QLPD6UI4H64BGHNDHVGBTYCQHDQQHRVVFAXYHIWUOJJUUSQALOWJ6VLKRQ
+#\\\|GWVK4NHMDMTOQ4W3UJSJ4FWCCFY4DEF2FHFSLN3J3MG6TDTX7O7 \ / AMOS7 \ YOURUM ::
+#\[7]EF245OEQTYDI7NAPTXBMFBOUTTNW6BK2Q7BWEBEHDHR23BIUPWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

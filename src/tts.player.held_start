@@ -68,7 +68,11 @@ if ( not defined $held ) {
     <tts.player.held> = $held;
     $new = TRUE;
     <[tts.player.stream_arm]>;
+    <[base.logs]>->( 1, 'tts : held stream opened [ %s Hz ]', $p->{'rate'} );
 } else {
+    ## idle gap since the last phrase : matches a clipped start to a reopen ##
+    my $idle = <[base.time.steady]> - ( $held->{'last_use'} // 0 );
+    <[base.logs]>->( 2, 'tts : held stream reused after %.1f s', $idle );
     my $timer = delete $held->{'hold_timer'};
     eval { $timer->cancel } if ref $timer and eval { $timer->can('cancel') };
     $held->{'hold_serial'}++;
@@ -96,12 +100,13 @@ if ($new) {
         return FALSE;
     }
 }
+$held->{'last_use'} = <[base.time.steady]>;
 <[tts.player.started]>->($entry);
 <[tts.player.held_feed]>;
 return TRUE;
 
-#,,,.,,,.,,.,,.,.,,,,,,,,,.,,,..,,,,,,.,.,,,.,..,,...,...,.,.,..,,,..,,,.,,,,,
-#4OXP5VK34373ZHOSZT6LFQJZT76JDJGTWVVPRYKI5EYPRKP2RFGMBWADKV5Z44VCMWKR6DDZC54HE
-#\\\|6EX6VU7FJEOIMFGYJ3VBIIRAIYCNN3JG3XNSTSNECSBEQDRWN4M \ / AMOS7 \ YOURUM ::
-#\[7]PJEEVWCZGFAXSGVPQD4Q54GMC2YUSJXK6DGMFWDYDWCC7UKN4MBQ 7  DATA SIGNATURE ::
+#,,..,,,.,...,,..,..,,.,,,.,,,,,,,.,.,,..,,.,,..,,...,...,...,,.,,..,,.,,,.,,,
+#A37BTNSPJKFSRCYW7UTFZ2WYIFYPZ352MXANYHYXR5FTQJS5UBGVQ6WXTBZXXVDX3DHWKOJGHMKO4
+#\\\|ZFYDJHHHPJLDHT54X2AE7ZIDRVGG6HRTFYLVO74UB3653IAQEG3 \ / AMOS7 \ YOURUM ::
+#\[7]SBC5J4AMJEFKC5OZ65IY67O3DABHL5A62MSHVVGI2XO7RJ73YIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

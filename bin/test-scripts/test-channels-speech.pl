@@ -164,7 +164,7 @@ sub new_host {
             'counter' => { 'seq' => 0 },
         },
         'channels' => {
-            'cfg' => { 'owner' => 'owner-a', 'hosts' => 'host-a host-b' },
+            'cfg' => { 'owner' => 'amos-user-a', 'hosts' => 'host-a host-b' },
             'presence'  => {},
             'reactions' => {},
             'forward'   => { 'events' => {}, 'pending' => {}, 'done' => {} },
@@ -227,7 +227,7 @@ sub presence {
             $at,
             sub {
                 cmd( 'channels.cmd.presence',
-                    'args' => "owner-a $h $state $t x" );
+                    'args' => "amos-user-a $h $state $t x" );
             }
         );
     }
@@ -523,7 +523,7 @@ with( 'host-b',
 ok( defined $host{'host-b'}{'tts'}{'play'}{'active'},
     'second event playing on host-b' );
 
-## owner session appears newer on host-a : one target, host-b stops ##
+## AMOS user session appears newer on host-a : one target, host-b stops ##
 @routed    = ();
 @lane_sent = ();
 presence( 'host-a', 'present', 20 );
@@ -567,7 +567,7 @@ ok( grep( { $ARG->[1]{'event.id'} eq 'tts.ev-3' } @lane_sent ),
 $host{'host-b'}{'channels'}{'presence'} = {};
 with( 'host-b', sub { $target_b = $code{'channels.speech.target'}->() } );
 ok( !defined $target_b,
-    'a subscriber without owner presence never becomes a target' );
+    'a subscriber without AMOS user presence never becomes a target' );
 
 ## interaction lease : an explicit read on host-b wins while both present ##
 presence( 'host-b', 'present', 41 );
@@ -604,7 +604,7 @@ with(
         $data{'tts'}{'play'}{'active'} = {
             'id'       => 'play-busy',
             'ref'      => 'x',
-            'priority' => 'owner-blocking'
+            'priority' => 'user-blocking'
         };
         $code{'tts.speech.receive'}->( $to_b[0][1] );
         listened('host-b');
@@ -734,8 +734,8 @@ ok( $bad->{'mode'} eq 'false', 'subscribers cannot forge offered records' );
 say "$checks checks, $failed failed";
 exit( $failed ? 1 : 0 );
 
-#,,,,,.,,,,.,,,.,,,.,,,.,,..,,,,,,...,,,,,,.,,..,,...,...,.,,,.,,,..,,,,,,,,,,
-#4U5KEDNE7F7XZKWEGCXROVXU6AEN2G3JWI6UQOHDXWJXBCJL2YV4USUKMP2AFMJ457WG3HIBO4GTO
-#\\\|BX3FJUN6D34FXYRQQYQ5FC66MIXWYMSY6ST34C72ATRWY5MTWWL \ / AMOS7 \ YOURUM ::
-#\[7]TWHWEXBLZDSD2J5TEMUFWFSIT4LFJWNYV63JLVLVYTAG4N5ZXCCY 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,.,.,...,,.,,..,,,.,,...,.,.,.,.,..,,...,...,..,,...,.,.,,,.,..,,
+#TXINWQ6IEH53S7GCYKPFGCPG2OARPQQJWA3KKAG5T6HTL4XYOIFBROCMJZ5SZWKB756TAAZGA6QXI
+#\\\|SQWTUIONOH5PIFBBHEGY275XDKZCGQ3IRV7QVDWXCEIT3XORG7C \ / AMOS7 \ YOURUM ::
+#\[7]RUFCXYQZYLKFXDNURPEHUEAV4JPCTE6I4FGYAYOGBOZ4HLRRIIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

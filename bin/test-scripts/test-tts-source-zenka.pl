@@ -75,7 +75,7 @@ sub load_module {
 my @requests = qw| speak prepare play speak-event speech-publish speech-spec
     speech-replay retry cancel-render |;
 load_module('tts.args');
-load_module('tts.owner');
+load_module('tts.amos_user');
 load_module('tts.requester');
 load_module('tts.event.allowed');
 load_module('tts.notice.send');
@@ -158,9 +158,9 @@ $data{'system'}{'root_path'}      = $root_path;
 $data{'tts'}{'cfg'}{'mcp_agents'} = 'claude kimi';
 $data{'tts'}{'cfg'}{'task_zenki'} = 'coding';
 $data{'tts'}{'cfg'}{'event'}      = {
-    'sign-request'   => { 'class' => 'signing' },
-    'owner-question' => {
-        'class'     => 'owner-question',
+    'sign-request'  => { 'class' => 'signing' },
+    'user-question' => {
+        'class'     => 'user-question',
         'producers' => 'protocol-7-menu'
     },
     'task-failed' => { 'class' => 'failure', 'producers' => 'coding' }
@@ -193,12 +193,12 @@ ok( $who->{'id'} eq 'coding'
     'announced coding request keeps its task route and correlation'
 );
 ( $who, $c ) = requester(
-    'cube', 'unix-root priority=owner-command acquire words',
+    'cube', 'unix-root priority=user-command acquire words',
     TRUE,   'param' => { 'route_source' => 'acquire' }
 );
 ok( $who->{'id'} eq 'cube'
         && $who->{'route'} eq 'cube'
-        && $c->{'args'} eq 'priority=owner-command acquire words',
+        && $c->{'args'} eq 'priority=user-command acquire words',
     'human p7c caller stays cube and ignores a spoofed zenka source'
 );
 ( $who, $c ) = requester(
@@ -281,8 +281,8 @@ say {$zfh} 'auth.setup.usr.zenka-a = :zenka:';
 close $zfh;
 {
     local $data{'tts'}{'test'}{'zenki_root'} = $zenki_tmp;
-    ( $who, $c ) = requester( 'cube', 'unix-root owner words', TRUE );
-    ok( $who->{'id'} eq 'cube' && $c->{'args'} eq 'owner words',
+    ( $who, $c ) = requester( 'cube', 'unix-root AMOS user words', TRUE );
+    ok( $who->{'id'} eq 'cube' && $c->{'args'} eq 'AMOS user words',
         'access.users wins when the same name also allows zenka auth'
     );
     ( $who, $c ) = requester( 'cube', 'zenka-a render words', TRUE );
@@ -303,8 +303,8 @@ ok( $who->{'id'} eq 'unix-root'
         && $c->{'args'} eq 'root words',
     'direct user arguments are not consumed as a zenka name'
 );
-( $who, $c ) = requester( 'cube', 'owner-question on', FALSE );
-ok( $who->{'id'} eq 'cube' && $c->{'args'} eq 'owner-question on',
+( $who, $c ) = requester( 'cube', 'user-question on', FALSE );
+ok( $who->{'id'} eq 'cube' && $c->{'args'} eq 'user-question on',
     'unaliased cube commands keep their original first argument'
 );
 ( $who, $c )
@@ -372,13 +372,13 @@ $code{'tts.play.command'} = sub {
     ( $call, my $ref, my $prio, $play, my $opt ) = @ARG;
     return { 'mode' => 'deferred', 'ref' => $ref, 'priority' => $prio };
 };
-$c = { 'args' => 'coding priority=owner-command say this' };
+$c = { 'args' => 'coding priority=user-command say this' };
 $r = invoke( 'speak', 'cube', $c );
 ok( $r->{'mode'} eq 'deferred'
         && $request->{'text'} eq 'say this'
         && $request->{'requester'}{'id'} eq 'coding'
         && $play->{'id'} eq 'coding'
-        && $r->{'priority'} eq 'owner-command',
+        && $r->{'priority'} eq 'user-command',
     'speak keeps announced priority and requester through playback'
 );
 @priority = ();
@@ -391,9 +391,9 @@ ok( $r->{'mode'} eq 'deferred'
         && $request->{'text'} eq 'acquire words'
         && $request->{'requester'}{'id'} eq 'cube'
         && $play->{'id'} eq 'cube'
-        && $r->{'priority'} eq 'owner-command'
+        && $r->{'priority'} eq 'user-command'
         && $priority[0][0] eq 'cube',
-    'owner p7c speak keeps owner-command and never adopts a spoofed zenka'
+    'AMOS user p7c speak keeps user-command and never adopts a spoofed zenka'
 );
 $c = { 'args' => 'acquire tts.REQUEST' };
 $r = invoke( 'play', 'cube', $c );
@@ -417,12 +417,12 @@ $code{'tts.event.resolve'} = sub {
     return { 'ok' => TRUE, 'state' => 'resolved' };
 };
 $c = {
-    'args'  => 'protocol-7-menu kind=owner-question id=q-1 count=2',
+    'args'  => 'protocol-7-menu kind=user-question id=q-1 count=2',
     'param' => { 'route_source' => 'impersonator' }
 };
 $r = invoke( 'speak-event', 'cube', $c );
 ok( $r->{'mode'} eq 'true'
-        && $event->{'kind'} eq 'owner-question'
+        && $event->{'kind'} eq 'user-question'
         && $event->{'id'} eq 'q-1'
         && $event->{'slots'}{'count'} == 2
         && $event->{'requester'}{'id'} eq 'protocol-7-menu',
@@ -433,26 +433,28 @@ invoke( 'speak-event', 'cube', $c );
 ok( $resolve->{'who'}{'id'} eq 'coding',
     'event resolution uses the announced producer' );
 $c = {
-    'args'  => 'unix-root kind=sign-request id=sign-owner',
+    'args'  => 'unix-root kind=sign-request id=sign-amos-user',
     'param' => { 'route_source' => 'acquire' }
 };
 $r = invoke( 'speak-event', 'cube', $c );
 ok( $r->{'mode'} eq 'true'
         && $event->{'kind'} eq 'sign-request'
         && $event->{'requester'}{'id'} eq 'cube',
-    'owner sign request keeps cube producer authorization after p7c prefix'
+    'AMOS user sign request keeps cube '
+        . 'producer authorization after p7c prefix'
 );
-$c = { 'args' => 'unix-root kind=sign-request id=sign-owner state=resolved' };
+$c = {    'args' => 'unix-root kind=sign-request '
+        . 'id=sign-amos-user state=resolved' };
 $r = invoke( 'speak-event', 'cube', $c );
 ok( $r->{'mode'} eq 'true' && $resolve->{'who'}{'id'} eq 'cube',
-    'owner sign resolution also remains authorized as cube'
+    'AMOS user sign resolution also remains authorized as cube'
 );
-$c = { 'args' => 'unix-root kind=owner-question id=owner-q-1' };
+$c = { 'args' => 'unix-root kind=user-question id=amos-user-q-1' };
 $r = invoke( 'speak-event', 'cube', $c );
 ok( $r->{'mode'} eq 'true'
-        && $event->{'kind'} eq 'owner-question'
+        && $event->{'kind'} eq 'user-question'
         && $event->{'requester'}{'id'} eq 'cube',
-    'owner-question keeps its former cube producer authorization'
+    'user-question keeps its former cube producer authorization'
 );
 
 $code{'tts.state.save'} = sub {TRUE};
@@ -462,16 +464,16 @@ $r                      = invoke( 'speech-override', 'cube', $c );
 ok( $r->{'mode'} eq 'true'
         && $r->{'data'} eq 'signing=on'
         && $data{'tts'}{'override'}{'signing'} == TRUE,
-    'owner quiet-hours override keeps its unaliased cube path'
+    'AMOS user quiet-hours override keeps its unaliased cube path'
 );
 
 ##[ speech publication and specification ]####################################
 
-my @owner;
-my $real_owner = $code{'tts.owner'};
-$code{'tts.owner'} = sub {
-    push @owner, $ARG[0] // '';
-    return $real_owner->(@ARG);
+my @amos_user;
+my $real_amos_user = $code{'tts.amos_user'};
+$code{'tts.amos_user'} = sub {
+    push @amos_user, $ARG[0] // '';
+    return $real_amos_user->(@ARG);
 };
 $code{'tts.speech.spec'} = sub {
     $spec = { 'text' => $ARG[0], 'voice' => $ARG[1] };
@@ -495,8 +497,9 @@ ok( $r->{'mode'} eq 'true'
         && $spec->{'voice'} eq 'cpu-female',
     'speech-publish strips the announced name before voice and text'
 );
-ok( join( ' ', @owner ) eq 'acquire cube',
-    'speech-publish retains owner authorization from the cube transport' );
+ok( join( ' ', @amos_user ) eq 'acquire cube',
+    'speech-publish retains AMOS user authorization from the cube transport'
+);
 $c = { 'args' => 'channels voice=cpu-female specification text' };
 $r = invoke( 'speech-spec', 'cube', $c );
 ok( $r->{'mode'} eq 'size'
@@ -513,16 +516,17 @@ $code{'tts.speech.play'}                        = sub {
     my $id = shift;
     return { 'ok' => TRUE, 'id' => $id };
 };
-@owner = ();
-$c     = {
+@amos_user = ();
+$c         = {
     'args'  => 'root notify.ev-1',
     'param' => { 'route_source' => 'acquire' }
 };
 $r = invoke( 'speech-replay', 'cube', $c );
 ok( $r->{'mode'} eq 'true'
         && $r->{'data'} eq 'replaying notify.ev-1 notify.ev-1'
-        && join( ' ', @owner ) eq 'cube',
-    'owner speech-replay ignores spoofed source and uses tts.owner as cube'
+        && join( ' ', @amos_user ) eq 'cube',
+    'AMOS user speech-replay ignores spoofed '
+        . 'source and uses tts.amos_user as cube'
 );
 
 $data{'tts'}{'ref'}{'tts.FAILED'} = {
@@ -557,8 +561,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,,.,,...,..,,.,.,,,,,,,,,.,.,.,.,,,,,..,,...,...,...,.,.,..,,.,.,.,.,
-#EQWCYAJD7HXM3BKDEA4O7KZBOJ334LSGPIRGQMPE3ZRK23YLD6MXEDGVBLJJDC67KVHWDYRBQF3IC
-#\\\|MS4XFXLC7RBUGY46GID4WI3F2ADCUOO6KZL2DWYEUA7W6L26MEV \ / AMOS7 \ YOURUM ::
-#\[7]O6YKPEGVX67PG2YMGNV4NOKQ5ENF4XTKBBQP5V72VRPOPJMYXAAQ 7  DATA SIGNATURE ::
+#,,..,...,,,.,,.,,,..,...,..,,,..,,..,,,.,,,,,..,,...,...,...,.,,,..,,,.,,,.,,
+#QJBWRRUE5KI7KZZLETPFW4S7SLJEIRAASA227QL2SHIGPJQCUKSEX3ZZEVUZZLL7NC77HHGZ4HR22
+#\\\|DMNOUWYKILA7NRN5TL77M56ZOD3QAVB6LEEVCKOWBLOX7GXOVY3 \ / AMOS7 \ YOURUM ::
+#\[7]CAWIYOYJ3J65JRGG6OJ6XIJX4KCCI4RKI7NDEXFIPHHQR7M5UGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

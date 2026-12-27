@@ -4,8 +4,8 @@
 # descr = stop avatar jobs of a zenka [ results kept ]
 # param = <zenka> | all
 
-return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => 'AMOS user only' }
+    if not <[tts.amos_user]>->( <[tts.requester]>->($call)->{'id'} );
 my $arg = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
 my @names
     = $arg eq qw| all | ? sort keys %{ <tts.avatar.rec> // {} } : ($arg);
@@ -36,8 +36,8 @@ return {
     'data' => "cancelled : $n"
 };
 
-#,,..,...,...,,..,,,,,,.,,..,,..,,,,,,.,.,...,..,,...,..,,...,.,.,,..,,.,,..,,
-#JQ3BFT7WN7JIJAGS7TXMHARSP3FUWOASDA4E5FB7V4D2TE77D4QCIRNW6SLKDD4JEE3C3WNEFFBG4
-#\\\|73IGEXDVFA5IKRL2ZDJ5KSKAW7AYWZDUKNMWR7RT7PRWXS7COIS \ / AMOS7 \ YOURUM ::
-#\[7]G3K26SSTEB4YKPLHDR775B5TOK4CBYFPWGB3TNC5T34K5CZBGCCI 7  DATA SIGNATURE ::
+#,,.,,,..,..,,...,,,.,.,,,,,.,..,,.,.,,..,,,.,..,,...,...,.,,,..,,..,,,,.,...,
+#VOO77RVYR6UZEKHY5GOATPEGYUHPSMBHRUFNQI4WS6ZVCOM2IQMEGCM3J5SWYZHTCDQJAEISAAKWO
+#\\\|UQZLJRKOS5HZ3HHJPCT7O2TGF26R6MBLS3DSSWNA7ANKBMCYGHW \ / AMOS7 \ YOURUM ::
+#\[7]5WTS5FYXPX64Q2OY3SV2SO2MBXB4CIWXTI5APKWUSM6XJKSIASAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

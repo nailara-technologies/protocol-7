@@ -5,11 +5,11 @@
 #         or failed : <item> -failed <reason>
 
 ## completion seam : invoke.handler.poll_jobs knows item -> image name but ##
-## does not report it yet. the owner or invoke calls this. the master is   ##
-## copied once, stored by its bmw checksum, both sizes derived from it     ##
+## does not report it yet. the AMOS user or invoke calls this. the master  ##
+## is copied once, stored by its bmw checksum, both sizes derived from it  ##
 my $who = <[tts.requester]>->($call)->{'id'};
-return { 'mode' => qw| false |, 'data' => 'owner or invoke only' }
-    if not <[tts.owner]>->($who)
+return { 'mode' => qw| false |, 'data' => 'AMOS user or invoke only' }
+    if not <[tts.amos_user]>->($who)
     and $who !~ m{\Ainvoke(?:\.|\z)};
 my ( $item, $path ) = CORE::split( m{\s+}, $call->{'args'} // '', 2 );
 my $failed;
@@ -55,8 +55,8 @@ return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
 <[tts.avatar.schedule]>->(qw| tts-avatar-score |);
 return { 'mode' => qw| true |, 'data' => "$name $cid rendered" };
 
-#,,,,,,..,..,,,..,,,.,...,.,.,,..,,,.,.,,,.,.,..,,...,...,,..,,,,,,,,,,,,,.,.,
-#DBNCYOQVYU6OZDDC7DUOCPSKLDUZYQHEVC475DI3RGJMX3L2GEWXGNZJKANTA3D4356NZF34A4AMO
-#\\\|XDJBBY6FJEPBDNXNSLQKWFG2GV5Z7QTKMVZPVZF6GJAKHWWOXCD \ / AMOS7 \ YOURUM ::
-#\[7]4MRX5NEKL5V7LR4SQYKY77KCJ7BG37VXABI73DS435K3CUGIFWDI 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,.,.,...,.,,,,,.,,,,,.,,,...,,..,..,,...,...,.,,,.,.,.,.,,,,,.,,,
+#YHU3TJ6H3UX2SOHYLOEQBZS4ZZVHXGCWFEXAQLAFFWELKLACDZMS4Z7DRDUCJBLKCB6JGHXUIBRLU
+#\\\|34KK72EMCGZOCFHMIKASETICYUVRSVGSXK2DBIY52PXLI6KPD3O \ / AMOS7 \ YOURUM ::
+#\[7]4EGRRDSVLIBVTNXXZIE2GAURMUXRCJTGXZIT5CBS3MHTFUTGCCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
