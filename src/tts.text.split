@@ -6,7 +6,8 @@
 my $text = shift // '';
 my $max  = shift // <tts.cfg.chunk_chars> // 230;
 $max = 230 if $max !~ m{\A\d+\z} or $max < 13;
-my $pause_max = <tts.cfg.compose.pause_max_ms> // 5000;
+my $pause_max  = <tts.cfg.compose.pause_max_ms>     // 5000;
+my $heading_ms = <tts.cfg.compose.heading_pause_ms> // 377;
 my @chunks;
 my $cur = '';
 
@@ -46,18 +47,23 @@ my $plain = sub {
     }
 };
 
-my @parts = CORE::split( m|(\x{E002}[ED0-9.]+\x{E003})|, $text );
+my @parts = CORE::split(
+    m|(\x{E002}[EDH0-9.]+\x{E003}\|\x{E004}[^\x{E005}]+\x{E005})|, $text );
 foreach my $part (@parts) {
-    if ( $part =~ m|\A\x{E002}([ED0-9.]+)\x{E003}\z| ) {
+    if ( $part =~ m|\A\x{E002}([EDH0-9.]+)\x{E003}\z| ) {
         my $mark = $1;
         my $ms
-            = $mark eq qw| E | ? <tts.cfg.compose.pause_ellipsis_ms> // 610
+            = $mark eq qw| H | ? $heading_ms
+            : $mark eq qw| E | ? <tts.cfg.compose.pause_ellipsis_ms> // 610
             : $mark eq qw| D | ? <tts.cfg.compose.pause_ellipsis_ms> // 610
             :                    int( $mark * 1000 );
         $ms = 50         if $ms < 50;
         $ms = $pause_max if $ms > $pause_max;
         $flush->();
         $chunks[-1]{'pause_after_ms'} = $ms if @chunks;
+    } elsif ( $part =~ m|\A\x{E004}([^\x{E005}]+)\x{E005}\z| ) {
+        $flush->();
+        push @chunks, { 'instruction' => $1, 'pause_after_ms' => 0 };
     } else {
         $plain->($part);
     }
@@ -65,8 +71,8 @@ foreach my $part (@parts) {
 $flush->();
 return @chunks;
 
-#,,..,,..,,.,,,,.,.,,,...,.,,,.,.,,,.,,,,,,.,,..,,...,...,,,,,,,.,...,,,,,..,,
-#R2VPBQMWRTYX7NJXKN5W4Q3PNVLQZAJ3F7LCTXJB5SWH3YA75PPHZGWMMMQRQO4URR6KCEO24K3BC
-#\\\|TSCBTUSHNKHQMEIVX77ANJOLLPPAXXQCQPVSB4FMN3ZW4NIN6EO \ / AMOS7 \ YOURUM ::
-#\[7]EBI3CQI5RQJR7TFUMFSUQ7L4EQ6YBHERFHF4LVSHCLTNOWYVMEAI 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,..,,,,,,,,,,,..,...,..,,,,,,,.,,..,,...,.,.,...,...,,..,,.,,...,
+#FSQ5JP62OXSUTCY45MEEABIOU7MDDE3IWEAKLCYJP57JBVZNTW45G4DBHBE54EYMNJHE67SY6XIHM
+#\\\|NBDL5FZI5JL6N7QO4KXATR4DHNTIEPARSAJD6VCAKLP24GKIGSF \ / AMOS7 \ YOURUM ::
+#\[7]EUIZB72GIC66ULBKADZ4P7XYCEB3VU5X5IEJMKG6QQPXIL5NGWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

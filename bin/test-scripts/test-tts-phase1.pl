@@ -363,7 +363,8 @@ fresh();
     $r = $san->(
         '[laugh] hi [INST] there [/INST] <speak rate="9">you</speak>');
     ok( $r->{'ok'} && $r->{'text'} !~ m{laugh|INST|speak|rate},
-        'prosody and markup injection removed' );
+        'prosody and markup injection removed [ ' . $r->{'text'} . ' ]'
+    );
     $r = $san->("\e[31mred\e[0m alert \x07 now \$(rm -rf x)");
     ok( $r->{'ok'} && $r->{'text'} eq 'red alert now',
         'terminal and shell control removed'
@@ -461,6 +462,21 @@ fresh();
     ok( @unicode == 2 && $unicode[0]{'pause_after_ms'} == 610,
         'unicode ellipsis is the same explicit pause'
     );
+    my @heading = $code{'tts.text.split'}
+        ->( $san->('Before [ A heading ] After')->{'text'} );
+    ok( @heading == 3
+            && $heading[0]{'pause_after_ms'} == 377
+            && $heading[1]{'text'} eq 'A heading'
+            && $heading[1]{'pause_after_ms'} == 377,
+        'padded heading is spoken with a pause before and after'
+    );
+    my @pause_forms = map {
+        [ $code{'tts.text.split'}->( $san->("Before $_ After")->{'text'} ) ]
+    } '[pause:1.3]', '::pause:1.3::', '[pause 1.3]';
+    ok( !grep( { @{$_} != 2 || $_->[0]{'pause_after_ms'} != 1300 }
+            @pause_forms ),
+        'all timed pause spellings resolve identically'
+    );
 
     my $r = $submit->(
         'First sentence... Second sentence [pause 1.3] Third sentence.',
@@ -516,6 +532,51 @@ fresh();
     ok( @lead == $lead_samples && ( grep { $ARG != 0 } @lead ) > 0,
         'every phrase starts with nonzero faint noise'
     );
+}
+
+##[ trusted instructions and generic signed footers ]#########################
+
+{
+    fresh( 'instr' => { 'allowed' => 'laugh whisper sigh breath' } );
+    my $untrusted
+        = $san->( 'Hello [laugh] there', { 'requester' => 'zenka-a' } );
+    ok( $untrusted->{'ok'} && $untrusted->{'text'} eq 'Hello there',
+        'tight instruction is stripped for an untrusted caller'
+    );
+    local $data{'tts'}{'cfg'}{'allow'}{'trusted'} = 'instructions';
+    my $trusted
+        = $san->( 'Hello [laugh] there', { 'requester' => 'trusted' } );
+    my @chunks = $code{'tts.text.split'}->( $trusted->{'text'} );
+    ok( @chunks == 3 && $chunks[1]{'instruction'} eq 'laugh',
+        'whitelisted instruction survives for a trusted caller'
+    );
+    my @backend_text;
+    local $code{'tts.backend.s2.start'} = sub {
+        push @backend_text, $ARG[1];
+        return { 'ok' => TRUE };
+    };
+    $code{'tts.render.chunk_start'}
+        ->( { 'backend' => 's2', 'chunks' => \@chunks, 'index' => 1 } );
+    ok( @backend_text == 1 && $backend_text[0] eq '[laugh]',
+        's2 receives its native instruction tag'
+    );
+    @backend_text = ();
+    local $code{'tts.backend.cpu.start'} = sub {
+        push @backend_text, $ARG[1];
+        return { 'ok' => TRUE };
+    };
+    $code{'tts.render.chunk_start'}
+        ->( { 'backend' => 'cpu', 'chunks' => \@chunks, 'index' => 0 } );
+    ok( @backend_text == 1 && $backend_text[0] eq 'Hello',
+        'cpu drops the instruction and renders spoken text'
+    );
+    my $signed
+        = "Signed words\n#,,,.,,,,\n#ABCDEFGHIJKLMNOPQRSTUVWXYZ234567\n";
+    ok( $san->($signed)->{'text'} eq 'Signed words',
+        'signed footer is dropped generically'
+    );
+    ok( $san->('Hello [INST] there')->{'text'} eq 'Hello there',
+        'INST control forms remain stripped' );
 }
 
 ##[ secret never lands anywhere ]#############################################
@@ -1443,8 +1504,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,.,,,.,,..,...,..,,,,.,,,,,.,.,,.,,...,..,,...,.,.,...,,,,,.,,,,..,,,,,
-#V257H5X3MNT3BC6TMQQAH2AEMRUWXFD6NS76S3RO6GEJQ5RFZKJMMEEY7QHKSZ7UNAHHRIYVHKUL6
-#\\\|7YN7YVAY2TM2E3FKTM7QLM4PEAMOTBTGEWLMJ6EMPLV2BDWWCUF \ / AMOS7 \ YOURUM ::
-#\[7]3D6VQGG4RKQF6HEKIH5N3V6T4OSOLMSO62AH24V464EEGEQHOGDQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,,.,,...,.,,,,.,,...,...,.,.,...,..,,...,...,...,...,..,,,,,,,.,,
+#7QG7DW6XHRI5GM3KVQEXJ5DKFV4VZZ3PUJSYD7DKEXNJPODZLTZAAJJYHXA7MXJ5F3OHUFTNCDPKG
+#\\\|4CM43NWSH4UIFVLQ7X2JDXWXYZETWMLZQ7ZB56GBZH2MMSQ6IBP \ / AMOS7 \ YOURUM ::
+#\[7]VFTCBLQR24I6SGIZL4MSQLWDEI5UND4E2JENELJWKWVD7ATSUCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -88,7 +88,7 @@ is_deeply(
 );
 is_deeply(
     $seen[1],
-    [ 'tts.speak', "second one\\ncontinues" ],
+    [ 'tts.speak', "second one continues" ],
     'second stdin phrase'
 );
 
@@ -130,8 +130,8 @@ like( $err, qr|p7-speak : -voice needs|, 'missing voice error is readable' );
 
 done_testing;
 
-#,,..,,,,,..,,..,,.,,,,.,,.,,,..,,.,.,,.,,..,,..,,...,...,..,,,.,,,,.,...,...,
-#FAPMDMAE3ZHC6ZUN4ZXYB5X5W3TFN3YIK6FW5QP4LQ2CWUJEEISMQ3KEMXF5AODKYHKM34NQ52EVG
-#\\\|BAE2GOCUJXIDAMHERQ66JDKYEQM664I7U7KXFRX7D2XUHYY63MP \ / AMOS7 \ YOURUM ::
-#\[7]S7JFIHEKBZVCVPQN6P4H54BG6H56PPBNUS3UEY4QFHVMRTR7GQCQ 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,,.,,,,,.,,,..,,,.,,..,,...,..,,..,,...,...,.,,,,,.,...,,,,,,,,,
+#LKFT2BVSTEUZLUTALB2SXCAP3M6POVUZGPT7LN7TXWBURURHKOWJGFAXOB6MMOO5XHFCNKHNBEMO2
+#\\\|HI6YDVIBUTHFKERWDB6EFDG4TMUPSU327PWK3YG5OD7K6RR7QWH \ / AMOS7 \ YOURUM ::
+#\[7]62DP7JSPUWU2QQHYPQJ6QKW5UYJOYCNTYNDTFCCIS33NH3YUBCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

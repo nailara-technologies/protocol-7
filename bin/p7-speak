@@ -182,8 +182,11 @@ if ( @text == 1 and $text[0] eq qw| - | ) {
     my $input = <STDIN>;
     fail( 'cannot read stdin : ' . $OS_ERROR )
         if not defined $input and $OS_ERROR;
+    ## a signed file's footer is no speech : drop it before paragraphs ##
+    $input = '' if not defined $input;
+    $input =~ s|^#[,.]{13,}\n.*\z||ms;
     @phrases = grep {length} map { s|^\s+||r =~ s|\s+$||r }
-        split m|\n[ \t]*\n|, $input // '';
+        split m|\n[ \t]*\n|, $input;
     fail('no text on stdin') if not @phrases;
 } elsif ( grep { $ARG eq qw| - | } @text ) {
     fail('stdin cannot be mixed with text');
@@ -192,9 +195,18 @@ if ( @text == 1 and $text[0] eq qw| - | ) {
 }
 
 foreach my $phrase (@phrases) {
+    ## one line per phrase : a newline inside a p7c argument breaks the ##
+    ## message and tts loses the requester                              ##
+    ## [ 'no present audio session for caller' ]                        ##
+    $phrase =~ s|\s*[\r\n]+\s*| |g;
     my @command = ( qw| tts.speak |,
         defined $voice ? ("voice=$voice") : (), $phrase );
     my ( $ok, $reply ) = p7c_call(@command);
+    ## a paragraph of only punctuation or markup has nothing to say ##
+    if ( not $ok and $reply =~ m{empty-after-sanitize} and @phrases > 1 ) {
+        print STDERR "p7-speak : skipped a paragraph without speech\n";
+        next;
+    }
     fail($reply)     if not $ok;
     print "$reply\n" if length $reply;
     if ($wait) {
@@ -206,8 +218,8 @@ foreach my $phrase (@phrases) {
 }
 exit 0;
 
-#,,..,.,.,.,,,,,,,...,,.,,..,,,,,,.,,,...,,..,..,,...,...,,.,,..,,.,,,,,,,..,,
-#ECYXU3KEL7OY5K6SASSUDXJB6XI2UUP4WIRRBARRWYVZQQPUV3G2NHQZ6QSWZ7I2WF3SN3LDGEFUY
-#\\\|L5OO2M6BUZPCEMBLH5EXFJISNVDICE7UAAKYNINRSE2ORZHK7RZ \ / AMOS7 \ YOURUM ::
-#\[7]S5P3H37LYZGYIBMIHHKLFPDNPYI7MA67EV3WADC7V252MPRWKWBQ 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,,.,,,.,,...,,,.,,.,,,,,,,.,,,.,,..,,...,...,..,,.,,,,,,,,..,...,
+#OBBEXCGWJCHYCHVLHBDUGGJHSAB5GHIAGF3QHC3BMX4G2P2WB3KTEB5GPTQAI2MQV7E2SOG7B6JTG
+#\\\|TSMFTVTXKIBEMSGI6RDG5SQO6R7YVUNNKN3L43A2FMKV3N5LO3W \ / AMOS7 \ YOURUM ::
+#\[7]6Q3NMNEYWJDON7LL5CVYBRYHKSWPBJ4A3EBMBWW4BSEJNRBSDQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

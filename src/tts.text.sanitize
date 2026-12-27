@@ -25,6 +25,7 @@ return $refuse->(qw| empty |) if not defined $text or not length $text;
 
 $text = "$text";
 utf8::decode($text) if not utf8::is_utf8($text);
+$text =~ s{^#,[,.]*\n#.*\z}{}ms;
 my $max = <tts.cfg.max_chars> // 4200;
 return $refuse->(qw| too-long |) if length $text > $max;
 
@@ -37,11 +38,34 @@ $text =~ s|[\x{E000}-\x{E0FF}]| |g;
 ## explicit pauses survive normalization as private internal markers ##
 $text =~ s|\.\.\.|\x{E002}E\x{E003}|g;
 $text =~ s|\x{2026}|\x{E002}E\x{E003}|g;
-$text =~ s{\[pause(?:\s+(\d+(?:\.\d+)?|\.\d+))?\]}{
-    my $seconds = $1;
+$text
+    =~ s{(?:\[pause(?:[\s:]+(\d+(?:\.\d+)?|\.\d+))?\]|::pause(?::(\d+(?:\.\d+)?|\.\d+))?::)}{
+    my $seconds = $1 // $2;
     defined $seconds && ( $seconds < 0.05 || $seconds > 5 )
         ? ' '
         : "\x{E002}" . ( $seconds // 'D' ) . "\x{E003}"
+}ige;
+
+## padded brackets are headings, tight forms are controlled instructions ##
+$text =~ s{\[\x20([^\[\]\n]{1,78})\x20\]}{
+    "\x{E002}H\x{E003}$1\x{E002}H\x{E003}"
+}g;
+my $amos_user = <[tts.amos_user]>->( $opt->{'requester'} // '' );
+my $allow     = <tts.cfg.allow> // {};
+my %trusted   = map { $ARG => TRUE }
+    CORE::split( m{\s+}, $allow->{ $opt->{'requester'} // '' } // '' );
+my %allowed = map { $ARG => TRUE }
+    CORE::split( m{\s+}, <tts.cfg.instr.allowed> // '' );
+$text
+    =~ s{\[([a-z][\w-]*(?::[^\s\[\]]{1,60})?)\]|::([a-z][\w-]*(?::[^\s:]{1,60})?)::}{
+    my $form = $1 // $2;
+    my ( $name ) = CORE::split( m{:}, $form, 2 );
+    if ( $allowed{$name} and ( $amos_user or $trusted{'instructions'} ) ) {
+        "\x{E004}$form\x{E005}"
+    } else {
+        <[base.logs]>->( 2, 'tts : instruction %s stripped', $name );
+        ' '
+    }
 }ige;
 
 ## key material [ multiline ] before line structure is lost ##
@@ -131,14 +155,15 @@ $text = $spoken->{'text'};
 ## default-deny normalization : markers are not read aloud ##
 $text =~ s|\x{E000}R\x{E001}| redacted value |g;
 $text =~ s|\x{E000}[A-Z]\x{E001}| |g;
-$text =~ s|[^\p{L}\p{N}\s.,!?'\x{2019}:\x{E002}\x{E003}-]| |g;
+$text =~ s|[^\p{L}\p{N}\s.,!?'\x{2019}:\x{E002}-\x{E005}-]| |g;
 $text =~ s|\b\d{7,}\b| |g;
 $text =~ s{(?<=\s)[-:'.,]+(?=\s)}{ }g;
 $text =~ s{([.,!?:])[.,!?:]+}{$1}g;
 $text =~ s{\s+([.,!?:])}{$1}g;
 $text =~ s{\s+}{ }g;
 $text =~ s{\A[\s.,!?:-]+|\s+\z}{}g;
-return $refuse->(qw| empty-after-sanitize |) if $text !~ m|[\p{L}\p{N}]|;
+return $refuse->(qw| empty-after-sanitize |)
+    if $text !~ m|[\p{L}\p{N}\x{E004}]|;
 
 return {
     'ok'       => TRUE,
@@ -147,8 +172,8 @@ return {
     'relative' => $spoken->{'relative'} ? TRUE : FALSE
 };
 
-#,,,.,,,,,.,,,.,.,.,,,.,.,,..,..,,.,,,.,,,,..,..,,...,..,,,..,,,.,.,.,,,,,..,,
-#D4HIAHJJ76ULVXOKNW27MERMZW5E56DJP4WIROI2X3AXRFPA623WCPZAH34FN3EY64KQLQPDBTXEE
-#\\\|S2FFRHSB3R6OUDYOCXUCNB44DOGFJ4G6BTSD44MH2T7IU2STIV4 \ / AMOS7 \ YOURUM ::
-#\[7]RMSMR5EBB2BPFNVFOGFBKI3D5UGFQCTVQ2TFJ5RWRQTC4PK7QWBQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,,.,,...,.,.,,,.,,..,.,,,...,...,..,,...,...,..,,.,.,,,.,,,,,..,,
+#IJZWJQ6NRHEOIVDMLWO5RRNFZLAEBJ7UEITEJDZ2IPO7DMZTY3FRJAETL33ESKNEBWPIPLNWOPHNM
+#\\\|SNISA3OEGCSKGKAA6OGKSIJFB46T2CZGP2PYT7CN2F2KPSKE2DK \ / AMOS7 \ YOURUM ::
+#\[7]IOI27DMXUW2OTGK5LFHQHXBXKUNVWWXULNNZWXLHSNHDK424HCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

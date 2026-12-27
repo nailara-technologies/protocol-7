@@ -5,7 +5,17 @@
 
 my $active = shift // return FALSE;
 my $chunk  = $active->{'chunks'}[ $active->{'index'} ];
-my $text   = $chunk->{'text'}
+if ( defined $chunk->{'instruction'} ) {
+    if ( $active->{'backend'} ne qw| s2 | ) {
+        $active->{'index'}++;
+        return <[tts.render.chunk_start]>->($active)
+            if $active->{'index'} < @{ $active->{'chunks'} };
+        $active->{'ending'} = TRUE;
+        return <[tts.render.drain]>->($active);
+    }
+    $chunk = { 'text' => '[' . $chunk->{'instruction'} . ']' };
+}
+my $text = $chunk->{'text'}
     // return <[tts.render.fail]>->( $active, qw| empty | );
 $active->{'rec'}{'stamps'}{'request_sent'} //= <[tts.now]>;
 my $started = $code{ "tts.backend." . "$active->{'backend'}.start" }
@@ -15,8 +25,8 @@ return <[tts.render.fail]>->( $active, qw| backend-start | )
     or not $started->{'ok'};
 return TRUE;
 
-#,,.,,.,.,,,,,...,,..,...,...,,..,,..,...,,.,,..,,...,...,..,,,.,,.,.,..,,,,.,
-#I7RKRIFBUSCHFDEYU57DXTJVHXGT45N24A7X4BHTED7UZQGOXDZBESR7YTCRSJWDF6PAS6G7VRQDO
-#\\\|CWR7Y7JJS6LTPQCSGHJID4BEMLLWJCBY6RYFB7SFE3RTNNFMCTP \ / AMOS7 \ YOURUM ::
-#\[7]KVXDY6EKQ2RZTJDWLIV2LLUPNGPQOFNCT7VQWF3EPRHXODIUAKDQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,,.,,.,,,,,.,,,.,,..,,,.,,.,,,,.,..,,...,...,,,.,,,.,,.,,...,,,.,
+#JN6KTLJOT7WP47NOVH4BC453FPE5EOY6PRKNHVVSFEXTCID25NN77BJ4L5RLZES4XRSB4KFZPKBMC
+#\\\|JG54UQLV2XSLLFEWVVQAMH4MRB4NFLNAEYYGZBPU2QLXO4WIEFW \ / AMOS7 \ YOURUM ::
+#\[7]QP72KVIQAYGC7MDZ5L3GD5S3ATZPGTDIMVQLGECU4PQVDMIXZEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
