@@ -35,7 +35,17 @@ if ( not defined $pos ) {
 } elsif ( $pos >= 0 ) {
     my $previous = $entry->{'mpv_position'};
     $entry->{'mpv_position'} = $pos;
+    ## a stream that moved during this phrase still drains its buffer  ##
+    ## [ network sound servers lag ] : finish the phrase, keep it open ##
+    my $moved = $pos > ( $entry->{'start_position'} // 0 );
     if (    defined $previous
+        and $pos <= $previous
+        and $now >= $entry->{'play_end'}
+        and $moved ) {
+        $entry->{'end_source'} = qw| estimate |;
+        <[tts.player.gone]>->( qw| held-end |, $handle );
+        return TRUE;
+    } elsif ( defined $previous
         and $pos <= $previous
         and $now >= $entry->{'play_end'} ) {
         $entry->{'end_source'} = qw| estimate |;
@@ -60,8 +70,8 @@ if ( not defined $pos ) {
 <[tts.player.pos_arm]>;
 return TRUE;
 
-#,,,,,,..,..,,,.,,,..,,,.,.,,,,..,...,,..,,.,,.,.,...,...,..,,,..,..,,.,.,,.,,
-#IDZ3OTU2ZTTJCST6KOMWHMOVVBFGHZ6HHNMY6MBSTJOHI2FEH23AGS77O3OJY7D6WYKNUKRKEBCD4
-#\\\|2KFWQ7US5NUKDDSINFQLVYQG6A553KD7DPIELT575BMJY4NFIO2 \ / AMOS7 \ YOURUM ::
-#\[7]65PGGEFQOLF4EANBNQI52YZETWRYGBN72ZNZ6US54Y34JND7QYDQ 7  DATA SIGNATURE ::
+#,,..,...,..,,,..,,.,,...,...,.,.,.,,,,..,...,.,.,...,...,,..,..,,...,,..,,,,,
+#TV5FGSWHGWKLKWKAQHYZZWRNZTADMWRENWVULHC6JT7SWNH2D6KNH62BQVU2NEK6JSMXI2K37NZ6G
+#\\\|XVCEI7MZPH62OT4ZRJFLRWREVEE526OZBAXIFJJD3PSKY44JDRC \ / AMOS7 \ YOURUM ::
+#\[7]VXW5ZSECGCRS7AYZG2HPJESO7TZGSRZDXPZ4CQ5TYGPQT4P7ZQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -140,11 +140,12 @@ my $held   = {
     'pos_state'  => {}
 };
 my $entry = {
-    'held'         => TRUE,
-    'handle'       => $handle,
-    'play_end'     => 10,
-    'end_position' => 42,
-    'mpv_position' => 1.20
+    'held'           => TRUE,
+    'handle'         => $handle,
+    'play_end'       => 10,
+    'end_position'   => 42,
+    'mpv_position'   => 1.20,
+    'start_position' => 1.20
 };
 $data{'tts'}{'player'}{'held'} = $held;
 $data{'tts'}{'play'}{'active'} = $entry;
@@ -160,6 +161,15 @@ my $event = bless {
     },
     'test_event';
 my $params = bless { 'w' => $event }, 'test_params';
+$entry->{'start_position'} = 0.40;
+ok( $code{'tts.player.pos_tick'}->($params),
+    'a stall after progress finishes the phrase'
+);
+is( $stopped, undef, 'a draining held stream stays open' );
+is( $gone,    1,     'phrase completes while the buffer drains' );
+$gone                      = 0;
+$entry->{'start_position'} = 1.20;
+$entry->{'mpv_position'}   = 1.20;
 ok( $code{'tts.player.pos_tick'}->($params),
     'stopped held position finishes the phrase'
 );
@@ -177,8 +187,8 @@ sub w { return $_[0]->{'w'} }
 package test_event;
 sub data { return $_[0] }
 
-#,,,.,..,,.,,,.,,,,..,...,..,,...,.,.,,..,,,,,..,,...,..,,,,.,,.,,,,.,,.,,.,,,
-#4FRZAAIUJAZJUYLZKJPLIKU5RQHZHT7WVFANIFM5FRGLDYTE4KUSA7EWGVA57HA6D5KOHEGOATBVE
-#\\\|56LO5IAIWVWHC55OECQHT7TBUQXQC5KRKWJ6GQGVJOWGVJN37NV \ / AMOS7 \ YOURUM ::
-#\[7]YLN6N5HZ5DO2MO7COS3TQPVAQ6C6RUTHI44O5BXGMRGDSWJPM4BA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,..,,,..,.,.,.,,,.,.,...,,,,,...,..,,...,...,.,.,.,,,...,.,.,,.,,
+#7K2ROBJSP3BMHRAXBWQCWIRXH36HJJ2PZS36SJWBMBISKG4WPMYJ5JS7VOYEYLX6VVPAMV22GEKUI
+#\\\|QYG4YF4XF4WS5R53E6MHPL4Z4CFRH2UZEVIJRRDYF7QC423SATB \ / AMOS7 \ YOURUM ::
+#\[7]J4SPBS3VP5IAYRTTZFWRC5WJCN7AYKYGTVYQEPA2C7LAFPPAIYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
