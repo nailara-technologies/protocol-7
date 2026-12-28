@@ -31,7 +31,8 @@ if (    $result eq qw| suspicious |
     }
 ) if defined $render->{'session'} and not $render->{'stats_armed'}++;
 
-## a chain advances only after this pass has a final result ##
+## deferred queue waits and a chain see the same final result ##
+<[invoke-web.wait.finished]>->($render);
 <[invoke-web.batch.chain_result]>->($render);
 
 if ( $result eq qw| cancelled | ) {
@@ -64,8 +65,8 @@ if ( $result ne qw| done | ) {
 ## followers [ p7-view follow-invoke ] get the result images ##
 <[invoke-web.follow.push]>->($render);
 
-#,,..,,,,,,,.,.,.,...,,,,,,..,.,,,..,,.,.,...,..,,...,...,...,..,,,.,,,.,,,..,
-#4S6ZI65DUMZNNEG2ECXYVTVND4JDFO6TD4OTBNXQZY4OOG3AK7PDN46WYWX2VWF77P7OXUXR5TUM2
-#\\\|E7MZC64A2UEMFYREMV2HVKZGGLQD6VKXIGDHFWXIJACLL7CVIQC \ / AMOS7 \ YOURUM ::
-#\[7]IZUHCIPB2OWW6FTJ4BYWG2VA36MDD5QVUG2MZACAFJEYGFFCRIBQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,.,,,,.,,,,,,,,,,.,.,,,.,,..,,,.,..,,...,...,...,,..,.,,,,.,,,,,,
+#JT7IHET45EZJB7HKTMEMIE6KJJNVXOEXXQ2WKECOPAZ5H2TM64RAYSX5AKOTHRONEFWIVABJQQEXI
+#\\\|QYTUEUUHW3HQL4QHAUAXKLKMEWLQIJ7SJJ4OPDGARYXCJOBLHHR \ / AMOS7 \ YOURUM ::
+#\[7]VF7K3G22ZCCM5DQFDTELXRUTEQTMPWL34CHGVZZLVRCFCUB4DSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

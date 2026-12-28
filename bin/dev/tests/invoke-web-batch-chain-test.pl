@@ -222,8 +222,15 @@ is_deeply( $loaded->{'session'}, source_session(),
     'the stored base graph round-trips without invoke wire encoding' );
 is( ref $loaded->{'session'}->{'graph'}->{'nodes'}->{'l2i'}
         ->{'is_intermediate'},
-    'JSON::PP::Boolean',
-    'invoke boolean types survive native base storage'
+    'SCALAR',
+    'native base storage restores a json boolean scalar reference'
+);
+is( JSON::PP::encode_json(
+        $loaded->{'session'}->{'graph'}->{'nodes'}->{'l2i'}
+            ->{'is_intermediate'}
+    ),
+    'false',
+    'the invoke submission boundary encodes a real json boolean'
 );
 ok( exists $code{'invoke-web.base.load'}->('missing')->{'error'},
     'a missing stored base reports an error' );
@@ -269,6 +276,9 @@ $code{'invoke-web.batch.chain_next'} = sub {
     $advanced = shift;
     return { 'mode' => 'deferred' };
 };
+$code{'invoke-web.batch.chain_exposure'} = sub {
+    return $code{'invoke-web.batch.chain_next'}->( $_[0] );
+};
 $code{'invoke-web.batch.chain_result'}->(
     {   'item'   => 91,
         'result' => 'done',
@@ -309,8 +319,8 @@ is( $data{'invoke-web.batch.chain_items'}->{92},
 
 done_testing();
 
-#,,.,,,,,,..,,,,.,,.,,,,,,..,,...,.,.,.,,,,..,..,,...,...,..,,.,,,.,,,..,,...,
-#D6D3EF432CQND2IRTHDTMMRYHCRYL4T25NOZPBOHKDWEQVH3NYK5ZJM7GNY5CXTBM5YHZOL63YNHI
-#\\\|DU6LTDWUCOB6BHUUTE6KWGFF3UHKBGNTXL7VNKO3LLV4TVALXSU \ / AMOS7 \ YOURUM ::
-#\[7]5GQML2VD7RTG6AEGLXYG4MYP7MTIHPY73UXT3XWOJCXDDX2LQGCA 7  DATA SIGNATURE ::
+#,,,.,.,,,...,.,.,.,.,.,.,...,,,,,.,.,,.,,..,,..,,...,..,,,,,,,..,,,,,.,.,,,.,
+#ACO5LO77ZXWCHIRIJSM42J7WQ753ZFUK6OXSRTVIRIJWRBHO3KF27QPOLWAWPIZ4EERBRU2JVY4SS
+#\\\|AFDASN6GZJQDWKPGWQQWVQMFOTUH57T32DZUS2Y7NHZJ2XRSDT4 \ / AMOS7 \ YOURUM ::
+#\[7]7KXLULSHJTZKJ7RL4BCO2QY7UZZKGTMFQHI65J3KVGD2PZWOP2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

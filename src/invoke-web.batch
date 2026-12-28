@@ -76,10 +76,12 @@ my $rows = $selected->{'rows'};
 
 ## ref_image= : each file uploaded once, one render per file ##
 my @ref_files = ( $params->{'ref_image'} // [] )->@*;
+my $ref_file2 = $params->{'ref_image2'};
 my $swapped   = {};
-if (@ref_files) {
-    my $swap = <[invoke-web.ref.swap]>
-        ->( { 'paths' => \@ref_files, 'dry_run' => $params->{'dry'} } );
+if ( @ref_files or defined $ref_file2 ) {
+    my @upload = ( @ref_files, defined $ref_file2 ? $ref_file2 : () );
+    my $swap   = <[invoke-web.ref.swap]>
+        ->( { 'paths' => \@upload, 'dry_run' => $params->{'dry'} } );
     return { mode => qw| false |, data => $swap->{'error'} }
         if not $swap->{'ok'};
     $swapped = $swap->{'uploads'};
@@ -186,6 +188,19 @@ foreach my $row (@$rows) {
                 $nodes->{$ARG}->{'image'}->{'image_name'} =>
                     $swapped->{$ref_file}
             } @ref_ids;
+        }
+        if ( defined $ref_file2 ) {
+            return {
+                mode => qw| false |,
+                data => "$row->{'item_id'} : ref_image2 needs a base with "
+                    . 'two reference slots'
+                }
+                if @ref_ids < 2;
+            ## second slot : its own upload, the first keeps ref_image ##
+            $by_name{ $nodes->{ $ref_ids[1] }->{'image'}->{'image_name'} }
+                = $swapped->{$ref_file2};
+        }
+        if ( keys %by_name ) {
         } elsif ( keys %operation ) {
             %by_name = map {
                 $nodes->{$ARG}->{'image'}->{'image_name'} => $transformed{
@@ -310,8 +325,8 @@ return <[invoke-web.batch.submit_next]>->(
     }
 );
 
-#,,,,,.,,,,.,,...,,.,,.,,,.,,,,..,...,.,,,.,.,..,,...,...,...,...,,,,,,..,..,,
-#P5MBMEDXPKD3RQHPZKKR6QYNOSBHLYB5PMRWYIRD6PH7VQLLW4LQ62I3PCDPPTAA6TRO5FWERNPZY
-#\\\|5BITHHHCB627GUPPYME44QBQISA57ED3GMDLSZMJX7R56LC3LBJ \ / AMOS7 \ YOURUM ::
-#\[7]AZBIVH3TI7IUASGQZPRCEOJKXYWHQMQV6IHPUV54JCFXKRGR3AAI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,,.,.,.,,,.,,..,...,..,,.,.,,,.,..,,...,...,..,,,..,.,.,,.,,,,,,
+#DYOTV7OQITTGXX6FRFTYAJ34BGFSWIMHMFDMZVRJFBY5I6DSNCZS6OYOKJPVZHNFSGLVJBMD2VPKE
+#\\\|JMS6AM7K6SLAHCL64FA4X7HXPT5AME4KFH2AQ7DDO3ZLIFNRION \ / AMOS7 \ YOURUM ::
+#\[7]KWBLEKTU6HWPC4SU3GMLP5QD2XZA4M23O2JWXJUDCQP3PIW4NMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

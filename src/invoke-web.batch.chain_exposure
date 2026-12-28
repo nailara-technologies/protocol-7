@@ -1,0 +1,138 @@
+## [:< ##
+
+# name   = invoke-web.batch.chain_exposure
+# descr  = stretch a dark pass result before it becomes the next reference
+# param  = chain, finished item, result image name
+
+my $chain = shift // return FALSE;
+my $item  = shift // return FALSE;
+my $name  = shift // return FALSE;
+my $next  = $chain->{'queue'}->[0]
+    // return <[invoke-web.batch.chain_next]>->($chain);
+return <[invoke-web.batch.chain_next]>->($chain)
+    if not <[base.cfg_bool]>->( $chain->{'exposure'} // TRUE );
+
+my $dbh       = <[invoke-web.queue.db]>;
+my $subfolder = '';
+if ( defined $dbh ) {
+    ($subfolder)
+        = $dbh->selectrow_array(
+        'SELECT image_subfolder FROM images WHERE image_name = ?',
+        undef, $name );
+    $subfolder //= '';
+}
+return <[invoke-web.batch.chain_next]>->($chain)
+    if $subfolder =~ m{(?:^/|(?:^|/)\.\.(?:/|$))};
+my $path = sprintf '%s/outputs/images/%s%s', <invoke-web.root> // '',
+    length $subfolder ? "$subfolder/" : '', $name;
+my $content = '';
+if ( open my $fh, '<:raw', $path ) {
+    while ( sysread( $fh, my $chunk, 262144 ) ) { $content .= $chunk }
+    close $fh;
+}
+if ( not length $content ) {
+    <[base.logs]>->(
+        1, 'chain exposure [ item %s ] : image unreadable, kept', $item
+    );
+    return <[invoke-web.batch.chain_next]>->($chain);
+}
+my $analysis = eval { <[image.analyze.file]>->( $path, \$content ) };
+if ( not defined $analysis ) {
+    <[base.logs]>->(
+        1, 'chain exposure [ item %s ] : analysis failed, kept', $item
+    );
+    return <[invoke-web.batch.chain_next]>->($chain);
+}
+my $hist  = $analysis->{'luma'}->{'histogram'} // [];
+my $count = 0;
+$count += $ARG for @{$hist};
+my $percentile = sub {
+    my ($ratio) = @ARG;
+    my $target  = int( $count * $ratio + 0.999999 );
+    my $seen    = 0;
+    foreach my $level ( 0 .. 255 ) {
+        $seen += $hist->[$level] // 0;
+        return $level if $seen >= $target;
+    }
+    return 255;
+};
+my $p1  = $percentile->(0.01);
+my $p99 = $percentile->(0.99);
+my $pct = int( 100 * $p99 / 255 + 0.5 );
+if ( $p99 >= 153 or $p99 <= $p1 ) {
+    <[base.logs]>->(
+        1,     'chain exposure [ item %s ] : p99 %d %%, kept',
+        $item, $pct
+    );
+    return <[invoke-web.batch.chain_next]>->($chain);
+}
+
+<[base.perlmod.autoload]>->('Imager') if not defined &Imager::new;
+my $image = Imager->new;
+if ( not $image->read( 'data' => $content ) ) {
+    <[base.logs]>->(
+        1, 'chain exposure [ item %s ] : decode failed, kept', $item
+    );
+    return <[invoke-web.batch.chain_next]>->($chain);
+}
+$image = $image->convert( 'preset' => 'rgb' ) if $image->getchannels != 3;
+my @map = map {
+    my $level = int( ( $ARG - $p1 ) * 235 / ( $p99 - $p1 ) + 0.5 );
+    $level = 0   if $level < 0;
+    $level = 235 if $level > 235;
+    $level;
+} 0 .. 255;
+foreach my $y ( 0 .. $image->getheight - 1 ) {
+    my @row = map {
+        my ( $red, $green, $blue ) = ( $ARG->rgba )[ 0 .. 2 ];
+        Imager::Color->new( $map[$red], $map[$green], $map[$blue] );
+    } $image->getscanline( 'y' => $y );
+    $image->setscanline( 'y' => $y, 'pixels' => \@row );
+}
+
+my $checksum  = <[chk-sum.bmw.L13-str]>->($content);
+my $cache_dir = sprintf '%s/state/chain-exposure',
+    <[file.zenka_dir.data_path]>;
+if ( not -d $cache_dir and not mkdir $cache_dir ) {
+    <[base.logs]>->(
+        1, 'chain exposure [ item %s ] : cache failed, kept', $item
+    );
+    return <[invoke-web.batch.chain_next]>->($chain);
+}
+my $key       = sprintf '%s-%d-%d', $checksum // $item, $p1, $p99;
+my $cache     = "$cache_dir/$key.png";
+my $temporary = "$cache_dir/.$key.$PROCESS_ID.tmp";
+if ( not -f $cache ) {
+    if (   not $image->write( 'file' => $temporary, 'type' => 'png' )
+        or not rename $temporary,
+        $cache
+    ) {
+        unlink $temporary;
+        <[base.logs]>->(
+            1, 'chain exposure [ item %s ] : write failed, kept', $item
+        );
+        return <[invoke-web.batch.chain_next]>->($chain);
+    }
+}
+my $params = {
+    'chain' => $chain,
+    'item'  => $item,
+    'p99'   => $pct,
+};
+my $sent = <[invoke-web.ref.upload]>->(
+    $cache, "$key.png", qw| invoke-web.handler.chain_exposure |, $params
+);
+if ( not $sent ) {
+    <[base.logs]>->(
+        1, 'chain exposure [ item %s ] : p99 %d %%, kept [ upload failed ]',
+        $item, $pct
+    );
+    return <[invoke-web.batch.chain_next]>->($chain);
+}
+return { 'mode' => qw| deferred | };
+
+#,,..,,..,.,.,,,,,.,,,.,,,...,.,,,.,,,,..,,..,..,,...,...,,..,.,.,..,,.,.,.,,,
+#65ZKHWPEDWOCOLTMA3CTUSR3H3AWZEKVG2LXQLUWVUI34XGZIXUNIMHGZUMCDR77GNNJQDBG5Z6SU
+#\\\|6PBZEWIRNJZ3E3K4XCN5E7KBZVQYWEUCN6VXDNJERMXWAQBXVNY \ / AMOS7 \ YOURUM ::
+#\[7]H3ZP7XA3LR67DRD7OW3BUEBDNA5BIY7ZJJAUGB4NEXWC4KGDLUBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

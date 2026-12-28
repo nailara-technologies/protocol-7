@@ -1,0 +1,39 @@
+## [:< ##
+
+# name   = invoke-web.wait.finished
+# descr  = record one final render and answer waits that no longer have opens
+# param  = finished render hashref [ invoke-web.render.report ]
+
+my $render = shift               // return FALSE;
+my $item   = $render->{'item'}   // return FALSE;
+my $result = $render->{'result'} // qw| failed |;
+$result
+    = $result eq qw| done |      ? qw| completed |
+    : $result eq qw| cancelled | ? qw| canceled |
+    :                              qw| failed |;
+my $started = $render->{'host_start'}->{'time'};
+my $seconds
+    = defined $started
+    ? int( <[base.time]>->(3) - $started + 0.5 )
+    : 0;
+my $results = <invoke-web.wait_results> //= {};
+$results->{$item} = {
+    'status'  => $result,
+    'seconds' => $seconds,
+    'images'  => [
+        map  { $ARG->{'name'} }
+        grep { defined $ARG->{'name'} } ( $render->{'images'} // [] )->@*
+    ],
+};
+my $waiters = <invoke-web.waiters> // {};
+
+foreach my $reply_id ( keys %{$waiters} ) {
+    <[invoke-web.wait.check]>->($reply_id);
+}
+return TRUE;
+
+#,,,,,,.,,,,,,...,,,,,.,,,...,,,.,,,,,,..,.,.,..,,...,.,.,.,.,,,,,.,,,,.,,...,
+#I3UVTQ2PXHTIJQLY7XH6X3ECE3FLXEL6LMY2RKPVCX7NS2IMAAJOTAY44BYXWPWM3SQ5HZWRA6RJ2
+#\\\|QYIRFYRTPQJTP4F4SFYYJAUNAQUV3FYOECPNRZTZFDO7G74DCUB \ / AMOS7 \ YOURUM ::
+#\[7]PRXT742WAA6SJFDCXAINAZWBB33YDU5KHU3XCC7NWU4Y6FTK34AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

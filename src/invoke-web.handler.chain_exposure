@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = invoke-web.handler.chain_exposure
+# descr = use an uploaded stretched result as the next chain reference
+
+my $reply  = shift                  // {};
+my $params = $reply->{'params'}     // {};
+my $chain  = $params->{'chain'}     // return FALSE;
+my $item   = $params->{'item'}      // '?';
+my $p99    = $params->{'p99'}       // 0;
+my $next   = $chain->{'queue'}->[0] // return FALSE;
+my $name   = $reply->{'data'}->{'image_name'};
+if ( not $reply->{'ok'} or not length( $name // '' ) ) {
+    <[base.logs]>->(
+        1, 'chain exposure [ item %s ] : p99 %d %%, kept [ upload failed ]',
+        $item, $p99
+    );
+    return <[invoke-web.batch.chain_next]>->($chain);
+}
+my $nodes = $next->{'session'}->{'graph'}->{'nodes'};
+foreach my $id ( $next->{'ref_ids'}->@* ) {
+    my $reference = $nodes->{$id}->{'image'};
+    $reference->{'image_name'} = $name;
+    delete $reference->@{qw| width height |};
+}
+<[base.logs]>->(
+    1,     'chain exposure [ item %s ] : p99 %d %%, stretched',
+    $item, $p99
+);
+return <[invoke-web.batch.chain_next]>->($chain);
+
+#,,.,,.,.,,,.,,..,,..,...,,,,,.,,,...,,..,.,.,..,,...,..,,..,,,,.,,.,,..,,...,
+#UYCTFER6S7N5ADGRA2MTOMC3NCBBUYKVE7B3MI47PVU4WYW6VPVB2ERIZXG3HHJQKMQMSI7U4PVNU
+#\\\|IM7FJAPTWUWZT7L4NU2ERC2JSP7VTZADHO6BVTSXC4GLSNL2Z54 \ / AMOS7 \ YOURUM ::
+#\[7]JUPUOBRJVT4TB6OAZNSLHV5U743J5VZXTWSZN4Y7PDREF3APESDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

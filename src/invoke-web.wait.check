@@ -1,0 +1,120 @@
+## [:< ##
+
+# name   = invoke-web.wait.check
+# descr  = collect queue results and finish one deferred wait when possible
+# param  = reply id, [ item list, timeout seconds ], [ expired flag ]
+
+my $reply_id = shift // return FALSE;
+my $items    = shift;
+my $timeout  = shift;
+my $expired  = shift // FALSE;
+my $waiters  = <invoke-web.waiters>      //= {};
+my $results  = <invoke-web.wait_results> //= {};
+my $wait     = $waiters->{$reply_id};
+$items //= $wait->{'items'} // return FALSE;
+
+my $dbh = <[invoke-web.queue.db]>;
+foreach my $item ( @{$items} ) {
+    next if exists $results->{$item};
+    next if not defined $dbh;
+    my ( $status, $session, $seconds ) = eval {
+        $dbh->selectrow_array(
+            'SELECT status, session_id, ( julianday( updated_at ) - '
+                . 'julianday( created_at ) ) * 86400 FROM session_queue '
+                . 'WHERE item_id = ?',
+            undef, $item
+        );
+    };
+    next if not defined $status;
+    next if $status !~ m{\A(?:completed|failed|canceled)\z};
+    my $images
+        = defined $session
+        ? $dbh->selectcol_arrayref(
+        'SELECT image_name FROM images WHERE session_id = ? AND '
+            . 'is_intermediate = 0 AND deleted_at IS NULL ORDER BY rowid',
+        undef, $session
+        )
+        : [];
+    $results->{$item} = {
+        'status'  => $status,
+        'seconds' => int( ( $seconds // 0 ) + 0.5 ),
+        'images'  => $images // [],
+    };
+}
+
+my @open = grep { not exists $results->{$ARG} } @{$items};
+if ( @open and not $expired ) {
+    if ( not defined $wait ) {
+        return {
+            'mode' => qw| false |,
+            'data' =>
+                join( "\n", map { sprintf '%s open 0 -', $ARG } @{$items} )
+                . "\n"
+            }
+            if ( $timeout // 0 ) <= 0;
+        my $types = $data{'base'}{'interval'}{'cfg'}{'type'} //= {};
+        local $types->{'invoke-web-wait'} = {
+            'start'      => $timeout + 0,
+            'factor'     => 1.01,
+            'cap'        => $timeout + 0,
+            'cap_jitter' => 0,
+            'harmonic'   => FALSE,
+        };
+        my $after = <[base.interval.next]>
+            ->( { 'type' => qw| invoke-web-wait |, 'state' => {} } );
+        return { 'mode' => qw| false |, 'data' => 'wait timer unavailable' }
+            if not defined $after;
+        $wait = {
+            'items'   => $items,
+            'started' => <[base.time]>->(3),
+        };
+        $waiters->{$reply_id} = $wait;
+        my $timer = <[event.add_timer]>->(
+            {   'after'   => $after,
+                'repeat'  => FALSE,
+                'handler' => qw| invoke-web.handler.wait_timeout |,
+                'data'    => $reply_id,
+                'desc'    => 'invoke-web queue wait',
+            }
+        );
+
+        if ( not defined $timer ) {
+            delete $waiters->{$reply_id};
+            return {
+                'mode' => qw| false |,
+                'data' => 'wait timer unavailable'
+            };
+        }
+        $wait->{'timer'} = $timer;
+    }
+    return { 'mode' => qw| deferred | };
+}
+
+delete $waiters->{$reply_id};
+$wait->{'timer'}->cancel() if defined $wait and defined $wait->{'timer'};
+my $out = '';
+foreach my $item ( @{$items} ) {
+    my $result  = $results->{$item};
+    my $status  = $result->{'status'}  // qw| open |;
+    my $seconds = $result->{'seconds'} // int( <[base.time]>->(3)
+            - ( $wait->{'started'} // <[base.time]>->(3) )
+            + 0.5 );
+    my @images = ( $result->{'images'} // [] )->@*;
+    $out .= sprintf "%s %s %d %s\n", $item, $status, $seconds,
+        @images ? join( ',', @images ) : qw| - |;
+}
+my $reply = {
+    'mode' => @open ? qw| false | : qw| size |,
+    'data' => $out,
+};
+if ( defined $wait ) {
+    <[base.callback.cmd_reply]>->( $reply_id, $reply );
+    return TRUE;
+}
+return $reply;
+
+#,,,,,...,,,,,.,,,,.,,...,.,.,..,,.,.,.,.,..,,..,,...,...,..,,..,,.,,,,.,,,..,
+#ZTBUTTMYFXMUJFRFRJZTM3C64OSHSCVM3DFMH6KBZMXJJAWVDQRH3MUOD2KFRUAT6NDQNEJRE75RI
+#\\\|JF2FURMJMVD3XSTIMT2ETOZE3DTJYKQKOCFJRETAA5PAJGKQ3B5 \ / AMOS7 \ YOURUM ::
+#\[7]DBFKDNE6JMWWR7CIXMSTLFDASHG2HC34SJ46JFARS3I2FYZTOQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

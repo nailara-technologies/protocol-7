@@ -27,8 +27,11 @@ $code{'base.stream.close'} = sub {
     push @closed, "$handle->{'sid'}:$handle->{'cmd_id'}";
     return TRUE;
 };
+my %gone;
 $code{'base.stream.push'} = sub {
     my ( $handle, $payload ) = @_;
+    ## a stream cube closed [ receiver gone ] is gated : push returns 0 ##
+    return 0 if $gone{"$handle->{'sid'}:$handle->{'cmd_id'}"};
     push @pushed, "$handle->{'sid'}:$handle->{'cmd_id'}";
     return length ${$payload};
 };
@@ -53,8 +56,6 @@ sub load_module {
 load_module($ARG) for qw|
     invoke-web.cmd.follow-renders
     invoke-web.cmd.follow-list
-    invoke-web.follow.check
-    invoke-web.handler.follow_check
     invoke-web.follow.push
     |;
 
@@ -106,56 +107,33 @@ ok( $listed->{'mode'} eq 'size'
 
 follow( 'OTHERID :2', 5, 20 );
 @routes = ();
-ok( push_render() == 2
-        && @routes == 1
-        && $routes[0]{'command'} eq 'list'
-        && $routes[0]{'call_args'}{'args'} eq 'sessions ^(?:4|5)$',
-    'push asks cube about both target sessions'
+@pushed = ();
+ok( push_render() == 2 && @pushed == 2 && !@routes,
+    'push reaches both followers and asks cube nothing'
 );
-my $check = $routes[0]{'reply'};
-$code{'invoke-web.handler.follow_check'}->(
-    {   'cmd'  => 'SIZE',
-        'data' => "usid protocol type mode uname "
-            . "since\n4 unix STRM up viewer 1\n",
-        'params' => $check->{'params'},
-    }
-);
-ok( exists $data{'invoke-web.followers'}{'N6I2WLY'}
+
+$gone{'5:20'} = TRUE;
+@logs = ();
+ok( push_render() == 1
+        && exists $data{'invoke-web.followers'}{'N6I2WLY'}
         && !exists $data{'invoke-web.followers'}{'OTHERID'},
-    'a target missing from the cube session list is removed'
+    'a follower whose stream was closed is dropped on the next push'
 );
-ok( ( grep {m{OTHERID session gone : dropped \[ 1 remaining \]}} @logs ),
-    'stale removal logs the remaining follower count' );
+ok( ( grep {m{OTHERID gone : dropped \[ 1 remaining \]}} @logs ),
+    'the drop logs the remaining follower count' );
 
-@logs   = ();
-@routes = ();
-follow( 'OTHERID :2', 5, 20 );
-push_render();
-$check = $routes[0]{'reply'};
 follow( 'OTHERID :3', 5, 21 );
-$code{'invoke-web.handler.follow_check'}->(
-    {   'cmd'  => 'SIZE',
-        'data' => "usid protocol type mode uname "
-            . "since\n4 unix STRM up viewer 1\n",
-        'params' => $check->{'params'},
-    }
-);
-ok( $data{'invoke-web.followers'}{'OTHERID'}{'handle'}{'cmd_id'} == 21
-        && !scalar( grep {m{OTHERID session gone}} @logs ),
-    'a late liveness reply cannot remove a replacement registration'
+ok( push_render() == 2
+        && $data{'invoke-web.followers'}{'OTHERID'}{'handle'}{'cmd_id'} == 21,
+    'a new registration from the same session is pushed again'
 );
 
-@routes = ();
+$gone{'4:11'} = TRUE;
+$gone{'5:21'} = TRUE;
 push_render();
-$check = $routes[0]{'reply'};
-$code{'invoke-web.handler.follow_check'}->(
-    {   'cmd'       => 'FALSE',
-        'call_args' => { 'args' => 'client not present' },
-        'params'    => $check->{'params'},
-    }
-);
 ok( !keys %{ $data{'invoke-web.followers'} },
-    'a cube route error drops the checked unreachable followers' );
+    'all closed streams leave an empty registry'
+);
 $listed = $code{'invoke-web.cmd.follow-list'}->( { 'args' => '' } );
 ok( $listed->{'data'} eq "no render followers\n",
     'follow-list handles an empty registry'
@@ -164,8 +142,8 @@ ok( $listed->{'data'} eq "no render followers\n",
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,.,,,.,..,,..,,.,.,.,.,,..,,.,,..,,.,.,..,,...,...,.,,,,..,,.,,.,,,,,.,
-#RYUK6GJA3353VB2737T2NEYPEB7I7ZONGRXKA7BXT4ZTGCEBJAGQJP6BPJVH75OEPSGJ5HQ3YSXSC
-#\\\|6TJOCQTKSZ4WI5C7JICZ34TR73VP5EGHBS4TYLRHRVHKBIXP6GG \ / AMOS7 \ YOURUM ::
-#\[7]5LB4ML6GQ5ITAPVKK2RLCR5D6VEAJDFDVZPOG6655Z3I6552S4DQ 7  DATA SIGNATURE ::
+#,,..,,,.,...,.,,,..,,.,.,,.,,.,.,,.,,.,.,...,..,,...,...,,,.,,,.,,.,,,,,,.,.,
+#3K7SGFHTFFUXIS4EQ35PHSSJD4C6ZXL7D3IKOPZZ2NBM7OT3EFTHDQC6DELRGJKGCBRSR4SU7YN6K
+#\\\|YXQL2GVI64ZLP5K3GP7VEUZ5PTK4WTFTVLPKYVIB3AAGQNK2FML \ / AMOS7 \ YOURUM ::
+#\[7]7WR27C4JSYYSYNXTOPPBVKHHRUGV52DCY6ZZZVTIFLGGYHYEREDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -91,3 +91,27 @@ metadata:
 #\\\|KAFOV5MSGCRR5FTAPEPF4AVSJXP3XLEL5R6RM3ZKKPVSQFIX3L5 \ / AMOS7 \ YOURUM ::
 #\[7]U4IGE2CTA5WU3EM2YXSAILCIRGLASMCBHJXM2ROYGP27PWM43QDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- TWO REFERENCES 2026-12-28 : base grid-kitten-base [ taeki's 2-ref ui job 17827, 24 steps ], batch ref_image2=<path>
+  fills slot 2 [ src/invoke-web.batch \ batch.parse, UNCOMMITTED, to sign ]. stage + kitten as separate refs : the grid
+  is sharp for the first time [ 17828 ]. floor contact : "paws resting on faint circles of violet light" keeps the kitten
+  whole and opaque, "ripples" \ "rings under its paws" gave the light effect priority and a cut-out ref turned translucent
+  [ 17830..17832 ]. template kitten.grid-visitor, examples stage/visitor-*. a cut-out reference carries its edge in.
+- IDEAS taeki 2026-12-28 : the rings are a platform, orbits from further away -- kitten selection screen on its rings,
+  rings contract and the kitten becomes a blacklight sphere [ and back ] : the transition between kitten and node,
+  the same object at two scales. blacklight sphere as ui focus [ installer row focus ], the kitten kicks it back to a
+  missing field, a second kitten watches = online help, murmurs and opens references, then calls the elf.
+  "a kitten helped me" = "an elf helped me". the visual state is the network's memory : logic present as visible.
+- RINGS AS STATE CHANNEL [ taeki 2026-12-28 ] : the kitten on its circles reads as a magician casting them. rings carry far
+  richer zenka state than ears \ eyes : ring count, radius, rotation speed \ direction, glyphs on the rings, gaps, pulse
+  rhythm, hue. the kitten stays the identity, the rings its current state -- the same rings around the node sphere at
+  other scales. taeki tries the video model on "animate the ring" later ; the precise version is povray \ opengl, each
+  ring parameter driven by a real state value [ intentional, not generated ].
+- FOLLOW CHECK REMOVED 2026-12-28 : it compared invoke-web's local session id with cube usids, never matched. a gone
+  viewer : cube closes the stream, the next push fails, follow.push drops it. reload rule : bare <zenka>.reload,
+  `reload source` keeps the old code running [ the stuck render report this morning ].
+
+#,,,,,.,.,,..,,..,,.,,.,.,..,,,,.,,,,,...,,,,,..,,...,...,...,,,.,...,,..,,,,,
+#RBNHKLD75VALPZNHTCLPCN65PU6QD67VGBF3Q4AMLD7OT55STURMG5TPVEEW656CKO34ZYC6OFRF6
+#\\\|Y4MVGYPEACSIDQZDD6K26VNPB2VVDS4YPLSYNX5PUKOWWWTQFPK \ / AMOS7 \ YOURUM ::
+#\[7]CRG3XCTGPSV2DYGTDHNG2EET526I27JH2I2ELAZYDQGNHVWSAMCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

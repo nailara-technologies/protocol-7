@@ -35,7 +35,7 @@ foreach my $image ( @{$images} ) {
 return 0 if not length $payload;
 
 my $count = () = $payload =~ m|\n|g;
-<[invoke-web.follow.check]>->($followers);
+## a gone receiver : cube closed its stream, push fails, dropped below ##
 my $sent = 0;
 foreach my $token ( sort keys %{$followers} ) {
     my $follower = $followers->{$token};
@@ -56,8 +56,8 @@ foreach my $token ( sort keys %{$followers} ) {
 }
 return $sent;
 
-#,,,.,,,,,.,,,,..,,,.,,..,.,,,..,,...,.,.,,,.,..,,...,...,...,,.,,...,..,,,,,,
-#KDMWH6DKZLZ4EIUF3DQV7X6Q5KEW2LQWMWIS7GXHZCIMLBSYJRAICNKIESTI6FKMROXAVJT4NJ2FC
-#\\\|HCPHLILOYN7HSWDJWDYJ5567JIXPGGN66AJCCEBXKRK2PZ2RHCR \ / AMOS7 \ YOURUM ::
-#\[7]NJRVGI5ROEG6XMQCUDMXYRTNDDSBQ4PVJTJY2UARD4ZEGT23FGBQ 7  DATA SIGNATURE ::
+#,,..,.,,,,..,...,,..,,,,,...,,.,,,..,...,,..,..,,...,...,.,,,.,,,.,.,.,.,,,,,
+#SLNFQRUD6YKCRXDCLM6N54Q6CVE5TPEQD4KGIOSI5KWPAU6NJXQFCINS2LQOKVMYVN6L2EFUAPKAC
+#\\\|4PAPAV7QXUV3GD6SH34Q6FIOQICZIRG554Y5AZKZC7D63SCBN2L \ / AMOS7 \ YOURUM ::
+#\[7]BMYKA3MUJ6Q5RX4RBCTVJFBI6SXE2OM2MZSV4B6XSLYIPYCLSUAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

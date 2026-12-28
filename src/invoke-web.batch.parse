@@ -11,6 +11,9 @@ my $args = shift // '';
 my $usage
     = 'batch <items=<id,..>|last=<n>|batch=<id>|board=<id|name>|date=<date>|'
     . '<image,..>> template="<prompt with [VAR]>" VAR=<range> .. [ '
+    . 'ref_image2=<path> : the second reference '
+    . 'slot of a two-reference base ] [ '
+    . 'exposure=off : chain passes keep dark results unstretched ] [ '
     . 'ref_image=<path>[,<path>..] : one render per file, VAR ranges and '
     . 'template optional with prompt_template ] [ '
     . 'mode=grid|zip ] [ refs=<n,..|image_name|all> ] [ flip=h|v|hv ] [ '
@@ -130,6 +133,18 @@ while (@tokens) {
                 if $path !~ m{\A/} or $path =~ m{(?:^|/)\.\.(?:/|\z)};
             push $params{'ref_image'}->@*, $path;
         }
+    } elsif ( $token =~ m{^exposure=(on|off)$} ) {
+        ## chain passes : a dark result is stretched before the next pass ##
+        $params{'exposure'} = $1 eq qw| on | ? TRUE : FALSE;
+    } elsif ( $token =~ m{^ref_image2=(.+)$} ) {
+        ## one outside file for the second reference slot ##
+        ## [ two-reference bases ]                        ##
+        my $path = $1;
+        return { 'error' => "invalid ref_image2 path [ $path ]\n$usage" }
+            if $path !~ m{\A/}
+            or $path =~ m{(?:^|/)\.\.(?:/|\z)}
+            or $path =~ m{,};
+        $params{'ref_image2'} = $path;
     } elsif ( $token =~ m{^seed=(.*)$} ) {
         my $seed = $1;
         return { 'error' => "seed must be a non-negative integer\n$usage" }
@@ -267,8 +282,8 @@ return { 'error' => "template variables are not used\n$usage" }
     if not $used and $params{'ranges'}->@*;
 return { 'ok' => TRUE, 'params' => \%params };
 
-#,,..,,,.,...,,..,..,,..,,,..,,..,,,,,.,,,,..,..,,...,...,...,..,,..,,,..,,,,,
-#STISWQ6ISPTX2FVB4JEHMPYLKSLJXNTM7AILEU5Z64NGNDDAWSA3O3HPVQKK3DRAX5UM6572OD4M6
-#\\\|VI4KTGDQ4OSEQWTWICFW4GMKK5WNAQGZBJYCB4O4XM5UET6WY7N \ / AMOS7 \ YOURUM ::
-#\[7]ZOIY4DIUQC7GNNUS5A6PWURJZOL54H72KQIZ3PHW3GDQL4XXGIDI 7  DATA SIGNATURE ::
+#,,,.,,.,,...,...,,..,.,.,,.,,,.,,,..,...,,.,,..,,...,...,,..,,,.,,,,,,.,,,,.,
+#DGLC4QGSNXTTKD4PNCQJTYNHU6TFYDIE77BDGI52I4KBKXBSEDWE5BS5QT7ELJJXRWGZDYBIAERMY
+#\\\|AEM3BYDPB2OBXKZVNILNQWUXKUQKTY26EB6OJSBVH3ERNYIWZL4 \ / AMOS7 \ YOURUM ::
+#\[7]RBPBZFM2OAPLPM4H7A547HEPF3HU7PUWMUHNSKKJ5KDJLYEK74AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

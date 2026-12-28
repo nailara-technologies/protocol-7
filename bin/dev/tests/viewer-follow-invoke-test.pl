@@ -56,8 +56,6 @@ load_module( 'chk-sum.amos', 'base.chk-sum.amos' );
 load_module($ARG) for qw|
     invoke-web.cmd.follow-renders
     invoke-web.cmd.unfollow-renders
-    invoke-web.follow.check
-    invoke-web.handler.follow_check
     invoke-web.follow.push
     viewer.attach
     viewer.detach
@@ -231,6 +229,8 @@ ok( $unf->( { 'args' => 'AAAAAAA' } )->{'mode'} eq 'false',
     $code{'invoke-web.activity.touch'}     = sub {TRUE};
     $code{'invoke-web.stats.render_start'} = sub {TRUE};
     $code{'invoke-web.index.session'}      = sub {TRUE};
+    $code{'invoke-web.wait.finished'}      = sub {FALSE};
+    $code{'invoke-web.batch.chain_result'} = sub {FALSE};
     $code{'base.time'}                     = sub { return time };
     $code{'base.cfg_bool'}                 = sub { return $_[0] ? 1 : 0 };
     $code{'event.once'}                    = sub {TRUE};
@@ -475,8 +475,8 @@ ok( !exists $data{'viewer.sessions'}{$id2},
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,,,.,,,...,,,,,,.,,,..,...,,,.,,.,,..,,..,,..,,...,.,,,.,,,,.,,...,.,.,...,
-#4ENHIEDNDZOQQAVSRME2NRVNY56LVLBJB4YPJOGZ6ADIXV7IXKF3SA3XF6ZU4EVLP7VUKWB2TSFYI
-#\\\|PPGRWEDEQLQMB34JVHC6FSI25MLYBC4YN66ACHSHNTA6PAZ2KZH \ / AMOS7 \ YOURUM ::
-#\[7]UAL7BDWLBNI2MWZMEXT37WTZP5ZYELRVE3V5NRBQSXONHYJDDMDI 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,..,,,.,,,.,,..,,,..,,.,,.,,,.,,,..,,...,..,,,,.,,..,...,...,,..,
+#IEMXK2EZI3C2E3XNCCYIDTG4MCZP2ZJMKSXLHHSKWBGUE4774TSGDAQ46OMUCL3QPA25GJZFHPYRG
+#\\\|RVUWPSQTJ5I5AL4FV4FBYFP5HU7OCDXN2LVLLFOVFAJCJKATUQS \ / AMOS7 \ YOURUM ::
+#\[7]AT5CVVZ5HU3SCT3ZWMFUYSKCMKIFGJMJRLQQUMIJOIQQAKSQ7CBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

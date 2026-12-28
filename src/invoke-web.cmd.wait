@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = invoke-web.cmd.wait
+# descr = answer when all listed queue items reach a final status
+# param = <item>[,<item>..] [ timeout=<seconds> ]
+
+my ( $list, $option, $extra ) = split m{\s+}, $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : wait <item>[,<item>..] [ timeout=<seconds> ]'
+    }
+    if not length( $list // '' )
+    or defined $extra
+    or ( defined $option and $option !~ m{\Atimeout=} );
+
+my @items = split m{,}, $list // '', -1;
+my %seen;
+return {
+    'mode' => qw| false |,
+    'data' => 'wait expects unique numeric queue items'
+    }
+    if grep { $ARG !~ m{\A\d+\z} or $seen{$ARG}++ } @items;
+my $timeout = 1800;
+$timeout = $1 if ( $option // '' ) =~ m{\Atimeout=(\d+)\z};
+return {
+    'mode' => qw| false |,
+    'data' => 'wait timeout must be a non-negative integer'
+    }
+    if defined $option and $option !~ m{\Atimeout=\d+\z};
+
+my $reply_id = $call->{'reply_id'};
+return { 'mode' => qw| false |, 'data' => 'deferred reply id expected' }
+    if not defined $reply_id or $reply_id !~ m{\A\d+\z};
+return <[invoke-web.wait.check]>->( $reply_id, \@items, $timeout );
+
+#,,..,,,.,,,.,,,,,,..,,,,,..,,.,,,,,,,..,,,,.,..,,...,...,,.,,,.,,,.,,,,.,,.,,
+#3X4XBUZFZNXXLW4FXK6UHIVCH25S5BX4F3V7AFX4ZDU3YHIHMIF43ZDTKBPKETMHQJYE2MFMLSKKQ
+#\\\|FESRMV74ISSRYNT77PRTFUONIJ3NN5MJH6UJLTZTAOO4GKLEOAP \ / AMOS7 \ YOURUM ::
+#\[7]Y7GVKF2PZUR5JJPCRBTZWCOVELYEIP7QLNS25CIAADP4USIRPQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
