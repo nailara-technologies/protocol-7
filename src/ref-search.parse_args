@@ -40,8 +40,10 @@ foreach my $key (qw| count start min_px |) {
 }
 return { 'error' => 'count above 34 refused' }  if $opt->{'count'} > 34;
 return { 'error' => 'start above 500 refused' } if $opt->{'start'} > 500;
-return { 'error' => 'mode must be scene or litter' }
-    if $opt->{'mode'} !~ m{^(?:scene|litter)$};
+return { 'error' => 'mode must be scene, litter or crop-circle' }
+    if $opt->{'mode'} !~ m{^(?:scene|litter|crop-circle)$};
+$opt->{'start'} = 20
+    if $opt->{'mode'} eq qw| crop-circle | and $opt->{'start'} == 200;
 return { 'error' => 'origin must be user or zenka' }
     if $opt->{'origin'} !~ m{^(?:user|zenka)$};
 my $like = ref $opt->{'like'} ? '' : $opt->{'like'} // '';
@@ -52,8 +54,8 @@ return $opt;
 
 0;
 
-#,,.,,,..,,.,,.,,,,,,,,..,,..,,..,.,,,..,,,,,,..,,...,...,...,,,.,.,,,,.,,,..,
-#U6HDSEKTLM5W3NDWZM3Q465P7JT4PCEK22PFXNZ7J3XTGWZVNM5EZRBT2BC5TRVVJZELWHO44UVM2
-#\\\|OBZFSLSATMJVJL2SYYZIOVVBYKSMSFUUXY4ESYSBUUO5XZHGFFP \ / AMOS7 \ YOURUM ::
-#\[7]KVRWIC33ILHIHELPPICDNE72S3ZD3ANYPJKCNCD4MCHA7SWEFSCI 7  DATA SIGNATURE ::
+#,,..,,,,,..,,..,,,,.,..,,,,.,..,,,.,,,,,,,,,,..,,...,..,,.,.,..,,,,,,...,,,,,
+#D3K62TODY47GGQPBFG275WPDMNYL6FLEGP6UCFCVULVF5L65IT55KB26CLU2DWXJFLVJJ455LPODW
+#\\\|7OW3FLIV6RJAWOBK3GHCW3A7U5FAG64DBRI4G5WMVGO4FK3QAZG \ / AMOS7 \ YOURUM ::
+#\[7]D4CHNW4I42UIVHDYUKDP3TXIPCFVT2S6YBTSKZONK6YBETJXOEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

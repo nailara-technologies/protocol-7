@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = ref-search.crop-circle.reject
+# descr = keep a small native rejection record without the image bytes
+
+my ( $state, $item, $reason ) = @ARG;
+my $kind = $state->{'crop_duplicate'} ? 'duplicates' : 'rejected';
+my $path = <ref-search.crop_circle_pool> . "/$kind/" . $item->{'bmw384'};
+$path .= '-' . <[base.prng.chars-anum]>->(7) if $kind eq 'duplicates';
+$item->{'vision_answer'} = 'no' if $kind eq 'rejected';
+$item->{'vision_reason'} = $reason;
+$item->{'reason'}        = $reason;
+$item->{'size'}          = 0;
+$state->{'crop_stats'}{$kind}{ $item->{'provider'} }++;
+return <[ref-search.record]>->( "$path.img", $item );
+
+0;
+
+#,,.,,,,,,...,.,,,.,,,..,,,,.,.,.,...,.,.,...,..,,...,...,...,,,,,.,,,,,,,,,,,
+#COBPVMCSAE4SWTEDSM54CGWRT4PND5C24E6KUTVZULK6TWYPCYHHHQDK3KQCYQHKPELO7OE2ERG5W
+#\\\|SNJNDYI5AVAVWFGTK2CVK6RWUBYHNH6O33RV4A4PDCX4W4HLEI5 \ / AMOS7 \ YOURUM ::
+#\[7]H52OCB2A3ZFICMLG6C4IR5LSWR5CHJTPSH24HXQFQKVOLTZH2QBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

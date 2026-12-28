@@ -211,3 +211,10 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 #\\\|IF3CBJJ7KCRFPFTP26E6Y4DDGDNWI5TPCOOVHFMRUSBPRRSBMHI \ / AMOS7 \ YOURUM ::
 #\[7]L4B74CHNZCD7CRFEPW4W7TLIUVPHE6OMRN3FUX2R3TUFZCT264AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [restart-idle-zenki-freely](feedback-restart-idle-zenki-freely.md) — restart idle zenki without asking [ busy \ live ones still ask ]
+
+#,,,,,,,.,..,,,.,,..,,,.,,.,,,.,.,...,.,.,..,,..,,...,...,,,,,.,,,.,.,.,,,,,.,
+#C3CGKOTLKY34HNJZZG6ZHE6KOHTF5LTC373W6SSSQCUZ4UB677A3K7UQVSINT2HFWAYJ7MV6COG6I
+#\\\|ELMJPR36NXXDSJXX6FYUECGKRB5IE74BRTAW2AWEVGOWAPF46ZI \ / AMOS7 \ YOURUM ::
+#\[7]EWQYFD2DUKEHZMYL2D32CIF4JNA72E2ZYS5UMPQEHY2SFSYBXIDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

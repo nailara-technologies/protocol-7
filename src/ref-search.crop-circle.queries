@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = ref-search.crop-circle.queries
+# descr = licensed provider query set for crop circle acquisition
+
+my $requested = shift // '';
+my @queries   = (
+    'crop circle aerial',
+    'crop formation',
+    'Kornkreis Luftbild',
+    'cercle de culture',
+    'crop circle sacred geometry',
+    'crop circle fractal'
+);
+unshift @queries, $requested
+    if length $requested
+    and not grep { $ARG eq $requested } @queries;
+return \@queries;
+
+0;
+
+#,,.,,.,,,..,,,,,,..,,,,.,,,,,,,.,.,.,.,,,,.,,..,,...,...,,.,,.,,,...,.,,,.,,,
+#QKRPRAEHM5VY7FFC47T6DK22R3P7CWJXBFTLA47WQANN5YJWDQLQMCNQIDN5KNJ74KKTIVIILPNDG
+#\\\|55LPCFUOOSKEXKCESIPJTU3ETEYDL2Z4B37VK4XEG4FJZXMXV22 \ / AMOS7 \ YOURUM ::
+#\[7]JGOOC4O2HC2FQVCSO372U7SO3BUWSJOPPROBNVUNOESCQIUKBCAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

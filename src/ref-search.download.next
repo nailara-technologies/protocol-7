@@ -5,7 +5,11 @@
 
 my $state = shift;
 if ( $state->{'download_index'} >= $state->{'selected'}->@* ) {
-    <[ref-search.finish]>->($state);
+    if ( $state->{'opt'}{'mode'} eq qw| crop-circle | ) {
+        <[ref-search.crop-circle.vision.next]>->($state);
+    } else {
+        <[ref-search.finish]>->($state);
+    }
     return;
 }
 my $index = $state->{'download_index'}++;
@@ -24,8 +28,8 @@ $item->{'path'} = sprintf '%s/%02d.%s', $state->{'dir'}, $index + 1, $ext;
 
 0;
 
-#,,.,,..,,,,,,..,,,..,,,.,..,,.,,,.,.,.,.,,,.,..,,...,...,,,,,,.,,..,,..,,,,,,
-#XRLRAIDPJ3HCY2KUZXL2332FR2OQYZ52WS4QENVJDTY3DGW46QV5QDX2FCXL2VUWRUGS4X5PWAXQI
-#\\\|XKGM7MWB6GO3ZSPRSOQLNI7WIHTQ32IEQAGHIMYTI355PKQ6MX7 \ / AMOS7 \ YOURUM ::
-#\[7]62O66SENMFPM56CVJEPLPKFZYMXAO4Q6JQPGKXJUGYQGBNKELSAA 7  DATA SIGNATURE ::
+#,,,.,,,,,...,...,,.,,,..,,,.,,.,,,.,,,,.,.,.,..,,...,..,,,..,.,.,..,,,,,,,,.,
+#WLRQI65KRDC6D2VMOK6EDPSU24R2SYZXEHSHC234SUVY44G3LAOUYCHZWKOT7JGFPQNGAD4HWFNAO
+#\\\|4J7YI3DWX4ZZKFG2HOTWA3LE6IFLO6WV5CAJSW3GPMYZL6SDYXQ \ / AMOS7 \ YOURUM ::
+#\[7]JMHJVGHHVZP2TFYRBH4S4372NTLRMMFZE5XMWRYZPCLV765HVECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

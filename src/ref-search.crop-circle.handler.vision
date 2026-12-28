@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = ref-search.crop-circle.handler.vision
+# descr = accept or reject one image from its lm-vision answer
+
+my $response = shift                                  // {};
+my $params   = $response->{'params'}                  // {};
+my $state    = <ref-search.jobs>->{ $params->{'id'} } // return;
+my $item     = $state->{'vision_queue'}[ $params->{'index'} ];
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$text = '' if not defined $text or ref $text;
+my ( $answer, $reason, $unparseable )
+    = <[ref-search.crop-circle.answer]>->($text);
+
+## a failed reply [ cold model load timed out, lm-vision busy ] is no ##
+## verdict : no rejected record, so the next run asks again           ##
+if ( $mode !~ m{\A(?:true|size)\z} ) {
+    $state->{'crop_stats'}{'failed'}{ $item->{'provider'} }++;
+    unlink $item->{'path'};
+    <[ref-search.crop-circle.vision.next]>->($state);
+    return;
+}
+$item->{'vision_answer'} = $answer;
+$item->{'vision_reason'} = $reason;
+$item->{'reason'}        = $reason;
+$item->{'size'}          = -s $item->{'path'};
+
+if ( $answer eq qw| yes | ) {
+    my $final
+        = <ref-search.crop_circle_pool> . '/' . $item->{'bmw384'} . '.img';
+    if ( rename $item->{'path'}, $final ) {
+        $item->{'path'} = $final;
+        my $why = <[ref-search.record]>->( $final, $item );
+        if ( not length $why ) {
+            chmod 0640, $final;
+            $state->{'crop_stats'}{'accepted'}{ $item->{'provider'} }++;
+            push $state->{'delivered'}->@*, $item;
+        } else {
+            push $state->{'notes'}->@*, $why;
+        }
+    } else {
+        my $why = "crop circle pool rename failed : $OS_ERROR";
+        push $state->{'notes'}->@*, $why;
+    }
+} else {
+    $item->{'crop_duplicate'} = FALSE;
+    my $why = <[ref-search.crop-circle.reject]>->( $state, $item, $reason );
+    push $state->{'notes'}->@*, $why if length $why;
+    unlink $item->{'path'};
+}
+<[base.logs]>->( 0, 'ref-search crop circle : unparseable lm-vision answer' )
+    if $unparseable;
+<[ref-search.crop-circle.vision.next]>->($state);
+
+0;
+
+#,,,,,.,,,..,,,..,,..,..,,.,.,,.,,.,.,,.,,,,.,..,,...,...,,,.,,..,,..,..,,.,,,
+#GLZBNLPCDXAIMVGYSCMBYY2IPGP43J7NWRMNE5H2LC66J4YNFEI577EU7CIYZ22ESI5YTGL2A7KZ4
+#\\\|FCS7PTYD5MM53INQIK3IXRN5EPXOUA4IDVKD2GQB4BF3FY27O53 \ / AMOS7 \ YOURUM ::
+#\[7]BCEN6KBZKXOR4XH3IHO34URXJNEVXQTSFWDKVDCZ2ZA5WSM3CWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

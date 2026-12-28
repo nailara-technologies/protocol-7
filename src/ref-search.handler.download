@@ -41,6 +41,22 @@ if ( $result->{'ok'} and -f $item->{'path'} ) {
         $item->{'h'}         = $metrics->{'actual_h'};
         $item->{'sharpness'} = $metrics->{'sharpness'};
         $item->{'bmw384'} = <[chk-sum.bmw.filesum]>->( 384, $item->{'path'} );
+        $item->{'size'}   = -s $item->{'path'};
+        if ( $state->{'opt'}{'mode'} eq qw| crop-circle | ) {
+            my $known
+                = <[ref-search.crop-circle.known]>->( $item->{'bmw384'} );
+            if ( $known eq qw| accepted | ) {
+                $item->{'crop_duplicate'} = TRUE;
+                <[ref-search.crop-circle.reject]>->(
+                    $state, $item, 'BMW384 checksum already accepted'
+                );
+            } elsif ( not length $known ) {
+                push $state->{'vision_queue'}->@*, $item;
+            }
+            unlink $item->{'path'} if length $known;
+            <[ref-search.download.next]>->($state);
+            return;
+        }
         my $why = <[ref-search.record]>->( $item->{'path'}, $item );
         if ( not length $why ) {
             chmod 0640, $item->{'path'};
@@ -59,8 +75,8 @@ if ( $result->{'ok'} and -f $item->{'path'} ) {
 
 0;
 
-#,,.,,.,.,,..,,,.,.,.,,.,,,..,,,,,.,.,,..,.,,,..,,...,...,.,,,,,,,...,.,,,..,,
-#QDNW7PPUTNPPQYHZT5SR6D5KRIZLZGH77TKNIJPKCWAIPHL2EANO3ADSNMNU5UNA4YQNB55SLRYGQ
-#\\\|7S2U4XFJRQT5CJOGWKY2RK7ZFV7N5XKXZPRQUVBBBRQWMFY2KS4 \ / AMOS7 \ YOURUM ::
-#\[7]5ALYOSEHNSBNPTKYUV2S2WE233OCMQNUX6GUPBPAM3JRGQIVD2DY 7  DATA SIGNATURE ::
+#,,,,,..,,..,,,,,,.,,,,..,,.,,.,,,..,,..,,,..,..,,...,..,,,.,,...,,,,,...,,,.,
+#67LUYZCPVK4PTF4SH34MZOBRNJQ4MEMCEHDFMFPY7K2HSS4Y3SVF4D4XECUSYHH4XQC4HFXROSP3Q
+#\\\|OQQXYN3TVGAPCTP3Z4UP4V36VJGQMXITOY6FPWYDTSTAAPRZHM3 \ / AMOS7 \ YOURUM ::
+#\[7]NYULTTCUVLJQNFGCFLACMGC6QIRR3AYJHGVLLFW2G7UOS6OQZEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

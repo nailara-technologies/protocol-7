@@ -487,9 +487,26 @@ not a usable review-priority signal.
   ([[categorical-compartmentalization]] ↔ kimi TOCTOU fix) suggests
   looking for *other* already-fixed bugs this session that match a
   reasoning-template's abstract principle — not yet swept systematically.
+- **felt truth vs asserted truth — ANECDOTAL, open.** Taeki ~2016 at TWC :
+  a person with, as Taeki saw it, a strong truth connection judged about 10
+  personal numbers [ birthdays, favourites, 5-7 digits ] by feel ; 100 %
+  overlap with the numerical check [ Crypt::PRNG::Fortuna data, from
+  memory ]. base rates measured 2026-12-28 on 150 random 5-7 digit
+  numbers : `-num` 56 %, `-modes 4` 27 %, `-modes 7` 29 %, default 13 %
+  [ the default is stricter than each mode alone ]. against `-num` a
+  chance 10\10 is about 1 in 1000 IF the judgements were split ; the
+  record of the individual answers is lost, so it stays anecdotal. no
+  script for human tests exists [ bin/dev/true-false-stats is a charset
+  table ]. a reproduction : random numbers near 50 % TRUE, double blind,
+  30-50 items, answers stored before the check, several people ; separate
+  question : are personal favourite numbers TRUE more often than random ones.
+  Taeki : this is only the entry level -- the real measure is assertion chain
+  DEPTH [ bin/harmony follows TRUE results recursively until a fixed point ] :
+  rank-correlate felt strength with chain depth, far less chance-prone than
+  a binary match ; needs a quiet harmony mode that prints the depth.
 
-#,,..,.,.,...,.,,,.,,,,,.,.,,,...,.,,,,.,,,..,.,.,...,...,..,,,,,,,,.,,,,,.,,,
-#RPGBCOV6M66WYAWSEA2OXHEBRGEYQAVV72KA56UFIJDIRTQWNBRN3XAMXXHBTFXDRR4FI6QL55CLA
-#\\\|IHQYY2UNKCHPM6X7R2RT7RE3OTIB7NQ6BUBQGTDOU5WTYYZ4YRO \ / AMOS7 \ YOURUM ::
-#\[7]J23S74H5BNB4FE54GPABG6U6SAARZ66GLVTODMSEWSSNGMLILMAQ 7  DATA SIGNATURE ::
+#,,,,,,..,..,,,,.,,,,,,..,.,,,,,.,.,,,..,,...,.,.,...,...,,.,,.,,,,,,,.,.,,,,,
+#CAXJXIWQSPHLVUWT7ABBKXAG4ATIMO5BGLIZLQUEGXGPMXKN3QMPOYLXLEJABSPPSYRNQQCSY7LTK
+#\\\|LESEHKKN6M7CBFADJ4LS67GU5PWOHANK57XEM44WLLCZYNV3WSB \ / AMOS7 \ YOURUM ::
+#\[7]JEZ2QHLDKBKLHV5D4GWDRINOYOF2H5RSRGCA72GDF4WI3ZSRC4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

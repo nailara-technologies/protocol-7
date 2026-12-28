@@ -6,11 +6,13 @@
 my $result   = shift;
 my $state    = <ref-search.jobs>->{ $result->{'params'}{'id'} } // return;
 my $provider = $result->{'params'}{'provider'};
-if ( not $result->{'ok'} and $state->{'got'}{$provider} ) {
+my $query    = $result->{'params'}{'query'} // $state->{'opt'}{'query'};
+my $got_key  = "$provider\0$query";
+if ( not $result->{'ok'} and $state->{'got'}{$got_key} ) {
     ## a throttle after the first pages : keep what arrived ##
     push $state->{'notes'}->@*,
           "$provider stopped paging after "
-        . $state->{'got'}{$provider} . ' : '
+        . $state->{'got'}{$got_key} . ' : '
         . ( $result->{'error'} // $result->{'status'} // 'request error' );
 } elsif ( not $result->{'ok'} ) {
     push $state->{'notes'}->@*, "$provider failed : "
@@ -19,12 +21,14 @@ if ( not $result->{'ok'} and $state->{'got'}{$provider} ) {
     my $module = "ref-search.provider.$provider";
     my $items  = <[$module]>->( $result->{'body'} );
     if ( ref $items eq qw| ARRAY | ) {
+        $ARG->{'query'} = $query foreach $items->@*;
         push $state->{'items'}->@*, $items->@*;
         ## page on while full pages arrive and the start set is not reached ##
         my $page = $result->{'params'}{'page'} // 1;
-        $state->{'got'}{$provider} += scalar $items->@*;
+        $state->{'got'}{$got_key} += scalar $items->@*;
         if (    $items->@*
-            and $state->{'got'}{$provider} < $state->{'opt'}{'start'}
+            and $state->{'got'}{$got_key}
+            < ( $state->{'query_start'} // $state->{'opt'}{'start'} )
             and $page < 21 ) {
             ## a polite pause between pages [ anonymous rate limits ] ##
             my $delay = <[base.interval.next]>->(
@@ -39,7 +43,8 @@ if ( not $result->{'ok'} and $state->{'got'}{$provider} ) {
                     'data'    => {
                         'id'       => $state->{'id'},
                         'provider' => $provider,
-                        'page'     => $page + 1
+                        'page'     => $page + 1,
+                        'query'    => $query
                     },
                     'desc' => 'ref-search next provider page',
                 }
@@ -56,8 +61,8 @@ $state->{'pending'}--;
 
 0;
 
-#,,.,,,,,,.,.,...,...,,,,,..,,,,.,.,,,...,,.,,..,,...,...,.,,,.,.,,,,,,,,,,,,,
-#GDUPGRQR5JFCDJ4IYYACC6GYL5UIJUOJF2AT2EDXXRQM5NC5WXEI5WIGS55EMCDPEW7KBB43W3RWS
-#\\\|5SE64PFNIXKX37EVOD5543WBWUNJKTWFUCWYLKIUJBIHLV74Z3X \ / AMOS7 \ YOURUM ::
-#\[7]FXTMHPNXHYW6G7ECUYUDHCUWIRFQIPH5NJZEQSUMR4U5GA3GTEDA 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,.,,,..,,.,.,,..,,..,.,.,.,.,..,,..,,...,.,.,,.,,,,,,.,.,,,,,,..,
+#RZQBILOMEQI7JBLJ7UYP26XE3VD7XMNX7UADHZJIZ7RVQ4AW2MYCEY2L2BCSDFUVSIONGUMELF7DW
+#\\\|CENTNEI7WV5TP5TDQXCVRGLH5YVH67ONA7HX2A5Y2MU4OTS3QMD \ / AMOS7 \ YOURUM ::
+#\[7]PKD52QU5EH7ID4BFDM3EZXC4HA2BRABD4QHJ72NKXD5XE5GQBADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

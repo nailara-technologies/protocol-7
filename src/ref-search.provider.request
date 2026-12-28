@@ -3,10 +3,10 @@
 # name  = ref-search.provider.request
 # descr = request one provider start set through the async https client
 
-my ( $state, $provider, $page ) = @ARG;
+my ( $state, $provider, $page, $requested_query ) = @ARG;
 $page //= 1;
-my $query = uri_escape( $state->{'opt'}{'query'} );
-my $limit = $state->{'opt'}{'start'};
+my $query = uri_escape( $requested_query // $state->{'opt'}{'query'} );
+my $limit = $state->{'query_start'} // $state->{'opt'}{'start'};
 my ( $url, $headers );
 if ( $provider eq qw| openverse | ) {
     ## anonymous requests : at most 20 per page, the handler pages on ##
@@ -31,15 +31,16 @@ if ( $provider eq qw| openverse | ) {
         'params'  => {
             'id'       => $state->{'id'},
             'provider' => $provider,
-            'page'     => $page
+            'page'     => $page,
+            'query'    => $requested_query // $state->{'opt'}{'query'}
         }
     }
 );
 
 0;
 
-#,,.,,.,.,,,,,..,,...,.,,,,,.,...,,,.,,,.,,.,,..,,...,..,,.,,,..,,.,.,.,,,.,.,
-#WSHTF555IQ4JPGSPNZ7UQFMUPHMK3DZ35LCMUBDWN2PXGOPWF5HJCBESAVF3UBAGQUJ2XAYTEDZOI
-#\\\|DYJYDK45YLAKMBAYBXDI2H3ROS3S6XWU2NECWVKB4DFXTTZ2PPW \ / AMOS7 \ YOURUM ::
-#\[7]MAAAXW6KVWXWV2LGRMBLPXIMSKZIZBLIJOIKEC2RZOFJ3BA6PYDA 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,..,,,,.,,..,,..,..,,,,,,,.,,.,.,..,,...,..,,...,.,,,.,,,.,.,,.,,
+#KBV4T2R64WH7INXXZTW2YFQPXWCQ7K5TX3UGPSFWVH56CWEJ4LSKDIVSLR6H5P3WLBTAVY5XKKX3A
+#\\\|ITYIL7DADPGPKVXOT5JB545GX7TBYPVAO37KFXZKMXJSY4NMUSL \ / AMOS7 \ YOURUM ::
+#\[7]DKUQSSATPAMGEHLWR3LOWLZEC7F3IHRQM43PESXENLSRUBO5EIBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

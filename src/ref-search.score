@@ -5,6 +5,24 @@
 
 my $state = shift;
 my $items = <[ref-search.dedup]>->( $state->{'filtered'} // [] );
+if ( $state->{'opt'}{'mode'} eq qw| crop-circle | ) {
+    my %kept;
+    $kept{"$ARG"} = TRUE foreach $items->@*;
+    foreach my $item ( ( $state->{'filtered'} // [] )->@* ) {
+        next if $kept{"$item"};
+        $item->{'bmw384'}
+            = <[chk-sum.bmw.filesum]>->( 384, $item->{'thumb_path'} );
+        $item->{'crop_duplicate'} = TRUE;
+        <[ref-search.crop-circle.reject]>->(
+            $state, $item, 'dHash near duplicate'
+        );
+    }
+    $state->{'selected'}
+        = [ splice $items->@*, 0, $state->{'opt'}{'count'} ];
+    $state->{'download_index'} = 0;
+    <[ref-search.download.next]>->($state);
+    return;
+}
 if ( not $items->@* ) {
     <[ref-search.finish]>->($state);
     return;
@@ -57,8 +75,8 @@ $state->{'download_index'} = 0;
 
 0;
 
-#,,.,,,,.,,.,,.,,,,,,,,.,,,,,,,,.,.,.,,,,,..,,..,,...,...,,..,,,.,,,.,,.,,.,,,
-#PX64IZFMASX5HCFO6ECOLJ324B73PROMW4XZALBCNS7M6VMNSMNQMWM7VKSX2VFMWUCXXQMDAGG56
-#\\\|CSVGR7BZC5QPEZVHVLLS2XB2HEP5WRZIVKIZXHV6WBTDVDBVMYB \ / AMOS7 \ YOURUM ::
-#\[7]5IMDH6TSXJUFALWPL4QURPELAYCODKX3LTXLGPJFWRR5QQX2X6DI 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,,,,,.,,..,,,,,,.,.,,,,,..,,,.,,..,,...,...,,,,,...,,.,,...,,,,,
+#PMC2OFATHQTVHVPQKJII5VIU6AE7DMBLYCUGWW32VA2ROTRCQT2CBK5PTA626ASZRKEAK5VBO7CFC
+#\\\|YRR2I7USYBCKVUSVGMD462K5UPUOQKETM7C6D2QEIFUSNCYZWAU \ / AMOS7 \ YOURUM ::
+#\[7]IG2VA652GETAKSNXZA4RLVNR367O4KZ3WBKEALQRX6LUT74J5WAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

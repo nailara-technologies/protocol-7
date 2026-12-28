@@ -35,22 +35,34 @@ my $state  = {
     'notes'       => length( $policy->{'note'} ) ? [ $policy->{'note'} ] : [],
     'thumb_index' => 0,
     'download_index' => 0,
-    'delivered'      => []
+    'delivered'      => [],
+    'vision_index'   => 0,
+    'vision_queue'   => [],
+    'crop_stats'     => {}
 };
+$state->{'queries'}
+    = $opt->{'mode'} eq qw| crop-circle |
+    ? <[ref-search.crop-circle.queries]>->( $opt->{'query'} )
+    : [ $opt->{'query'} ];
+$state->{'query_start'} = int( $opt->{'start'} / $state->{'queries'}->@* );
+$state->{'query_start'} = 1 if $state->{'query_start'} < 1;
 <ref-search.jobs>->{$id} = $state;
 <[base.zenki.pause_ondemand_timeout]>;
+
 foreach my $provider ( $policy->{'providers'}->@* ) {
     next if $provider eq 'pexels' and not length $key;
-    $state->{'pending'}++;
-    <[ref-search.provider.request]>->( $state, $provider );
+    foreach my $query ( $state->{'queries'}->@* ) {
+        $state->{'pending'}++;
+        <[ref-search.provider.request]>->( $state, $provider, 1, $query );
+    }
 }
 <[ref-search.finish]>->($state) if not $state->{'pending'};
 return { 'mode' => qw| deferred | };
 
 0;
 
-#,,,.,...,...,,,,,...,...,,,,,...,.,,,,,.,,,,,..,,...,..,,,,.,...,.,.,,,.,.,,,
-#ROKCTJE4TJPXFF4RW7K37DPSZ5AGVWSB3TKGDVTN4EYCD2AODQ5TWSIAHRRY23R3Y3KV76I7CIMQS
-#\\\|4OEZQGAXFOTSYGKBEIEIGW4WSN76RQE45YMH54HMPVILAPG6QBI \ / AMOS7 \ YOURUM ::
-#\[7]6S62U2CWYMOSMMMXDYO2NUCRUHGVU52RM5YQ3YOJMMIWJ52CD2BA 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,,.,,..,,.,.,.,.,,,,,..,,..,,.,,,..,,...,...,.,.,.,.,,,,,...,..,,
+#PDIXO4URTXYMD24YLKKRD4GK7QRAQXFKBTLM2J3MO2S7T4VLACHAGELKZ5BCNHISAVUJMF4KLR4GS
+#\\\|3W3BPER7KTQNESI7VT4EVSFI3NXRTONP3N6JVRFK4MS5CRZJBQH \ / AMOS7 \ YOURUM ::
+#\[7]VK476PFQIAZPXDX7XBJHNTR2TLDRCODDKDCHUKFVBXXRLEUC2MDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -6,13 +6,21 @@
 my $state = shift;
 return if $state->{'finished'};
 $state->{'finished'} = TRUE;
-<[ref-search.publish_interest]>->( $state->{'opt'}, $state->{'delivered'} );
 my @lines = map {
     sprintf '%s : %dx%d : score %.4f : %s : %s : %s : %s',
         $ARG->{'path'}, $ARG->{'w'}, $ARG->{'h'}, $ARG->{'score'},
         $ARG->{'provider'}, $ARG->{'license'}, $ARG->{'author'},
         $ARG->{'reason'}
 } $state->{'delivered'}->@*;
+<[ref-search.publish_interest]>->( $state->{'opt'}, $state->{'delivered'} )
+    if $state->{'opt'}{'mode'} ne qw| crop-circle |;
+if ( $state->{'opt'}{'mode'} eq qw| crop-circle | ) {
+    foreach my $kind (qw| accepted rejected duplicates failed |) {
+        my $stats = $state->{'crop_stats'}{$kind} // {};
+        push @lines, "$kind : "
+            . join( ' : ', map {"$ARG $stats->{$ARG}"} sort keys $stats->%* );
+    }
+}
 push @lines, 'note : ' . $ARG foreach $state->{'notes'}->@*;
 push @lines,
     'dropped : '
@@ -29,8 +37,8 @@ delete <ref-search.jobs>->{ $state->{'id'} };
 
 0;
 
-#,,,,,,..,,..,,,.,,.,,,,,,,..,...,,,,,.,.,.,,,..,,...,...,..,,..,,,,.,,..,,,,,
-#FGWFWUBRE2FE5YZC7FPALVRRRJIVDVRHEWWFHXDA6ULTOHXKPLONVQELYIGLCS76GG4G44EGMRL5U
-#\\\|ACQRRK4S4HF7MTFDLHZGYTTWSRHINAN2HVJJ4JLG777IHOJZNZJ \ / AMOS7 \ YOURUM ::
-#\[7]YPQJ64Z7AR4RCW5EGCEV5CDDWTX6FSMFIWJNYJ7I3RTMHNWHTABQ 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,,,.,.,.,.,,,,.,,,,,,.,,,..,,,,.,..,,...,...,.,,,..,,,..,,,.,,..,
+#OTW7ZR3FLUV6LZ2DUSSSSG2F2V5LXCWCPMNQEP44MG2TUEH2BYVXFPXXE2NCGNWZJWELHP2Z76IP6
+#\\\|KQ3SHNDYMA5XICLVMXRZAXARMSKIW2XQFPANON5VX5AKRRWSMDF \ / AMOS7 \ YOURUM ::
+#\[7]SHRRWOXYMYQHD2XMFCDHK6M6KC6Q7KSPPMIQL2TDP477L2HW6MBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = ref-search.cmd.crop-circles
+# descr = fixed-shape summary of the persistent crop circle pool
+
+my $pool = <ref-search.crop_circle_pool>;
+my %stats;
+foreach my $kind (qw| accepted rejected duplicates |) {
+    my $dir = $kind eq 'accepted' ? $pool : "$pool/$kind";
+    next if not opendir( my $dh, $dir );
+    foreach my $entry ( readdir $dh ) {
+        next if $entry !~ m{\.p7\z};
+        my $provider = qw| unknown |;
+        if ( open my $fh, '<:encoding(UTF-8)', "$dir/$entry" ) {
+            while ( my $line = <$fh> ) {
+                if ( $line =~ m{\Aprovider = '((?:[^'\\]|\\.)*)'} ) {
+                    $provider = $1;
+                    last;
+                }
+            }
+            close $fh;
+        }
+        $stats{$kind}{$provider}++;
+    }
+    closedir $dh;
+}
+my @lines;
+foreach my $kind (qw| accepted rejected duplicates |) {
+    my $total = 0;
+    $total += $ARG foreach values( ( $stats{$kind} // {} )->%* );
+    push @lines, "$kind : $total";
+}
+foreach my $provider ( sort keys %{ { map { %{$_} } values %stats } } ) {
+    push @lines,
+        sprintf 'provider %s : accepted %d : rejected %d : duplicates %d',
+        $provider, $stats{'accepted'}{$provider} // 0,
+        $stats{'rejected'}{$provider}   // 0,
+        $stats{'duplicates'}{$provider} // 0;
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+0;
+
+#,,,.,,.,,,..,...,.,,,,,,,,,.,...,,,,,,,.,,,,,..,,...,...,,..,.,.,..,,,,.,..,,
+#K2NA46ODVPBXENPDF7PVKISZGKK6F6SLMBCCQGZ3O6TVCITQVVCFY4ETTQUA56BHM4X7MBN7WWIVQ
+#\\\|VS5ILX62WL65A57MVWA7YXETTB5PEEOBGLQSXNXPLPFDSUDJXDK \ / AMOS7 \ YOURUM ::
+#\[7]5JLRKCHHFY2RXGVJLNWRDDMLEYFJ3YEPBACZDNZATOBHZFFSGGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

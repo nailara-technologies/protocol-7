@@ -5,7 +5,8 @@
 
 my $state = shift;
 $state->{'items'}
-    = [ splice $state->{'items'}->@*, 0, $state->{'opt'}{'start'} ];
+    = [ splice $state->{'items'}->@*, 0, $state->{'opt'}{'start'} ]
+    if $state->{'opt'}{'mode'} ne qw| crop-circle |;
 if ( not $state->{'items'}->@* ) {
     <[ref-search.finish]>->($state);
     return;
@@ -26,8 +27,8 @@ $item->{'thumb_path'} = sprintf '%s/thumbs/%04d.img', $state->{'dir'}, $index;
 
 0;
 
-#,,,,,..,,.,,,,..,..,,..,,..,,,..,..,,,.,,,..,..,,...,..,,.,,,.,,,.,.,.,.,,.,,
-#HOEIKN5CSEHHFZNMLHH4TD3L5J6ZBMEYNFSF3UGQOF3HORXBZ22G5RPDXWY6VYIJSXKJHYAKNNIOW
-#\\\|HOWFM3KMLOOM5XSH27KY22XV2H5CAM46MJSQLT5ECOKM556APZC \ / AMOS7 \ YOURUM ::
-#\[7]2ACISUJPL3NDG7AKXNKSYHPNN2OOR5URUFO725QWTUPMRUDQEEDY 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,.,,,...,,,.,,..,..,,...,..,,,,.,..,,...,..,,,..,.,.,,,,,,.,,..,,
+#2XR6OEUQPF4N5QNE3CD5QMJK3NEMMMMTSM5WOCVDJUSWJ6RY3Y45L5ZLOMFUHA43KHAKB23ISKTX4
+#\\\|JGC2OA74KLSL3NMBEHAOZFH3G4ZMKRVJINWWCOGXMUQJPWT4JAZ \ / AMOS7 \ YOURUM ::
+#\[7]KTRALXWRKPEWVEJE5N6WWU7CX35MXBFT4QWVQ7TTO4P65ABOTSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

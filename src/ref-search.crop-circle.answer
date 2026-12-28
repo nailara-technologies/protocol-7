@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = ref-search.crop-circle.answer
+# descr = parse the first word and one short reason from lm-vision
+
+my $text = shift // '';
+
+## lm-vision replies arrive as utf-8 bytes : decode once  ##
+## [ a no-op when already characters or not valid utf-8 ] ##
+utf8::decode($text) if not utf8::is_utf8($text);
+$text =~ s{\A\s*\[loves_it:[^\]\n]*\]\s*}{};
+my $question = join ' ',
+    'is this image an aerial photograph of a crop circle or crop formation',
+    'in a field ? answer yes or no, then one short line why';
+$text =~ s{\Q$question\E}{}g;
+$text =~ s{\A\s*[^\S\n]*(?:answer\s*:?\s*)?}{}i;
+my ( $first, $rest ) = $text =~ m{\A\s*(\w+)\b[ \t.:!-]*([^\n]*)}s;
+return ( qw| no |, 'unparseable lm-vision answer', TRUE )
+    if not defined $first
+    or lc($first) !~ m{\A(?:yes|no)\z};
+my $answer = lc $first;
+my $reason = $rest // '';
+$reason =~ s{^[\s,;:.\x{2014}\x{2013}-]+|\s+$}{}g;
+
+if ( not length $reason ) {
+    ($reason) = $text =~ m{[^\n]*\n\s*([^\n]+)};
+    $reason //= '';
+    $reason =~ s{^\s+|\s+$}{}g;
+}
+$reason = 'no reason supplied' if not length $reason;
+return ( $answer, $reason, FALSE );
+
+0;
+
+#,,,,,,,.,...,.,,,...,,.,,,..,..,,,,.,,,,,,,,,..,,...,...,,..,.,,,..,,..,,,.,,
+#JB4PEQDJPDO6FLZRGMAP4OLIUWNKIIMZVTW3AGOZD42GMCW2TECOESN3OONTZR6XT4MSZNYX52TM4
+#\\\|3ZFMZNO4H76X4RYBNDDTF52EBKMFUCIVKWFY6AOLVLE7FXGARG7 \ / AMOS7 \ YOURUM ::
+#\[7]NH3KTI2LIGTVU37E6L66FFRUFBP2X3ZSHV53GWOOS5O4MTHU2QDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

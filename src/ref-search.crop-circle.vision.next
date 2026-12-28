@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = ref-search.crop-circle.vision.next
+# descr = classify downloaded images one at a time without blocking
+
+my $state = shift;
+if ( $state->{'vision_index'} >= $state->{'vision_queue'}->@* ) {
+    <[ref-search.finish]>->($state);
+    return;
+}
+my $index  = $state->{'vision_index'}++;
+my $item   = $state->{'vision_queue'}[$index];
+my $prompt = join ' ',
+    'is this image an aerial photograph of a crop circle or crop formation',
+    'in a field ? answer yes or no, then one short line why';
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| lm-vision.analyze_image |,
+        'call_args' => { 'args' => $item->{'path'} . ' ' . $prompt },
+        'reply'     => {
+            'handler' => qw| ref-search.crop-circle.handler.vision |,
+            'params'  => { 'id' => $state->{'id'}, 'index' => $index }
+        }
+    }
+);
+if ( not $sent ) {
+    ## not reachable is no verdict either : asked again next run ##
+    $state->{'crop_stats'}{'failed'}{ $item->{'provider'} }++;
+    unlink $item->{'path'};
+    <[base.logs]>->( 0, 'ref-search crop circle : lm-vision not reachable' );
+    <[ref-search.crop-circle.vision.next]>->($state);
+}
+
+0;
+
+#,,.,,,.,,,.,,...,..,,..,,,.,,.,,,...,,.,,.,,,..,,...,...,...,,,.,,.,,,,.,,,.,
+#3SQFI2SEBVEMGPAZBRXCJAYG46HG4KUM7TJ4LOJIT2AKTPTGL4EHIVTEJUSOFFGQY6K5ENY375JYK
+#\\\|2FYKOP6FFYAJCM6D6D2WQGK7CX77CCC2OAZ7BWGCHTAFBU2WP3Z \ / AMOS7 \ YOURUM ::
+#\[7]HAQMMZPF3ELWTHETX7GS3A7JH62Q47FKIYK3PCZ5XPOS2IQXNSCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

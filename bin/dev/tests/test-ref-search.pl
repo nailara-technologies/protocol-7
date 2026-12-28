@@ -63,7 +63,10 @@ sub load_module {
 }
 load_module($ARG) for qw| ref-search.parse_args ref-search.decode_response
     ref-search.provider.openverse ref-search.provider.pexels ref-search.prefilter
-    ref-search.dedup ref-search.rank ref-search.policy ref-search.record |;
+    ref-search.dedup ref-search.rank ref-search.policy ref-search.record
+    ref-search.crop-circle.queries ref-search.crop-circle.answer
+    ref-search.crop-circle.known ref-search.crop-circle.vision.next
+    ref-search.cmd.crop-circles |;
 
 my $opt
     = $code{'ref-search.parse_args'}->( '"a kitten in nature" count=4 '
@@ -82,6 +85,15 @@ ok( $code{'ref-search.parse_args'}->('kitten count=0')->{'error'},
     'zero count refused' );
 ok( $code{'ref-search.parse_args'}->('kitten mode=other')->{'error'},
     'unknown mode refused' );
+my $crop_opt = $code{'ref-search.parse_args'}
+    ->('crop circle aerial mode=crop-circle count=20');
+ok( !$crop_opt->{'error'} && $crop_opt->{'start'} == 20,
+    'crop circle mode uses a bounded start set'
+);
+my $queries = $code{'ref-search.crop-circle.queries'}->('crop circle aerial');
+ok( @$queries == 6 && $queries->[0] eq 'crop circle aerial',
+    'crop circle provider query set includes all languages'
+);
 
 ## provider replies, inline : no unsigned data files ##
 my %fixture = (
@@ -122,6 +134,47 @@ ok( $code{'ref-search.prefilter'}
     'strict subject area is 30 percent'
 );
 $metrics->{'subject_area'} = 0.4;
+ok( !$code{'ref-search.prefilter'}->(
+        $good,
+        {   %$opt,
+            'mode'    => 'crop-circle',
+            'subject' => 'cat',
+            'loose'   => FALSE
+        },
+        { %$metrics, 'subject_present' => FALSE, 'subject_area' => 0 }
+    ),
+    'crop circle mode skips the yolox subject gate'
+);
+my ( $yes, $yes_reason, $yes_bad )
+    = $code{'ref-search.crop-circle.answer'}
+    ->("YES\nconcentric rings visible from above");
+ok( $yes eq 'yes'
+        && $yes_reason eq 'concentric rings visible from above'
+        && !$yes_bad,
+    'lm-vision stub yes answer and reason'
+);
+my ( $no, $no_reason )
+    = $code{'ref-search.crop-circle.answer'}->('no: ground level photograph');
+ok( $no eq 'no' && $no_reason eq 'ground level photograph',
+    'lm-vision stub no answer and reason' );
+my ( $odd, $odd_reason, $odd_bad )
+    = $code{'ref-search.crop-circle.answer'}->('perhaps a field');
+ok( $odd eq 'no' && $odd_bad && $odd_reason =~ m|unparseable|,
+    'unparseable lm-vision answer counts as no and is logged'
+);
+my $vision_call;
+$code{'protocol-7.route-send'} = sub { $vision_call = shift; return TRUE };
+$code{'ref-search.crop-circle.vision.next'}->(
+    {   'id'           => 'stub',
+        'vision_index' => 0,
+        'vision_queue' => [ { 'path' => '/tmp/stub.img' } ]
+    }
+);
+ok( $vision_call->{'command'} eq 'lm-vision.analyze_image'
+        && $vision_call->{'reply'}{'handler'} eq
+        'ref-search.crop-circle.handler.vision',
+    'lm-vision request uses the asynchronous reply handler'
+);
 my @dup = (
     { %$good, 'dhash' => 'aaaaaaaabbbbcccc' },
     { %$good, 'dhash' => 'aaaaaaaabbbbcccd' },
@@ -153,6 +206,12 @@ ok( $code{'ref-search.policy'}->( 'zenka', FALSE )->{'note'}
 );
 ok( $code{'ref-search.policy'}->( 'browser', TRUE )->{'error'},
     'browser origin policy rejected' );
+ok(
+    (   !grep { $ARG eq 'yandex' }
+            $code{'ref-search.policy'}->( 'user', TRUE )->{'providers'}->@*
+    ),
+    'yandex is off by default'
+);
 
 my $dir  = tempdir( CLEANUP => 1 );
 my $path = File::Spec->catfile( $dir, 'image.jpg' );
@@ -178,12 +237,32 @@ ok( $record_body =~ m|source_url = 'https://images.test/a.jpg'|
         && $record_body =~ m|checksum = 'BMW-TEST'|,
     'record provenance and BMW checksum'
 );
+$data{'ref-search'}{'crop_circle_pool'} = $dir;
+ok( !$code{'ref-search.crop-circle.known'}->('BMW-TEST'),
+    'new checksum is not in the crop circle pool'
+);
+open my $accepted, '>:raw', "$dir/BMW-TEST.img" or die $OS_ERROR;
+close $accepted;
+ok( $code{'ref-search.crop-circle.known'}->('BMW-TEST') eq 'accepted',
+    'accepted BMW checksum is deduplicated' );
+mkdir "$dir/rejected" or die $OS_ERROR;
+open my $rejected, '>:encoding(UTF-8)', "$dir/rejected/BMW-NO.p7"
+    or die $OS_ERROR;
+close $rejected;
+ok( $code{'ref-search.crop-circle.known'}->('BMW-NO') eq 'rejected',
+    'rejected BMW checksum is not sent to lm-vision twice'
+);
+my $status = $code{'ref-search.cmd.crop-circles'}->();
+my $status_ok
+    = index( $status->{'data'}, "accepted : 1\nrejected : 1\nduplicates : 0" )
+    >= 0;
+ok( $status_ok, 'crop circle status has fixed summary lines' );
 
 say "pass $pass : fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,.,,.,.,..,,,.,,.,,,.,.,.,,,.,.,,.,,.,.,..,,...,...,...,,,,,..,,.,.,.,.,
-#3ELOKQG72U7MNKSASM6RJASKEWC4YL2NGMKUAIERB2GRBOB6KYFFIITSOOFO6AY3EXPRHI4MYDGFC
-#\\\|QFTNYBBMEMFCG4ZX5HFTLLPBB72L3L36RW4UIYQ5PDCIJYFWHBL \ / AMOS7 \ YOURUM ::
-#\[7]NHWYQFYIAFETNXLC4PP6UEEORHQRIWWBQZDJAJ3ZEACY6QSYKSCQ 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,.,,,.,,..,,,.,,,..,...,,,,,.,.,..,,...,...,..,,...,.,.,...,...,
+#QJ6NLEWATPTFMQM2Z2EW77WFCYWV736LGEGW257TXTMSHQZHKPTHSI6OD7WMRKATE6OARGTFYXH76
+#\\\|3WXTHMILTSRMZAZXTF7AVU26SRDAU7BQW74IUUIRQ6GGCYVEL5N \ / AMOS7 \ YOURUM ::
+#\[7]GVKWT7FGGL45YMMYXHF5LZHGB6C6BKC333C4HGPDQFXQ556G34BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

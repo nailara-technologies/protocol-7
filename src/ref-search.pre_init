@@ -3,6 +3,16 @@
 # name  = ref-search.pre_init
 # descr = imports used by provider requests
 
+<[base.path-set-up.check-zenka-paths]>->(
+    TRUE, 0750, FALSE, 0700, 'crop-circles'
+);
+<[base.path-set-up.check-zenka-paths]>->(
+    TRUE, 0750, FALSE, 0700, 'crop-circles/rejected'
+);
+<[base.path-set-up.check-zenka-paths]>->(
+    TRUE, 0750, FALSE, 0700, 'crop-circles/duplicates'
+);
+
 <[base.perlmod.autoload]>->('URI::Escape');
 URI::Escape->import(qw| uri_escape |);
 <[base.perlmod.autoload]>->('List::Util');
@@ -17,8 +27,8 @@ if ( open my $fh, '<', $pins ) {
 
 0;
 
-#,,..,,..,,..,,,,,,.,,...,,.,,.,.,,..,...,,..,..,,...,...,.,.,,.,,,.,,,..,.,,,
-#P4IUTSXPT3QRFSNFAGTG4JMD435TTTJ4FPKZRGHCLW3V7O7RBRFQ7FSLPRFFDFGQY7OYATJAIKH44
-#\\\|HGTFTGKFAMVGDSWSVOVN6BQTNGY3JCCMBJMZBM5AJS6UYKPGZAO \ / AMOS7 \ YOURUM ::
-#\[7]TLGKPSTLCJI4DEHSZLDKHF6YWELLSRY3G6BHQ6R5376IT6ZFC4AA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,..,,...,,.,,,,.,,,,,,,,,,,.,.,,,..,,...,..,,..,,,.,,.,,,,,,,...,
+#5VFDOKYDLXXMBC5CCTWWLTBPERQXEBR2ZGRQLH5EHAVMZAFRTJRPBWKTEOYL7Q37YM25JX6EE7UPO
+#\\\|RP4BMWDGN3QUNIVDITC7S7F7OPEN7EA3EW6MGJV4AZBERJEU3B3 \ / AMOS7 \ YOURUM ::
+#\[7]RH3KCQGNT7HK7CPFW5EXNKRBXO2S3CDLE3OPANG4LZDPGNNRTUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,7 +10,9 @@ $min_px = 640 if $opt->{'loose'} and $min_px > 640;
 my ( $w, $h ) = ( $item->{'w'} // 0, $item->{'h'} // 0 );
 return 'original below min_px'   if ( $w > $h ? $w : $h ) < $min_px;
 return 'thumbnail decode failed' if not $metrics->{'decoded'};
-if ( length( $opt->{'subject'} // '' ) and not $opt->{'loose'} ) {
+if (    $opt->{'mode'} ne qw| crop-circle |
+    and length( $opt->{'subject'} // '' )
+    and not $opt->{'loose'} ) {
     return 'subject absent' if not $metrics->{'subject_present'};
     return 'subject below 30 percent area'
         if ( $metrics->{'subject_area'} // 0 ) < 0.30;
@@ -21,8 +23,8 @@ return '';
 
 0;
 
-#,,.,,..,,,,.,...,.,,,,.,,,,,,..,,..,,.,.,..,,..,,...,..,,...,,.,,...,,,,,.,,,
-#YJOPQTS4DNOEVOVHI27JBLCBAQWVGJLOABAJUFETJWA4OW4URQTVRTQ577OB2BXNXGPWXDNKQV4FY
-#\\\|J26XNQLUFHZ775NBC57MTHPBBVGSEPG7KRNN6OGMDRUAEEJY2KD \ / AMOS7 \ YOURUM ::
-#\[7]CKTUE4KWMT76JB7TM3WVT5FD67JXVYWMISLMLG7RCYRHXOHXO6AA 7  DATA SIGNATURE ::
+#,,,.,...,,,.,,,,,,..,.,.,,,.,.,.,,..,,.,,,..,..,,...,...,...,,,,,..,,..,,...,
+#JA7QU5BFTCN43MBLCXS6JDRASIJEDMM562PCKFMF2FS6WPGJS65PKFNFQ6G2AOXJQRG3AA2BIMQWE
+#\\\|KDNDWFEST4K6MWFZAO5EWKPOYIYPVUTNAUSUPLEB42HL6OSWFOM \ / AMOS7 \ YOURUM ::
+#\[7]CG3FY4MF7VSW5PEKZNS6SWVAQ5Z67RPF7WD3WOLLDDKDAPKXE6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
