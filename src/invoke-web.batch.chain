@@ -46,6 +46,7 @@ if ( defined $params->{'select'}->{'base'} ) {
 }
 
 my @paths = ( $params->{'ref_image'} // [] )->@*;
+push @paths, $params->{'ref_image2'} if defined $params->{'ref_image2'};
 push @paths, $params->{'anchor'}
     if defined $params->{'anchor'}
     and not grep { $ARG eq $params->{'anchor'} } @paths;
@@ -92,8 +93,8 @@ return <[invoke-web.batch.chain_next]>->(
     }
 );
 
-#,,,,,...,,,,,..,,...,.,,,.,,,,.,,.,,,,,,,,..,.,.,...,...,...,,,.,,,.,,..,..,,
-#QFA7VHLNV6EZQIMT46GVUELFF2VZ2ENWTKDKYOJQ5WNUPGSYNF7F3GEWLWMZ3SDN4ECTAKUWF7XME
-#\\\|K4IOYBQQAMLHLISMKVAEB2WJ5HE24RP7WCMYBYL4IKY4BGBKR5W \ / AMOS7 \ YOURUM ::
-#\[7]XXU7KFYCEC35N6FY7AFUMFC74ZROG5NV7Q6YRQ75TEK3WANTN2CA 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,..,,..,,.,.,..,,,,,,.,.,,,.,,,,,.,.,...,..,,..,,..,,.,.,,,.,.,,,
+#5VP6DRXQQQ452ZRVNZOABS3F64YN5KHCTZNTHGPXMSK7C5TL34SPIQPHRAOL65OQIP26JVBETMS4E
+#\\\|GCIOME6QEF6LNPN6TMTGAYJKXF3IPQCJJFJ7J4P2IE5MTZZADDX \ / AMOS7 \ YOURUM ::
+#\[7]TYRFXMGI6NT5ZJMVYPF6LKNLWCADMBBCUGWDZMEINSFC3EYUKABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

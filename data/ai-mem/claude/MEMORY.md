@@ -197,3 +197,10 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 #\\\|DOR6S5QUQADMDXJJHXE6ZZ3FEUVRHDZ7K3G7WRNS2LNOSQ4AECL \ / AMOS7 \ YOURUM ::
 #\[7]KUISLY74X22QUCZYZX3CENJTHSQQ42LVEETZNC7NZL5G3OSBWODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [sound-server-fallback](project-2026-12-28-sound-server-fallback.md) — beamer hangs wslg pulse : tts + mpv share host-first selection, stuck stream reselects
+
+#,,.,,...,,.,,,.,,,,.,,,.,.,,,,,.,...,..,,,,,,..,,...,..,,.,.,.,,,,,.,,,.,,.,,
+#IQHKACX5J5O2AUDUTEL4M2XH5HPBIANOX2J64LFO54SOWUQICYK6KQ4STT3FZOOCTVQJJ4AWGBUFO
+#\\\|JUUYXMSRKJNACDVLZMLBR6EZQZGBRPNVDU3HS35QKRHGTFLGGZ4 \ / AMOS7 \ YOURUM ::
+#\[7]MUTL3CRAZEKCLLUYBUBBUTQAJS6BADWPZ4OS6XPGDRJ4C44CCCAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -32,6 +32,15 @@ if ( defined $ref_path ) {
     $transformed{ $nodes->{$ARG}->{'image'}->{'image_name'} } = $upload
         for @source_refs;
 }
+## ref_image2 : the second slot of a two-reference base keeps its own file ##
+my $ref_path2 = $params->{'ref_image2'};
+if ( defined $ref_path2 ) {
+    return { 'error' => 'ref_image2 needs a base with two reference slots' }
+        if @source_refs < 2;
+    $transformed{ $nodes->{ $source_refs[1] }->{'image'}->{'image_name'} }
+        = $uploads->{$ref_path2}
+        // return { 'error' => 'chain second reference upload missing' };
+}
 
 my $seed = $params->{'assign'}->{'seed'};
 if ( not defined $seed ) {
@@ -148,8 +157,8 @@ foreach my $index ( 1 .. $total ) {
 }
 return { 'plans' => \@plans, 'output' => \@output };
 
-#,,,.,..,,,..,,..,,,,,.,,,..,,,.,,,.,,,.,,,,.,.,.,...,...,.,,,..,,,..,,.,,..,,
-#JJWZHGHTXJYXZF2HMSGXDFS4QHYQV337A4BFEGL2EDTYRQKJ6ZPUAT3QFOTGZJ5GT4KW3R2UOKPUC
-#\\\|3M6KOLUI6INTHK5GCP3SLMBPDYPSQQTDNZDSHZRYBZDUMOC5ECY \ / AMOS7 \ YOURUM ::
-#\[7]7337RHX6U4DDECSXHVL4DS4QPL5TV3EOMLWO2NP4XB7BRZQPKGDA 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,...,.,,,,..,...,,.,,.,.,.,.,,..,.,.,...,...,,,.,,,.,,,,,..,,,,,,
+#GTUAXRN7RVKG4JNG7TF4TCAWRVPFHNAO6BGQB4CU35FV3EAQIYR53SXDF5OPPVUFYNCYHWHPLESVQ
+#\\\|YVKYV2EVZKMN3SPAMJXYPG2SEHGGHVSKVFTJW74BZ63CZZADVC4 \ / AMOS7 \ YOURUM ::
+#\[7]TTT5YWKO7NFIUGTWFPDSJUPZAEZZ3BN6IOMMXLIIIKAWNRYHNQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
