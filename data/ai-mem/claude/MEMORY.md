@@ -204,3 +204,10 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 #\\\|JUUYXMSRKJNACDVLZMLBR6EZQZGBRPNVDU3HS35QKRHGTFLGGZ4 \ / AMOS7 \ YOURUM ::
 #\[7]MUTL3CRAZEKCLLUYBUBBUTQAJS6BADWPZ4OS6XPGDRJ4C44CCCAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [claim-tracking-contradictions](project-2026-12-28-claim-tracking-contradictions.md) — story tracking on transcripts : claim lineage, mutations, contradictions per storyline flavour first
+
+#,,,.,,,,,.,,,,,.,,,,,.,.,.,.,.,.,,.,,,,,,.,,,..,,...,...,,,.,...,.,.,,.,,,.,,
+#SRPYWSG4U7YWF7NTYC2LNZWLT5ZNYHUSNFQMXRATLZADWEUMKJXWHBJRRC3BV5PPB7FQ7HYN52FJ2
+#\\\|IF3CBJJ7KCRFPFTP26E6Y4DDGDNWI5TPCOOVHFMRUSBPRRSBMHI \ / AMOS7 \ YOURUM ::
+#\[7]L4B74CHNZCD7CRFEPW4W7TLIUVPHE6OMRN3FUX2R3TUFZCT264AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

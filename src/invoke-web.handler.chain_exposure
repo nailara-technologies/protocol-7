@@ -24,13 +24,13 @@ foreach my $id ( $next->{'ref_ids'}->@* ) {
     delete $reference->@{qw| width height |};
 }
 <[base.logs]>->(
-    1,     'chain exposure [ item %s ] : p99 %d %%, stretched',
-    $item, $p99
+    1, 'chain exposure [ item %s ] : p99 %d %%, %s, stretched',
+    $item, $p99, $params->{'report'} // 'no report'
 );
 return <[invoke-web.batch.chain_next]>->($chain);
 
-#,,.,,.,.,,,.,,..,,..,...,,,,,.,,,...,,..,.,.,..,,...,..,,..,,,,.,,.,,..,,...,
-#UYCTFER6S7N5ADGRA2MTOMC3NCBBUYKVE7B3MI47PVU4WYW6VPVB2ERIZXG3HHJQKMQMSI7U4PVNU
-#\\\|IM7FJAPTWUWZT7L4NU2ERC2JSP7VTZADHO6BVTSXC4GLSNL2Z54 \ / AMOS7 \ YOURUM ::
-#\[7]JUPUOBRJVT4TB6OAZNSLHV5U743J5VZXTWSZN4Y7PDREF3APESDA 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,.,,,..,.,.,,,,,,.,,,.,,...,,,,,..,,...,...,,..,.,,,..,,,.,,..,,
+#KF34KKKOL5HZYPOH5VEBWT6KQUBGBQJT7BVA3S3JD4L7OVFSYS7U26PQYX3QFV7WDTN2XKH22NN22
+#\\\|TMELI24NKXUHS25KDW6TUOZJRGLHFHU7TNAUPSB67A2EI4HTACN \ / AMOS7 \ YOURUM ::
+#\[7]TJG52VSSWUG33SS5CBGYY52UNXBBSWJKA5H3VGBMTNQ3T7WRIMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

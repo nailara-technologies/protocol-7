@@ -60,12 +60,19 @@ load_module('image.analyze.file');
 load_module($ARG) for qw|
     invoke-web.batch.chain_exposure
     invoke-web.handler.chain_exposure
+    invoke-web.image.tint_deviation
     |;
 $data{'invoke-web.root'} = $tmp;
 
 my $dark = Imager->new( 'xsize' => 100, 'ysize' => 20, 'channels' => 3 );
+## dark blue-violet field with a lit violet band : a blacklight pass 1 ##
 foreach my $y ( 0 .. 19 ) {
-    my @row = map { Imager::Color->new( $ARG, $ARG, $ARG ) } 0 .. 99;
+    my @row = map {
+        $y < 4
+            ? Imager::Color->new( 2 * int( $ARG / 5 ), 0,
+            5 * int( $ARG / 5 ) )
+            : Imager::Color->new( 1, 0, 3 )
+    } 0 .. 99;
     $dark->setscanline( 'y' => $y, 'pixels' => \@row );
 }
 ok( $dark->write( 'file' => "$tmp/outputs/images/dark.png", 'type' => 'png' ),
@@ -89,17 +96,26 @@ my $deferred
 is( $deferred->{'mode'}, 'deferred',
     'a dark reference waits for its upload' );
 is( scalar @uploads, 1, 'the stretched reference is uploaded once' );
-my $analysis = $code{'image.analyze.file'}->( $uploads[0][0] );
-my $hist     = $analysis->{'luma'}->{'histogram'};
-my $seen     = 0;
-my $p99      = 0;
-my $count    = $analysis->{'width'} * $analysis->{'height'};
+my $soft = Imager->new( 'file' => $uploads[0][0] );
+my ( $sum, $top, $hue_ok ) = ( 0, 0, 1 );
 
-foreach my $level ( 0 .. 255 ) {
-    $seen += $hist->[$level] // 0;
-    if ( $seen >= $count * 0.99 ) { $p99 = $level; last }
+foreach my $y ( 0 .. 19 ) {
+    foreach my $color ( $soft->getscanline( 'y' => $y ) ) {
+        my ( $r, $g, $b ) = ( $color->rgba )[ 0 .. 2 ];
+        $sum += 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+        $top    = $b if $b > $top;
+        $hue_ok = 0
+            if $y < 4
+            and $b > 40
+            and abs( $r / $b - 0.4 ) > 0.03;
+    }
 }
-cmp_ok( $p99, '>=', 234, 'the transformed p99 reaches about 92 percent' );
+my $mean = $sum / 2000;
+cmp_ok( $mean, q|>=|, 3,
+    q|the soft stretch lifts the mean well above the source [ about 1.9 ]| );
+cmp_ok( $mean, '<=', 9,   'the soft stretch stays below a washed out look' );
+cmp_ok( $top,  '<',  251, 'the soft knee keeps the peaks below clipping' );
+ok( $hue_ok, 'one factor per pixel keeps the hue of the violet band' );
 $code{'invoke-web.handler.chain_exposure'}->(
     {   'ok'     => TRUE,
         'data'   => { 'image_name' => 'stretched.png' },
@@ -114,9 +130,8 @@ ok( !exists $next->{'session'}->{'graph'}->{'nodes'}->{'reference'}
         ->{'image'}->{'width'},
     'stale reference dimensions are removed'
 );
-ok( ( grep {m{p99 \d+ %, stretched}} @logs ),
-    'the exposure decision is logged'
-);
+ok( ( grep {m{tint dev [\d.]+ -> [\d.]+ deg.*stretched}} @logs ),
+    'the exposure decision is logged' );
 
 my $bright = Imager->new( 'xsize' => 10, 'ysize' => 10, 'channels' => 3 );
 $bright->box( 'filled' => 1, 'color' => '#dddddd' );
@@ -124,7 +139,8 @@ $bright->write( 'file' => "$tmp/outputs/images/bright.png", 'type' => 'png' );
 @uploads = ();
 $code{'invoke-web.batch.chain_exposure'}->( $chain, 42, 'bright.png' );
 is( scalar @uploads, 0, 'a bright enough reference is kept' );
-ok( ( grep {m{p99 87 %, kept}} @logs ), 'keeping the reference is logged' );
+ok( ( grep {m{mean [\d.]+, p99 87 %, kept}} @logs ),
+    'keeping the reference is logged' );
 
 $chain->{'exposure'} = 'off';
 @uploads             = ();
@@ -135,8 +151,8 @@ is( scalar @advanced, 1, 'exposure=off advances immediately' );
 
 done_testing();
 
-#,,,,,,.,,,,.,.,,,,,,,,.,,,,.,,..,,.,,...,,.,,..,,...,...,,.,,,..,,,.,,,.,,..,
-#3YJJTSWTATKITD6Q6HCR53T25PW4TI56EC3TZ3U5VF4SDWHJNQLTO2JLXYZFJ6ELXLVZVIGCTXOJC
-#\\\|YXSYI23F3NTN2DMC4CCLRWR4UQJCFOGT6HU4XHNPB3UIIYAD2RA \ / AMOS7 \ YOURUM ::
-#\[7]BURTW6KOC6A5552T7WHWQGYCEA6TPDKYF2QPQUKYR3VVP7PWG4CI 7  DATA SIGNATURE ::
+#,,..,..,,,,.,.,.,,.,,.,,,,.,,,..,.,.,,.,,...,..,,...,...,.,.,..,,.,.,.,.,,,.,
+#IEHL6LWTSGL7KGI73FOUL2HQN6ROQYYTPZZGFNPNCDEK3N6XYCRLDFH3SIAZ6EAK3PF2NI4NRZ2ZQ
+#\\\|CBASNELBAX5R4OTPLZ2ZWKSIZNVVRI35TD25HNHQROXOFXFURWL \ / AMOS7 \ YOURUM ::
+#\[7]L7Q3EHL7UEDK6HFTTUND6DKPHORHLZAW6XUVBSJF3ZMVKGBA7MCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

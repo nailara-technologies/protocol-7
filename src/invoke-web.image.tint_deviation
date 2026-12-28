@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = invoke-web.image.tint_deviation
+# descr = hue deviation of lit pixels from the image base tint [ chroma weighted ]
+# param = Imager image
+# return = { base => deg, deviation => deg, off30 => percent, mean => rec709 luma }
+
+my $image = shift // return { 'base' => 0, 'deviation' => 0, 'off30' => 0 };
+
+## a small copy is enough for a colour statistic and keeps the loop short ##
+my $small = $image->scale( 'xpixels' => 336, 'type' => 'min' ) // $image;
+my $pi    = 4 * atan2( 1, 1 );
+my @pixels;
+my ( $sum_x,    $sum_y )      = ( 0, 0 );
+my ( $luma_sum, $luma_count ) = ( 0, 0 );
+foreach my $y ( 0 .. $small->getheight - 1 ) {
+    foreach my $color ( $small->getscanline( 'y' => $y ) ) {
+        my ( $red, $green, $blue ) = ( $color->rgba )[ 0 .. 2 ];
+        $luma_sum += 0.2126 * $red + 0.7152 * $green + 0.0722 * $blue;
+        $luma_count++;
+        my $max = $red > $green ? $red : $green;
+        $max = $blue if $blue > $max;
+        next if $max < 64;
+        my $min = $red < $green ? $red : $green;
+        $min = $blue if $blue < $min;
+        my $chroma = $max - $min;
+        next if $chroma < 8;
+        my $hue
+            = $max == $red   ? ( $green - $blue ) / $chroma
+            : $max == $green ? ( $blue - $red ) / $chroma + 2
+            :                  ( $red - $green ) / $chroma + 4;
+        $hue *= 60;
+        $hue += 360 if $hue < 0;
+        push @pixels, [ $hue, $chroma ];
+        $sum_x += $chroma * cos( $hue * $pi / 180 );
+        $sum_y += $chroma * sin( $hue * $pi / 180 );
+    }
+}
+my $mean = $luma_count ? $luma_sum / $luma_count : 0;
+return { 'base' => 0, 'deviation' => 0, 'off30' => 0, 'mean' => $mean }
+    if not @pixels;
+
+my $base = atan2( $sum_y, $sum_x ) * 180 / $pi;
+$base += 360 if $base < 0;
+my ( $weighted, $weight, $off30 ) = ( 0, 0, 0 );
+foreach my $pixel (@pixels) {
+    my $distance = abs( $pixel->[0] - $base );
+    $distance = 360 - $distance if $distance > 180;
+    $weighted += $distance * $pixel->[1];
+    $weight   += $pixel->[1];
+    $off30++ if $distance > 30;
+}
+return {
+    'base'      => $base,
+    'deviation' => $weight ? $weighted / $weight : 0,
+    'off30'     => 100 * $off30 / @pixels,
+    'mean'      => $mean
+};
+
+#,,,.,,,,,..,,..,,...,.,.,.,,,.,,,,,.,.,.,...,..,,...,...,,..,,,.,,..,,..,.,.,
+#SGZEMKHJYDBA3GU3Y3S52IUZDMCQR4I3J3XL7JUA47KMWWSJQ2KX3HL5UFG2YQ2SOJFZMVMWTF3HM
+#\\\|DSFJRDQ24SQO7T7HSZLQLVVLEDM3UMZHC5MS2FMSA2JCGWLJQJZ \ / AMOS7 \ YOURUM ::
+#\[7]IFKP2XPPXJ4VQXVVUDRBUZPLUTY7VMT2ALGLWO7CS2BX2NAZYMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

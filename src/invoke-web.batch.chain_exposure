@@ -56,39 +56,60 @@ my $percentile = sub {
     }
     return 255;
 };
-my $p1  = $percentile->(0.01);
-my $p99 = $percentile->(0.99);
-my $pct = int( 100 * $p99 / 255 + 0.5 );
-if ( $p99 >= 153 or $p99 <= $p1 ) {
+my $p99    = $percentile->(0.99);
+my $pct    = int( 100 * $p99 / 255 + 0.5 );
+my $target = <invoke-web.cfg.exposure.target_mean> // 8;
+$target = 8 if $target !~ m|\A\d{1,3}(?:\.\d+)?\z| or $target < 1;
+<[base.perlmod.autoload]>->(q|Imager|) if not defined &Imager::new;
+my $image = Imager->new;
+if ( not $image->read( q|data| => $content ) ) {
     <[base.logs]>->(
-        1,     'chain exposure [ item %s ] : p99 %d %%, kept',
-        $item, $pct
+        1, q|chain exposure [ item %s ] : decode failed, kept|, $item
+    );
+    return <[invoke-web.batch.chain_next]>->($chain);
+}
+$image = $image->convert( q|preset| => q|rgb| ) if $image->getchannels != 3;
+
+## the gate measures rec709 luma like the transform below [ the histogram ##
+## luma of image.analyze reads higher on blue-violet : 6.9 vs 4.7 ]       ##
+my $before = <[invoke-web.image.tint_deviation]>->($image);
+my $mean   = $before->{'mean'};
+if ( $mean >= $target * 0.85 or $mean <= 0 ) {
+    <[base.logs]>->(
+        1, q|chain exposure [ item %s ] : mean %.1f, p99 %d %%, kept|,
+        $item, $mean, $pct
     );
     return <[invoke-web.batch.chain_next]>->($chain);
 }
 
-<[base.perlmod.autoload]>->('Imager') if not defined &Imager::new;
-my $image = Imager->new;
-if ( not $image->read( 'data' => $content ) ) {
+## one common gain from luma, one factor per pixel : hue and saturation ##
+## stay, a soft knee above 180 rounds the peaks instead of clipping     ##
+my $gain = $target / $mean;
+$gain = 6 if $gain > 6;
+my $soft = Imager::transform2(
+    {   q|expr| => sprintf(
+            q|pix = getp1(x, y);
+              r = red(pix) * %1$.4f; gr = green(pix) * %1$.4f;
+              b = blue(pix) * %1$.4f;
+              m1 = (r + gr + abs(r - gr)) / 2;
+              m = (m1 + b + abs(m1 - b)) / 2 + 0.001;
+              o = m - 180;
+              step = (1 + o / (abs(o) + 0.0001)) / 2;
+              k = (180 + 70 * (1 - exp(0 - o / 70))) / m;
+              s = 1 - step * (1 - k);
+              return rgb(r * s, gr * s, b * s)|, $gain
+        )
+    },
+    $image
+);
+if ( not defined $soft ) {
     <[base.logs]>->(
-        1, 'chain exposure [ item %s ] : decode failed, kept', $item
+        1, q|chain exposure [ item %s ] : transform failed, kept|, $item
     );
     return <[invoke-web.batch.chain_next]>->($chain);
 }
-$image = $image->convert( 'preset' => 'rgb' ) if $image->getchannels != 3;
-my @map = map {
-    my $level = int( ( $ARG - $p1 ) * 235 / ( $p99 - $p1 ) + 0.5 );
-    $level = 0   if $level < 0;
-    $level = 235 if $level > 235;
-    $level;
-} 0 .. 255;
-foreach my $y ( 0 .. $image->getheight - 1 ) {
-    my @row = map {
-        my ( $red, $green, $blue ) = ( $ARG->rgba )[ 0 .. 2 ];
-        Imager::Color->new( $map[$red], $map[$green], $map[$blue] );
-    } $image->getscanline( 'y' => $y );
-    $image->setscanline( 'y' => $y, 'pixels' => \@row );
-}
+$image = $soft;
+my $after = <[invoke-web.image.tint_deviation]>->($image);
 
 my $checksum  = <[chk-sum.bmw.L13-str]>->($content);
 my $cache_dir = sprintf '%s/state/chain-exposure',
@@ -99,7 +120,7 @@ if ( not -d $cache_dir and not mkdir $cache_dir ) {
     );
     return <[invoke-web.batch.chain_next]>->($chain);
 }
-my $key       = sprintf '%s-%d-%d', $checksum // $item, $p1, $p99;
+my $key       = sprintf q|%s-g%.3f|, $checksum // $item, $gain;
 my $cache     = "$cache_dir/$key.png";
 my $temporary = "$cache_dir/.$key.$PROCESS_ID.tmp";
 if ( not -f $cache ) {
@@ -115,9 +136,17 @@ if ( not -f $cache ) {
     }
 }
 my $params = {
-    'chain' => $chain,
-    'item'  => $item,
-    'p99'   => $pct,
+    'chain'  => $chain,
+    'item'   => $item,
+    'p99'    => $pct,
+    'report' => sprintf(
+        'mean %.1f -> %.1f x %.2f : tint dev %.1f '
+            . '-> %.1f deg : off 30 deg %.1f -> %.1f %%',
+        $mean,                 $mean * $gain,
+        $gain,                 $before->{'deviation'},
+        $after->{'deviation'}, $before->{'off30'},
+        $after->{'off30'}
+    ),
 };
 my $sent = <[invoke-web.ref.upload]>->(
     $cache, "$key.png", qw| invoke-web.handler.chain_exposure |, $params
@@ -131,8 +160,8 @@ if ( not $sent ) {
 }
 return { 'mode' => qw| deferred | };
 
-#,,..,,..,.,.,,,,,.,,,.,,,...,.,,,.,,,,..,,..,..,,...,...,,..,.,.,..,,.,.,.,,,
-#65ZKHWPEDWOCOLTMA3CTUSR3H3AWZEKVG2LXQLUWVUI34XGZIXUNIMHGZUMCDR77GNNJQDBG5Z6SU
-#\\\|6PBZEWIRNJZ3E3K4XCN5E7KBZVQYWEUCN6VXDNJERMXWAQBXVNY \ / AMOS7 \ YOURUM ::
-#\[7]H3ZP7XA3LR67DRD7OW3BUEBDNA5BIY7ZJJAUGB4NEXWC4KGDLUBI 7  DATA SIGNATURE ::
+#,,,,,...,...,,..,..,,...,,,.,,,.,...,.,.,,,,,..,,...,..,,,..,,,,,,,,,.,,,..,,
+#DIURDEVVC2TRDC422NMH65ITQKEGEOMLQEXJ3QMGJMPLQETHREZX6QZXHWKGF7TS4PYR6P25GRZ7K
+#\\\|NPW2J3IVCANGZE6H2FKBDFYZMYKBSQQZOXAQ5ANE4RRV6S4X4CZ \ / AMOS7 \ YOURUM ::
+#\[7]HFTK2KKOF7B6IWCAAT6KPIKIR4GJYA46KNQXPXDTJ3QCTOYCFOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
