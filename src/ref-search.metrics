@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = ref-search.metrics
+# descr = run cv2 sharpness, perceptual hash and optional yolox subject metrics
+
+my ( $path, $subject ) = @ARG;
+<[ref-search.python.ensure]> // return { 'decoded' => FALSE };
+my $yolo
+    = length( $subject // '' )
+    ? '/var/protocol-7/opencv/models/object_detection_yolox_2022nov.onnx'
+    : '';
+my $metrics;
+eval {
+    $metrics = Inline::Python::py_call_function( '__main__', 'metrics',
+        $path, $subject // '', $yolo );
+    1;
+} or do {
+    <[base.logs]>->( 0, 'ref-search image metrics failed : %s', $EVAL_ERROR );
+    return { 'decoded' => FALSE };
+};
+return $metrics;
+
+0;
+
+#,,,.,.,,,..,,...,,.,,,..,,,.,.,.,.,,,,.,,,,,,..,,...,...,.,.,,.,,,.,,...,,,,,
+#7CBB35NBHXW3DFGFIMDYFR3BMOXKTPTKFQ24VE5XPY7CHJJOJNPP5MQ4ED2H67SYN4YYYUG3ZN23W
+#\\\|3HADP57GRX3HZDAWXBK6ZSSPLWTPTMEP7KFFESBQO3MEM4DY3S6 \ / AMOS7 \ YOURUM ::
+#\[7]XJWXRCSOF2PHCOQZBXGAR3RB4KX6I36HJ4YD5USASZ4SVDZOSWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

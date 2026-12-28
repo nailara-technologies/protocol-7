@@ -209,6 +209,9 @@
             access.cmd.usr.dunst  =  dbus.socket_address \
                                      v7-zenki.register_child
 
+        access.cmd.usr.ref-search  = channels.publish
+             access.cmd.usr.ncode  = ref-search.find
+
            access.cmd.usr.notify  = channels.ack channels.react \
                                     channels.publish ticker.status-set \
                                     channels.presence subscribe-presence \
@@ -242,7 +245,7 @@
 
            access.cmd.usr.povray  =  v7-zenki.register_child
 
-           access.cmd.usr.opencv  =  window-place.coords \
+           access.cmd.usr.opencv  =  ref-search.find window-place.coords \
                                      v7-zenki.register_child \
                                      invoke-web.select-image \
                                      window-place.place-for-window
@@ -456,9 +459,10 @@
        access.cmd.usr.image2html  =  X-11.bg_color
 
          access.cmd.usr.lm-vision =  exit close whoami present timestamp \
-                                     ntime-dec models.discover \
-                                     models.get_entry models.statistics \
-                                     coding.vision-model coding.inference-use \
+                                     ntime-dec ref-search.find \
+                                     models.discover models.get_entry \
+                                     models.statistics coding.vision-model \
+                                     coding.inference-use \
                                      models.get_model_path \
                                      v7-zenki.notify_online \
                                      models.gpu-lease-state \
@@ -479,20 +483,20 @@
                                      task.complete kimi.acp-send \
                                      claude.status X-11.gpu_load \
                                      notify.message jobsite.status \
-                                     system.mem-used models.list_all \
-                                     models.discover kimi.acp-status \
-                                     claude.sessions X-11.gpu_metric \
-                                     v7-zenki.restart models.recommend \
-                                     models.get_model models.get_entry \
-                                     invoke-web.queue coding.queue-run \
-                                     tts.speaker-claim models.statistics \
-                                     invoke-web.reload events.bucket-add \
-                                     tts.speaker-decide events.bucket-show \
-                                     coding.remind-wake coding.remind-fire \
-                                     v7-zenki.start_once v7-zenki.gone_child \
-                                     task.summarize-done events.bucket-clear \
-                                     claude.session-post claude.context-size \
-                                     models.coding-online \
+                                     system.mem-used ref-search.find \
+                                     models.list_all models.discover \
+                                     kimi.acp-status claude.sessions \
+                                     X-11.gpu_metric v7-zenki.restart \
+                                     models.recommend models.get_model \
+                                     models.get_entry invoke-web.queue \
+                                     coding.queue-run tts.speaker-claim \
+                                     models.statistics invoke-web.reload \
+                                     events.bucket-add tts.speaker-decide \
+                                     events.bucket-show coding.remind-wake \
+                                     coding.remind-fire v7-zenki.start_once \
+                                     v7-zenki.gone_child task.summarize-done \
+                                     events.bucket-clear claude.session-post \
+                                     claude.context-size models.coding-online \
                                      events.bucket-remove \
                                      coding.queue-outcome \
                                      models.get_model_path \
@@ -669,8 +673,9 @@
                                      invoke-web.generate \
                                      v7-zenki.register_child
 
-       access.cmd.usr.invoke-web  =  notify.warn notify.info X-11.gpu_metric \
-                                     coding.safe-check powershell.mem-used \
+       access.cmd.usr.invoke-web  =  notify.warn notify.info ref-search.find \
+                                     X-11.gpu_metric coding.safe-check \
+                                     powershell.mem-used \
                                      v7-zenki.notify_online \
                                      models.gpu-lease-renew \
                                      v7-zenki.register_child \
@@ -771,8 +776,8 @@ access.cmd.usr.settings = channels.ack settings.sync channels.react \
 
 access.cmd.usr.channels = tts.speech-spec
 
-#,,..,.,.,..,,,,,,...,,..,.,.,,,,,..,,,,,,,,.,.,.,...,...,...,,,,,,..,.,,,.,.,
-#C35SQJRTNGKNME2XU7XTXU77Z62KNXSVF76TURKX7M3CMEGXEK2KLVB3GG57LMK7DNRUOPIKCJT7I
-#\\\|2C44LIA2EWTPPDFHNVUROCKUJRDANQM2BWOG6FU3Q74ZPMOM4MZ \ / AMOS7 \ YOURUM ::
-#\[7]INL7YRH7ROOACSYUNGPV667IBUBOTNHLBCK54HRRUQRYEZDBVQAQ 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,...,..,,...,,..,,,.,.,.,...,.,.,.,.,...,...,...,...,,..,,.,,,,,,
+#NWS2QMMAL54NBRTIITNE5FN5PYJB6VVCEBST2NVL3C6OXAVFP6UPXDPMGNHEQWACV34SIBREUA7G2
+#\\\|3JOGVKUWL6465N6TYEHUJK533MPFGHP4YO7HDYBTIMDYLK5IC2J \ / AMOS7 \ YOURUM ::
+#\[7]6ZDEQ2JCYUC2WTDBRUTHXOIGUF3XA2QDGYFX3YYOI3LUPIJ77SDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

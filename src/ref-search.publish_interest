@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = ref-search.publish_interest
+# descr = announce a completed find on the existing interest channel
+
+my ( $opt, $items ) = @ARG;
+my @lines = ( 'query = ' . $opt->{'query'}, 'origin = ' . $opt->{'origin'} );
+push @lines,
+    'top_embedding = '
+    . join( ',',
+    map { sprintf '%.4f', $ARG->{'query_score'} // 0 }
+        $items->@[ 0 .. ( $#$items < 4 ? $#$items : 4 ) ] );
+push @lines, map { 'file = ' . $ARG->{'path'} } $items->@*;
+return <[channels.client.publish]>->(
+    {   'channel'        => qw| interests |,
+        'category'       => qw| interest |,
+        'priority'       => 5,
+        'classes'        => [qw| interest ref-search |],
+        'origin_context' => 'ref-search.' . $opt->{'origin'},
+        'payload'        => join( "\n", @lines ) . "\n"
+    }
+);
+
+0;
+
+#,,.,,.,.,.,,,,,,,,..,.,,,,..,.,,,,,,,,,,,,.,,..,,...,...,,,.,...,.,,,,..,,,,,
+#DHM7ZBQNZYPC5UC6UT7TWK3VEGWATKSDNG4ZP5VTCYLCR4ZB6YLSMVIEITA2LY5HNQIIBEQODBLVW
+#\\\|IOGZ26Y7OZ5OJWYYJRM3PPR3XMOR2DKMSLUJUMBX2IMAWOHFE56 \ / AMOS7 \ YOURUM ::
+#\[7]XQG6GSESZSMDO2Q62H5GYNOO27V7IOAUK6VVOOJX5XMS65KNFECY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

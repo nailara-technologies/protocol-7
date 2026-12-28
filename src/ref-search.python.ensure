@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = ref-search.python.ensure
+# descr = load the cv2 and onnx worker once
+
+return TRUE if <ref-search.python.ready>;
+eval {
+    <[base.perlmod.autoload]>->('Inline::Python');
+    ## the source text lives in a data key its module sets when run ##
+    <[ref-search.python.source]> if not defined <ref-search.python.source>;
+    die "python source empty\n"
+        if not length( <ref-search.python.source> // '' );
+    Inline::Python::py_eval( <ref-search.python.source>, 1 );
+    1;
+} or do {
+    <[base.logs]>->(
+        0, 'ref-search python initialization failed : %s', $EVAL_ERROR
+    );
+    return FALSE;
+};
+<ref-search.python.ready> = TRUE;
+return TRUE;
+
+0;
+
+#,,,.,,..,..,,.,,,...,.,,,,..,..,,,..,...,.,,,..,,...,...,..,,...,...,,,.,,.,,
+#MFXK6IKH5IC4GSM4QSFP4P747LKCWLIL4IN4CYKFB6YSHXLCGDJTAGQDNLMLXU7VF6N37SMINQR2M
+#\\\|4CB7HJXPBUNOOBGHJA4GRPCZF2JOY6OZ5LXTXMA5J7DD55OTCZC \ / AMOS7 \ YOURUM ::
+#\[7]3YLNT7QB3FOXNPWO5ER2XH7YXRM45X44W2TTZM3MN5CRJUSOWIBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

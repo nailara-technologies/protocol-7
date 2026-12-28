@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = ref-search.model.verify
+# descr = verify one pinned model asset and return its path
+
+my $kind = shift                       // '';
+my $name = <ref-search.model>->{$kind} // return undef;
+my $pin  = <ref-search.pin>->{$kind}   // '';
+return undef if not length $pin or $pin eq qw| PENDING_SETUP_PIN |;
+my $path = <ref-search.model_dir> . "/$name";
+return undef if not -f $path;
+my $sum = <[chk-sum.bmw.filesum]>->( 384, $path );
+return $sum eq $pin ? $path : undef;
+
+0;
+
+#,,,.,...,.,.,...,,.,,.,,,,,.,,.,,...,,..,,,.,..,,...,...,,..,..,,...,,,,,,..,
+#EKDRFGJRTT2TVTQBBSX7UZUWMFOSJJHIBZM7ROR7VSDLBBJH4GCPZYIUTOWBUQ4ZEXGLF6QDKHW4K
+#\\\|GO3HN67GLICKKJGGE7V33VYHK4RIIL2FWLXVPLK2VKG53LFCTJW \ / AMOS7 \ YOURUM ::
+#\[7]NVGENDFQPTOZ24SEE4KCMUYJJ22345F7O3RNLCMWE365ZJO5UACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

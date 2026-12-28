@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = ref-search.download.next
+# descr = download only the selected full resolution images
+
+my $state = shift;
+if ( $state->{'download_index'} >= $state->{'selected'}->@* ) {
+    <[ref-search.finish]>->($state);
+    return;
+}
+my $index = $state->{'download_index'}++;
+my $item  = $state->{'selected'}[$index];
+my $ext = $item->{'full'} =~ m{\.(jpe?g|png|webp)(?:\?|\z)}i ? lc $1 : 'jpg';
+$item->{'path'} = sprintf '%s/%02d.%s', $state->{'dir'}, $index + 1, $ext;
+<[clients.https.get]>->(
+    {   'url'            => $item->{'full'},
+        'timeout'        => 55,
+        'quiet'          => TRUE,
+        'stream_to_file' => $item->{'path'},
+        'on_done'        => qw| ref-search.handler.download |,
+        'params'         => { 'id' => $state->{'id'}, 'index' => $index }
+    }
+);
+
+0;
+
+#,,.,,..,,,,,,..,,,..,,,.,..,,.,,,.,.,.,.,,,.,..,,...,...,,,,,,.,,..,,..,,,,,,
+#XRLRAIDPJ3HCY2KUZXL2332FR2OQYZ52WS4QENVJDTY3DGW46QV5QDX2FCXL2VUWRUGS4X5PWAXQI
+#\\\|XKGM7MWB6GO3ZSPRSOQLNI7WIHTQ32IEQAGHIMYTI355PKQ6MX7 \ / AMOS7 \ YOURUM ::
+#\[7]62O66SENMFPM56CVJEPLPKFZYMXAO4Q6JQPGKXJUGYQGBNKELSAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

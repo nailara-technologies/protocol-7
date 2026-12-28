@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = ref-search.parse_args
+# descr = parse find arguments and apply strict quality defaults
+
+my $args = shift // '';
+my @parts;
+while ( $args =~ m{"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+)}g ) {
+    push @parts, defined $1 ? $1 : defined $2 ? $2 : $3;
+}
+my $opt = {
+    'query'   => '',
+    'count'   => 6,
+    'start'   => 200,
+    'min_px'  => 1024,
+    'origin'  => qw| user |,
+    'mode'    => qw| scene |,
+    'loose'   => FALSE,
+    'subject' => '',
+    'like'    => []
+};
+foreach my $part (@parts) {
+    if ( $part eq qw| :loose: | ) { $opt->{'loose'} = TRUE; next }
+    if ( $part =~ m|^(\w+)=(.*)$|s ) {
+        my ( $key, $value ) = ( $1, $2 );
+        return { 'error' => "unknown option : $key" }
+            if $key !~ m{^(?:count|start|subject|min_px|like|mode|origin)$};
+        $opt->{$key} = $value;
+        next;
+    }
+    $opt->{'query'} .= ' ' if length $opt->{'query'};
+    $opt->{'query'} .= $part;
+}
+$opt->{'query'} =~ s{^\s+|\s+$}{}g;
+return { 'error' => 'query required' } if not length $opt->{'query'};
+foreach my $key (qw| count start min_px |) {
+    return { 'error' => "$key must be a positive integer" }
+        if $opt->{$key} !~ m|^\d+$|
+        or $opt->{$key} < 1;
+}
+return { 'error' => 'count above 34 refused' }  if $opt->{'count'} > 34;
+return { 'error' => 'start above 500 refused' } if $opt->{'start'} > 500;
+return { 'error' => 'mode must be scene or litter' }
+    if $opt->{'mode'} !~ m{^(?:scene|litter)$};
+return { 'error' => 'origin must be user or zenka' }
+    if $opt->{'origin'} !~ m{^(?:user|zenka)$};
+my $like = ref $opt->{'like'} ? '' : $opt->{'like'} // '';
+$opt->{'like'} = [ grep {length} split m|,|, $like ];
+return { 'error' => 'like reference not found' }
+    if grep { not -f $ARG } $opt->{'like'}->@*;
+return $opt;
+
+0;
+
+#,,.,,,..,,.,,.,,,,,,,,..,,..,,..,.,,,..,,,,,,..,,...,...,...,,,.,.,,,,.,,,..,
+#U6HDSEKTLM5W3NDWZM3Q465P7JT4PCEK22PFXNZ7J3XTGWZVNM5EZRBT2BC5TRVVJZELWHO44UVM2
+#\\\|OBZFSLSATMJVJL2SYYZIOVVBYKSMSFUUXY4ESYSBUUO5XZHGFFP \ / AMOS7 \ YOURUM ::
+#\[7]KVRWIC33ILHIHELPPICDNE72S3ZD3ANYPJKCNCD4MCHA7SWEFSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = ref-search.provider.request
+# descr = request one provider start set through the async https client
+
+my ( $state, $provider, $page ) = @ARG;
+$page //= 1;
+my $query = uri_escape( $state->{'opt'}{'query'} );
+my $limit = $state->{'opt'}{'start'};
+my ( $url, $headers );
+if ( $provider eq qw| openverse | ) {
+    ## anonymous requests : at most 20 per page, the handler pages on ##
+    my $page_size = $limit < 20 ? $limit : 20;
+    $url = "https://api.openverse.org/v1/images/?q=$query&p"
+        . "age_size=$page_size&page=$page&license_type=all";
+    $headers = { 'User-Agent' => qw| Protocol-7-ref-search/1 | };
+} else {
+    my $page_size = $limit < 80 ? $limit : 80;
+    $url = "https://api.pexels.com/v1/search?query"
+        . "=$query&per_page=$page_size&page=$page";
+    $headers = {
+        'Authorization' => $state->{'key'},
+        'User-Agent'    => qw| Protocol-7-ref-search/1 |
+    };
+}
+<[clients.https.get]>->(
+    {   'url'     => $url,
+        'headers' => $headers,
+        'timeout' => 34,
+        'on_done' => qw| ref-search.handler.provider |,
+        'params'  => {
+            'id'       => $state->{'id'},
+            'provider' => $provider,
+            'page'     => $page
+        }
+    }
+);
+
+0;
+
+#,,.,,.,.,,,,,..,,...,.,,,,,.,...,,,.,,,.,,.,,..,,...,..,,.,,,..,,.,.,.,,,.,.,
+#WSHTF555IQ4JPGSPNZ7UQFMUPHMK3DZ35LCMUBDWN2PXGOPWF5HJCBESAVF3UBAGQUJ2XAYTEDZOI
+#\\\|DYJYDK45YLAKMBAYBXDI2H3ROS3S6XWU2NECWVKB4DFXTTZ2PPW \ / AMOS7 \ YOURUM ::
+#\[7]MAAAXW6KVWXWV2LGRMBLPXIMSKZIZBLIJOIKEC2RZOFJ3BA6PYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,129 @@
+## [:< ##
+
+# name  = ref-search.decode_response
+# descr = decode an external provider response into native perl values
+
+my $text  = shift // '';
+my $pos   = 0;
+my $error = '';
+my ( $value_of, $string_of, $array_of, $hash_of );
+my $skip = sub { $pos++ while substr( $text, $pos, 1 ) =~ m|\s| };
+$string_of = sub {
+    $pos++;
+    my $out = '';
+    while ( $pos < length $text ) {
+        my $char = substr( $text, $pos++, 1 );
+        return $out if $char eq '"';
+        if ( $char eq "\\" ) {
+            my $escape = substr( $text, $pos++, 1 );
+            if ( $escape eq 'u' ) {
+                my $hex = substr( $text, $pos, 4 );
+                $pos += 4;
+                $out .= chr hex $hex;
+            } else {
+                my %map = (
+                    '"'  => '"',
+                    '\\' => "\\",
+                    '/'  => '/',
+                    'b'  => "\b",
+                    'f'  => "\f",
+                    'n'  => "\n",
+                    'r'  => "\r",
+                    't'  => "\t"
+                );
+                return undef if not exists $map{$escape};
+                $out .= $map{$escape};
+            }
+        } else {
+            $out .= $char;
+        }
+    }
+    $error = 'unterminated string';
+    return undef;
+};
+$array_of = sub {
+    $pos++;
+    my @out;
+    $skip->();
+    return \@out if substr( $text, $pos++, 1 ) eq ']';
+    $pos--;
+    while ( $pos < length $text ) {
+        my $value = $value_of->();
+        return undef if $error;
+        push @out, $value;
+        $skip->();
+        my $char = substr( $text, $pos++, 1 );
+        return \@out if $char eq ']';
+        if ( $char ne ',' ) {
+            $error = 'array separator expected';
+            return undef;
+        }
+    }
+    $error = 'unterminated array';
+    return undef;
+};
+$hash_of = sub {
+    $pos++;
+    my %out;
+    $skip->();
+    return \%out if substr( $text, $pos++, 1 ) eq '}';
+    $pos--;
+    while ( $pos < length $text ) {
+        $skip->();
+        if ( substr( $text, $pos, 1 ) ne '"' ) {
+            $error = 'object key expected';
+            return undef;
+        }
+        my $key = $string_of->();
+        $skip->();
+        if ( substr( $text, $pos++, 1 ) ne ':' ) {
+            $error = 'object colon expected';
+            return undef;
+        }
+        my $value = $value_of->();
+        return undef if $error;
+        $out{$key} = $value;
+        $skip->();
+        my $char = substr( $text, $pos++, 1 );
+        return \%out if $char eq '}';
+        if ( $char ne ',' ) {
+            $error = 'object separator expected';
+            return undef;
+        }
+    }
+    $error = 'unterminated object';
+    return undef;
+};
+$value_of = sub {
+    $skip->();
+    my $char = substr( $text, $pos, 1 );
+    return $string_of->() if $char eq '"';
+    return $array_of->()  if $char eq '[';
+    return $hash_of->()   if $char eq '{';
+    if (substr( $text, $pos )
+        =~ m{\A(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)} ) {
+        $pos += length $1;
+        return 0 + $1;
+    }
+    foreach my $word (qw| true false null |) {
+        if ( substr( $text, $pos, length $word ) eq $word ) {
+            $pos += length $word;
+            return $word eq 'true' ? 1 : $word eq 'false' ? 0 : undef;
+        }
+    }
+    $error = 'unexpected value';
+    return undef;
+};
+my $value = $value_of->();
+$skip->();
+$error = 'trailing response data' if $pos != length $text;
+return { 'error' => $error }      if $error;
+return $value;
+
+0;
+
+#,,..,.,,,..,,.,.,.,.,...,,,.,...,,..,.,,,,,,,..,,...,...,,,.,,.,,.,.,,..,...,
+#UWGDVQHC2YFX3HZKWLAYQSUBTIWYTJITEIRBCOMXHI63AEFSQODIXRCECF4TJAVLMDR7KJB6OQVEE
+#\\\|JYMNRO4ZY2VBM4RVKPDGFHD6K7GTVGQNR5IP5MDNXHXRA3L2H4L \ / AMOS7 \ YOURUM ::
+#\[7]R7EMRPOGQCNLW2N6R3BTJFAMBH4PKTH2BXUKSZ5CSX3JRSJEDKAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

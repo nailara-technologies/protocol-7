@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = ref-search.score
+# descr = rank deduplicated thumbnails by query and reference embeddings
+
+my $state = shift;
+my $items = <[ref-search.dedup]>->( $state->{'filtered'} // [] );
+if ( not $items->@* ) {
+    <[ref-search.finish]>->($state);
+    return;
+}
+my $image  = <[ref-search.model.verify]>->('image');
+my $text   = <[ref-search.model.verify]>->('text');
+my $vocab  = <[ref-search.model.verify]>->('vocab');
+my $merges = <[ref-search.model.verify]>->('merges');
+if (   not( $image and $text and $vocab and $merges )
+    or not <[ref-search.python.ensure]> ) {
+    push $state->{'notes'}->@*, 'ranking unavailable : run ref-search.set-up';
+    <[ref-search.finish]>->($state);
+    return;
+}
+my @refs;
+eval {
+    my $query
+        = Inline::Python::py_call_function( '__main__', 'text_embedding',
+        $state->{'opt'}{'query'},
+        $text, $vocab, $merges );
+    push @refs,
+        Inline::Python::py_call_function( '__main__', 'image_embedding',
+        $ARG, $image )
+        foreach $state->{'opt'}{'like'}->@*;
+    foreach my $item ( $items->@* ) {
+        my $embedding = Inline::Python::py_call_function( '__main__',
+            'image_embedding', $item->{'thumb_path'}, $image );
+        $item->{'query_score'} = Inline::Python::py_call_function( '__main__',
+            'cosine', $query, $embedding );
+        my @scores = map {
+            Inline::Python::py_call_function( '__main__',
+                'cosine', $ARG, $embedding )
+        } @refs;
+        $item->{'like_score'} = @scores ? ( List::Util::max(@scores) ) : 0;
+        $item->{'style_score'}
+            = @scores ? $item->{'like_score'} : $item->{'light'} // 0.5;
+        $item->{'embedding'} = $embedding;
+    }
+    1;
+} or do {
+    push $state->{'notes'}->@*, "ranking failed : $EVAL_ERROR";
+    <[ref-search.finish]>->($state);
+    return;
+};
+$state->{'ranked'} = <[ref-search.rank]>->( $items, $state->{'opt'}{'mode'} );
+$state->{'selected'}
+    = [ splice $state->{'ranked'}->@*, 0, $state->{'opt'}{'count'} ];
+$state->{'download_index'} = 0;
+<[ref-search.download.next]>->($state);
+
+0;
+
+#,,.,,,,.,,.,,.,,,,,,,,.,,,,,,,,.,.,.,,,,,..,,..,,...,...,,..,,,.,,,.,,.,,.,,,
+#PX64IZFMASX5HCFO6ECOLJ324B73PROMW4XZALBCNS7M6VMNSMNQMWM7VKSX2VFMWUCXXQMDAGG56
+#\\\|CSVGR7BZC5QPEZVHVLLS2XB2HEP5WRZIVKIZXHV6WBTDVDBVMYB \ / AMOS7 \ YOURUM ::
+#\[7]5IMDH6TSXJUFALWPL4QURPELAYCODKX3LTXLGPJFWRR5QQX2X6DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

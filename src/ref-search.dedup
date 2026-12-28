@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = ref-search.dedup
+# descr = deduplicate candidates by dHash hamming distance
+
+my ( $items, $distance ) = @ARG;
+$distance //= 5;
+my @kept;
+ITEM: foreach my $item ( $items->@* ) {
+    my $hash = $item->{'dhash'} // '';
+    next ITEM if not length $hash;
+    foreach my $old (@kept) {
+        my $other = $old->{'dhash'} // '';
+        next if length($other) != length($hash);
+        my $different = 0;
+        $different
+            += ( substr( $hash, $ARG, 1 ) ne substr( $other, $ARG, 1 ) )
+            foreach 0 .. length($hash) - 1;
+        next ITEM if $different <= $distance;
+    }
+    push @kept, $item;
+}
+return \@kept;
+
+0;
+
+#,,.,,,..,,,.,...,..,,,..,.,,,.,,,,.,,.,.,...,..,,...,..,,..,,.,,,...,.,.,...,
+#4MD2W6O6QCMVK5FF25M2EAHBYP36TPLDGQXEHHMPWHQ27G56ET3G2WT5DFQHTWFDYHDTSU5WUE3EM
+#\\\|52TH5HITD5IV2GV6DALFDVP24D7LQKPTZYTIHT5QX4LLUYDOB7G \ / AMOS7 \ YOURUM ::
+#\[7]YKTBYSSVTDTNNMVXM45KOUR4KLEG67NCWOZUPZFXKRSPACKTPAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=/var/protocol-7/ref-search/models
+base=https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main
+mkdir -p "$root"
+chgrp protocol-7 "$root"
+chmod 0750 "$root"
+fetch() {
+    local remote=$1 local_name=$2
+    if [ ! -s "$root/$local_name" ]; then
+        curl --fail --location --retry 7 --retry-all-errors --continue-at - \
+            --output "$root/$local_name.part" "$base/$remote"
+        mv "$root/$local_name.part" "$root/$local_name"
+    fi
+}
+fetch onnx/vision_model.onnx clip-vit-b32-visual.onnx
+fetch onnx/text_model.onnx clip-vit-b32-text.onnx
+fetch vocab.json clip-vocab.json
+fetch merges.txt clip-merges.txt
+python3 - "$root" <<'PY'
+import json
+import pathlib
+import sys
+root = pathlib.Path(sys.argv[1])
+with (root / 'clip-vocab.json').open(encoding='utf-8') as source:
+    vocab = json.load(source)
+with (root / 'clip-vocab.p7').open('w', encoding='utf-8') as target:
+    for token, number in vocab.items():
+        target.write(f'{token} = {number}\n')
+with (root / 'clip-merges.txt').open(encoding='utf-8') as source:
+    lines = source.readlines()
+with (root / 'clip-merges.p7').open('w', encoding='utf-8') as target:
+    target.writelines(lines)
+PY
+perl -MCrypt::Misc=encode_b32r -MDigest::BMW -MFile::Basename - "$root" <<'PL'
+use v5.32;
+use strict;
+use warnings;
+my $root = shift;
+my $pins = "$root/model-pins.p7";
+my %existing;
+if (open my $old, '<', $pins) {
+    while (<$old>) { $existing{$1} = $2 if /^(\w+) = (\S+)/ }
+    close $old;
+}
+open my $out, '>', "$pins.new" or die $!;
+foreach my $kind (qw| image text vocab merges |) {
+    my %name = ( image => 'clip-vit-b32-visual.onnx', text => 'clip-vit-b32-text.onnx',
+        vocab => 'clip-vocab.p7', merges => 'clip-merges.p7' );
+    open my $fh, '<:raw', "$root/$name{$kind}" or die $!;
+    my $sum = encode_b32r(Digest::BMW->new(384)->addfile($fh)->digest);
+    close $fh;
+    die "$kind does not match its installation pin\n"
+        if exists $existing{$kind} and $existing{$kind} ne $sum;
+    print {$out} "$kind = $sum\n";
+}
+close $out or die $!;
+rename "$pins.new", $pins or die $!;
+chmod 0640, $pins;
+PL
+rm -f "$root/clip-vocab.json" "$root/clip-merges.txt"
+chgrp protocol-7 "$root"/*
+chmod 0640 "$root"/*
+printf 'models installed and pinned in %s\n' "$root"
+
+#,,.,,,,.,,.,,.,.,,.,,,,.,.,,,.,,,...,...,...,..,,...,.,.,.,.,.,,,.,.,,,.,,..,
+#27OO5QRHVEAGPH3GDCFXUFKYQXG5NJ4WIV4GTQKZRIUNSREKCFAUNQIESLNO7FZVUZDGOCOWM57BC
+#\\\|UTWGZPWGHL366BJULAHE55EQQB7LYZM2F4F5SOJKMH26JJQ5VCX \ / AMOS7 \ YOURUM ::
+#\[7]YL5PCST3YO34ZTDYUSJCAQBWOAWB56AZYE5JD4TIYD4R7XT7SKDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

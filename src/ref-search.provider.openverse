@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = ref-search.provider.openverse
+# descr = normalise an openverse image response
+
+my $response = shift;
+my $decoded
+    = ref $response eq qw| HASH | && exists $response->{'results'}
+    ? $response
+    : <[ref-search.decode_response]>->($response);
+return { 'error' => $decoded->{'error'} // 'invalid openverse response' }
+    if ref $decoded ne qw| HASH |
+    or ref $decoded->{'results'} ne qw| ARRAY |;
+my @items;
+foreach my $row ( $decoded->{'results'}->@* ) {
+    next if ref $row ne qw| HASH |;
+    my $full  = $row->{'url'}       // '';
+    my $thumb = $row->{'thumbnail'} // $full;
+    next if $full !~ m|^https?://| or $thumb !~ m|^https?://|;
+    push @items,
+        {
+        'provider' => qw| openverse |,
+        'thumb'    => $thumb,
+        'full'     => $full,
+        'w'        => 0 + ( $row->{'width'}  // 0 ),
+        'h'        => 0 + ( $row->{'height'} // 0 ),
+        'license'  => join( ' ',
+            grep {length} $row->{'license'} // '',
+            $row->{'license_version'} // '' ),
+        'author' => $row->{'creator'}             // qw| unknown |,
+        'page'   => $row->{'foreign_landing_url'} // $full,
+        'title'  => $row->{'title'}               // ''
+        };
+}
+return \@items;
+
+0;
+
+#,,..,,,.,,,,,.,,,.,,,,.,,.,.,,.,,.,,,.,.,,..,..,,...,...,,.,,,,.,.,,,..,,,..,
+#EIZPBXJPG5YWC7RVKBWMSFHTOYMPXRQYYCTCSZD4VR2VNZPQZSVH6GDRBGNFUDA32LANOMJ4TWN3I
+#\\\|4MKQO5N4XQ4WF6Q2VCPUO44Y7SJT4PJVHX4D7MZZCNPCLRSACF2 \ / AMOS7 \ YOURUM ::
+#\[7]GJYKYG5LQ3S65IHEQCNR6CF6EX4ZESNTORRTXBFT6BHZ6A5NJ4BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

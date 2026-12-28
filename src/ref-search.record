@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = ref-search.record
+# descr = write one native p7 provenance and scoring record
+
+my ( $path, $item ) = @ARG;
+my $record = "$path.p7";
+open my $fh, '>:encoding(UTF-8)', $record
+    or return "record open failed : $OS_ERROR";
+my $quote = sub {
+    my $value = shift // '';
+    $value =~ s|([\\'])|\\$1|g;
+    $value =~ s|\r?\n| |g;
+    return "'$value'";
+};
+foreach my $key (
+    qw| provider source_url page_url license author checksum query_score like_score style_score score reason |
+) {
+    my $field
+        = $key eq 'source_url' ? 'full'
+        : $key eq 'checksum'   ? 'bmw384'
+        :                        $key;
+    print {$fh} "$key = ", $quote->( $item->{$field} ), "\n"
+        or return "record write failed : $OS_ERROR";
+}
+close $fh or return "record close failed : $OS_ERROR";
+chmod 0640, $record;
+return '';
+
+0;
+
+#,,..,.,.,.,.,,,,,...,...,.,,,,..,,..,...,,,,,..,,...,...,,.,,,.,,.,.,...,.,,,
+#VDKIDU6TRMIX5PZPU5MZL54DWMVBW64B74HKSIRB5HI6ENMQK74ZMCNPN6EUDRSEKTML2YG4J7SHE
+#\\\|GORBFDFAIHDPYFRVPCTN5TIPXLJBRN22BQGSPSK7RJ3DUAFUSHH \ / AMOS7 \ YOURUM ::
+#\[7]JM4DFOLR6VWQ77PBS6HQJCVCFRZH7WMNMQJAZQN7HTDN2FZ7U6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

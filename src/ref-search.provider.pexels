@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = ref-search.provider.pexels
+# descr = normalise a pexels image response
+
+my $response = shift;
+my $decoded
+    = ref $response eq qw| HASH | && exists $response->{'photos'}
+    ? $response
+    : <[ref-search.decode_response]>->($response);
+return { 'error' => $decoded->{'error'} // 'invalid pexels response' }
+    if ref $decoded ne qw| HASH |
+    or ref $decoded->{'photos'} ne qw| ARRAY |;
+my @items;
+foreach my $row ( $decoded->{'photos'}->@* ) {
+    next if ref $row ne qw| HASH | or ref $row->{'src'} ne qw| HASH |;
+    my $full  = $row->{'src'}{'original'} // '';
+    my $thumb = $row->{'src'}{'medium'}   // $full;
+    next if $full !~ m|^https?://| or $thumb !~ m|^https?://|;
+    push @items,
+        {
+        'provider' => qw| pexels |,
+        'thumb'    => $thumb,
+        'full'     => $full,
+        'w'        => 0 + ( $row->{'width'}  // 0 ),
+        'h'        => 0 + ( $row->{'height'} // 0 ),
+        'license'  => 'Pexels License',
+        'author'   => $row->{'photographer'} // qw| unknown |,
+        'page'     => $row->{'url'}          // $full,
+        'title'    => $row->{'alt'}          // ''
+        };
+}
+return \@items;
+
+0;
+
+#,,.,,,.,,,,,,,.,,,.,,,,.,.,.,,.,,.,.,,.,,.,,,..,,...,...,..,,...,,.,,,..,..,,
+#ESIYGBJFM57KDC5NEKOYPOST4QPD6JNPCBM4TU5GZETJY6RCJZFVN6YA3PH56IPTFY7KQXBFOE4LM
+#\\\|537H642QST4B5ZS5JB6O5C74SBZPRGIT5UK2PZKDVVK2P4DDGNC \ / AMOS7 \ YOURUM ::
+#\[7]T7XRTQEAQPKQDRAK6T7J35XRRSYPKXYLHV4TTAIAWOAZ3RCWBUBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

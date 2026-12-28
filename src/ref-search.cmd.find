@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = ref-search.cmd.find
+# param = <query> [count start subject like mode origin]
+# descr = licensed local reference image discovery
+
+my $params = shift // {};
+my $opt    = <[ref-search.parse_args]>->( $params->{'args'} );
+return { 'mode' => qw| false |, 'data' => $opt->{'error'} }
+    if defined $opt->{'error'};
+return { 'mode' => qw| false |, 'data' => 'find needs a deferred reply' }
+    if not defined $params->{'reply_id'};
+my $id  = <[base.ntime.b32]> . '-' . <[base.prng.chars-anum]>->(7);
+my $dir = <ref-search.output_dir> . "/$id";
+my ( $made, $why ) = <[file.make_path]>->( "$dir/thumbs", 0750 );
+return { 'mode' => qw| false |, 'data' => "output directory failed : $why" }
+    if not $made and not -d "$dir/thumbs";
+my $key_file = <ref-search.keys_dir> . '/pexels';
+my $key      = '';
+
+if ( open my $fh, '<', $key_file ) {
+    $key = <$fh> // '';
+    close $fh;
+    $key =~ s{^\s+|\s+$}{}g;
+}
+my $policy = <[ref-search.policy]>->( $opt->{'origin'}, length $key );
+my $state  = {
+    'id'          => $id,
+    'dir'         => $dir,
+    'opt'         => $opt,
+    'key'         => $key,
+    'reply_id'    => $params->{'reply_id'},
+    'pending'     => 0,
+    'items'       => [],
+    'notes'       => length( $policy->{'note'} ) ? [ $policy->{'note'} ] : [],
+    'thumb_index' => 0,
+    'download_index' => 0,
+    'delivered'      => []
+};
+<ref-search.jobs>->{$id} = $state;
+<[base.zenki.pause_ondemand_timeout]>;
+foreach my $provider ( $policy->{'providers'}->@* ) {
+    next if $provider eq 'pexels' and not length $key;
+    $state->{'pending'}++;
+    <[ref-search.provider.request]>->( $state, $provider );
+}
+<[ref-search.finish]>->($state) if not $state->{'pending'};
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,,.,...,...,,,,,...,...,,,,,...,.,,,,,.,,,,,..,,...,..,,,,.,...,.,.,,,.,.,,,
+#ROKCTJE4TJPXFF4RW7K37DPSZ5AGVWSB3TKGDVTN4EYCD2AODQ5TWSIAHRRY23R3Y3KV76I7CIMQS
+#\\\|4OEZQGAXFOTSYGKBEIEIGW4WSN76RQE45YMH54HMPVILAPG6QBI \ / AMOS7 \ YOURUM ::
+#\[7]6S62U2CWYMOSMMMXDYO2NUCRUHGVU52RM5YQ3YOJMMIWJ52CD2BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

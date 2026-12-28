@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = ref-search.handler.provider
+# descr = collect normalised provider candidates
+
+my $result   = shift;
+my $state    = <ref-search.jobs>->{ $result->{'params'}{'id'} } // return;
+my $provider = $result->{'params'}{'provider'};
+if ( not $result->{'ok'} and $state->{'got'}{$provider} ) {
+    ## a throttle after the first pages : keep what arrived ##
+    push $state->{'notes'}->@*,
+          "$provider stopped paging after "
+        . $state->{'got'}{$provider} . ' : '
+        . ( $result->{'error'} // $result->{'status'} // 'request error' );
+} elsif ( not $result->{'ok'} ) {
+    push $state->{'notes'}->@*, "$provider failed : "
+        . ( $result->{'error'} // $result->{'status'} // 'request error' );
+} else {
+    my $module = "ref-search.provider.$provider";
+    my $items  = <[$module]>->( $result->{'body'} );
+    if ( ref $items eq qw| ARRAY | ) {
+        push $state->{'items'}->@*, $items->@*;
+        ## page on while full pages arrive and the start set is not reached ##
+        my $page = $result->{'params'}{'page'} // 1;
+        $state->{'got'}{$provider} += scalar $items->@*;
+        if (    $items->@*
+            and $state->{'got'}{$provider} < $state->{'opt'}{'start'}
+            and $page < 21 ) {
+            ## a polite pause between pages [ anonymous rate limits ] ##
+            my $delay = <[base.interval.next]>->(
+                {   'type'  => qw| ref-search-provider |,
+                    'state' => ( $state->{'interval'}{$provider} //= {} )
+                }
+            ) // 2.1;
+            <[event.add_timer]>->(
+                {   'after'   => $delay,
+                    'repeat'  => FALSE,
+                    'handler' => qw| ref-search.handler.page_timer |,
+                    'data'    => {
+                        'id'       => $state->{'id'},
+                        'provider' => $provider,
+                        'page'     => $page + 1
+                    },
+                    'desc' => 'ref-search next provider page',
+                }
+            );
+            return 0;
+        }
+    } else {
+        push $state->{'notes'}->@*,
+            "$provider response : " . ( $items->{'error'} // 'invalid' );
+    }
+}
+$state->{'pending'}--;
+<[ref-search.thumb.next]>->($state) if not $state->{'pending'};
+
+0;
+
+#,,.,,,,,,.,.,...,...,,,,,..,,,,.,.,,,...,,.,,..,,...,...,.,,,.,.,,,,,,,,,,,,,
+#GDUPGRQR5JFCDJ4IYYACC6GYL5UIJUOJF2AT2EDXXRQM5NC5WXEI5WIGS55EMCDPEW7KBB43W3RWS
+#\\\|5SE64PFNIXKX37EVOD5543WBWUNJKTWFUCWYLKIUJBIHLV74Z3X \ / AMOS7 \ YOURUM ::
+#\[7]FXTMHPNXHYW6G7ECUYUDHCUWIRFQIPH5NJZEQSUMR4U5GA3GTEDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

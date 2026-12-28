@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = ref-search.finish
+# descr = publish interest and answer one line per delivered file
+
+my $state = shift;
+return if $state->{'finished'};
+$state->{'finished'} = TRUE;
+<[ref-search.publish_interest]>->( $state->{'opt'}, $state->{'delivered'} );
+my @lines = map {
+    sprintf '%s : %dx%d : score %.4f : %s : %s : %s : %s',
+        $ARG->{'path'}, $ARG->{'w'}, $ARG->{'h'}, $ARG->{'score'},
+        $ARG->{'provider'}, $ARG->{'license'}, $ARG->{'author'},
+        $ARG->{'reason'}
+} $state->{'delivered'}->@*;
+push @lines, 'note : ' . $ARG foreach $state->{'notes'}->@*;
+push @lines,
+    'dropped : '
+    . join( ' : ',
+    map {"$ARG $state->{'drop'}{$ARG}"} sort keys $state->{'drop'}->%* )
+    if keys( ( $state->{'drop'} // {} )->%* );
+push @lines, 'no images passed the funnel' if not @lines;
+<[base.callback.cmd_reply]>->(
+    $state->{'reply_id'},
+    { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" }
+);
+<[base.zenki.resume_ondemand_timeout]>;
+delete <ref-search.jobs>->{ $state->{'id'} };
+
+0;
+
+#,,,,,,..,,..,,,.,,.,,,,,,,..,...,,,,,.,.,.,,,..,,...,...,..,,..,,,,.,,..,,,,,
+#FGWFWUBRE2FE5YZC7FPALVRRRJIVDVRHEWWFHXDA6ULTOHXKPLONVQELYIGLCS76GG4G44EGMRL5U
+#\\\|ACQRRK4S4HF7MTFDLHZGYTTWSRHINAN2HVJJ4JLG777IHOJZNZJ \ / AMOS7 \ YOURUM ::
+#\[7]YPQJ64Z7AR4RCW5EGCEV5CDDWTX6FSMFIWJNYJ7I3RTMHNWHTABQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

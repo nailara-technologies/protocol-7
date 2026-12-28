@@ -1,0 +1,66 @@
+## [:< ##
+
+# name  = ref-search.handler.download
+# descr = recheck a full image and write its native provenance record
+
+my $result = shift;
+my $state  = <ref-search.jobs>->{ $result->{'params'}{'id'} } // return;
+my $item   = $state->{'selected'}[ $result->{'params'}{'index'} ];
+if (    ( $result->{'status'} // 0 ) =~ m|^30[12378]$|
+    and length( $result->{'headers'}{'location'} // '' )
+    and ( $result->{'params'}{'redirects'} // 0 ) < 3 ) {
+    <[clients.https.get]>->(
+        {   'url'            => $result->{'headers'}{'location'},
+            'timeout'        => 55,
+            'quiet'          => TRUE,
+            'stream_to_file' => $item->{'path'},
+            'on_done'        => qw| ref-search.handler.download |,
+            'params'         => {
+                'id'        => $state->{'id'},
+                'index'     => $result->{'params'}{'index'},
+                'redirects' => ( $result->{'params'}{'redirects'} // 0 ) + 1
+            }
+        }
+    );
+    return;
+}
+if ( $result->{'ok'} and -f $item->{'path'} ) {
+    my $metrics = <[ref-search.metrics]>->( $item->{'path'}, '' );
+    ## min_px on the long side, as the prefilter judges it ##
+    my $min_px = $state->{'opt'}{'min_px'};
+    $min_px = 640 if $state->{'opt'}{'loose'} and $min_px > 640;
+    my ( $w, $h )
+        = ( $metrics->{'actual_w'} // 0, $metrics->{'actual_h'} // 0 );
+    my $sharp = $metrics->{'sharpness'} // 0;
+    my $floor = $state->{'opt'}{'loose'} ? 13 : 34;
+    $item->{'check'} = sprintf '%dx%d sharpness %.1f', $w, $h, $sharp;
+    if (    $metrics->{'decoded'}
+        and ( $w > $h ? $w : $h ) >= $min_px * 0.98
+        and $sharp >= $floor ) {
+        $item->{'w'}         = $metrics->{'actual_w'};
+        $item->{'h'}         = $metrics->{'actual_h'};
+        $item->{'sharpness'} = $metrics->{'sharpness'};
+        $item->{'bmw384'} = <[chk-sum.bmw.filesum]>->( 384, $item->{'path'} );
+        my $why = <[ref-search.record]>->( $item->{'path'}, $item );
+        if ( not length $why ) {
+            chmod 0640, $item->{'path'};
+            push $state->{'delivered'}->@*, $item;
+        } else {
+            push $state->{'notes'}->@*, $why;
+        }
+    } else {
+        ## a rejected download leaves no file behind ##
+        unlink $item->{'path'};
+        push $state->{'notes'}->@*,
+            'full image failed size or sharpness check : ' . $item->{'check'};
+    }
+}
+<[ref-search.download.next]>->($state);
+
+0;
+
+#,,.,,.,.,,..,,,.,.,.,,.,,,..,,,,,.,.,,..,.,,,..,,...,...,.,,,,,,,...,.,,,..,,
+#QDNW7PPUTNPPQYHZT5SR6D5KRIZLZGH77TKNIJPKCWAIPHL2EANO3ADSNMNU5UNA4YQNB55SLRYGQ
+#\\\|7S2U4XFJRQT5CJOGWKY2RK7ZFV7N5XKXZPRQUVBBBRQWMFY2KS4 \ / AMOS7 \ YOURUM ::
+#\[7]5ALYOSEHNSBNPTKYUV2S2WE233OCMQNUX6GUPBPAM3JRGQIVD2DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

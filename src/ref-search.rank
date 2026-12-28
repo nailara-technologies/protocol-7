@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = ref-search.rank
+# descr = combine text, reference, sharpness and subject steering scores
+
+my ( $items, $mode ) = @ARG;
+$mode //= qw| scene |;
+foreach my $item ( $items->@* ) {
+    my $query = $item->{'query_score'}  // 0;
+    my $like  = $item->{'like_score'}   // 0;
+    my $sharp = $item->{'sharpness'}    // 0;
+    my $style = $item->{'style_score'}  // $like;
+    my $area  = $item->{'subject_area'} // 0;
+    $item->{'score'}
+        = $mode eq qw| litter |
+        ? 0.44 * $query + 0.37 * $like + 0.15 * $style + 0.04 * $area
+        : 0.66 * $query + 0.25 * $like + 0.09 * $style;
+    $item->{'score'} += 0.01 * ( log( $sharp + 1 ) / log(101) );
+    $item->{'reason'} = sprintf '%s query %.3f refs %.3f sharp %.1f',
+        $mode, $query, $like, $sharp;
+}
+return [ sort { $b->{'score'} <=> $a->{'score'} } $items->@* ];
+
+0;
+
+#,,..,,,.,.,.,,.,,..,,,,,,,,.,.,.,,..,,,,,...,..,,...,...,,,.,.,.,.,.,,,,,..,,
+#OPW44NI43XUFQ7U6T4JIRZVH6ZOIIUO2DKSGHUOHIIYFDI3VRHXCNWW7MMBGUCMNZXBIB6QXTQ2CI
+#\\\|ORX7VS5SQYL5HIE3QQ2Z6TWLGELHJMX2VZLTXWR3KBU4A3SOJVL \ / AMOS7 \ YOURUM ::
+#\[7]DWT53BDXT6W63MK2KI6GNTZXKT5OOERS4UNQMJ74V5E5QAWEWSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

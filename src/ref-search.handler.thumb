@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = ref-search.handler.thumb
+# descr = measure one thumbnail and continue the thumbnail queue
+
+my $result = shift;
+my $state  = <ref-search.jobs>->{ $result->{'params'}{'id'} } // return;
+my $item   = $state->{'items'}[ $result->{'params'}{'index'} ];
+if (    ( $result->{'status'} // 0 ) =~ m|^30[12378]$|
+    and length( $result->{'headers'}{'location'} // '' )
+    and ( $result->{'params'}{'redirects'} // 0 ) < 3 ) {
+    <[clients.https.get]>->(
+        {   'url'            => $result->{'headers'}{'location'},
+            'timeout'        => 21,
+            'quiet'          => TRUE,
+            'stream_to_file' => $item->{'thumb_path'},
+            'on_done'        => qw| ref-search.handler.thumb |,
+            'params'         => {
+                'id'        => $state->{'id'},
+                'index'     => $result->{'params'}{'index'},
+                'redirects' => ( $result->{'params'}{'redirects'} // 0 ) + 1
+            }
+        }
+    );
+    return;
+}
+if ( $result->{'ok'} and -f $item->{'thumb_path'} ) {
+    my $metrics = <[ref-search.metrics]>->(
+        $item->{'thumb_path'}, $state->{'opt'}{'subject'}
+    );
+    my $why = <[ref-search.prefilter]>->( $item, $state->{'opt'}, $metrics );
+    ## tally drop reasons for the reply ##
+    $state->{'drop'}{ ( split m{ : }, $why )[0] }++ if length $why;
+    if ( not length $why ) {
+        $item->{$ARG} = $metrics->{$ARG} foreach keys $metrics->%*;
+        push $state->{'filtered'}->@*, $item;
+    }
+}
+if ( $state->{'thumb_index'} < $state->{'items'}->@* ) {
+    <[ref-search.thumb.next]>->($state);
+} else {
+    <[ref-search.score]>->($state);
+}
+
+0;
+
+#,,,,,,,.,,.,,,,,,...,.,.,,.,,..,,,..,...,.,,,..,,...,.,.,...,,.,,.,.,.,.,,,.,
+#3E4YYC7YV2ETY2HVJVXUPAZCQMROEAIV6ZTT43Z7JAH5KF4NV7IDLEQCX6UNHXRZJTS2CQTWLSDDW
+#\\\|2XQNBRZEOADCZYOTMPLEUPEIGZARPKVQ5EQVN7NCQF6UQW7Q4N6 \ / AMOS7 \ YOURUM ::
+#\[7]BS4GLF5VDMVRUEIQJPUWJDJ2TRU42WWU3DZYUQ6SYBJ2OCBDXEAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = ref-search.handler.page_timer
+# descr = request the next provider page after the polite pause
+
+my $data  = eval { $ARG[0]->w->data }            // return 0;
+my $state = <ref-search.jobs>->{ $data->{'id'} } // return 0;
+<[ref-search.provider.request]>->(
+    $state, $data->{'provider'}, $data->{'page'}
+);
+
+0;
+
+#,,,.,.,,,..,,..,,.,.,.,,,.,,,..,,.,,,,.,,,,.,..,,...,...,...,.,,,,.,,..,,,,.,
+#NUSVFMCAX5ZQ326R7BJ6UR4YBKPAQJDLL2PTZLTTUHCN67ST2V4ACEZ7F6KMTY4RY3RABWTEBDSEG
+#\\\|7BUTNCPWROSUWTV5MUV72DP7WJG3YLUDYG7PA5CGSEL4GYJ7YNF \ / AMOS7 \ YOURUM ::
+#\[7]J5XRI6PYBRASJ33MMGDLWORZGG2DKJKPYZ62ABS2MD4PN7IGU4DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = ref-search.policy
+# descr = apply provider policy for the command origin
+
+my ( $origin, $has_pexels_key ) = @ARG;
+return { 'error' => 'invalid origin' }
+    if ( $origin // '' ) !~ m{^(?:user|zenka)$};
+return {
+    'providers' => [qw| openverse pexels |],
+    'note'      => $has_pexels_key ? '' : 'pexels skipped : key absent'
+};
+
+0;
+
+#,,,.,,.,,..,,,,.,,.,,.,.,,.,,,..,.,,,,..,.,.,..,,...,...,..,,,,.,.,.,,.,,.,,,
+#OEX3RR2WCMLUMMJB7FQNZ5FOIBRBB7P7K2CMVE46GLJ6WPY7BSCV4MYZZM6QUP2JF77UDMWLM7NLO
+#\\\|OHKN3I5N6S7RQWIUXPGYOQIGP42DATGBQJ27TZNCMQPOTTOFMV2 \ / AMOS7 \ YOURUM ::
+#\[7]P7LYVTJKOGTVXCQ6XOAHKCNQBFHTQ7GA4YTUATYYFSSSBD4FHYAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

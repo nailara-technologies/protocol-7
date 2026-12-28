@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = ref-search.pre_init
+# descr = imports used by provider requests
+
+<[base.perlmod.autoload]>->('URI::Escape');
+URI::Escape->import(qw| uri_escape |);
+<[base.perlmod.autoload]>->('List::Util');
+
+my $pins = <ref-search.model_dir> . '/model-pins.p7';
+if ( open my $fh, '<', $pins ) {
+    while ( my $line = <$fh> ) {
+        <ref-search.pin>->{$1} = $2 if $line =~ m|^(\w+) = (\S+)|;
+    }
+    close $fh;
+}
+
+0;
+
+#,,..,,..,,..,,,,,,.,,...,,.,,.,.,,..,...,,..,..,,...,...,.,.,,.,,,.,,,..,.,,,
+#P4IUTSXPT3QRFSNFAGTG4JMD435TTTJ4FPKZRGHCLW3V7O7RBRFQ7FSLPRFFDFGQY7OYATJAIKH44
+#\\\|HGTFTGKFAMVGDSWSVOVN6BQTNGY3JCCMBJMZBM5AJS6UYKPGZAO \ / AMOS7 \ YOURUM ::
+#\[7]TLGKPSTLCJI4DEHSZLDKHF6YWELLSRY3G6BHQ6R5376IT6ZFC4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,138 @@
+## [:< ##
+
+# name  = ref-search.python.source
+# descr = cv2 thumbnail metrics and pinned cpu clip embeddings
+
+<ref-search.python.source> = <<'PY_END';
+import cv2
+import json
+import numpy as np
+import onnxruntime as ort
+import re
+
+_sessions = {}
+_tokenizer = None
+_classes = ['person','bicycle','car','motorcycle','airplane','bus','train','truck','boat','traffic light','fire hydrant','stop sign','parking meter','bench','bird','cat','dog','horse','sheep','cow','elephant','bear','zebra','giraffe','backpack','umbrella','handbag','tie','suitcase','frisbee','skis','snowboard','sports ball','kite','baseball bat','baseball glove','skateboard','surfboard','tennis racket','bottle','wine glass','cup','fork','knife','spoon','bowl','banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake','chair','couch','potted plant','bed','dining table','toilet','tv','laptop','mouse','remote','keyboard','cell phone','microwave','oven','toaster','sink','refrigerator','book','clock','vase','scissors','teddy bear','hair drier','toothbrush']
+
+def session(path):
+    if path not in _sessions:
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 2
+        _sessions[path] = ort.InferenceSession(path, sess_options=opts, providers=['CPUExecutionProvider'])
+    return _sessions[path]
+
+def metrics(path, subject='', yolo=''):
+    image = cv2.imread(path, cv2.IMREAD_COLOR)
+    if image is None:
+        return {'decoded': False}
+    height, width = image.shape[:2]
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    small = cv2.resize(gray, (9, 8), interpolation=cv2.INTER_AREA)
+    bits = (small[:, 1:] > small[:, :-1]).flatten()
+    value = 0
+    for bit in bits:
+        value = (value << 1) | int(bit)
+    result = {'decoded': True, 'actual_w': width, 'actual_h': height,
+              'sharpness': float(cv2.Laplacian(gray, cv2.CV_64F).var()),
+              'dhash': format(value, '016x'), 'subject_present': False,
+              'subject_area': 0.0}
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    result['light'] = float(hsv[:,:,2].mean()) / 255.0
+    if subject and yolo:
+        try:
+            net = cv2.dnn.readNetFromONNX(yolo)
+            size = 640
+            padded = np.full((size,size,3), 114, dtype=np.uint8)
+            scale = min(size / width, size / height)
+            resized = cv2.resize(image, (int(width*scale),int(height*scale)))
+            padded[:resized.shape[0],:resized.shape[1]] = resized
+            # yolox 2022nov wants raw 0..255 bgr, as opencv._cats_yolo feeds it
+            blob = np.transpose(padded, (2, 0, 1))[np.newaxis].astype(np.float32)
+            net.setInput(blob)
+            output = net.forward(net.getUnconnectedOutLayersNames())[0]
+            if output.shape[0] == 1:
+                output = output[0]
+            # decode grid outputs : wh as exp times stride [ 8 16 32 ]
+            strides = np.concatenate([np.full(((size // st) ** 2, 1), st)
+                                      for st in (8, 16, 32)], 0)
+            output = output.copy()
+            output[:, 2:4] = np.exp(output[:, 2:4]) * strides
+            wanted = _classes.index(subject) if subject in _classes else -1
+            best = 0.0
+            for row in output:
+                if len(row) < 6 or wanted < 0:
+                    continue
+                objectness = float(row[4])
+                class_id = int(np.argmax(row[5:]))
+                confidence = objectness * float(row[5 + class_id])
+                if class_id == wanted and confidence >= 0.35:
+                    area = max(0.0,float(row[2])) * max(0.0,float(row[3])) / (scale*scale)
+                    best = max(best, min(1.0, area / (width*height)))
+            result['subject_area'] = best
+            result['subject_present'] = best > 0
+        except Exception:
+            pass
+    return result
+
+def load_tokenizer(vocab_path, merges_path):
+    global _tokenizer
+    if _tokenizer is not None:
+        return
+    vocab = {}
+    for line in open(vocab_path, encoding='utf-8'):
+        token, number = line.rstrip('\n').split(' = ', 1)
+        vocab[token] = int(number)
+    ranks = {}
+    for line in open(merges_path, encoding='utf-8'):
+        parts = line.rstrip('\n').split()
+        if len(parts) == 2 and not parts[0].startswith('#'):
+            ranks[tuple(parts)] = len(ranks)
+    _tokenizer = (vocab, ranks, re.compile(r"'s|'t|'re|'ve|'m|'ll|'d| ?[a-z]+| ?\d+| ?[^\s\w]+", re.I))
+
+def bpe(token, vocab, ranks):
+    chars = list(token)
+    while len(chars) > 1:
+        pairs = [(ranks.get((chars[i],chars[i+1]),10**9),i) for i in range(len(chars)-1)]
+        rank, index = min(pairs)
+        if rank == 10**9:
+            break
+        chars[index:index+2] = [chars[index]+chars[index+1]]
+    return [vocab[c+'</w>'] if c+'</w>' in vocab else vocab[c] for c in chars]
+
+def text_embedding(text, text_model, vocab_path, merges_path):
+    load_tokenizer(vocab_path, merges_path)
+    vocab, ranks, pattern = _tokenizer
+    ids = [vocab['<|startoftext|>']]
+    for token in pattern.findall(text.lower()):
+        ids.extend(bpe(''.join(chr(byte+256 if byte < 33 else byte+188 if byte > 126 else byte) for byte in token.encode('utf-8')), vocab, ranks))
+    ids = ids[:74] + [vocab['<|endoftext|>']]
+    ids += [0] * (77-len(ids))
+    inputs = session(text_model).get_inputs()[0].name
+    vector = session(text_model).run(None, {inputs:np.array([ids],dtype=np.int64)})[0][0]
+    return (vector / np.linalg.norm(vector)).tolist()
+
+def image_embedding(path, model):
+    image = cv2.imread(path)
+    if image is None:
+        return []
+    height, width = image.shape[:2]
+    side = min(height,width)
+    image = image[(height-side)//2:(height+side)//2,(width-side)//2:(width+side)//2]
+    image = cv2.resize(image,(224,224)).astype(np.float32) / 255.0
+    image = (image - np.array([0.48145466,0.4578275,0.40821073])) / np.array([0.26862954,0.26130258,0.27577711])
+    tensor = image.transpose(2,0,1)[None].astype(np.float32)
+    name = session(model).get_inputs()[0].name
+    vector = session(model).run(None,{name:tensor})[0][0]
+    return (vector / np.linalg.norm(vector)).tolist()
+
+def cosine(left, right):
+    return float(np.dot(np.array(left),np.array(right))) if left and right else 0.0
+PY_END
+
+0;
+
+#,,,,,.,,,,,,,.,.,.,,,.,,,...,,.,,.,,,,,.,,..,..,,...,...,...,,,,,,,.,,..,,,,,
+#VNCIDLN4R4S3RLQVOMRIPVO34YRJRO6BC3FR4VBM6R3XRGDCCSU3YTDGOWHYAJZIWSGLNT4GTHDZG
+#\\\|FYNWUX6JJVQT74WAG2JICT5IL2QFNSMZECVR5CWUUPOUDU7CX3K \ / AMOS7 \ YOURUM ::
+#\[7]ABPP556H6JTFV3HQEN7RFNQY57YRBS2XYT7C4BRNT4VNRZNH7QCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
