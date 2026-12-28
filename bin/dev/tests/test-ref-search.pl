@@ -66,7 +66,7 @@ load_module($ARG) for qw| ref-search.parse_args ref-search.decode_response
     ref-search.dedup ref-search.rank ref-search.policy ref-search.record
     ref-search.crop-circle.queries ref-search.crop-circle.answer
     ref-search.crop-circle.known ref-search.crop-circle.vision.next
-    ref-search.cmd.crop-circles |;
+    ref-search.cmd.crop-circles ref-search.crop-circle.reject |;
 
 my $opt
     = $code{'ref-search.parse_args'}->( '"a kitten in nature" count=4 '
@@ -246,9 +246,14 @@ close $accepted;
 ok( $code{'ref-search.crop-circle.known'}->('BMW-TEST') eq 'accepted',
     'accepted BMW checksum is deduplicated' );
 mkdir "$dir/rejected" or die $OS_ERROR;
-open my $rejected, '>:encoding(UTF-8)', "$dir/rejected/BMW-NO.p7"
-    or die $OS_ERROR;
-close $rejected;
+## the rejection is written by the real reject module, so known and reject ##
+## cannot drift apart in their file names again                            ##
+my $reject_why = $code{'ref-search.crop-circle.reject'}->(
+    { 'crop_stats' => {} },
+    { 'bmw384'     => 'BMW-NO', 'provider' => 'openverse' },
+    'test no'
+);
+ok( !length( $reject_why // '' ), 'rejection record written' );
 ok( $code{'ref-search.crop-circle.known'}->('BMW-NO') eq 'rejected',
     'rejected BMW checksum is not sent to lm-vision twice'
 );
@@ -261,8 +266,8 @@ ok( $status_ok, 'crop circle status has fixed summary lines' );
 say "pass $pass : fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,..,.,,,,.,,,.,,..,,,.,,,..,...,,,,,.,.,..,,...,...,..,,...,.,.,...,...,
-#QJ6NLEWATPTFMQM2Z2EW77WFCYWV736LGEGW257TXTMSHQZHKPTHSI6OD7WMRKATE6OARGTFYXH76
-#\\\|3WXTHMILTSRMZAZXTF7AVU26SRDAU7BQW74IUUIRQ6GGCYVEL5N \ / AMOS7 \ YOURUM ::
-#\[7]GVKWT7FGGL45YMMYXHF5LZHGB6C6BKC333C4HGPDQFXQ556G34BI 7  DATA SIGNATURE ::
+#,,..,,..,...,..,,.,,,,,,,.,.,,,.,,..,.,.,,,.,..,,...,...,..,,.,,,..,,...,.,.,
+#7NSMG6XHPL3EAHAQZOLO4D4OO3U4UHEDCPJ7S7FIJOHYKDPGI74EKUPMRU3TPBO7PKP3AOMUQSIH2
+#\\\|TMTQMCUKS7JWUN7NVZGP75L4RWDK2IMKI4FWQC6AIG4ZCFH2G55 \ / AMOS7 \ YOURUM ::
+#\[7]LOCSHKXXYXFBQ2TBOJY4VNBZQT7Z3L6I6GAOZ756TLQSQ5KOBYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -7,13 +7,13 @@ my $checksum = shift // '';
 return '' if $checksum !~ m{\A[A-Za-z0-9_-]+\z};
 my $pool = <ref-search.crop_circle_pool>;
 return 'accepted' if -f "$pool/$checksum.img";
-return 'rejected' if -f "$pool/rejected/$checksum.p7";
+return 'rejected' if -f "$pool/rejected/$checksum.img.p7";
 return '';
 
 0;
 
-#,,..,.,.,.,,,.,,,.,,,,,,,,,.,,..,,,.,.,,,,.,,..,,...,..,,.,,,.,.,,.,,,..,.,,,
-#5IV3F5YXWKKJ2F6KBW63L4FJ2JJSPHAZRPQACRHBU4YT33U2DFUJOA4GMSTT6KYJLCVCPYMXAV2XU
-#\\\|N7MJR7JFRD3X4VMRTSADCRQYD7NPKVGVSGJD4YOMQNCGGWSVUJF \ / AMOS7 \ YOURUM ::
-#\[7]EYB57KURSBHURH7ER6Q3PRFTPDT4ZCCH5EGVKC25QBUA2Q3HTEBY 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,,.,.,,,...,.,,,.,,,,.,,,..,.,,,..,,...,...,,.,,,.,,...,,,,,.,,,
+#QC7UR2ZV3IVIKBHPHBTAPQ6BT4GXIELLVQEZO5R2YBDOMALRBBBYPFDKIYQ45OU2TYMRVDNMA7VFI
+#\\\|R4BTVWRQLF3WGEU5N7BBSHZJWE655N236LDZEIUOS3U3QVV4S4E \ / AMOS7 \ YOURUM ::
+#\[7]J2CPQMHBI6ZDJ3JDQRSDR5W4GIBUX4IZIVTCH3U7EJ6UKZV25CAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

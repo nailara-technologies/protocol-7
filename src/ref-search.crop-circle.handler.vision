@@ -33,6 +33,9 @@ if ( $answer eq qw| yes | ) {
         my $why = <[ref-search.record]>->( $final, $item );
         if ( not length $why ) {
             chmod 0640, $final;
+            ## an accepted image drops a stale rejection of the same bytes ##
+            unlink sprintf '%s/rejected/%s.img.p7',
+                <ref-search.crop_circle_pool>, $item->{'bmw384'};
             $state->{'crop_stats'}{'accepted'}{ $item->{'provider'} }++;
             push $state->{'delivered'}->@*, $item;
         } else {
@@ -54,8 +57,8 @@ if ( $answer eq qw| yes | ) {
 
 0;
 
-#,,,,,.,,,..,,,..,,..,..,,.,.,,.,,.,.,,.,,,,.,..,,...,...,,,.,,..,,..,..,,.,,,
-#GLZBNLPCDXAIMVGYSCMBYY2IPGP43J7NWRMNE5H2LC66J4YNFEI577EU7CIYZ22ESI5YTGL2A7KZ4
-#\\\|FCS7PTYD5MM53INQIK3IXRN5EPXOUA4IDVKD2GQB4BF3FY27O53 \ / AMOS7 \ YOURUM ::
-#\[7]BCEN6KBZKXOR4XH3IHO34URXJNEVXQTSFWDKVDCZ2ZA5WSM3CWDA 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,..,,,.,,,,,,,,.,.,.,,,,,,,,,,,.,..,,...,...,.,,,.,.,.,.,.,.,,..,
+#7PMSDV72MD3MJQJT5DM5SIBRPAPU7XFX2MS3DOMMJTN7SCUFVKBAG35OOTBBNAEEFDRJSHLK447VC
+#\\\|2HYOYHS7ZVFSM7RDI6KBHJNCSNNHGR3ILWRSZAKL726BTV5SFV5 \ / AMOS7 \ YOURUM ::
+#\[7]K6WAPCMTP3O5H66QUBXN5WRH5BKPHG6MN5KRWWEUTRZQB2TFFEBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
