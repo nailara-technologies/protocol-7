@@ -12,6 +12,9 @@ foreach my $sub ( '', qw| cache cache/once state s2-voices avatars | ) {
     <[base.path-set-up.check-zenka-paths]>
         ->( TRUE, 0700, FALSE, undef, $sub );
 }
+## pulse probes run through base.exec.with_timeout : it needs open3 ##
+<[base.perlmod.autoload]>->( 'IPC::Open3', qw | open3 | );
+
 my $data = <[file.zenka_dir.data_path]>;
 <tts.path.data>            = $data;
 <tts.path.cache>           = "$data/cache";
@@ -36,8 +39,8 @@ my $data = <[file.zenka_dir.data_path]>;
 push @{ <system.callbacks.initialized> //= [] }, sub {<[tts.after_init]>};
 0;
 
-#,,.,,...,.,.,,,,,.,,,,,.,,,.,,..,,.,,,.,,,,,,..,,...,..,,.,,,,,.,,.,,.,.,,,,,
-#CTH5V6OBTO32VEOKUUUAIWRZBY2J4FRO4MACDJRRSQYAZXVHVQYWJMSQGFTTVXIPZ44PU4GLU7D2K
-#\\\|UFLJS25M33WF4RUTA6D5LLT56R77UKZXIU6JAHM5JGJQPVXISFA \ / AMOS7 \ YOURUM ::
-#\[7]K65EB7MQKPW74K6WTYMZMIZQ57GJXUAAAR3FQKDGXB5EZHYIVKBI 7  DATA SIGNATURE ::
+#,,,,,,..,...,.,,,.,,,...,...,,..,..,,,.,,,.,,..,,...,...,..,,,.,,,..,.,,,,..,
+#RRNAIIW7ZAFW3JKPTC45NKWLUK6IMIFGBTLZOPICU57UNTE2QZCC4TOCRWW3PIS4WN2KDMDI5PKMC
+#\\\|IFSVJCSCLGBRMMZXDKIAVKNL2HPKKHXNSTNVAKYSC2TR5X6IDEX \ / AMOS7 \ YOURUM ::
+#\[7]ROEK5QRNWR6QXDYZ7ODOPZ4EQIJ7DHOYXEZTETAPQHD3RCMJQUBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

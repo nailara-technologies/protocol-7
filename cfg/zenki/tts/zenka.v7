@@ -25,6 +25,12 @@ tts.cfg.amos_user = <system.AMOS-user> unix-<system.AMOS-user>
 ## mpv --audio-device                                                ##
 ## [ empty = mpv default, auto alsa hw without a user sound server ] ##
 # tts.cfg.audio_device = alsa/plughw:0,0
+# tts.cfg.pulse_server = unix:/mnt/wslg/PulseServer
+## on wsl the windows host pulseaudio first                         ##
+## [ wslg hangs after an audio device change ], started through the ##
+## powershell zenka when it is not running, like the mpv zenka      ##
+tts.cfg.pulse_prefer         = host
+tts.cfg.pulse_host_autostart = 1
 
 ## one open raw stream : faint noise between phrases, 0 = per-phrase mpv ##
 tts.cfg.player.held         = 1
@@ -404,7 +410,7 @@ base.interval.cfg.type.tts-player-hold.jitter       = 0.05
 modules.load = auth.client net protocol io.unix ui stream_child format.json \
                channels.client channels.envelope channels.lane.cfg_defaults \
                channels.lane.category channels.lane.receive \
-               prompt-template tts
+               prompt-template pulse tts
 
 [load_modules:<modules.load>]
 [init_modules]
@@ -416,8 +422,8 @@ modules.load = auth.client net protocol io.unix ui stream_child format.json \
 
 [zenka.loop]
 
-#,,,.,...,..,,,.,,,,,,...,...,,,,,,.,,...,,.,,..,,...,...,...,,.,,,,,,,..,,,,,
-#TTJRYPFRBJZ6LYR4NEXAINKZFEONK6MKSYDSFDMY5V6GVFWJX4N44XEP7BHSDJ7S6TC2BOBERCUBO
-#\\\|A2SHLJKKBCGIN2J5PNSKDLVKTAZMRRDXHRWF3GHDXUXP4B3NYL6 \ / AMOS7 \ YOURUM ::
-#\[7]KA7N5RCNNGAUB2ZNT2EWAZXW4P36Z7C3KS72MCHHMR3GY5AAMCBY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,,.,,..,,...,,.,,...,,.,,,,,,,,,,..,,...,...,,..,,,,,.,,,,..,,.,,
+#BPNM5NUIO5TSSN5SF7FNOYLJ73V43STIJFZLKKIW5JZXWBPX7JNCNINMY74EO3QEPYABWWDV2S7SQ
+#\\\|6SXI33USFWDVI3XXYW42A7JRCXRYGWYEAQTEVD4J6RGWDSFCNRH \ / AMOS7 \ YOURUM ::
+#\[7]PGOJAZD65KJD6TS3TCQZXTISKKCRE4HCSFUR3XKPO2UIZODOZGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

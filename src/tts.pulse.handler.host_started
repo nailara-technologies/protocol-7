@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = tts.pulse.handler.host_started
+# descr = report the configured windows host pulse start result
+
+my $reply = shift // {};
+if ( ( $reply->{'cmd'} // '' ) eq qw| TRUE | ) {
+    <[base.logs]>->(
+        1, 'tts : windows host pulse started, selecting it on the next phrase'
+    );
+} else {
+    <[base.logs]>->(
+        0,
+        'tts : windows host pulse start failed : %s',
+        $reply->{'data'} // 'no reply detail'
+    );
+}
+return TRUE;
+
+#,,,.,,.,,.,.,,..,.,.,..,,,,,,...,...,.,.,.,,,..,,...,...,...,.,,,..,,.,.,...,
+#SOCYF3GV33OIRZ5HF2TMB5SKV6IMZWFAVWLX4NAEGAZY26G7SSFRC53UHXFM4PPT3JQDKN3TEVSUM
+#\\\|NWMJYVVAADAWQRWH3MX3VKRDMVCSDJZ27KHZ752WYPZ2N6NBKI5 \ / AMOS7 \ YOURUM ::
+#\[7]4L2HARW4L73TH4V2AQTWNUA4KONZMRMCLOD3NCV2BB5GW33NKIAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

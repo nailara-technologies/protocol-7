@@ -4,22 +4,14 @@
 # descr = select pulse server before every mpv process spawn : explicit cfg,
 #          responsive wslg, then the windows host via powershell reply
 
-if ( defined <mpv.pulse_server> and length <mpv.pulse_server> ) {
-    $ENV{'PULSE_SERVER'} = <mpv.pulse_server>;
-    <[base.logs]>->(
-        1, '[mpv.pulse] selected configured server : %s',
-        $ENV{'PULSE_SERVER'}
-    );
-    <[mpv.pulse.disable_idle_suspend]> if $ENV{'PULSE_SERVER'} =~ m|^unix:|;
-    <mpv.pulse.server_selected> = TRUE;
-    return <[mpv.open_player]>;
-}
+my $selection = <[pulse.wsl.select_server]>->(
+    {   'explicit'         => <mpv.pulse_server>,
+        'wsl_interop_path' => <mpv.pulse.wsl_interop_path>,
+        'host_prefer' => ( <mpv.pulse_prefer> // qw| host | ) eq qw| host |
+    }
+);
 
-## native linux : pulse \ pipewire defaults stay as the session set them ##
-## wslg probe, windows host route and powershell start are wsl cases     ##
-my $wsl_interop = <mpv.pulse.wsl_interop_path>
-    // qw| /proc/sys/fs/binfmt_misc/WSLInterop |;
-if ( not -e $wsl_interop ) {
+if ( $selection->{'native'} ) {
     <[base.logs]>->(
         2, '[mpv.pulse] native linux : session pulse server kept'
     );
@@ -27,62 +19,24 @@ if ( not -e $wsl_interop ) {
     return <[mpv.open_player]>;
 }
 
-## under wsl the windows host server comes first when it answers : wslg     ##
-## pulse plays video scratchy without a logged underrun. mpv.pulse_prefer = ##
-## wslg turns the order back                                                ##
-if ( ( <mpv.pulse_prefer> // qw| host | ) eq qw| host | ) {
-    my $ip_bin = <[file.which]>->('ip') // qw| /usr/sbin/ip |;
-    my ($gateway)
-        = qx|$ip_bin -4 route show default 2>/dev/null|
-        =~ m|^default\s+via\s+([\d.]+)|m;
-    if ( defined $gateway ) {
-        my $host_server = sprintf qw| tcp:%s:4713 |, $gateway;
-        my $host_info;
-        {
-            local $ENV{'PULSE_SERVER'} = $host_server;
-            $host_info
-                = <[base.exec.with_timeout]>->( 2, [qw| pactl info |] );
-        }
-        if ( defined $host_info and length $host_info ) {
-            $ENV{'PULSE_SERVER'} = $host_server;
-            <[base.logs]>->(
-                1, '[mpv.pulse] selected windows host server first : %s',
-                $host_server
-            );
-            <mpv.pulse.server_selected> = TRUE;
-            return <[mpv.open_player]>;
-        }
-    }
-}
-
-my $wslg_server = qw| unix:/mnt/wslg/PulseServer |;
-my $wslg_info;
-{
-    local $ENV{'PULSE_SERVER'} = $wslg_server;
-    $wslg_info = <[base.exec.with_timeout]>->( 2, [qw| pactl info |] );
-}
-
-if ( defined $wslg_info and length $wslg_info ) {
-    $ENV{'PULSE_SERVER'} = $wslg_server;
+if ( defined $selection->{'server'} ) {
+    $ENV{'PULSE_SERVER'} = $selection->{'server'};
+    my $kind
+        = $selection->{'explicit'} ? 'configured'
+        : $selection->{'host'}     ? 'windows host'
+        :                            'responsive wslg';
     <[base.logs]>->(
-        1, '[mpv.pulse] selected responsive wslg server : %s', $wslg_server
+        1,     '[mpv.pulse] selected %s server : %s',
+        $kind, $selection->{'server'}
     );
-    <[mpv.pulse.disable_idle_suspend]>;
+    <[mpv.pulse.disable_idle_suspend]>
+        if $selection->{'server'} =~ m|^unix:|;
     <mpv.pulse.server_selected> = TRUE;
     return <[mpv.open_player]>;
 }
 
-my $ip_bin    = <[file.which]>->('ip') // qw| /usr/sbin/ip |;
-my $route     = qx|$ip_bin -4 route show default 2>/dev/null|;
-my ($host_ip) = $route =~ m|^default\s+via\s+([\d.]+)|m;
-
-if ( not defined $host_ip and -r qw| /etc/resolv.conf | ) {
-    my $conf_sref = <[file.slurp]>->( qw| /etc/resolv.conf |, qw| :raw | );
-    ($host_ip) = $conf_sref->$* =~ m|^nameserver\s+([\d.]+)|m
-        if defined $conf_sref;
-}
-
-if ( not defined $host_ip ) {
+my $host_server = $selection->{'host_server'};
+if ( not defined $host_server ) {
     <[base.log]>->(
         0, '[mpv.pulse] wslg unavailable and windows host ip not found'
     );
@@ -90,11 +44,10 @@ if ( not defined $host_ip ) {
     return <[mpv.open_player]>;
 }
 
-<mpv.pulse.pending_host_server> = sprintf qw| tcp:%s:4713 |, $host_ip;
+<mpv.pulse.pending_host_server> = $host_server;
 <[base.logs]>->(
-    1,
-    '[mpv.pulse] wslg unavailable ; requesting windows host server : %s',
-    <mpv.pulse.pending_host_server>
+    1, '[mpv.pulse] wslg unavailable : requesting windows host server : %s',
+    $host_server
 );
 
 <[protocol-7.route-send]>->(
@@ -119,8 +72,8 @@ if ( not defined $host_ip ) {
 
 return TRUE;
 
-#,,..,,..,..,,,,,,...,.,,,.,.,,.,,,.,,.,.,,,.,..,,...,...,,.,,.,.,..,,.,,,.,,,
-#42IFVNAM3CHXEG5ATN23H5AOA5Y4RVNP5KZ2UFHURP2SGTGVTNF4B6B2MJSEYEQC6XWBYHRTLZLHY
-#\\\|YKYNMEKHTIPJJ67ZNZNWHCCW6UKCSTWC2C2UWDGOHKB2YSHNJJQ \ / AMOS7 \ YOURUM ::
-#\[7]6GI7HEJXCF76RWS774FGJ2PT3WPVWPGDG6ZV35NKBSLMFCKNXYCQ 7  DATA SIGNATURE ::
+#,,..,,..,,,,,,,,,,..,...,.,.,,,.,.,,,..,,...,..,,...,...,..,,...,,..,,,,,,,.,
+#WWZXQFNIUEO2T4KXGEYKXLKBAAYOGJIN63RU67KPEWTUUNMTBCYFKOCHGRXMEPPJSEWUSGUQQMB46
+#\\\|277ROZ2WDKSHIDRBKG4YNEL5CMJWMZ6UXUEMKKCLT4B5NGSYGOG \ / AMOS7 \ YOURUM ::
+#\[7]A7Q5ZQ3GDTH4DMMCKYQGNO4HJVWP443QJDQUNECSCBPUEXYH3SCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

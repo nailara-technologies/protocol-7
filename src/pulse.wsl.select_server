@@ -1,0 +1,81 @@
+## [:< ##
+
+# name  = pulse.wsl.select_server
+# descr = bounded pulse server selection for wsl and native linux callers
+
+my $args     = shift               // {};
+my $explicit = $args->{'explicit'} // '';
+return { 'server' => $explicit, 'explicit' => TRUE } if length $explicit;
+
+my $wsl_interop = $args->{'wsl_interop_path'}
+    // qw| /proc/sys/fs/binfmt_misc/WSLInterop |;
+return { 'native' => TRUE } if not -e $wsl_interop;
+
+my $timeout = $args->{'probe_timeout'} // 2;
+my $host_ip = $args->{'host_ip'};
+my $host_server
+    = defined $host_ip ? sprintf( qw| tcp:%s:4713 |, $host_ip ) : undef;
+my $host_probed = FALSE;
+if ( $args->{'host_prefer'} ) {
+    my $ip_bin = <[file.which]>->('ip') // qw| /usr/sbin/ip |;
+    my ($gateway)
+        = qx|$ip_bin -4 route show default 2>/dev/null|
+        =~ m|^default\s+via\s+([\d.]+)|m;
+    $gateway //= $host_ip;
+    if ( defined $gateway ) {
+        $host_server = sprintf qw| tcp:%s:4713 |, $gateway;
+        my $host_info;
+        {
+            local $ENV{'PULSE_SERVER'} = $host_server;
+            $host_info = <[base.exec.with_timeout]>
+                ->( $timeout, [qw| pactl info |] );
+        }
+        $host_probed = TRUE;
+        return { 'server' => $host_server, 'host' => TRUE }
+            if defined $host_info and length $host_info;
+    }
+}
+
+my $wslg_server = qw| unix:/mnt/wslg/PulseServer |;
+my $wslg_info;
+{
+    local $ENV{'PULSE_SERVER'} = $wslg_server;
+    $wslg_info = <[base.exec.with_timeout]>->( $timeout, [qw| pactl info |] );
+}
+return { 'server' => $wslg_server, 'wslg' => TRUE }
+    if defined $wslg_info and length $wslg_info;
+
+if ( not defined $host_server ) {
+    my $ip_bin = <[file.which]>->('ip') // qw| /usr/sbin/ip |;
+    my $route  = qx|$ip_bin -4 route show default 2>/dev/null|;
+    ($host_ip) = $route =~ m|^default\s+via\s+([\d.]+)|m;
+    if ( not defined $host_ip and -r qw| /etc/resolv.conf | ) {
+        my $conf_sref
+            = <[file.slurp]>->( qw| /etc/resolv.conf |, qw| :raw | );
+        ($host_ip) = $conf_sref->$* =~ m|^nameserver\s+([\d.]+)|m
+            if defined $conf_sref;
+    }
+    $host_server = sprintf qw| tcp:%s:4713 |, $host_ip if defined $host_ip;
+}
+
+if ( defined $host_server and not $host_probed ) {
+    my $host_info;
+    {
+        local $ENV{'PULSE_SERVER'} = $host_server;
+        $host_info
+            = <[base.exec.with_timeout]>->( $timeout, [qw| pactl info |] );
+    }
+    return { 'server' => $host_server, 'host' => TRUE }
+        if defined $host_info and length $host_info;
+}
+
+return {
+    'wsl'         => TRUE,
+    'host_server' => $host_server
+};
+
+#,,.,,,,.,..,,.,.,,.,,,.,,.,,,,.,,.,.,.,.,,.,,..,,...,...,..,,.,,,...,,..,.,,,
+#VZVZ4UHJ5QIQK55GRVSP75PN2JX3I74FEB6NGGJYRHRVVIPDPEQE6RCWLZIJEKNB42A7HKTJ5SISQ
+#\\\|OPP5AVCMYHPEOXC2RCQLFVBN4RPVJFWQ45YLJ4VPD62ZREUSCF6 \ / AMOS7 \ YOURUM ::
+#\[7]FBWYF4X4M3BJ7AJH7V4TANH5VQT6TOYGI5JJ6USCDX2P7QOV3OBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

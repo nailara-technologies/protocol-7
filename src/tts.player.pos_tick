@@ -45,6 +45,9 @@ if ( not defined $pos ) {
             $pos,
             $entry->{'end_position'}
         );
+        <tts.player.held> = undef;
+        <[tts.player.disarm]>->($held);
+        <[stream_child.stop]>->($handle);
         <[tts.player.gone]>->( qw| held-end |, $handle );
         return TRUE;
     }
@@ -57,8 +60,8 @@ if ( not defined $pos ) {
 <[tts.player.pos_arm]>;
 return TRUE;
 
-#,,,,,,.,,,.,,.,.,,,,,,,.,,..,,,,,.,,,,,.,,.,,.,.,...,...,..,,..,,,..,..,,.,,,
-#DLLSEXHZ2O2VAV44RXNCKX56GC3Y3FIC2VUYUSWLE67LO55FTOI3466G4U3VAHSXDGS5MQ3MDGQAC
-#\\\|TQYBF54S7N4O7S25ZCQEANWG5ZEDBWIMAVZ22RUQZDKBMQIEMW2 \ / AMOS7 \ YOURUM ::
-#\[7]H4ZNLUA4MQWRKSUCENIN23OJ3NAEIXJQOMLVXKUDJP24OYEINEDI 7  DATA SIGNATURE ::
+#,,,,,,..,..,,,.,,,..,,,.,.,,,,..,...,,..,,.,,.,.,...,...,..,,,..,..,,.,.,,.,,
+#IDZ3OTU2ZTTJCST6KOMWHMOVVBFGHZ6HHNMY6MBSTJOHI2FEH23AGS77O3OJY7D6WYKNUKRKEBCD4
+#\\\|2KFWQ7US5NUKDDSINFQLVYQG6A553KD7DPIELT575BMJY4NFIO2 \ / AMOS7 \ YOURUM ::
+#\[7]65PGGEFQOLF4EANBNQI52YZETWRYGBN72ZNZ6US54Y34JND7QYDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -128,8 +128,8 @@ $code{'protocol-7.route-send'} = sub { push @routed, $_[0]; return TRUE };
 $code{'event.add_timer'}       = sub { return 1 };
 $code{'base.interval.next'}    = sub { return 1 };
 $code{'file.which'}            = sub { return undef };
-load_module($_)
-    for qw| mpv.pulse.select_server mpv.pulse.disable_idle_suspend |;
+load_module($_) for qw| pulse.wsl.select_server mpv.pulse.select_server
+    mpv.pulse.disable_idle_suspend |;
 
 {
     local $ENV{'PULSE_SERVER'} = 'native:session';
@@ -166,8 +166,8 @@ load_module($_)
 
 done_testing();
 
-#,,.,,.,.,,,,,..,,,.,,,,.,,..,..,,.,,,,..,,,.,..,,...,...,...,...,,,,,.,.,.,,,
-#MJ455NM2S67IQ5HMQJS5FAUMRREEDRM7OKXIZ2AXAF26VE6BN2D3YDRVKLC66NRKCX4AIYEO4IBFY
-#\\\|KIZDQGV5A3IKEFUCAMMO5OW2HVF4PFD6BJLGNECZ24UQOINDJMH \ / AMOS7 \ YOURUM ::
-#\[7]AKN6DYMHBLHJOS7ULGLRE4SW7Z3WTRRIXPABGULVQMJHTJVYXGDQ 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,.,,,,..,.,,,,,,,,,,,...,..,,,,.,..,,...,...,...,.,.,.,.,,,,,...,
+#7YTT33TJRPVV4WJTS47JNXEEBV2XTK42OPQLE3WX37CINLC3FSBWX5IRP4PKMFNY3UOODUFLUQ7QK
+#\\\|ZXWJNWBM35A5C6342D6MD5ACW2SW4BRZVZHELZTYFPHSWFP67XH \ / AMOS7 \ YOURUM ::
+#\[7]UOVEP7J4VWRTN23TIR77YIRAMMENI7ZTVAJY7MSI4PIUP4PPYKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
