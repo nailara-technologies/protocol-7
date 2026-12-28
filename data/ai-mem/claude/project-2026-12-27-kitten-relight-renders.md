@@ -62,3 +62,32 @@ metadata:
 #\\\|ZTLYJHHHM74OT54BWB2JMYSDXDG2BPYRCVZDNJMW6AE3TTOMGEI \ / AMOS7 \ YOURUM ::
 #\[7]72POO5D4Q4X5A5I6QSL3PT76J6P5WMNLQKW7YXNOF7PX547V4UCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- EXAMPLES 2026-12-28 : /var/protocol-7/invoke-web/examples/ [ grid-floor, blacklight-settle, neutral-masters, README.txt ].
+  findings : settle without blacklight returns to golden daylight [ neutral masters ] ; "uv as only light source" underexposes
+  scenes with nothing fluorescent ; a near-black reference with a bright cut-out is developed as a NEGATIVE [ inverted, blue ->
+  amber \ yellow ] ; hard cut-outs on flat ground render as segmentation masks ; fix = soft edge, palette-tinted subject, mid
+  brightness, explicit "not inverted". the model rebuilt the node-cloud geometry from a dark grid screenshot [ 17806 ].
+  attribute doses follow the gap, mechanism attributes [ blacklight ] = integration frame + drift protection.
+- STATE 2026-12-28 late morning : committed + pushed 8eab9a8a85 [ ref-search live ] and 1dbe6ca223 [ ownership restore,
+  term-replace whole words ]. UNCOMMITTED, to sign : invoke-web.handler.follow_check [ colour strip, no-rows keeps all ],
+  invoke-web.follow.push [ level-1 pushed \ no-images lines ], invoke-web.handler.render_check + invoke-web.render.report
+  [ TRACE lines "render check starts" \ "render report : <result>" -- REMOVE before signing ], bin/p7-view [ alarm 47 ],
+  new prompt templates kitten.relight.settle \ settle-blacklight \ settle-grid [ unsigned, committed as templates ], this note.
+  invoke-web had NOT reported a render since 17778 [ old compiled report ] : restart 2026-12-28 fixed it, follow pushes now.
+  open : follow_check still reads no rows from "list sessions" [ log the raw reply once ] ; viewer cold start slow while
+  invoke renders ; batch needs ref_image2 + a two-reference base [ taeki runs one 2-ref job in the ui, then base-save ] ;
+  invoke-web.wait command ; exposure check between chain passes.
+- PROMPT FINDINGS : short descriptive sentence beats labelled sections [ taeki : "a deeply blue and violet blacklight
+  hyperspace grid with a protocol-7 network kitten as a native inhabitant visiting." ] ; colour named first anchors the hue,
+  monochrome refs drift hue [ red, yellow, green ] under long templates ; never name what to avoid in the positive ;
+  "ambience" = air haze ; dose words measured on one seed [ 17818..17822 : none 9.3, immersive 11.1, perfectly 12.6,
+  harmonically 17.1 brightness ; "psychedelically balanced" removed the kitten ] ; "feline visitor" = neutral temperament ;
+  negative names only the bad variant [ "glowing eyes" not "catchlights" ]. stage plate examples/stage/grid-stage-dark-17816.
+  best : kitten-playing-node-17826 [ node as only light source ]. ideas : attribute sliders \ equalizer from measured
+  wording ladders, model overlays per model, template gallery = regression tests, state only valid with its process.
+
+#,,,,,..,,..,,..,,.,.,,..,..,,.,,,.,,,,,.,,.,,..,,...,.,.,..,,,..,,,.,,,,,,.,,
+#3XOT6SJ6FJN6XCPWSKJHKHCRYJ5EJKSAFHVNQ6OZ6DGXQPKGJFU75NFPBYGG2MMUS2WRLWE4F4XLO
+#\\\|KAFOV5MSGCRR5FTAPEPF4AVSJXP3XLEL5R6RM3ZKKPVSQFIX3L5 \ / AMOS7 \ YOURUM ::
+#\[7]U4IGE2CTA5WU3EM2YXSAILCIRGLASMCBHJXM2ROYGP27PWM43QDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

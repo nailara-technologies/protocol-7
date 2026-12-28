@@ -13,7 +13,15 @@ return 0 if not keys %{$followers};
 
 ## images are known only when the check read them [ no db : none ] ##
 my $images = $render->{'images'};
-return 0 if ref $images ne qw| ARRAY | or not @{$images};
+if ( ref $images ne qw| ARRAY | or not @{$images} ) {
+    <[base.logs]>->(
+        1,
+        'render followers : item %s done '
+            . 'without result images, nothing pushed',
+        $render->{'item'} // '?'
+    );
+    return 0;
+}
 
 my $dir  = sprintf '%s/outputs/images', <invoke-web.root> // '';
 my $item = $render->{'item'} // '?';
@@ -35,7 +43,7 @@ foreach my $token ( sort keys %{$followers} ) {
         $follower->{'sent'} += $count;
         $sent++;
         <[base.logs]>->(
-            2, 'render follower %s : item %s pushed [ %d image%s ]',
+            1, 'render follower %s : item %s pushed [ %d image%s ]',
             $token, $item, $count, $count == 1 ? '' : 's'
         );
         next;
@@ -48,8 +56,8 @@ foreach my $token ( sort keys %{$followers} ) {
 }
 return $sent;
 
-#,,.,,,.,,.,,,...,.,.,.,.,,.,,,..,,..,...,,,,,..,,...,...,...,,.,,,,,,...,,,.,
-#J4JRACGEFQ44NPHGKRR4NHR26C2CMDZD5AI3OMTYBZTMZJAHZDKVPFIQE4O5E7BWCMU6IQLLAYGZE
-#\\\|C7QEL3SCFIHDTLRBWUQEGRI4VMSOPKDZYJPCOBIJPFNAWS5CEH4 \ / AMOS7 \ YOURUM ::
-#\[7]GGKSL3RK6SBJKJTZFDWKYGJG72MRH2IHEQR5XEMUNHTFBAJCJQCA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,..,,,.,,..,.,,,..,,...,.,.,,,.,..,,...,...,...,,.,,...,..,,,,,,
+#KDMWH6DKZLZ4EIUF3DQV7X6Q5KEW2LQWMWIS7GXHZCIMLBSYJRAICNKIESTI6FKMROXAVJT4NJ2FC
+#\\\|HCPHLILOYN7HSWDJWDYJ5567JIXPGGN66AJCCEBXKRK2PZ2RHCR \ / AMOS7 \ YOURUM ::
+#\[7]NJRVGI5ROEG6XMQCUDMXYRTNDDSBQ4PVJTJY2UARD4ZEGT23FGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

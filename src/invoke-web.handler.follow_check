@@ -16,7 +16,16 @@ return FALSE if not $route_gone and $text !~ m{usid};
 my %alive;
 if ( not $route_gone ) {
     foreach my $line ( split m|\n|, $text ) {
+        ## colour codes may lead a row when a zenka asks ##
+        $line =~ s{\e\[[0-9;]*m}{}g;
         $alive{$1} = TRUE if $line =~ m|^\s*(\d{1,13})\s+\S+|;
+    }
+    ## a header without readable rows is no proof of absence : keep all ##
+    if ( not %alive ) {
+        <[base.logs]>->(
+            1, 'render follower check : no session rows read, nobody dropped'
+        );
+        return FALSE;
     }
 }
 
@@ -39,8 +48,8 @@ foreach my $check ( @{$checked} ) {
 }
 return TRUE;
 
-#,,,,,,..,.,,,.,.,.,,,,,,,...,.,,,.,.,.,,,..,,..,,...,..,,.,.,..,,,..,,,,,,,.,
-#R4B53LZ4Z2EPYMQQO2U6X6PGPUPWNXCSZZIHNNHXWHTITI5FMRFLGR3MPAKQELVQBDQJT5NNNOL3A
-#\\\|YXOWMYBWAHFWQGCYFXINQNTYVSKDXOVGW5NQZ2MT5A3WJXJRMXR \ / AMOS7 \ YOURUM ::
-#\[7]EUJ7Y63L4HZQYLLYREOS3DNCDYESVLWAO3Z7WOGFVQTETCQNSEAI 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,.,,,,,,,..,,,,,,,..,,,.,,.,,.,,,..,,...,...,.,.,.,.,,,,,,,,,.,,,
+#FD25XQMNCOXE5LMTXJ5CGEMQTCWDIE53Y2YSRWVDJLFDGWX5H6WM5PFQ5HGOXLHA6NG54NPABMB7Q
+#\\\|MVIV6BYVXZB43IQFUSYKJE6KTOEYPDNL4JFNOK53EQI5ARR5Y73 \ / AMOS7 \ YOURUM ::
+#\[7]LIRG7SFQC4XQACWBJHIEKJV7SDUZICNB3OEXL3PTICVMOOGE4GBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -176,7 +176,9 @@ my $selector = IO::Select->new( $out, $error );
 my ( $stdout, $stderr ) = ( '', '' );
 my $timed_out = eval {
     local $SIG{'ALRM'} = sub { die "timeout\n" };
-    alarm 13;
+    ## an on-demand viewer start answers late : 13 s cut it off ##
+    ## [ 2026-12-28 ]                                           ##
+    alarm 47;
     while ( my @ready = $selector->can_read ) {
         foreach my $fh (@ready) {
             my $read = sysread( $fh, my $bytes, 65536 );
@@ -213,8 +215,8 @@ if ( $status or $stdout !~ m|^viewer\s*:| ) {
 print "$stdout\n" if length $stdout;
 exit 0;
 
-#,,.,,.,,,.,,,.,.,..,,,,,,.,.,...,.,,,,.,,.,,,..,,...,...,,..,.,,,,.,,,.,,.,,,
-#GWZUGISPJHCHODMY45BJIMSEJGPIUIEVP2GJQ7HUVYH6BZGLEN3MMLM3R3Q2FH2ANF3IUSYI7K6UA
-#\\\|TMKNH6QSOYNE647GNFAXEKRE2GDDSHTN7EMEIHJ3S65EVVMEDOQ \ / AMOS7 \ YOURUM ::
-#\[7]XCFGV5GBJTJIOUPGMV3IN5KPL53IODWT6X6ZZ2SEGBYZUIZ2L2BI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,,.,,.,.,,..,.,,,,,,,,,.,,.,,,.,,..,,...,...,...,,.,,.,,,,..,.,.,
+#7MCRDXOIKQNSAI3DMI55FBKNDU55FVK4FWEB2XXV5JXYKP2LSEY56HC7PNQ7KFYBQ2L34DPCLN632
+#\\\|VLA6YDJ74AM3EXQG5GXPTGI7NUOR7CPJJMRQMEEBIOCJ5GPGRKR \ / AMOS7 \ YOURUM ::
+#\[7]2YDBRAXGQHV2N3XB6LNL634QUIYB4RQVTZCCBS6UWCO6CQA22EBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
