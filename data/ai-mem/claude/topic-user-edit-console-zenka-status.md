@@ -198,7 +198,7 @@ hooks`'s two open items are both resolved: key generation is in-process
 handles it — NOT a cross-zenka hook as originally drafted), and the
 data-lookup zenki are named (`udev`/`fs`, see `users-zenka.yaml`'s
 `data_lookup_zenki_RESOLVED`). `user-edit` also got its own
-LOCAL-vs-DELEGATED key-Taekiship resolution (LOCAL: `crypt.C25519`
+LOCAL-vs-DELEGATED key-ownership resolution (LOCAL: `crypt.C25519`
 added back to its `modules.load`, live-verified to autocreate the same
 `taeki.base` identity `keys` zenka already uses).
 
@@ -1079,7 +1079,7 @@ interaction model fit the use case at all — the UX-shape question was
 worth raising (or asking) BEFORE the detail work, not after three rounds
 of live debugging on top of it.
 
-**Migrating taeki's real `address` field Taekiship-broke it — separate
+**Migrating taeki's real `address` field ownership-broke it — separate
 incident, same session, own memory: [[feedback-editing-p7-owned-data-files-reowns-them]].**
 Hand-editing `/etc/protocol-7/users/host-system/taeki/details.yaml`
 directly (to convert the plugin's YAML blob back to plain text) silently
@@ -1091,7 +1091,7 @@ misleading error message. Fixed by handing the user the `chown` command
 not by any code change. The checksum was NOT the cause — it's
 username-derived only (`chk-sum.amos("host-system:$username")`,
 `users.record.build`), confirmed by recomputing it directly; content
-edits never invalidate it, only Taekiship does.
+edits never invalidate it, only ownership does.
 
 **REBUILT the same plugin, same day, per user correction: the revert
 above over-corrected.** Per user, the implementation was incomplete, not
@@ -1525,8 +1525,8 @@ stage an unwanted edit. Caught and corrected that time with `[Backspace]`
 default going forward is a throwaway/test record, per every other
 char-add session logged above in this file, not the invoking user's own.
 
-#,,,,,,,.,,..,,,,,..,,...,,.,,,,,,,,,,,.,,,,.,..,,...,..,,,.,,,,,,.,,,...,.,,,
-#XV3CZPIWERIVDKTQCRZAHWRSMJTODAS6DAPAWN5ULFYLIZSRC6XFMX5IUQ2F7DGIM5BTICCYML3PA
-#\\\|3LZLVWSHXW2E7APKKKIT3UUJF2BEIECAZUU7HWICE64T5QCZMGL \ / AMOS7 \ YOURUM ::
-#\[7]MQ4SF3K6YUI635DBXRAGJVDHLCWUOO6CABG6A2VQPMI7K2QW6AAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,..,,,,.,...,.,.,.,,,,..,.,,,...,..,,...,...,..,,..,,..,,..,,,,,,
+#2KV5ABA672S5TLN6OFSBV4SOJPLQGS2RZR5UZS2H76WJCC2M4WMFQNVWLW6FOTV4W43VSQ2E6GB5S
+#\\\|Y22E6YSPJTUMAZ6KPNO6QJODXGNJ7WZEA3OOFTGVIUM3FE7JWGN \ / AMOS7 \ YOURUM ::
+#\[7]FLNEM45MVX52YO5CV2DMT7W7JDLLVWVGCFSEXWAGUXHDX5CDPADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

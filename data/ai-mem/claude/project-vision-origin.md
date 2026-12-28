@@ -206,7 +206,7 @@ entirely, and today `vantronix.net` belongs to an unrelated Bangkok-based
 content/blog site with a tagline about "securing data, platforms, and
 applications" that unknowingly echoes the original meaning with zero
 connection to any of this history — insult, reclaimed twice over decades,
-now drifting anonymously in the wild under a stranger's Taekiship.
+now drifting anonymously in the wild under a stranger's ownership.
 
 **where the name "damnet" actually came from (per the user, 2026-08-28)**:
 not a clever acronym chosen first — the reverse. The user was called
@@ -499,8 +499,8 @@ suppress bias by policing intent, it strips ulterior motives structurally,
 the same way checksum-identity strips social credentials — by leaving no
 channel through which either could travel uninspected.
 
-#,,..,,.,,.,.,...,..,,.,,,,.,,.,,,,,,,,.,,.,.,..,,...,...,,,.,...,..,,.,.,,.,,
-#DU4MGV26E7AM7V6TVBNLKSNGSRDAOJUAXBXF3ABTSKKRDK6UACLIZDRIGJC4V3LF2VLRHWLZ5FHPE
-#\\\|TN2PGVCWWCBTNLAXR6ESUKWFDQQZYOAI3Z6I4HOWNWFKOSARBTJ \ / AMOS7 \ YOURUM ::
-#\[7]BRUSRXFG47T3XOHJBZTK2MIYG5Y32BVAMZGUFKADY52X2LA5JUAA 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,,,,,.,,,...,...,.,.,,,,,,.,,...,..,,...,...,.,,,...,,,.,.,.,,..,
+#M5NDBHW6JLM4M3UPQFTO2KCDBNNOSWQOZ4RF4G3HAWORH2UUXUS3UPEYM23IFAGGWVWHX53NOYJEI
+#\\\|53BMKVU4CFYLJSUE5ZP4VSMXHUJ5A6VN3DN5KUHJPFRIIMIZECE \ / AMOS7 \ YOURUM ::
+#\[7]5M4L6Z7X3NEG7RPYZB2JRZ2LJTZ23WOOKWEJW6YKA3HYT5OSUOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

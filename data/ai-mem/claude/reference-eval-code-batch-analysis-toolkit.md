@@ -59,7 +59,7 @@ own process user (`protocol-7` here) unless group/other permissions allow
 it. `chmod o+r` on files to read, `o+w`/`o+x` on the directory to create new
 files in it (e.g. a report file) — same root cause as, but distinct from,
 [[feedback-editing-p7-owned-data-files-reowns-them]] (that one is about
-Claude accidentally taking Taekiship of P7-owned files; this is the mirror
+Claude accidentally taking ownership of P7-owned files; this is the mirror
 case, files Claude/the user owns not being readable BY a P7 zenka process).
 
 **5. Exact-hash vs perceptual-hash for real duplicate discernment.**
@@ -88,8 +88,8 @@ across the shell-user/zenka-user boundary, (5) for any *-hash-based
 duplicate/similarity work specifically, treat exact hash as ground truth and
 perceptual hash as a candidate filter only.
 
-#,,.,,.,,,,.,,,..,.,.,,,.,,,,,,.,,,,.,.,,,.,.,..,,...,...,...,.,,,..,,,,,,.,,,
-#CTWFO3OVXUNYVVYADHVWBZYAIQEJHCTI36D7JX2N5PKASAVGHRJDRNOK6GPYQGGY2P22M2FACJCUU
-#\\\|COK2CVSWFFD2QV3GE4N6I4TYQBGCUKDTBYAZQYS2PZTA5CJM35E \ / AMOS7 \ YOURUM ::
-#\[7]35Z7L3A5FF5SLVEADE7BXEZUGVQ3PTF76NDZ6TX6CXS4IHLKTYDY 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,,..,.,.,...,,,.,,.,,,,,,..,,..,,..,,...,...,.,.,...,,,,,...,,,.,
+#7AJO4RPJOEA272M4PKINIFG24CUT2F52NX4EGM7GAO65FGKVOLSU7OJSYNW7ZW6JWYMF6DJV2H7Q6
+#\\\|MOQWKXHAVR6WCPHGQ2XWAFF6GJJDBHBPPEJSTGNFOBD3NOGRNJS \ / AMOS7 \ YOURUM ::
+#\[7]QUXW62ZCNR42Z6LFMIASVH5ZTAUIQFO7PIGVK6C6NLLQMAQANWDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

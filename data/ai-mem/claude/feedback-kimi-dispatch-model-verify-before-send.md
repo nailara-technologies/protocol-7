@@ -119,11 +119,11 @@ thinking low, thermal step 1 [ new shared module + 2 handler rewrites +
 2 zenka.v7 + 2 whitelists, spec-precise prompt ] = 5h +2.0 \ 7d +1.0.
 quality : clean refactor, ONE real bug [ `$store //= {}` on a lexical ->
 orphan hash when the caller's node was undef ] -- review every k3.1 diff
-for data-node Taekiship. strategy : claude = review \ decisions \ live
+for data-node ownership. strategy : claude = review \ decisions \ live
 debugging ; k3.1 low = precise-spec implementation, one step per dispatch.
 
-#,,..,..,,.,,,.,,,,.,,,.,,.,,,..,,,,.,,..,,..,..,,...,...,.,,,.,,,.,,,...,...,
-#ICFF6FVTHN5B54Y6W4QPKSIQC2DR367WPKSL2BFQMGLI3GX6WGUDQI4Z2RFELC33O3JI4E7LMJWHQ
-#\\\|MTSDVBIVFZGJ2Z425BR7277F5XNFZO57RRKPEMOHZK3BXL6ODCZ \ / AMOS7 \ YOURUM ::
-#\[7]FLHRAYXGZQSFQNABXPTGFOLBQVJQKJFZFB5SKT2EUG26URT43YAY 7  DATA SIGNATURE ::
+#,,..,,..,,..,,.,,,,,,.,.,...,,..,,,.,,.,,..,,..,,...,...,,..,,,,,..,,,.,,.,,,
+#OMXG4U6SFWIBTBW3GHYQ5GMC3MGKU5L7K5JCPFZED4KNVTQFP4E5LE444VDPBNL2EWBLNQPPQMXUE
+#\\\|ACCDIOJPZC6QAY7ZYSRYACPUNLJ3IPBBKF4QLXLOLMUKOCM6EP6 \ / AMOS7 \ YOURUM ::
+#\[7]JFP4YA35VBAH63XQWAXGBQFNK4NF62UH4UPKDBLEFGKNHLGKOEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

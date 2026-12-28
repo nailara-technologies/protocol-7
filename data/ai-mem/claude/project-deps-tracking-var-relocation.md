@@ -32,10 +32,10 @@ writable, just a silent drop + warning log.
    `root:root` 755; `taeki` (non-root) running `v7.nshell` hits `<< no
    write access to cfg/zenki/nshell/deps/p-mod >>`, `Event` never gets
    registered.
-2. **Dev-repo Taekiship hijacking** — `register_pm_deps`'s `$EUID==0`
+2. **Dev-repo ownership hijacking** — `register_pm_deps`'s `$EUID==0`
    branch `chown()`s the touch-files to the zenka group (typically
    `protocol-7`). In `/data/projects/protocol-7/` (owned `taeki`), any
-   zenka run that hits this branch as root reassigns Taekiship of files
+   zenka run that hits this branch as root reassigns ownership of files
    inside the dev's own git-tracked working tree away from them — same
    failure *class* as [[feedback-editing-p7-owned-data-files-reowns-them]]
    but caused by P7's own internal logic, not a hand-edit.
@@ -62,7 +62,7 @@ Relocate the write+read path to a `var/`-owned location (mirroring
 this same session in `sys-deps.handler.install_reply`) instead of the
 tracked `cfg/` tree. Whoever's actually running (root or already-dropped)
 can write there without needing the chown-fixup dance at all — removes
-sensitivity to init/drop-privs ordering and the dev-repo-Taekiship-
+sensitivity to init/drop-privs ordering and the dev-repo-ownership-
 hijacking risk simultaneously, not just the read-only-install case.
 
 **Also to retire, same theme, weaker reasons individually but same
@@ -194,8 +194,8 @@ retirement can follow once the `var/` relocation lands and (for
 list.subroutines specifically) once the BMW-for-all-files checksum
 system exists — don't retire either prematurely on its own.
 
-#,,.,,..,,...,.,.,,..,...,.,,,..,,.,.,...,,..,..,,...,...,...,,..,,..,,,,,,..,
-#IK26X7XSV475APOYHKAOOCJ4KZ6MWXUYTK6WOIUN4CIFHOWLGYI5GQZH3GTQ3JUK3BJ3M2C6CLFOW
-#\\\|NEHS4Z5DCBP36PO75C3EXTKKVKPMKMEWBV35YPTHIDZMGBS6EOH \ / AMOS7 \ YOURUM ::
-#\[7]RILRUUJS57EB3AD2B3PTVT7S7U3RVP4DWLENDBNPDPOBNZQCNEBA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,,,.,,,,,.,.,,,...,,.,,.,,,...,..,,...,...,.,.,.,.,...,.,.,.,,,
+#FNHQN33UKQ3WN2Q7RIVQDQATPIG2C32PACMBYEBMQC2VI7NW3S36J7E2REBFTNHHXOPPDNXNWMULO
+#\\\|XRQ6NWHW72LW4GCJJINUHI5WFLGLFGR2NZUMDNNWCKONIGT7T26 \ / AMOS7 \ YOURUM ::
+#\[7]COEARKDASHXNKG2KNTJXOOJVO4TYJ2QDM32NFP5P2YTIWX6EDCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

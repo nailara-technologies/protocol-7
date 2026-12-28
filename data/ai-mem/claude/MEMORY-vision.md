@@ -53,7 +53,7 @@ network-as-computer, dedup-tree unification, coding-as-artform / style-philosoph
 - [routing-crystal](topic-routing-crystal.md), [checksum-tree-wire](topic-checksum-tree-wire.md), [tree-protocol](topic-tree-protocol.md), [data-protocol](topic-data-protocol.md)
 - [reference-bubble](topic-reference-bubble.md), [branch-namespace](topic-branch-namespace.md) — rhizome bubble (5+2=7)
 - [dynamic-context-prep-vs-model-size](topic-dynamic-context-prep-vs-model-size.md) — discovery cost, not model size/tokens, is the real lever; front-load gotchas/conventions into task briefs
-- [coding-zenka-path-access-profiles](topic-coding-zenka-path-access-profiles.md) — composable ro/rw path profiles: zenka-scoped Taekiship (containment) + content-provenance taint (write subtraction); design-only
+- [coding-zenka-path-access-profiles](topic-coding-zenka-path-access-profiles.md) — composable ro/rw path profiles: zenka-scoped ownership (containment) + content-provenance taint (write subtraction); design-only
 - suggestion-integration-queue (`data/md/design/SUGGESTION-INTEGRATION-QUEUE.md` in repo, not memory) — user-marked BLOCKER-LEVEL (not aspirational): cross-zenka ascii review queue for applyable suggestions, "nothing lost, only not approved yet," manages atomic inputs not sources, approval = pluggable gate role
 - cold-queue-gpu-cooldown-trigger (`data/tasks/task-zenka-cold-queue-gpu-cooldown-trigger.md` in repo, not memory) — task zenka should gate deferred background work on live GPU-temp cooldown, not a guessed debounce; full Opus implementation plan already written; motivating anecdote was debunked but design stands independently
 - [zenka-name-routing-modes](topic-zenka-name-routing-modes.md) / `data/tasks/zenka-name-routing-modes.md` in repo — per-zenka routing_mode (default contact-oldest) + permissioned session-scoped admin override commands for bare-name ambiguity; idle-longest = free worker-pool load balancing
@@ -95,8 +95,8 @@ network-as-computer, dedup-tree unification, coding-as-artform / style-philosoph
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [signed-site-survives-domain-loss](vision-signed-site-survives-domain-loss.md) — 2026-12-11 : public site recreatable from source, signed data served by the network after domain \ server loss ; a hijacker only breaks the chain and exposes itself
 
-#,,,,,,..,...,,,.,.,,,,,.,...,,,,,.,.,,,.,...,..,,...,...,,..,.,,,.,.,.,.,..,,
-#ZLQ37OPGBLQWLNEWKH5MFCHZJJZIEABMT2L5B4FKYR5ZD2AXPWA6Z6GHDK737XD3R2VHJMAKUV6GU
-#\\\|AOI55BKEM6POIJKYILTIZX52SHJLMJ7FP5CLG5M32CPZMVA2X5A \ / AMOS7 \ YOURUM ::
-#\[7]J5VCMYWG6U4ZPGZDZEB2L752Y4VHXVU2FIGYUTT3PIRFGOYNM4BA 7  DATA SIGNATURE ::
+#,,,.,.,.,...,,..,...,,,.,,..,...,,,,,.,,,,,,,..,,...,...,..,,...,..,,,,,,.,,,
+#OUP7KND2A2XFQRD7OZS3JPLFQZ4TN5QGPSTEFV3OVT3ZLZFKMEE5U62HKXHNBWRFLKXSG7R6HFGUS
+#\\\|UCLQZOHG5DZXTR4LTWOV6P2SUGFTFHTBYNGLJKTHD4FUBUURXCE \ / AMOS7 \ YOURUM ::
+#\[7]QGMYHMYPTO6FL53LMYIIY4ZFCEKNLBT6E6JXAVIVLELX6G76ZMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

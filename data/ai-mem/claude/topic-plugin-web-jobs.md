@@ -205,7 +205,7 @@ much larger "all data is corrupted" report — three simultaneously-open views (
   rejected (not silently applied) if the record's `last_modified` has moved since that browser
   last synced; response includes a `conflicts` array so the frontend can drop its stale local
   override and adopt the server's current stage instead of disagreeing forever.
-- `jobsite.init_code` / `plugin.web.jobs.init_code`: unconditional root-owned path-Taekiship
+- `jobsite.init_code` / `plugin.web.jobs.init_code`: unconditional root-owned path-ownership
   fixup (`check-zenka-paths`) ran on *every* reload, not just cold start, spamming "operation
   not permitted" once privileges were dropped — guarded with `$EFFECTIVE_USER_ID == 0`.
 - Frontend `renderCard()`: `löschen`/`archiv` suggestion badges + card-dimming now respect
@@ -437,8 +437,8 @@ jobsite.cfg.sync_interval = 300
 - reset button: clears jobs + userDecisions + lastNtime (destructive, dialog warns)
 - 30s auto-poll via `startPoll()` using `?since=lastNtime` delta
 
-#,,..,,,.,.,.,,,,,,,.,.,,,..,,,,,,.,.,,,,,.,,,..,,...,...,..,,,,.,.,.,,.,,,,.,
-#3KR7CNMQKYVEGGL753XIARTFX6T4DHSFW2PMGKQ5Z3J3RAPEAYDS5FGFZWJXK3J47GP3RALXV45BC
-#\\\|BWDRPSXN54AJ527MM436WOZJ3U23TFVCGSAORWAKLUOHNNZAGWA \ / AMOS7 \ YOURUM ::
-#\[7]JSKAHYOPVEWRQTA2MVFELO2NIDZWRPLTUZLBXPOK2V5BQCJDTADA 7  DATA SIGNATURE ::
+#,,,,,...,...,...,,,,,.,,,..,,,,,,.,,,...,,.,,..,,...,...,...,,,.,...,.,,,...,
+#FWYEVQW5RDQC5RFQ44CA6TUMMOFX5WVFDWGXCLFUCNQNNOAFM2XB6JCHJYH2NHD6WZUZBTYTWHIFK
+#\\\|3BX72IZEBLAJZM346GY7RRULUCDEYZCUV2IPSITJIZYBT44UUMF \ / AMOS7 \ YOURUM ::
+#\[7]YUP6P6HXWZPPJ2Y63JI37ZPA6M7GAKZ36TC2YQYZDDV7N3YBM6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

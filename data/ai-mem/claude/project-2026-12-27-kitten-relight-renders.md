@@ -44,3 +44,21 @@ metadata:
 #\\\|NVREZXUXUTOVBTDMZE5LQ6RTMXIDIGBLWH7EQAU7SUOKDHUNDSY \ / AMOS7 \ YOURUM ::
 #\[7]WCSHCJAZE3AYIEB76GKYJ55WYDBW5K7MI7TX7LIDHFJZVNTYJABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- next group [ loves_it, with ref-search round 2 ] : lm-vision.handler.http_analyze loves score is a constant
+  [ checksum length checks, always 13 + 1.13 bonus + X-Loves-It header ] -- remove it, then wire the real score from
+  the loves_it tree [ embedding nearness, origin chain ]. loves_it tree = the parent layer that remains when funnel
+  data is cleared [ LOVES_IT_RESOURCE_ALLOCATION.md ] ; like=loves:<branch> as search steering.
+- STATE 2026-12-28 : committed dfddec418f [ opencv inset \ matte ], 7926f9468c [ invoke chain, templates ], 080fe515b3
+  [ ai-mem ]. brief 101 ref-search [ UNSIGNED, uncommitted ] live-fixed by me : publish_interest slice precedence,
+  openverse 20 per page + paging timer [ handler.page_timer, interval ref-search-provider 2.1 x1.2 cap 8 ], keep
+  partial on 429, python.ensure must run <[ref-search.python.source]> first ; /var/protocol-7/ref-search chgrp
+  protocol-7 2775. live query running [ task b8lsm3up5 ]. then sign ref-search. running : 5 yandex kitten chains
+  [ yx-1..5 in refs-kittens, task b095rmgdl ], grab 33qnlrosa6yn6ja. round 2 list : loves_it pools, best-5 columns
+  [ VISUAL-INPUT-PIPELINE-AND-LIVING-TEMPLATES.md ~438 ], forwarding to category pools, user-mode browser provider,
+  lm-vision constant loves score removal, ref-search should use check-zenka-paths.
+
+#,,,.,.,.,.,.,,.,,...,.,.,...,...,...,,..,,..,..,,...,...,.,.,..,,,.,,...,,..,
+#6N6UE774RKBMIZIH6FVU63WOYHP55RRFGRB5G2VMPEFGCJJUX2FMEQCWBPD7LVLDNFVRWEBAFBUHS
+#\\\|ZTLYJHHHM74OT54BWB2JMYSDXDG2BPYRCVZDNJMW6AE3TTOMGEI \ / AMOS7 \ YOURUM ::
+#\[7]72POO5D4Q4X5A5I6QSL3PT76J6P5WMNLQKW7YXNOF7PX547V4UCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

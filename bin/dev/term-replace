@@ -123,7 +123,8 @@ sub replace_line {
     return $line if not %{$map};
     my $alt = join '|', map {quotemeta}
         sort { length $b <=> length $a or $a cmp $b } keys %{$map};
-    $line =~ s|($alt)|$map->{$1}|g;
+    ## whole words only : 'owner' never inside 'ownership' \ 'ownerless' ##
+    $line =~ s|(?<![[:alnum:]_])($alt)(?![[:alnum:]_])|$map->{$1}|g;
     return $line;
 }
 
@@ -153,8 +154,8 @@ sub fail {
     die "term-replace : $message\n";
 }
 
-#,,..,,..,.,.,,..,.,.,..,,,.,,.,,,...,.,.,..,,..,,...,..,,...,,.,,..,,,.,,.,,,
-#ETC73AJVFVW3VZR7DLJ4RMLARYZHMWPAP4W2LYWQ6PQOSOJPNRQN654P35FNYOJBLJSBPGUEVVS6M
-#\\\|TB4X5RLVI6L7TH2Y6JWFG25D5UI6RLEXNQ6VYG5RHU3EJ6CUG6M \ / AMOS7 \ YOURUM ::
-#\[7]7Q754CUW6C2OO5MHCX4POV5NQIKNBQKDLJYPTTRSKKMJBUEM6OBY 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,.,,,,,.,..,,,,,,.,.,,,,,...,.,,,..,,...,...,,,,,...,.,.,,.,,.,.,
+#RJP66L37K6L2EX4V6VIMOT5RCZ7CUDEY6YEL6TA2WTUZ6JP7MULGNQDUSYARZFHQXEHVYHQKPGDX6
+#\\\|YFMDUEKEPWJMPWPRZ5673YLHUA4EYB32QT37VNON6U6JF4SPQU4 \ / AMOS7 \ YOURUM ::
+#\[7]3CFLYIIX7G4EQ3NFZYKDDN5XPSDRWWZ56WQCPHYT2UTEUR6EEYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

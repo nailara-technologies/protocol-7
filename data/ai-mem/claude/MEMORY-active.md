@@ -50,7 +50,7 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [reference-akamai-alpn-h2-bot-mitigation](reference-akamai-alpn-h2-bot-mitigation.md) — generalizable: a TLS ClientHello never offering h2 in ALPN gets silently black-holed by Akamai-style bot mitigation (no error, total silence); realistic browser headers also required past that. clients.https now handles this correctly, use it for any future target hitting the same wall
 - [screenshot-triage-corpus-2026-08-29](project-screenshot-triage-corpus-2026-08-29.md) — web-browser paged-capture batch status: 190/224 corpus pages captured, 531 deduped images at `data/snapshots/screenshot-triage-2026-08-29/` (gitignored), 38 files (archive/webgl/stubborn) still outstanding, 154 near-dup pairs unreviewed; 4 real production bugs found+fixed getting here, read before resuming
 - [disk-edit-host-edit-zenki-planned](project-disk-edit-host-edit-zenki-planned.md) — user direction 2026-08-14: two more zenki likely emerging soon in the same style as user-edit -- disk-edit and host-edit, no scope yet
-- [keys-zenka-integration-direction](project-keys-zenka-integration-direction.md) — user direction 2026-08-12: integrate keys zenka functionality too; TOFU host pins now live in `.n/remote-keys/known/<host>_<port>.public` (landed 2026-08-23, `10ca9a0fd`, was `remote-host.*` in user-keys) and keys already carries a credential command (`github-pat`); secret/identity material now spans keys+credentials+cred-mesh+users — reconcile Taekiship, don't start moving material
+- [keys-zenka-integration-direction](project-keys-zenka-integration-direction.md) — user direction 2026-08-12: integrate keys zenka functionality too; TOFU host pins now live in `.n/remote-keys/known/<host>_<port>.public` (landed 2026-08-23, `10ca9a0fd`, was `remote-host.*` in user-keys) and keys already carries a credential command (`github-pat`); secret/identity material now spans keys+credentials+cred-mesh+users — reconcile ownership, don't start moving material
 - [credential-types-into-user-edit](project-credential-types-into-user-edit.md) — user direction 2026-08-12: move real credential types (external sites, android app accounts, host passwords) into p7 via user-edit/users as built; makes editor.control's `masked` type load-bearing (currently hard-rejected); `credentials.cmd.add`'s closed type whitelist covers only 1 of 3 named cases; first real target is the uninstalled fanless desktop node whose `taeki` AND `root` accounts both need p7 management Topics
 - [editor-namespace-migration-status](topic-editor-namespace-migration-status.md) — step_0/1/2 landed+verified (`290a8f72f`/`e039f1912`/`47a2bf87e`); step_4 also found already landed 2026-08-10 (was thought pending — memory was stale); only step_3 (multiline) remains unbuilt
 - [user-edit-console-zenka-status](topic-user-edit-console-zenka-status.md) — todo JUE+5PN; 2026-08-13: windowed lists, sort order, plugin detail-tabs, zero-field bootstrap (contact/location optional), multiline note editing all live and pushed; see file tail for latest
@@ -275,8 +275,8 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [shm-permissions-forgeable-open](project-2026-10-22-shm-permissions-forgeable-open.md) — grants FIXED 1d367968a ; open [ todo FKS, normal ] : local readers with file rights can still map a segment, encrypted pages next
 - [signature-valid-truth-map-ignored](project-2026-10-22-signature-valid-truth-map-ignored.md) — FIXED 2026-11-05 [ 25fc3740f, VWF ] : signature_valid honours a caller truth map [ truth checks only ] ; non-default map untested until the form footer
 
-#,,,.,.,,,,..,...,,..,,,,,,,.,,.,,...,,,,,,..,..,,...,...,...,.,,,.,,,.,.,..,,
-#7LBWCC2LCAWBCCP2GRHMSZDZPO73YEKRSW6PEQA4LGQXI53JLZBX6NGYU3NL6ZCJOR54B4RE3J75A
-#\\\|OGUR6W6RDIGLWG45ECA3JVW4H2IIQWXJEKG4CXUPVOU5DBMKPU2 \ / AMOS7 \ YOURUM ::
-#\[7]GULFQNUGBNFP3OQHQ47THIJXQA4EPKBVXXOETGMJGKGXBMQDHIAQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,,.,,,.,,,,,,.,,,..,,,,.,.,.,.,,,..,,...,...,...,,..,.,.,,.,,.,.,
+#73HB3ES7DOUW544UO5FEBKXQ35DFI6ML24EMU3RU2GGXTNJGVKANIB4VQTMMLZKXBOFRS2X22QIYC
+#\\\|6VXVUHTZ3P7GCGEZM5G42SXYBAOGENLD6OA5DQVAEOOQREEBBQT \ / AMOS7 \ YOURUM ::
+#\[7]X7CYYO677TAIYY2FXD273W4LBIGCT65FL65NGBLE36O7SMBTX4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

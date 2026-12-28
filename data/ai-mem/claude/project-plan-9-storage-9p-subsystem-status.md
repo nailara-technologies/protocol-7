@@ -236,7 +236,7 @@ friendly default", so every field defaults to its own 9P sentinel).
 `plan-9.server.handle-io-wstat` honors only `name` (rename) and
 `length` (resize/truncate) — mode/atime/mtime/uid/gid/muid are
 silently ignored, this virtual filesystem doesn't model real
-Taekiship/permission bits. Rename migrates the stable qid mapping to
+ownership/permission bits. Rename migrates the stable qid mapping to
 the new path (file keeps its identity across rename, matching real 9P
 semantics), rejects renaming an export's own root, and rejects an
 already-existing target name. Client side gained `storage.9p.wstat`
@@ -303,8 +303,8 @@ against the real filesystem), resizing a directory rejected.
   before signing — don't assume the placeholder convention was
   followed correctly just because it looks plausible at a glance.
 
-#,,,.,,..,,,,,.,.,.,,,.,.,.,,,.,,,.,.,,,.,,,.,..,,...,...,...,.,,,,,.,.,,,...,
-#R5XZFIWF7UL3PI3YL3DUDSZZOPJDWMQO3O7B5SDZUKCUSDLYGKMXQECCMG7HMKKY24QGL6SXKOSHI
-#\\\|GCVOGBSOKWM2EMAABGS24GSIFKXBJ5XKF7RXVK2QEVATXLRR3EM \ / AMOS7 \ YOURUM ::
-#\[7]WD7POMU4EYLPXPGGAAI7SRMLYWJOEJ2IUYCPRU575UYYTPJ4LUBY 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,,,.,.,.,,,.,.,.,.,,,.,,,.,,,..,,..,,...,...,.,.,,.,,..,,.,.,,.,,
+#AEQ7CJR4GPPBT5HOCJL5CEFMZ3XKJQEWJEDYPTTODDY5GJ6W4BQLSRWT6GWDST4WARAIUA3DYTX5E
+#\\\|W6W4VKORZTMDK64WAEYOGW3WSA2EBY3MANLENOF5UOJHDILEKRB \ / AMOS7 \ YOURUM ::
+#\[7]OFDWCB7ZJ4KF2DVGUJLISXR2CKXMQALWWCO2WLVOZ2TYSVQQC6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

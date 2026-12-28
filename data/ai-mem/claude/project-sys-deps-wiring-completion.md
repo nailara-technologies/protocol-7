@@ -28,7 +28,7 @@ in the "already built" replacement before deleting anything —
 - stale `AptPkg` cache in `data/lib-path/pm/AMOS7/deps/debp.pm`
 - a compile-time `use debp qw(...)` in `os_package.pm` that broke under `Module::Refresh` (now
   fully-qualified runtime calls)
-- `var/sys-deps` Taekiship/perms in `v7-zenki.check_zenka_deps`
+- `var/sys-deps` ownership/perms in `v7-zenki.check_zenka_deps`
 - a `return`-inside-`eval{}` bug in `bin/os-pkg load_tracked`
 - `src/sys-deps.cmd.install` was a stub, filled in for real
 
@@ -57,8 +57,8 @@ apt-installed on the host from K3's live dep-install testing — no root to remo
 [[project-ondemand-zenki-registry-wipe]] · [[topic-auth-client-namespace-split]] ·
 [[project-kimi-k2.7-vs-k3-tier-economics]] · [[project-depgraph-conditional-calls-blindspot]]
 
-#,,..,,,.,..,,,,.,..,,,.,,,..,,..,.,,,.,.,,,,,..,,...,...,,,.,.,,,.,.,.,,,.,.,
-#NJNASOIIHQ7Z2TGODGB4PZJXCKBRYPJEIKKGWTBT6W2RAFP5WMWHDUMUJIV7MUN5QSNNCU5TGLDZA
-#\\\|BIOZL3K32CXOI2MDRQ2LDYVM3B33AZUBGAYI7LYVKI3ZBQMORJJ \ / AMOS7 \ YOURUM ::
-#\[7]EB5GXWS5ZDOZAZETFDXCP3ZEXYEDC7SQESPSQ6LVTERJZTRVH2DY 7  DATA SIGNATURE ::
+#,,,.,,,.,.,.,.,,,.,,,,,,,,,,,.,,,.,.,,,.,,..,..,,...,...,...,,.,,.,.,,,.,...,
+#TSYZ2TO65BLBBEBXHSJAJBHYRDQ5UW2MOJJVRIR2SWHAK2OZBQMQLHAKQE5PV3QM6PCAQKFVYF3PA
+#\\\|POA77KXFBQFORSCHJ4DXTSHT7RB3BXLN75MWIBT5ZZIGFHYWZEN \ / AMOS7 \ YOURUM ::
+#\[7]C4PD5EDEEFXENOWZRGLAQJYX4P2R2IAJARGKFCUTS53WSXHMQGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

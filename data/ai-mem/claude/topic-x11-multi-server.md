@@ -66,7 +66,7 @@ tile zenka received display-awareness additions from kimi (2026-06-18):
   targeting for multi-display scenarios
 
 **Why:** many zenki (mpv, window-place, tile, xephyr clients) needed xvfb
-support without exclusive Taekiship; the multi-server registry lets X-11 manage
+support without exclusive ownership; the multi-server registry lets X-11 manage
 all displays with a unified dep chain.
 
 **How to apply:** when adding a new X server start path, use `X-11.job.start_server`
@@ -76,8 +76,8 @@ outside of the display_poll or callbacks.initialized coderef.
 [[topic-mpv-jobqueue-startup]]
 [[tile-window-place-hybrid-desktop]]
 
-#,,.,,.,.,,.,,..,,...,,,,,,,,,,.,,..,,..,,...,..,,...,..,,..,,.,,,,..,,..,,..,
-#HH5YXRKJSHTNLCQRUTGSJ5IBIWF5YNYTBVLC5J6KLIWQB2JPCG5E2VBC3NU5UCHEIY6EM7APOIM7C
-#\\\|RQT6CGMTLSLXPIPWMIEXVGLIWF3FQM5AL4GMYHQZRUPV5PFIOA2 \ / AMOS7 \ YOURUM ::
-#\[7]A65QAWAZ32XHHJDROQH32X5K43BTORHGJC7C6VT73GS36V66GKAY 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,,.,,,.,.,,,,.,,,,,,,.,,,,,,...,..,,...,...,.,.,..,,...,.,,,.,.,
+#CYDWERBGUR7H3BRROVUSXQS4F7C7OLTMLPWATWRJ3OSY6BM2LY72QXWFPXWWYYLJPFJILMORS5CIG
+#\\\|QUD46S4EMUD7HCJEARKRPUYMOXJJG6BQ5XKY35YNRGSKFTOHLXP \ / AMOS7 \ YOURUM ::
+#\[7]LTHWX3RUGXFQIKIYJLF7ZSCYE5ZNGKX25DKFHUDKSZO3HONWG4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

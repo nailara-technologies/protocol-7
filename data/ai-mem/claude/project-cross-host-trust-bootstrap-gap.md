@@ -103,7 +103,7 @@ same gap).
 
 **Layered decomposition agreed with user** (small generic components,
 each individually complete, rather than one jobs-sync-specific fix):
-1. **Identity** — normalize per-zenka/per-host key Taekiship & chaining
+1. **Identity** — normalize per-zenka/per-host key ownership & chaining
    (grouping/nesting not yet decided) on top of existing
    `crypt.C25519` key-signs-key primitive.
 2. **Handshake/trust establishment, transport-agnostic** — generalize
@@ -151,8 +151,8 @@ working-style takeaway.
 [[project-zenka-cryptographic-identity-survey]]
 [[topic-write-access-security-infrastructure]]
 
-#,,.,,,..,,..,..,,.,,,,,.,,..,,.,,,.,,.,,,,.,,..,,...,...,.,,,,..,...,...,.,.,
-#E3HJG667HSTCWWPNJSBNGBF3YYQG326GB7C4TMFRUXQ5VIBQ2DWRMEGL22JYTBGUTGZG67WHMS6IG
-#\\\|4TVHYNJBI4VZK6CZVFLWCQ3BIQGCJSNGMX2ST6Z43WYNUKDKTOB \ / AMOS7 \ YOURUM ::
-#\[7]ZA4OPN34JNPARKC54VO3FJ576ILJ4NK3ZEIBSH3YKKAIUI2Z5SAI 7  DATA SIGNATURE ::
+#,,,,,.,,,...,.,.,,..,..,,,.,,..,,...,,..,.,,,..,,...,...,...,..,,..,,.,.,..,,
+#WGJNDIECQSZPT4I7JYM3MVGMUOYI5V35UEPPH3WH77AU6MWTTMEEQO2BJ3RRRAUS7ATESNBVGMVKS
+#\\\|NVQQATOEVQDPQE66VVIFHYH6JOMM7EWVUN2RDDNFCHGXXNNJB3B \ / AMOS7 \ YOURUM ::
+#\[7]PHTS77GNVTDKDM4B6CUHDP6UIRCJQS3ITQRJUKTKHRHXKOKTDMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

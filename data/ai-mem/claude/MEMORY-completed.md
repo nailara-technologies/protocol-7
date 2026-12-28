@@ -110,7 +110,7 @@ session archive index and current live-system status (queue/roadmap, resolved bu
   5.42.2, ended as a full clean-boot pass across `srv-F` and `srv-U` (5 independent bugs total: the
   inline_elf C bug itself + its dead-code dup, ptd/format-code's P7-macro perl-c false-positive gap,
   .deps/profiles.yaml gaps for graphics-matrix/opencv + a basic-remote-server profile rename, an
-  httpsd/web skins-Taekiship race, a stale web.cmd.skin path). Both hosts clean-start/stop verified,
+  httpsd/web skins-ownership race, a stale web.cmd.skin path). Both hosts clean-start/stop verified,
   all zenki online, no warnings.
 - [repo history hygiene + tag-drift fix, 2026-08-06](project-2026-08-06-repo-history-hygiene-and-tag-drift-fix.md) —
   resumed task-archive audit turned up a repo-wide release-tag-drift bug (105/127 tags orphaned,
@@ -239,8 +239,8 @@ session archive index and current live-system status (queue/roadmap, resolved bu
 - [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight, lanes, skeleton routes ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
 - [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
 
-#,,,.,,,.,...,,,,,,,,,,.,,,,,,,,,,.,.,.,.,,.,,..,,...,...,,,.,,.,,..,,,,,,,.,,
-#W6V4PWOHJDR4SYTEZZFLFMZ437MYJT7G2NCTAXPMZLEQVT4PV247CW55WV62S5JS6HND2GFOCRGJ6
-#\\\|FNX5S3L2OVYIDDQIPNOVDQIXOXJUXMP3HIMRWKM6FDENDEZN7UR \ / AMOS7 \ YOURUM ::
-#\[7]PJHV6OPP4KR2FCHPBPG4GTLFHPC4YZGOZ5PM2BYEGXLENM6KQUBQ 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,,,,,.,,.,.,...,,.,,,,.,,.,,.,,,..,,...,..,,,..,,..,..,,,,,,.,,,
+#U3JMHJ57XMIZNCBMRE4QI4FBMY7UWJE377Q2TKAYDTWALFOUUDFHEDNIAMYWDAZ6UXJQNDKTE64IG
+#\\\|WYTKNKGQAYWLDZ3XD7UQXIRK7RLBK5Y3JKFY4XKMVH2ANVNFRWM \ / AMOS7 \ YOURUM ::
+#\[7]423NOMMHOIUM3AOGPPPJC443TYCF7EVK5SWSZGO5FU4MADVIE4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

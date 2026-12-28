@@ -39,7 +39,7 @@ follows [[project-2026-10-16-session-handover-deps-service-p7r]].
   [<zenka>]`, keys.owned_dir [ Taeki decides, a deliberate group like
   protocol-7:taeki stays ], keys.authorize_link shared with authorize.
 - 3c3b162bd [ NOT pushed at writing ] : live root test on srv-U found the
-  repeat path skipped Taekiship walk -> walk first, then answer
+  repeat path skipped ownership walk -> walk first, then answer
   [ third arg allow_same ] ; keys.root_registry_note. 50 checks.
 - `USER=protocol-7 p7-keys ..` as root selects cube's registry
   [ key_vars reads $ENV{USER} ] -- plain root = /root/.n [ a test tree
@@ -50,7 +50,7 @@ follows [[project-2026-10-16-session-handover-deps-service-p7r]].
 ## open
 
 - DONE : 3c3b162bd + 54c3460e8 pulled on all 4 ; srv-U incident test passed
-  [ root-owned authorized/ -> 'fixed Taekiship .. root:root -->
+  [ root-owned authorized/ -> 'fixed ownership .. root:root -->
   protocol-7:protocol-7', login kept working ; plain root prints the
   registry note, creates nothing ].
 - unit differs on srv-U + srv-F : `bin/p7-deps install-service` [ user's call ].
@@ -170,8 +170,8 @@ follows [[project-2026-10-16-session-handover-deps-service-p7r]].
 - README 2026-10-16 : auto-install, keys + vault sections added [ commit
   pending at writing ].
 
-#,,,.,,.,,..,,.,,,.,,,.,.,,..,..,,..,,,,.,,..,..,,...,..,,.,,,,,,,.,.,.,,,,.,,
-#FV67Z3UTHEGLK65ZGYYG4SQRT2KE67BCM36MZCENUVJT4PECSV4BDWS6URWFNX2GTLHY4A22TLKDC
-#\\\|DVGWG2LBLQU5U6L6LLWGUSKM26GDSX47TQLHD23HW5ZA7DAS5N5 \ / AMOS7 \ YOURUM ::
-#\[7]CC52UDDPD2DBIRBD4DUQGE6F5V7BVMGTMAC66Q6GREC6PCCSDWCA 7  DATA SIGNATURE ::
+#,,..,,..,,..,,,,,..,,.,,,,..,.,.,..,,.,.,,,,,..,,...,...,.,,,...,,.,,.,.,..,,
+#3FLLKHDLQW6QHGENW6MTT3XIRXEM3DJHFUKLX5FV42GRAW2AHL3YMOTPR7M7DEQDRFRWJHOWRUIVG
+#\\\|KZRUDMWEZ7ZRMSY7UPWCCG7LDVIGOJLK4WZHUYAJWPTFHNQPIOW \ / AMOS7 \ YOURUM ::
+#\[7]46ENV3AH6MQXZ2UHDSUTVLHU74BJPAJWA2HU5MSAQKMZIJQJBOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

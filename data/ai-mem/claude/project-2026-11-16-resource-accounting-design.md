@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-design doc : data/md/design/RESOURCE-ACCOUNTING-UNIFIED.md [ 961 lines, UNTRACKED, unsigned ]. shape share -> slot -> fill -> usage -> proof -> transaction ; prepaid or wait, no credit ; pools = Taekiless crowd-filled slots ; journal the only state ; stage 1a \ 1b for kimi.
+design doc : data/md/design/RESOURCE-ACCOUNTING-UNIFIED.md [ 961 lines, UNTRACKED, unsigned ]. shape share -> slot -> fill -> usage -> proof -> transaction ; prepaid or wait, no credit ; pools = ownerless crowd-filled slots ; journal the only state ; stage 1a \ 1b for kimi.
 
 private notes [ ~/.n/private-notes/ ] :
 - fable-nrt-nrd-brief-2026-11-16.md [ original brief ]
@@ -49,8 +49,8 @@ names : lowercase nested under AMOS7::NRT, see [[harmony-names-hint-not-rule]].
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 2026-11-17 end : see [[session-handover-resource-ledger]].
 
-#,,.,,,,,,...,.,,,,,,,,..,,,,,,..,,.,,,..,...,..,,...,...,,.,,,,,,.,,,..,,,,,,
-#JLH4KXL6GVJABFWXSJG7Z2ZDZFVJRIEHY4YBVB2DDCPDIA53M7HVPDJNPL4W4E2SX2IRWUGL2KLZ6
-#\\\|CNH2DLDXXPVXEE4GSHW3ZYDYFF5ZCGTC2MWEGHEBYCNJHLFDBEB \ / AMOS7 \ YOURUM ::
-#\[7]2I4LPJGNBSZXDV5ME3NOESK4DV3665P6K6HSEDF22YRHXEEY7CAY 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,,,,.,,,.,,,,..,.,.,.,,,,,,,...,..,,...,...,.,.,,,,,.,.,...,.,,,
+#WE7X5AIBGYR7AU64EAIB7VYPEVMYG5CX7FQRE7XR4L3Q5L2RNSUNI56LCY5IRX7R2Q7P7XL6KARD2
+#\\\|NWFGVKKOV2YTPRMX6ZDOAMI32UV6MTFQP6LN7DIFOJVQ3ECGNGZ \ / AMOS7 \ YOURUM ::
+#\[7]O2HJJAQJARFZXTGVX6HRFPNQNWOYM3RBAO3SCHJ4IU5TCXWPHODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
