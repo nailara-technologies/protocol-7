@@ -23,6 +23,10 @@ use warnings;
 ## commit [ --amend with AMEND=1 for the amend operations ] -> prints the new
 ## hash  p7-commit show <id>
 ##
+## p7-commit check < message : the form check alone [ the same hook ], the
+## cleaned message on stdout -- p7_sign with a message checks it at once
+## [ brief 119 ]
+##
 ## signing stays a separate step
 ## [ p7_sign \ p7-sign-run, the op decides its update-version mode ] -- this
 ## tool never touches a key
@@ -87,18 +91,9 @@ sub state_write {
     return;
 }
 
-my $command = shift // '';
-
-##[ prepare ]#################################################################
-
-if ( $command eq qw| prepare | ) {
-    my $op = qw| new |;
-    while ( defined( my $arg = shift ) ) {
-        $op = shift // '' if $arg eq qw| -op |;
-    }
-    fail("operation '$op' [ new | amend | amend-message | reset ]")
-        if not $operations{$op};
-
+## stdin -> the message as the commit-msg hook leaves it                 ##
+## [ it strips llm metadata in place ], or a fail with the hook's report ##
+sub message_checked {
     ## stdin carries utf-8 octets -- decode, the tmp file layer encodes ##
     binmode STDIN, qw| :encoding(UTF-8) |;
     my $message = do { local $INPUT_RECORD_SEPARATOR; <STDIN> }
@@ -120,6 +115,31 @@ if ( $command eq qw| prepare | ) {
     open( my $read_fh, '<:encoding(UTF-8)', "$tmp" ) or fail("$OS_ERROR");
     $message = do { local $INPUT_RECORD_SEPARATOR; <$read_fh> };
     close $read_fh;
+    return $message;
+}
+
+my $command = shift // '';
+
+##[ check ]###################################################################
+
+if ( $command eq qw| check | ) {
+    my $message = message_checked();
+    binmode STDOUT, qw| :encoding(UTF-8) |;
+    print $message;
+    exit 0;
+}
+
+##[ prepare ]#################################################################
+
+if ( $command eq qw| prepare | ) {
+    my $op = qw| new |;
+    while ( defined( my $arg = shift ) ) {
+        $op = shift // '' if $arg eq qw| -op |;
+    }
+    fail("operation '$op' [ new | amend | amend-message | reset ]")
+        if not $operations{$op};
+
+    my $message = message_checked();
 
     my $staged = git_out(qw| diff --cached --name-only |);
     fail('nothing staged')
@@ -214,10 +234,11 @@ if ( $command eq qw| show | ) {
     exit 0;
 }
 
-fail('p7-commit prepare -op <op> < message | commit <id> | show <id>');
+fail(     'p7-commit prepare -op <op> < message | '
+        . 'commit <id> | show <id> | check < message' );
 
-#,,,,,..,,...,.,,,.,,,.,,,,.,,,,,,...,..,,,.,,..,,...,...,,..,...,,,,,.,.,,.,,
-#4PKMWT5L2JYQCZV3VYZJVSRM2EDD5Y5XHZPZOGBVXBIDVDF4GNU2UNYILBGKBGW6KEUJPXQVWYEZO
-#\\\|W555H5FICMUWZVFYMU4ZCIFMSQM2PZLDS2FTH6JMA5O7MTDWC7W \ / AMOS7 \ YOURUM ::
-#\[7]5TUK76VHNM3Z3UJVAJGBT5JZNEX5LZJZLPOTCETA6NA6SK6HWIBI 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,..,,.,,,,.,,.,.,,..,...,,.,,,..,..,,...,...,..,,,,.,.,,,..,,,,.,
+#L57GJIJUXFHHBAUXLTZLDIR7RSESPFIGIPZMZDXY7RAC7IMQCEU4O23DJUYMCTFQBVFMICG5GZHOQ
+#\\\|Q47SNVDVVQPUBC2JUR7R3OZTL7IAZ5YVEIRWRNS5BUPA2BPTUW7 \ / AMOS7 \ YOURUM ::
+#\[7]YU2UWXMXWYVK3UGJFBGSXKUNDFJ7WXYV26BX4C5WEK4RVXHNJKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

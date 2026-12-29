@@ -338,7 +338,10 @@ my @external_tools = (
             . 'update-version, then update-signatures :agent: :stage: [ '
             . 'format-code -r + gate, update-amos-versions, content '
             . 'checksums, one RUN ]. poll p7_sign_status(job) for phase '
-            . '+ result. holds no key and cannot answer the prompt.',
+            . '+ result. holds no key and cannot answer the prompt. with '
+            . 'a message : one job from approval to pushed commit [ the '
+            . 'exact signed + version + unsigned paths staged, committed '
+            . 'via bin/dev/p7-commit, pushed to hub ].',
         'params' => [
             [   'paths',
                 'repo-relative files to sign, '
@@ -362,15 +365,36 @@ my @external_tools = (
                     . 'files its steps rewrite join the request',
                 0
             ],
+            [   'message',
+                'optional : the full commit message [ title, empty line, '
+                    . 'body ] -- checked at once by the commit-msg hook. '
+                    . 'after approval the job stages exactly its paths, '
+                    . 'commits [ op, default new ] and pushes',
+                0
+            ],
+            [   'unsigned',
+                'with message : paths committed without a signature [ C, '
+                    . 'lua, fixtures, templates ], spaces or newlines -- '
+                    . 'refused before the prompt when the pre-commit hook '
+                    . 'would refuse them',
+                0
+            ],
+            [   'push',
+                'with message : push to hub, the current branch '
+                    . '[ default true ] ; false stops at the commit',
+                0
+            ],
         ],
         ## no 'command' : routed by name to tool_p7_sign ##
     },
     {   'name'        => 'p7_sign_status',
         'description' =>
-            'phase + result of a p7_sign job : starting \ planning \ '
-            . 'versioning \ preparing \ awaiting-approval \ signing \ '
-            . 'approved \ denied [ with the decoded reason ] \ aborted [ '
-            . 'with the report ] \ failed. returns within a second, '
+            'phase + result of a p7_sign job : starting \ checking \ '
+            . 'planning \ versioning \ preparing \ awaiting-approval \ '
+            . 'signing \ approved \ denied [ with the decoded reason ] \ '
+            . 'aborted [ with the report ] \ failed ; with a message on '
+            . ': committing \ committed <hash> \ pushed \ commit-refused '
+            . '<reason> \ push-failed. returns within a second, '
             . 'read-only.',
         'params' => [ [ 'job', 'the job id p7_sign returned', 1 ], ],
         ## no 'command' : routed by name to tool_p7_sign_status ##
@@ -7100,11 +7124,63 @@ sub tool_p7_sign {
     my $bump = ( $args->{'version'} // '' ) =~ m{^(?:1|true|yes)$}i;
     my $plan = ( $args->{'plan'}    // '' ) =~ m{^(?:1|true|yes)$}i;
 
+    ## the prepared commit [ brief 119 ] : the message form is checked here ##
+    ## at once, the unsigned paths by the job before the prompt             ##
+    my $message  = $args->{'message'} // '';
+    my @unsigned = grep {length} split m|\s+|, $args->{'unsigned'} // '';
+    my $no_push  = ( $args->{'push'} // '' ) =~ m{^(?:0|false|no)$}i;
+    return send_tool_result( $id, 'unsigned \ push need a message', 1 )
+        if $message !~ m|\S|
+        and ( @unsigned or length( $args->{'push'} // '' ) );
+    foreach my $path (@unsigned) {
+        return send_tool_result( $id, "not a repo-relative file : $path", 1 )
+            if $path =~ m|^/|
+            or $path =~ m|(?:^\|/)\.\.(?:/\|$)|
+            or not -f "$ROOT_PATH/$path";
+    }
+    if ( $message =~ m|\S| ) {
+        my $pid = open( my $out_fh, '-|' );
+        return send_tool_result( $id, "fork failed : $OS_ERROR", 1 )
+            if not defined $pid;
+        if ( $pid == 0 ) {
+            open( STDERR, '>&', \*STDOUT );
+            my $writer = open( my $in_fh, '|-' );
+            if ( defined $writer and $writer == 0 ) {
+                open( STDOUT, '>', '/dev/null' );
+                exec( "$ROOT_PATH/bin/dev/p7-commit", 'check' )
+                    or POSIX::_exit(127);
+            }
+            binmode $in_fh, ':encoding(UTF-8)';
+            print {$in_fh} $message;
+            close $in_fh;
+            POSIX::_exit( $CHILD_ERROR >> 8 );
+        }
+        my $output = do { local $INPUT_RECORD_SEPARATOR; <$out_fh> // '' };
+        close $out_fh;
+        if ( $CHILD_ERROR != 0 ) {
+            $output =~ s|\e\[[0-9;]*m||g;
+            return send_tool_result( $id, "message refused :\n$output", 1 );
+        }
+    }
+
     my $state_dir = "$ROOT_PATH/data/state";
     eval { make_path($state_dir) } if not -d $state_dir;
     my $job        = sprintf 'p7-sign-%s-%d', ntime_b32_now(), $PID;
     my $state_path = _p7_sign_state_path($job);
-    my @cmd        = (
+    my @commit_args;
+    if ( $message =~ m|\S| ) {
+        my $msg_path = "$state_path.msg";
+        open( my $msg_fh, '>:encoding(UTF-8)', $msg_path )
+            or return send_tool_result( $id, "$msg_path : $OS_ERROR", 1 );
+        print {$msg_fh} $message;
+        close $msg_fh;
+        @commit_args = (
+            '-message', $msg_path,
+            ( map { ( '-unsigned', $ARG ) } @unsigned ),
+            $no_push ? ('-no-push') : ()
+        );
+    }
+    my @cmd = (
         "$ROOT_PATH/bin/dev/p7-sign-run",
         '-state',
         $state_path,
@@ -7113,6 +7189,7 @@ sub tool_p7_sign {
             && length $args->{'op'} ? ( '-op', $args->{'op'} )
         : $bump ? ('-version')
         : (),
+        @commit_args,
         @paths
     );
 
@@ -7146,11 +7223,16 @@ sub tool_p7_sign {
         $job,
         scalar @paths,
         @paths == 1 ? '' : 's',
-        $plan       ? ', requirement plan first'
-        : $bump     ? ', version bump first'
-        : '',
-        $job,
-        $job
+        (     $plan ? ', requirement plan first'
+            : $bump ? ', version bump first'
+            :         ''
+            )
+            . (
+             !@commit_args ? ''
+            : $no_push     ? ', then commit'
+            :                ', then commit + push'
+            ),
+        $job, $job
     );
 }
 
@@ -7173,7 +7255,13 @@ sub tool_p7_sign_status {
 
     ## a job that died without its final state : say so, never 'running' ##
     my $status = $state->{'status'} // 'unknown';
-    my $final  = $status =~ m{^(?:approved|denied|aborted|failed)$};
+    my $chain  = $state->{'chain'}  // 'sign';
+    my $final  = $status =~ m{^(?:approved|denied|aborted|failed|committed
+        |pushed|push-failed|commit-refused)$}x;
+    ## a prepared commit goes on after approved \ committed ##
+    $final = 0
+        if $status eq 'approved'  and $chain ne 'sign'
+        or $status eq 'committed' and $chain eq 'push';
     $status = 'failed [ job process gone ]'
         if not $final
         and $state->{'pid'}
@@ -7185,17 +7273,26 @@ sub tool_p7_sign_status {
         scalar @{ $state->{'paths'} // [] }
         if defined $state->{'signed'};
     push @lines, "version : $state->{'version'}" if $state->{'version'};
+    push @lines, "title  : $state->{'title'}"    if $state->{'title'};
+    push @lines, "commit : $state->{'commit'}"   if $state->{'commit'};
+    push @lines, "pushed : $state->{'pushed'}"   if $state->{'pushed'};
+    push @lines, "refused : $state->{'refused_reason'}"
+        if length( $state->{'refused_reason'} // '' );
+    push @lines, "push   :\n$state->{'push_report'}"
+        if length( $state->{'push_report'} // '' );
+    push @lines, 'unsigned : ' . join ' ', @{ $state->{'unsigned'} }
+        if @{ $state->{'unsigned'} // [] };
     push @lines, "reason : $state->{'denied_reason'}"
         if length( $state->{'denied_reason'} // '' );
     push @lines, 'paths  : ' . join ' ', @{ $state->{'paths'} // [] };
     push @lines, "report :\n$state->{'report'}"
         if length( $state->{'report'} // '' )
-        and $status ne 'approved';
+        and $status !~ m{^(?:approved|committed|pushed)$};
 
     return send_tool_result(
         $id,
         join( "\n", @lines ),
-        $status =~ m{^(?:aborted|failed)} ? 1 : 0
+        $status =~ m{^(?:aborted|failed|push-failed|commit-refused)} ? 1 : 0
     );
 }
 
@@ -7698,8 +7795,8 @@ sub log_msg {
     printf STDERR "[mcp-server-p7] %s\n", $msg;
 }
 
-#,,.,,,..,.,.,...,.,,,.,,,,.,,,,.,.,.,,..,..,,..,,...,...,..,,,,.,.,.,..,,...,
-#6KHEUF3O73MDCQCL3RBA2IMI3MTLLUXXP5XZAOP4ZJXR35UMZOIN2YYU7BL4PDYFHDU4FDFKMGO4Y
-#\\\|DRNCGW7MMINAPLB3FPYSXFJBUTJLK766C76JXO7GLAIZFXTTSAZ \ / AMOS7 \ YOURUM ::
-#\[7]GKZXOYJJKORJTRGZFHFCVXXTP4HYXAXPQGZOT6EJCHDBEVLMR6BY 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,,.,,.,,,,,.,,,.,,..,...,...,.,,,..,,...,...,..,,..,,,..,.,,,,,.,
+#FS3AOMNBQZ7LSVAUVIUNWTH5BERSPUCAICE2HTIR6X4YKSNTYQCNOAFYQV5FAETDGERPFZYSVU6ZA
+#\\\|HESTVHYEGNIU3BXVZJMTF7JRZNCZHMHOPNN72K42OKQJS33RJHI \ / AMOS7 \ YOURUM ::
+#\[7]QP2YIJKUNUCUR5PC4SQOGET2HKEMCPPQGJFR4M6G3OY3T73EJ6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

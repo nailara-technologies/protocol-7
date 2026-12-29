@@ -229,10 +229,56 @@ my $listing       = sub {
     isnt( $rc, 0, 'file directly in bin/dev/tests/data : refused' );
 }
 
+##[ -dry-check : work tree files, nothing staged [ brief 119 ] ]##############
+
+sub run_dry {
+    my ( $t, @args ) = @ARG;
+    my $quoted = join ' ', map {"'$ARG'"} @args;
+    my $out
+        = qx{cd '$t' && $EXECUTABLE_NAME bin/dev/git-hooks/pre-commit -dry-check $quoted 2>&1};
+    my $rc     = $CHILD_ERROR >> 8;
+    my $staged = qx{git -C '$t' diff --cached --name-only};
+    return ( $rc, $out, $staged );
+}
+{
+    my $t = tree();
+    write_file( "$t/$fx",  $fixture_bytes );
+    write_file( "$t/$bmw", $listing->($fixture_bytes) . $footer );
+    my ( $rc, $out, $staged ) = run_dry( $t, $fx, $bmw );
+    is( $rc, 0, 'dry : fixture + signed manifest passed : accepted' )
+        or diag $out;
+    is( $staged, '', 'dry : nothing staged' );
+}
+{
+    my $t = tree();
+    write_file( "$t/$fx",  $fixture_bytes );
+    write_file( "$t/$bmw", $listing->($fixture_bytes) );
+    my ( $rc, $out, $staged ) = run_dry( $t, '-signed', $bmw, $fx );
+    is( $rc, 0, 'dry : manifest signed by the same run : accepted' )
+        or diag $out;
+}
+{
+    my $t = tree();
+    write_file( "$t/$fx",  $fixture_bytes );
+    write_file( "$t/$bmw", $listing->($fixture_bytes) . $footer );
+    my ( $rc, $out, $staged ) = run_dry( $t, $fx );
+    isnt( $rc, 0, 'dry : manifest changed and not passed : refused' );
+    like( $out, qr|\Q$fx\E : .*not staged|, 'dry : the fixture is named' );
+    is( $staged, '', 'dry : nothing staged on the refusal' );
+}
+{
+    my $t = tree();
+    write_file( "$t/src/plain.module", "my \$x = 1;\n" );
+    my ( $rc, $out, $staged ) = run_dry( $t, 'src/plain.module' );
+    isnt( $rc, 0, 'dry : unsigned source : refused' );
+    like( $out, qr|-\s+\S*src/plain\.module|, 'dry : the file is named' );
+    is( $staged, '', 'dry : nothing staged' );
+}
+
 done_testing();
 
-#,,,.,,,,,,,,,.,.,.,,,..,,..,,..,,,.,,,..,.,,,..,,...,...,,.,,..,,..,,,,.,...,
-#YQGJC7Y7VOHLOBJCG3LAQOG3MYRK7CDRZLZHIISO6QRIADZNF55L2ZCEDWF5XU7GVQ4OEY23KCI5Q
-#\\\|MN7VRWQI3NGLMP2GLCJX7CMBD5VLWOE33YPS3AFZLEFFX5H3G54 \ / AMOS7 \ YOURUM ::
-#\[7]TGE6AFV2CR4ZMLSKSAI2CSB3VWB2EG3ZZ5YJU72IVRINDWLSFUDY 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,,,,.,.,,,.,,.,,..,,,,,,,.,,,..,..,,...,...,..,,..,,,..,,..,,,,,
+#JSPXAVXQVV2WB4DHFTN6KZIV7PFI3OVELQSNYQQWJQ24SQYJGVHKAYA7FKDHXCOWXHE35SEKOD2UC
+#\\\|DW7EVXL5V3PAKG7VNTIY25VJC33GOGFKKDGKJOKH2WLVWZPVE4F \ / AMOS7 \ YOURUM ::
+#\[7]HVDIDBGOKK7HDIJ63RV4NWWHXR4FSK44XJ2EXDRYLQ5DS3UHMADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

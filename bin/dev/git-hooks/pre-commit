@@ -21,12 +21,37 @@ my $skip_backup_files = 1;         # ignores *~ filenames
 
 ## Check for -bypass-sig-check flag to allow bypass
 my $allow_unsigned = 0;
-for my $arg (@ARGV) {
-    $allow_unsigned = 1
-        if $arg eq qw| -bypass-sig-check | || $arg eq qw| -b |;
+
+## -dry-check [ brief 119 ] : the signature rules of this hook on WORK TREE ##
+## files, before anything is staged -- p7-sign-run asks it for the paths a  ##
+## prepared commit carries unsigned. nothing is staged or changed, no       ##
+## version \ descr \ pii pass. a refusal exits 1 and names the file :       ##
+##                                                                          ##
+## pre-commit -dry-check [ -signed <path> ].. <path> ..                     ##
+##                                                                          ##
+## -signed : a path the same commit signs first                             ##
+## [ a fixture manifest is accepted unsigned when it is one of them ]       ##
+my ( $dry_check, @dry_paths, %dry_signed );
+
+if ( @ARGV and $ARGV[0] eq qw| -dry-check | ) {
+    $dry_check = 1;
+    my @args = @ARGV[ 1 .. $#ARGV ];
+    while ( defined( my $arg = shift @args ) ) {
+        if ( $arg eq qw| -signed | ) {
+            my $path = shift @args;
+            $dry_signed{$path} = 1 if defined $path;
+        } else {
+            push @dry_paths, $arg;
+        }
+    }
+} else {
+    for my $arg (@ARGV) {
+        $allow_unsigned = 1
+            if $arg eq qw| -bypass-sig-check | || $arg eq qw| -b |;
+    }
 }
 
-my $skipping_disabled = 1;         ## currently disabled [ LLM-behaviour.., ]
+my $skipping_disabled = 1;    ## currently disabled [ LLM-behaviour.., ]
 
 my $skip_version_check   = $ENV{'SKIP_VERSION_CHECK'}   // 0;
 my $skip_signature_check = $ENV{'SKIP_SIGNATURE_CHECK'} // 0;
@@ -53,7 +78,7 @@ my $root_path = abs_path(
 
 ## pii check [ report only, never blocks -- bin/dev/pii-audit -s ] ##
 my $pii_audit = File::Spec->catfile( $root_path, qw| bin dev pii-audit | );
-system( $^X, $pii_audit, qw| -s | ) if -f $pii_audit;
+system( $^X, $pii_audit, qw| -s | ) if -f $pii_audit and not $dry_check;
 
 ## amend detection — skip version check when amending ##
 my $is_amend = 0;
@@ -64,17 +89,21 @@ if ( ( defined $ENV{'PERSISTENT_AMEND'} and $ENV{'PERSISTENT_AMEND'} ne '0' )
 }
 ## also check for .amend file [ one-shot, cleared on use ] ##
 my $amend_file = File::Spec->catfile( $root_path, qw| .amend | );
-if ( -e $amend_file and -z $amend_file ) {
+if ( not $dry_check and -e $amend_file and -z $amend_file ) {
     $is_amend = 1;
     unlink $amend_file;
 }
 $skip_version_check = 1 if $is_amend;
+## the dry check reads signatures only : these checks need a staged set ##
+$skip_version_check = $skip_descr_check = 1 if $dry_check;
 
 ## Version file path
 my $vers_file
     = File::Spec->catfile( $root_path, qw| cfg |, 'protocol-7.src-ver' );
 
-print ":\n: running 'pre-commit' checks ..,\n:\n";
+print ":\n: running 'pre-commit' "
+    . ( $dry_check ? 'dry signature check' : 'checks' )
+    . " ..,\n:\n";
 print ": [ amend mode ]\n:\n" if $is_amend;
 
 ## Initialize git object
@@ -85,7 +114,7 @@ my $git = Git::Wrapper->new($root_path);
 ## cannot store, here the one bit git does store -- executable -- is taken  ##
 ## over into the index for the staged files, so the commit carries the mode ##
 ## the definitions give the path and checkouts find nothing to change       ##
-{
+if ( not $dry_check ) {
     my $normalizer
         = File::Spec->catfile( $root_path,
         qw| bin admin restore-permissions | );
@@ -177,7 +206,7 @@ unless ($skip_descr_check) {
 ## rule is AMOS7::Protocol::P7Syntax p7_syntax__sig_fragment_rx
 ## [ the sign tool's own check ], removing is the sign tool's explicit :strip:
 ## tag
-{
+if ( not $dry_check ) {
     my @staged_files = eval { $git->diff( { cached => 1, name_only => 1 } ) };
     my $fragment_rx  = eval {
         local @INC = (
@@ -211,12 +240,12 @@ unless ($skip_descr_check) {
 }
 
 ## Exit if version file doesn't exist
-unless ( -f $vers_file ) {
+unless ( $dry_check or -f $vers_file ) {
     exit 0;
 }
 
 ## Get current git commit count
-my $commit_count = eval { $git->log } - 1;
+my $commit_count = $dry_check ? 0 : eval { $git->log } - 1;
 
 ## [ auto-stage already-bumped version files for upcoming commit ]
 ## note: only stages -- never runs update-version itself. update-version
@@ -310,7 +339,11 @@ unless ($skip_version_check) {
 
 ## Check for unsigned or invalid files (unless skipped)
 unless ($skip_signature_check) {
-    my @staged_files = eval { $git->diff( { cached => 1, name_only => 1 } ) };
+    ## the dry check : the given paths stand for the staged set ##
+    my @staged_files
+        = $dry_check
+        ? @dry_paths
+        : eval { $git->diff( { cached => 1, name_only => 1 } ) };
 
     my $staged_count = scalar @staged_files;
     print ": [ $staged_count staged file"
@@ -344,6 +377,17 @@ unless ($skip_signature_check) {
         require AMOS7::TestFixture;
         my $index_blob = sub {
             my $path = shift;
+            ## the dry check : the work tree bytes of the paths the commit ##
+            ## will carry, the index for every other one [ as at commit ]  ##
+            if ( $dry_check
+                and ( $dry_signed{$path} or grep { $_ eq $path } @dry_paths )
+            ) {
+                my $file_path = File::Spec->catfile( $root_path, $path );
+                open( my $fh, '<:raw', $file_path ) or return undef;
+                my $bytes = do { local $/; <$fh> };
+                close $fh;
+                return $bytes;
+            }
             open(
                 my $fh,
                 '-|:raw',
@@ -370,7 +414,8 @@ unless ($skip_signature_check) {
                 length $text ? $text : undef, $bytes );
 
             if ( $state eq 'match' ) {
-                if ( AMOS7::TestFixture::manifest_signed($text) ) {
+                if ( AMOS7::TestFixture::manifest_signed($text)
+                    or $dry_signed{$manifest} ) {
                     $fixture_exempt{$file}        = 1;
                     $fixture_manifests{$manifest} = 1;
                 } else {
@@ -406,6 +451,8 @@ unless ($skip_signature_check) {
         push @staged_files, $manifest
             if not grep { $_ eq $manifest } @staged_files;
     }
+    ## a path the same commit signs first is not checked dry ##
+    @staged_files = grep { not $dry_signed{$_} } @staged_files if $dry_check;
 
     ## pass 1: check staged files for missing signatures [ presence check ] ##
     my @unsigned_files;
@@ -569,8 +616,8 @@ sub shell_quote {
     return "'$str'";
 }
 
-#,,,.,,..,,,.,.,,,.,,,,.,,,,,,,.,,.,,,.,.,...,..,,...,...,,.,,,,,,...,,,.,...,
-#PEODTURKTS4ANRYA36AAZS27Z5KO4FGSTWJXEFMKZWHPS7DYF3MQMUENJEFMBIAQ5HGBNJGNYF542
-#\\\|37ZMEWA3PLGHZLD2HAZHG3X54VXS5N6ROYC3UOW6AYFEZ24C3RI \ / AMOS7 \ YOURUM ::
-#\[7]4PTCPH3LA5AIBHVN4WIXKLNHLCPWX4BXGHROCOFCBX6OD35KOEBY 7  DATA SIGNATURE ::
+#,,,.,...,,.,,,.,,,,,,,.,,,,.,,,.,.,.,,,,,,,,,..,,...,...,...,.,.,.,,,.,.,.,,,
+#JVK2XDR5N5SUQBXKZ5TYZL7TDL7T2ERAJDULU6YIB6KU6MTW7JNYO7BOGAFHXYGFRGGVMZDFLBHEI
+#\\\|XDPRAQJCMJ4DHEKXQ2QO5K5A43RH2VHE3UOIY2FPB7BSW2DQ34R \ / AMOS7 \ YOURUM ::
+#\[7]5K5OZJFWMAGGQLSFREHPURXYRTQNV4OIPRN5O7LVFNY6YWLVUUAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

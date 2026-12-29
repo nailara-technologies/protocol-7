@@ -115,8 +115,14 @@ if ( $op eq qw| hello | ) {
             or $len !~ m|^\d+$|;
         push @f_lines, sprintf 'F %s %s %d', encode_b32r($rel), $chk, $len;
     }
+    ## optional 4th field : the commit title shown under the file list ##
+    ## [ brief 119 ] -- an agent that predates it ignores the field    ##
+    my $title = $call->{'title'} // '';
+    utf8::encode($title) if utf8::is_utf8($title);
     $line_out = join( ' ',
-        qw| RUN |, $run_id, encode_b32r($worktree), scalar @f_lines )
+        qw| RUN |, $run_id, encode_b32r($worktree),
+        scalar @f_lines,
+        length $title ? encode_b32r($title) : () )
         . "\n"
         . join( '', map { $ARG . "\n" } @f_lines ) . "GO\n";
     $wait_seconds = 0;    ## the agent may wait on its user's approval ##
@@ -219,8 +225,8 @@ if (    $op eq qw| begin |
 
 return undef;
 
-#,,,.,,.,,,.,,,..,.,.,..,,...,,,.,.,,,..,,.,,,.,.,...,...,...,,,,,..,,..,,.,.,
-#MGQGXMXJALATZLLEF5PVWBTRJGR2P5JOYXGG3G5ACYSL4QV6D45ZTSSHZBTNMU2UBHGEDOMWFACPQ
-#\\\|56A53RO7ROXC5SYGGLB3FMIQJ5Q2C5I3OIYXEXCIZQ5UGVMLTSV \ / AMOS7 \ YOURUM ::
-#\[7]OAZ2KJOV2GQ724M2JD5QQGG2S4ZZZ2LESRCDKE2N7UIJO7CJFWAY 7  DATA SIGNATURE ::
+#,,..,...,...,.,.,,,.,..,,.,,,,.,,.,,,..,,...,.,.,...,...,.,,,,,.,,..,,..,..,,
+#AS2QUO4ZX22TQG3HTWLHWNPFFU6IZW6L2SQJR2JUV7TQDLGXZ2ISZUKZRGPSAWD3ZSFIY2PVECR3C
+#\\\|OY6SRMLN644SWW2OGIATCLLMNQJTUPHKGBXDSVJKDZGKIUTONUC \ / AMOS7 \ YOURUM ::
+#\[7]UR44SVDF634MBO2H73IVPLZFPWJ4PHROP5DZH66DSSH45DM7NCAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

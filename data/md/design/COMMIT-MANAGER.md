@@ -20,8 +20,45 @@ landed [ 2026-10-29 ] :
   staged-diff checksum makes a later change `stale`, the commit runs
   detached ; `p7_sign` takes the same `op` for its update-version mode
 - `dep-graph -affected-zenki` + `p7-sourcecode affected-zenki` [ 2SL ]
-- open : the automatic requirement chain [ which steps a change needs ],
-  the stale-message redraft
+- slice 3 : `p7-commit-plan -apply` behind `p7_sign plan` [ the automatic
+  requirement chain ]
+- brief 119 [ 2026-12-29 ] : one job from approval to pushed commit --
+  `p7_sign` takes `message` [ + `unsigned`, `push` ], see "the prepared
+  commit" below
+- open : the stale-message redraft
+
+## the prepared commit [ brief 119 ]
+
+`p7_sign paths=.. message=.. [ unsigned=.. ] [ push=false ] [ op=.. ]` --
+`bin/dev/p7-sign-run -message <file> [ -unsigned <path> ].. [ -no-push ]`.
+without `message` every step is exactly as before [ `:stage:`, final at
+`approved` ].
+
+1. at once [ the mcp call ] : `bin/dev/p7-commit check` runs the
+   commit-msg hook on the message. the job checks it again [ phase
+   `checking` ]. no `op` \ `version` given : op `new` -- every commit
+   carries its version
+2. before the approval prompt : `bin/dev/git-hooks/pre-commit -dry-check
+   [ -signed <p> ].. <unsigned> ..` -- the hook's own signature rules
+   [ presence pass, fixture manifests, verify-signatures ] on work tree
+   files, nothing staged. a refusal names the file. files of another batch
+   already in the index refuse the job here too [ they would ride along ]
+3. the agent prompt shows the commit title under the file list
+   [ `P7_SIGN_COMMIT_TITLE` -> update-signatures -> an optional 4th RUN
+   field, b32 ; display only, never signed ; older agents ignore it ]
+4. after `approved` [ no `:stage:` in this mode ] : `git add` EXACTLY the
+   signed paths + the version \ plan files the run rewrote + the unsigned
+   paths, the staged set checked against that list, then `p7-commit
+   prepare` + `p7-commit commit` [ the hooks, the op's AMEND ], then `git
+   push hub <current branch>`
+5. phases after approved : `committing` -> `committed` [ commit ] ->
+   `pushed` \ `push-failed` [ push_report ] ; `commit-refused`
+   [ refused_reason ] at any step before the commit. a refusal after the
+   staging takes the paths out of the index again [ `git reset -- <paths>`
+   ], a denial never staged anything
+6. the state carries `chain` [ `commit` \ `push` ] : `p7-sign-wait` and
+   `p7_sign_status` treat `approved` [ and `committed` in a push chain ] as
+   a step, not the end
 
 ## why
 
@@ -128,8 +165,8 @@ amend, and a new commit can never skip its version. the hook accepts `AMEND`,
 - `bin/admin/vc_commit` -- message length \ harmony gate
 - `bin/dev/git-hooks/pre-commit` -- permissions, version files, signature check
 
-#,,.,,,..,..,,...,,,.,.,.,.,.,,..,.,.,,,,,,.,,..,,...,..,,.,.,..,,,,.,,.,,.,.,
-#5HKPPQWXHVHO2RXKA7VLNK5RSZEHPUDW6CO3TDUENZKXQV37MKXXGXLCDGBB7Q2YCXCTXTIS6VFDY
-#\\\|3VEM53H4E2LKCHKAW4B6LVP2AFIFX2AF4EZIKE43ZW6MCERF3VY \ / AMOS7 \ YOURUM ::
-#\[7]J24NFBRBX4POAEDGNGWQ3MSVSXLKISKR2QX3BKFFQWPOIHSY2ABQ 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,.,.,.,,.,,,,.,,..,.,.,.,.,...,..,,...,...,..,,...,.,.,,.,,.,,,
+#I7OIO7W6CESGO4WTT4YQVLQLWIE5HEDDIGAZ45JWGKWKWMMHTCWQNQ2EOUNZTAFE5KPRELLDSFJIA
+#\\\|WRJVTUYL5LOXHCWUSUKSUBST5J4UZJ5C2LGIS53ZJPR6YADP54I \ / AMOS7 \ YOURUM ::
+#\[7]IUFDDDOOLRF2DE3NFJU4OEHT5JGG3T2ASOFPKWERLTA4VOEKUMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

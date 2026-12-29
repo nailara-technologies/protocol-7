@@ -40,11 +40,34 @@ use warnings;
 ##
 ## new module names are checked for a shared amos checksum, a warning only
 ## [ bin/dev/check-name-collisions ]
+##
+## the prepared commit [ brief 119 ] : one job from approval to pushed commit
+##
+## -message <file> : the full commit message
+## [ checked at once by the commit-msg hook through bin/dev/p7-commit check ].
+## without -op \ -version the operation is new
+## [ every commit carries its version ]
+## -unsigned <path> : committed without a signature
+## [ C, lua, fixtures, templates ] -- checked before the approval prompt by
+## bin/dev/git-hooks/pre-commit -dry-check, a refusal names the file
+## -no-push : stop at the commit [ default : git push hub <current branch> ]
+##
+## with a message the run stages nothing itself [ no :stage: ] : after
+## approved it stages EXACTLY the signed paths + the version \ plan files it
+## rewrote + the unsigned paths, checks the staged set, commits through
+## bin/dev/p7-commit [ hooks, the op type ] and pushes. the phases go on :
+##
+## approved -> committing -> committed [ commit ] -> pushed | push-failed
+## commit-refused [ refused_reason ] at any step before the commit
+##
+## a refusal before the approval leaves nothing staged, a refusal after it
+## takes the staged paths back out of the index [ git reset -- <paths> ]
 
 use FindBin;
 use Cwd         ();
 use JSON::PP    ();
 use Time::HiRes ();
+use Encode      ();
 
 use constant TRUE  => 5;    ##  TRUE.  ##
 use constant FALSE => 0;    ##  false  ##
@@ -53,15 +76,27 @@ my $root_path = Cwd::abs_path("$FindBin::RealBin/../..");
 chdir $root_path or die "p7-sign-run : chdir $root_path : $OS_ERROR\n";
 
 my ( $state_path, $bump_version, $op, $run_plan, @paths );
+my ( $message_file, @unsigned, $no_push, $message );
 while ( defined( my $arg = shift @ARGV ) ) {
-    if    ( $arg eq qw| -state | )   { $state_path   = shift @ARGV }
-    elsif ( $arg eq qw| -version | ) { $bump_version = TRUE }
-    elsif ( $arg eq qw| -op | )      { $op           = shift @ARGV // '' }
-    elsif ( $arg eq qw| -plan | )    { $run_plan     = TRUE }
-    else                             { push @paths, $arg }
+    if    ( $arg eq qw| -state | )    { $state_path   = shift @ARGV }
+    elsif ( $arg eq qw| -version | )  { $bump_version = TRUE }
+    elsif ( $arg eq qw| -op | )       { $op           = shift @ARGV // '' }
+    elsif ( $arg eq qw| -plan | )     { $run_plan     = TRUE }
+    elsif ( $arg eq qw| -message | )  { $message_file = shift @ARGV }
+    elsif ( $arg eq qw| -unsigned | ) { push @unsigned, shift @ARGV // '' }
+    elsif ( $arg eq qw| -no-push | )  { $no_push = TRUE }
+    else                              { push @paths, $arg }
 }
-die "p7-sign-run -state <file.json> [ -version ] [ -plan ] <path> ..\n"
+die "p7-sign-run -state <file.json> [ -version | -op <op> ] [ -plan ] [ "
+    . "-message <file> [ -unsigned <path> ].. [ -no-push ] ] <path> ..\n"
     if not defined $state_path or not @paths;
+die "p7-sign-run : -unsigned \\ -no-push need -message\n"
+    if not defined $message_file and ( @unsigned or $no_push );
+## a prepared commit always carries its version : op new unless named ##
+$op = qw| new |
+    if defined $message_file
+    and not defined $op
+    and not $bump_version;
 ## a slash-less name resolves in src/ [ source.cmd.get-code-signed ] : a ##
 ## top-level file would abort the run later as 'code file not found'.    ##
 ## checked after the first state write : a waiter sees failed + reason   ##
@@ -75,6 +110,22 @@ my @bad_paths = map {
         : not( -f $ARG ) ? "'$ARG' is not a file"
         : ()
 } @paths;
+## unsigned paths : repo-relative files, never one the run also signs ##
+my %signed_requested = map { $ARG => TRUE } @paths;
+push @bad_paths, map {
+          !length($ARG)            ? "an empty -unsigned path"
+        : m{^/|(?:^|/)\.\.(?:/|$)} ? "'$ARG' is not repo-relative"
+        : not( -f $ARG )           ? "'$ARG' is not a file"
+        : $signed_requested{$ARG}  ? "'$ARG' is both signed and -unsigned"
+        : ()
+} @unsigned;
+
+## a prepared commit stages by git's own path form : './x' -> 'x', a ##
+## slash-less signed name -> src/<name> [ where the chain finds it ] ##
+if ( defined $message_file and not @bad_paths ) {
+    s|^(?:\./)+|| foreach @paths, @unsigned;
+    $ARG = index( $ARG, '/' ) < 0 ? "src/$ARG" : $ARG foreach @paths;
+}
 
 my %version_mode = (
     qw| new |           => [],
@@ -191,7 +242,146 @@ sub finish {
     $final{'report'} = $state->{'name_check'} . ( $final{'report'} // '' )
         if length( $state->{'name_check'} // '' );
     state_write(%final);
-    exit( $state->{'status'} eq qw| approved | ? 0 : 1 );
+    exit( $state->{'status'} =~ m{^(?:approved|committed|pushed)$} ? 0 : 1 );
+}
+
+## a command's output [ stdout + stderr ] and exit code, list form, never a ##
+## shell. optional text on its stdin                                        ##
+sub run_capture {
+    my ( $stdin_text, @cmd ) = @ARG;
+    my $in_file;
+    if ( defined $stdin_text ) {
+        require File::Temp;
+        $in_file = File::Temp->new( SUFFIX => '.in' );
+        binmode $in_file, ':encoding(UTF-8)';
+        print {$in_file} $stdin_text;
+        close $in_file;
+    }
+    my $pid = open( my $fh, '-|' );
+    return ( "fork : $OS_ERROR", 255 ) if not defined $pid;
+    if ( $pid == 0 ) {
+        open( STDERR, '>&', \*STDOUT );
+        if ( defined $in_file ) {
+            open( STDIN, '<', "$in_file" ) or exit 127;
+        } else {
+            open( STDIN, '<', '/dev/null' );
+        }
+        exec(@cmd) or exit 127;
+    }
+    local $INPUT_RECORD_SEPARATOR;
+    my $out = <$fh> // '';
+    close $fh;
+    my $rc = $CHILD_ERROR >> 8;
+    $out =~ s|\e\[[0-9;]*m||g;
+    return ( $out, $rc );
+}
+
+## the staged paths, colors off ##
+sub git_staged {
+    my ( $out, $rc )
+        = run_capture( undef,
+        qw| git -c color.ui=false diff --cached --name-only | );
+    return undef if $rc != 0;
+    return [ grep {length} split m|\n|, $out ];
+}
+
+## refused before the commit : the commit chain stops, the reason named ##
+sub commit_refused {
+    my ( $reason, $report ) = @ARG;
+    print {*STDERR} "p7-sign-run : commit refused : $reason\n";
+    finish(
+        qw| status |         => qw| commit-refused |,
+        qw| refused_reason | => $reason,
+        defined $report ? ( qw| report | => $report ) : ()
+    );
+}
+
+## after approved : stage the exact list, check it, commit through    ##
+## bin/dev/p7-commit [ its hooks, the op ], push. a refusal after the ##
+## staging takes the paths back out of the index                      ##
+sub commit_chain {
+    my $signed_href = shift // {};
+    state_write( qw| status | => qw| committing | );
+    ## the signed paths : the request plus every file the run log names as ##
+    ## signed [ never fewer than the agent signed ]                        ##
+    my %seen;
+    my @commit_paths = grep { not $seen{$ARG}++ } @paths,
+        sort( keys $signed_href->%* ),
+        @unsigned;
+    my $unstage = sub {
+        run_capture( undef, qw| git reset -q -- |, @commit_paths );
+    };
+    my ( $out, $rc ) = run_capture( undef, qw| git add -- |, @commit_paths );
+    if ( $rc != 0 ) {
+        $unstage->();
+        commit_refused( 'git add failed', $out );
+    }
+
+    ## the staged set : exactly the list -- a path missing from it is ##
+    ## unchanged against HEAD, never an error                         ##
+    my $staged = git_staged();
+    if ( not defined $staged ) {
+        $unstage->();
+        commit_refused('cannot read the index');
+    }
+    my %own     = map  { $ARG => TRUE } @commit_paths;
+    my @foreign = grep { not $own{$ARG} } $staged->@*;
+    if (@foreign) {
+        $unstage->();
+        commit_refused( 'staged set differs, also staged : ' . join ' ',
+            @foreign );
+    }
+    if ( not $staged->@* and ( $op // '' ) ne qw| amend-message | ) {
+        commit_refused('nothing to commit [ no path differs from HEAD ]');
+    }
+    state_write( qw| staged | => $staged );
+
+    ## the commit manager's own path : prepare binds the staged diff, ##
+    ## commit runs the hooks with the op's AMEND setting              ##
+    ( $out, $rc )
+        = run_capture( $message, 'bin/dev/p7-commit', 'prepare',
+        '-op', $op // qw| new | );
+    my ($commit_id) = $out =~ m{(p7-commit-(?:\d+|[A-Z2-7]+)-\d+)};
+    if ( $rc != 0 or not defined $commit_id ) {
+        $unstage->();
+        commit_refused( 'p7-commit prepare refused', $out );
+    }
+    state_write( qw| commit_id | => $commit_id );
+    ( $out, $rc )
+        = run_capture( undef, 'bin/dev/p7-commit', 'commit', $commit_id );
+    if ( $rc != 0 ) {
+        $unstage->();
+        my ($why) = $out =~ m|p7-commit : (.+)$|m;
+        commit_refused( $why // 'git commit refused', $out );
+    }
+    my ($hash) = $out =~ m|^([0-9a-f]{7,})\s*\z|m;
+    state_write(
+        qw| status | => qw| committed |,
+        qw| commit | => $hash // '?'
+    );
+    finish() if $no_push;
+
+    ## push : the hub remote, the current branch ##
+    my ( $branch, $branch_rc )
+        = run_capture( undef, qw| git rev-parse --abbrev-ref HEAD | );
+    chomp $branch;
+    finish(
+        qw| status |      => qw| push-failed |,
+        qw| push_report | => "no branch to push [ $branch ]"
+        )
+        if $branch_rc != 0
+        or $branch eq qw| HEAD |
+        or not length $branch;
+    my $remote = qw| hub |;
+    ( $out, $rc ) = run_capture( undef, qw| git push -q |, $remote, $branch );
+    finish(
+        qw| status |      => qw| push-failed |,
+        qw| push_report | => "git push $remote $branch failed :\n$out"
+    ) if $rc != 0;
+    finish(
+        qw| status | => qw| pushed |,
+        qw| pushed | => "$remote $branch"
+    );
 }
 
 state_write();
@@ -199,6 +389,62 @@ if (@bad_paths) {
     my $report = join q||, map {"p7-sign-run : $ARG\n"} @bad_paths;
     print {*STDERR} $report;
     finish( qw| status | => qw| failed |, qw| report | => $report );
+}
+
+##[ the prepared commit : checked before anything else runs ]#################
+
+if ( defined $message_file ) {
+    state_write(
+        qw| status |   => qw| checking |,
+        qw| chain |    => $no_push ? qw| commit | : qw| push |,
+        qw| op |       => $op,
+        qw| unsigned | => [@unsigned],
+    );
+    my $text = do {
+        open( my $msg_fh, '<:encoding(UTF-8)', $message_file )
+            or commit_refused("message file $message_file : $OS_ERROR");
+        local $INPUT_RECORD_SEPARATOR;
+        <$msg_fh> // '';
+    };
+    ## the commit-msg hook's form check, the same as p7_commit_prepare ##
+    my ( $out, $rc ) = run_capture( $text, 'bin/dev/p7-commit', 'check' );
+    commit_refused( 'message form', $out ) if $rc != 0;
+    $message = Encode::decode( 'UTF-8', $out );
+    ## the title as utf-8 octets : the state file is written :raw ##
+    my ($title) = $out =~ m|\A([^\n]*)|;
+    state_write( qw| title | => $title );
+
+    ## files another batch already staged would ride along : refused here ##
+    ## first, before a version bump touches the tree                      ##
+    my $staged = git_staged() // commit_refused('cannot read the index');
+    my %own    = map { $ARG => TRUE } @paths, @unsigned,
+        qw| cfg/protocol-7.src-ver |, qw| read-me/md/README.md |,
+        qw| read-me/project-identity/source-code-versions.md |;
+    my @foreign = grep { not $own{$ARG} } $staged->@*;
+    commit_refused( 'other files already staged : ' . join ' ', @foreign )
+        if @foreign;
+
+    ## the pre-commit hook's signature rules on the unsigned paths, before ##
+    ## the approval prompt : nothing is staged on a refusal                ##
+    if (@unsigned) {
+        my ( $dry_out, $dry_rc )
+            = run_capture( undef, 'bin/dev/git-hooks/pre-commit',
+            '-dry-check', ( map { ( '-signed', $ARG ) } @paths ), @unsigned );
+        if ( $dry_rc != 0 ) {
+            ## the hook names a file in its own formats                     ##
+            ## [ '- <path>', ':: <path>' ] : every unsigned path its report ##
+            ## holds                                                        ##
+            my @refused = grep { $dry_out =~ m{(?:^|[\s:])\Q$ARG\E(?:\s|$)}m }
+                @unsigned;
+            commit_refused(
+                @refused
+                ? 'unsigned path refused by pre-commit : ' . join ' ',
+                    @refused
+                : 'unsigned paths refused by pre-commit',
+                $dry_out
+            );
+        }
+    }
 }
 
 ## the agent's run log : the same resolution as bin/p7-sign-agent ##
@@ -435,6 +681,16 @@ if (@access_files) {
     state_write( qw| access_reformat | => join( ' ', @access_files ) );
 }
 
+## a prepared commit takes exactly its own paths : files another batch ##
+## already staged would ride along -- refused before the prompt        ##
+if ( defined $message ) {
+    my $staged  = git_staged() // commit_refused('cannot read the index');
+    my %own     = map  { $ARG => TRUE } @paths, @unsigned, @bump_files;
+    my @foreign = grep { not $own{$ARG} } $staged->@*;
+    commit_refused( 'other files already staged : ' . join ' ', @foreign )
+        if @foreign;
+}
+
 ## preparing : update-signatures formats, versions and checksums first ; ##
 ## awaiting-approval only once the agent logs the request [ on screen ]  ##
 state_write( qw| status | => qw| preparing | );
@@ -443,6 +699,15 @@ my $sign_pid = open( my $sign_fh, '-|' );
 die "p7-sign-run : fork : $OS_ERROR\n" if not defined $sign_pid;
 if ( $sign_pid == 0 ) {
     open( STDERR, '>&', \*STDOUT );
+    ## a prepared commit stages its exact list itself after the approval   ##
+    ## [ :stage: also adds valid unstaged files ] -- the title goes to the ##
+    ## agent prompt                                                        ##
+    if ( defined $message ) {
+        $ENV{'P7_SIGN_COMMIT_TITLE'} = $state->{'title'} // '';
+        exec( qw| bin/Protocol-7 sourcecode update-signatures :agent: |,
+            @paths )
+            or die "exec update-signatures : $OS_ERROR\n";
+    }
     exec( qw| bin/Protocol-7 sourcecode update-signatures :agent: :stage: |,
         @paths )
         or die "exec update-signatures : $OS_ERROR\n";
@@ -597,13 +862,22 @@ if ( defined $denied_reason ) {
         qw| report |        => $report
     );
 }
-if ($ended) {
+if ( $ended and not defined $message ) {
     finish(
         qw| status | => qw| approved |,
         qw| run_id | => $run_id,
         qw| signed | => scalar keys %signed,
         qw| report | => $report
     );
+}
+if ($ended) {
+    state_write(
+        qw| status | => qw| approved |,
+        qw| run_id | => $run_id,
+        qw| signed | => scalar keys %signed,
+        qw| report | => $report
+    );
+    commit_chain( \%signed );
 }
 finish(
     qw| status | => qw| aborted |,
@@ -613,8 +887,8 @@ finish(
     qw| report | => $report
 );
 
-#,,,,,...,...,...,...,,..,..,,.,.,..,,..,,,,.,..,,...,...,...,,.,,,.,,.,.,,,.,
-#33Y3YI2JKGUWNVIXGP5RGLG4DEARU66G2RFADF37QXTLLVHWHCTKJBNUCMDXCA7AJ4V33DVOJC4ZY
-#\\\|Y3BVGMGJV25BVGK3UFLSGROC6VM35CUY4ATUBTAX7664TL5ZTNO \ / AMOS7 \ YOURUM ::
-#\[7]Q2TQNGXA6TVGGOJOLR3UZ4VIYASZJPJ2KNCUE7BA2C3NM7GEY6AA 7  DATA SIGNATURE ::
+#,,,.,...,,,,,..,,,.,,.,,,..,,,..,,..,,,.,.,,,..,,...,...,,..,...,...,,..,..,,
+#Y2FO3UFGVKSJRL2N23UESCS6JXT4GUSL4EW42B74MJYIR7ZGKX2QFQVOUE7MC53ZRYEUXOJT7DN7E
+#\\\|DWZAP7IOQNUII7QURU44VPWUSIQYK6IGHHFVSVTCXAALR6A7YOJ \ / AMOS7 \ YOURUM ::
+#\[7]WDXRDYSDBZDIF3VOHPSF6UNLVDEYUWLFPULQNCDHCYRQ2CJRGICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

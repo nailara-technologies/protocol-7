@@ -86,6 +86,7 @@ use File::Path     qw| make_path |;
 use File::Spec     ();
 use Time::HiRes    ();
 use POSIX          ();
+use Encode         ();
 
 ##[ global constants ]##
 use constant TRUE  => 5;    ##  TRUE.  ##
@@ -788,6 +789,11 @@ sub request_show {
             $C{'R'};
     }
     ui_rule();
+    ## the commit the approval leads to [ p7-sign-run with a message ] ##
+    if ( length( $info->{'title'} // '' ) ) {
+        ui_field( qw| commit |, $info->{'title'} );
+        ui_rule();
+    }
     return;
 }
 
@@ -1045,7 +1051,10 @@ sub op_hello {
 sub run_request_read {
     my ( $client, $args_aref, $peer_pid, $peer_uid ) = @ARG;
 
-    my ( $run_id, $work_tree_b32, $count ) = $args_aref->@*;
+    ## the 4th field is optional : the title of the commit this run      ##
+    ## prepares [ p7-sign-run with a message, brief 119 ] -- shown only, ##
+    ## never part of what is signed. older clients send three            ##
+    my ( $run_id, $work_tree_b32, $count, $title_b32 ) = $args_aref->@*;
     if (   not defined $run_id
         or $run_id !~ m|^[0-9A-Za-z_.-]{1,80}$|
         or not b32_field_valid($work_tree_b32)
@@ -1106,7 +1115,18 @@ sub run_request_read {
         return undef;
     }
 
+    ## the title is shown in this terminal : control characters dropped, ##
+    ## one line, at most 100 characters [ the commit-msg hook's limit ]  ##
+    my $title = '';
+    if ( b32_field_valid($title_b32) ) {
+        $title = decode_b32r($title_b32) // '';
+        $title = Encode::decode( 'UTF-8', $title, Encode::FB_DEFAULT() );
+        $title =~ s|[\x00-\x1f\x7f-\x9f]||g;
+        $title = substr( $title, 0, 100 );
+    }
+
     my $info = {
+        qw| title     | => $title,
         qw| run_id    | => $run_id,
         qw| work_tree | => $work_tree,
         qw| count     | => scalar @entries,
@@ -1763,8 +1783,8 @@ while (TRUE) {
 ## footer note : this file is unsigned until the owner's next
 ## update-signatures run -- no signing happens in the HX4 slice
 
-#,,,,,.,.,...,,.,,,,.,...,.,.,.,.,..,,.,.,..,,..,,...,...,,..,,,,,...,...,,..,
-#5REIGXIVEKG7FNUSZSO7TUFIOQARKWRKDJCTPILOEDGULIHDE6LJ4G34DJHDNFK5WBHU65LQHN7DO
-#\\\|2EVTPHU6DN5SXSZJSF66T6M2DEYA5LZTFTDDYSS3PB6LHPTG6ZR \ / AMOS7 \ YOURUM ::
-#\[7]OW4FJ335LVCZV3QZKVJR6FQTVA2UMWRQWSVVXJ4HK3G3Z4YZUWCA 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,..,,,,.,.,,,,.,,.,.,,.,,,..,,..,..,,...,..,,,.,,,,.,,..,.,.,.,,,
+#E34HQDM5P3Y5LC4TFICVY2PMWSRESH6BRM63M6XBG4S2OZHBT3OSPWHAHLNSJ7JDSD3DLPAXDOH7S
+#\\\|7O4KRIYH3TVRL7WYQOOSW6LG6QUY73NOZITYONRGOSFKFPII3BS \ / AMOS7 \ YOURUM ::
+#\[7]ZFTWKASP6QQFWEMCBTMV7YZTN6IUAX4TGJVUYW3UATIJ34LGLUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
