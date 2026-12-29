@@ -24,6 +24,18 @@ map {    ## validity check ##
 
 my $zenka_name = <v7-zenki.zenka.instance>->{$instance_id}->{'zenka_name'};
 
+## a start that ends in error [ timed out, exited while starting ] : kept ##
+## for host-health until this v7-zenki ends [ v7-zenki.health.areas ]     ##
+if ( $new_status eq qw| error |
+    and <v7-zenki.zenka.instance>->{$instance_id}->{'status'} eq
+    qw| starting | ) {
+    <v7-zenki.health.failed_starts> //= {};
+    my $failed = <v7-zenki.health.failed_starts>;
+    my $record = $failed->{$zenka_name} //= { 'count' => 0 };
+    $record->{'count'}++;
+    $record->{'last'} = <[base.time]>;
+}
+
 my $online_count = scalar keys <v7-zenki.online-zenki>->%*;
 
 if ( $new_status eq qw| online | ) {
@@ -38,8 +50,8 @@ if ( $new_status eq qw| online | ) {
 
 <[v7-zenki.handler.zenka_status]>->( $instance_id, $new_status );
 
-#,,,.,,..,...,.,,,,,,,,,,,,.,,,,,,.,,,..,,,,.,..,,...,...,...,..,,,.,,,,.,..,,
-#4JOJQYEU7S4XHJQDKZY74WKCV6EUX35S2IEZI6XOUWCNQ4277LZL5K7CIS7EYJIYWLX735VVX2BIA
-#\\\|ZN4CXP5USYPPG36ZR657XLQ3THNOWCYHKBHYEHU7DH73BWSRL44 \ / AMOS7 \ YOURUM ::
-#\[7]WVDVEFQ3XZUJL7B3YAM2JJ64HYXLOJQYFXY3B7WHDSAKHLCICEBY 7  DATA SIGNATURE ::
+#,,,,,,.,,...,.,.,,..,,.,,,.,,,.,,,,.,,,,,,,.,..,,...,...,..,,,..,.,,,.,,,.,,,
+#BGVCS3GZBRKGOSO5BU6TZOUSON64QIDJRRR5JTCUGVM7QIFRWJUEHAPDHEOLEQW6AMZARHMU74KTQ
+#\\\|YJ5RFPAQGVPY6XN74FT6FQUVZKHQVOIPO47LXAVFPOO2WSRMGXM \ / AMOS7 \ YOURUM ::
+#\[7]J26NVQVR42MBQ5KGXTMKVJME2RDZZBDLR2IZKNL7DG7GR2WPPCCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

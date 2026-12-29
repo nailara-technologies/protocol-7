@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = v7-zenki.cmd.host-health
+# param = [ names=1 ]
+# descr = one health check after a reboot \ restart
+
+## fixed shape : ': <state> : <area> : <line> [ : names ]', state 'ok' or ##
+## 'look', names only where they carry signal [ names=1 : also on ok ]    ##
+my $args      = $call->{'args'} // '';
+my $all_names = $args =~ m|\bnames=1\b| ? TRUE : FALSE;
+
+my $areas = <[v7-zenki.health.areas]>
+    // return { 'mode' => qw| false |, 'data' => 'no health areas' };
+
+my $looks = grep { $ARG->{'look'} } $areas->@*;
+my $text
+    = $looks
+    ? sprintf( ": look : %d of %d areas need a look\n",
+    $looks, scalar $areas->@* )
+    : sprintf( ": ok : all clear : %d areas\n", scalar $areas->@* );
+
+my $width = 0;
+foreach my $area ( $areas->@* ) {
+    $width = length $area->{'area'} if length $area->{'area'} > $width;
+}
+foreach my $area ( $areas->@* ) {
+    my @names = ( $area->{'look'} or $all_names ) ? $area->{'names'}->@* : ();
+    $text .= sprintf(
+        ": %-4s : %-*s : %s%s\n",
+        $area->{'look'} ? qw| look | : qw| ok |,
+        $width, $area->{'area'}, $area->{'line'},
+        @names ? ' : ' . join( ' ', @names ) : ''
+    );
+}
+
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,.,...,..,,,..,...,.,,,,,,,,,,,,..,,.,,,,.,..,,...,...,,.,,...,.,,,,..,,.,,
+#Z4HPFPEPRC7F734FJACBH542WXZV3PAYHZZDS4YPIHM7GV6XMWXQEZK4FCGDH3ER2HYEIQR4KBF2Q
+#\\\|6QWNHPMUXVZFHID6G73YJ55SMPWFY6XEYLWJQCREL57SGOYRFAG \ / AMOS7 \ YOURUM ::
+#\[7]JGG6ABJAORSMYV62VZVQ5UOIPTYYBKSYUTAAPROZHD2FPJTDGMDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

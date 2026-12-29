@@ -1,0 +1,152 @@
+## [:< ##
+
+# name   = v7-zenki.health.areas
+# descr  = host-health areas from v7-zenki's own state : always-on, marks,
+#          failed starts, sound, p7c \ p-7-r binaries
+# return = [ { area, look [ TRUE = needs a look ], line, names [ list ] } .. ]
+
+## one record per area that applies on this host, in a fixed order ##
+my @areas;
+my $now = <[base.time]>;
+
+## always-on : autostarted + still enabled, against v7-zenki's online set ##
+{
+    my $autostart = <v7-zenki.zenka.autostart> // {};
+    my $online    = <v7-zenki.online-zenki>    // {};
+    my @expected  = sort grep { <[zenka.is_enabled]>->($ARG) }
+        keys $autostart->%*;
+    my @missing = grep { not $online->{$ARG} } @expected;
+    push @areas,
+        {
+        'area' => qw| always-on |,
+        'look' => scalar(@missing) ? TRUE : FALSE,
+        'line' => sprintf(
+            '%d \ %d connected',
+            scalar(@expected) - scalar(@missing),
+            scalar(@expected)
+        ),
+        'names' => \@missing
+        };
+}
+
+## marks \ holds : stopped by hand or on hold                  ##
+## [ an expired hold holds nothing, the next start clears it ] ##
+{
+    my $manual = <v7-zenki.zenka.manually_stopped> // {};
+    my $holds  = <v7-zenki.zenka.hold>             // {};
+    my %marked;
+    foreach my $name ( keys $manual->%* ) { $marked{$name} = qw| mark | }
+    foreach my $name ( keys $holds->%* ) {
+        my $hold = $holds->{$name};
+        next if ref $hold ne qw| HASH |;
+        my $until = $hold->{'until'} // 0;
+        next if $until and $until <= $now;
+        $marked{$name} = qw| hold |;
+    }
+    my @names = map {"$ARG:$marked{$ARG}"} sort keys %marked;
+    push @areas, {
+        'area' => qw| marks |,
+        ## a mark is a decision, not a fault : a look only to know of it ##
+        'look'  => scalar(@names) ? TRUE : FALSE,
+        'line'  => sprintf( '%d marked', scalar @names ),
+        'names' => \@names
+    };
+}
+
+## failed starts since this v7-zenki started                  ##
+## [ v7-zenki.zenka.change_status records starting -> error ] ##
+{
+    my $failed = <v7-zenki.health.failed_starts> // {};
+    my @names  = map {
+        my $record = $failed->{$ARG};
+        my $count  = ref $record eq qw| HASH | ? $record->{'count'} // 1 : 1;
+        $count > 1 ? "$ARG:$count" : $ARG
+    } sort keys $failed->%*;
+    push @areas,
+        {
+        'area'  => qw| failed |,
+        'look'  => scalar(@names) ? TRUE : FALSE,
+        'line'  => sprintf( '%d since v7-zenki start', scalar @names ),
+        'names' => \@names
+        };
+}
+
+## sound : only where a sound path is configured -- an explicit server in ##
+## v7-zenki.cfg.health.pulse_server, or wsl with a sound zenka enabled    ##
+{
+    my $explicit    = <v7-zenki.cfg.health.pulse_server> // '';
+    my $is_wsl      = -e qw| /proc/sys/fs/binfmt_misc/WSLInterop |;
+    my @sound_zenki = grep { <[zenka.is_enabled]>->($ARG) }
+        split m|\s+|, <v7-zenki.cfg.health.sound_zenki> // 'tts mpv notify';
+    if ( length $explicit or ( $is_wsl and @sound_zenki ) ) {
+        <[base.perlmod.autoload]>->( 'IPC::Open3', qw| open3 | );
+        my $timeout = <v7-zenki.cfg.health.sound_probe_secs> // 0.9;
+        my $selection
+            = <[pulse.wsl.select_server]>
+            ->( { 'explicit' => $explicit, 'probe_timeout' => $timeout } )
+            // {};
+        my $server = $selection->{'server'};
+        my $answer = defined $server && !$selection->{'explicit'};
+        if ( defined $server and $selection->{'explicit'} ) {
+            ## an explicit server is returned unprobed : probe it here ##
+            local $ENV{'PULSE_SERVER'} = $server;
+            my $info = <[base.exec.with_timeout]>
+                ->( $timeout, [qw| pactl info |] );
+            $answer = defined $info && length $info;
+        }
+        my $tried = $server // join ' ',
+            grep {defined}
+            ( qw| unix:/mnt/wslg/PulseServer |, $selection->{'host_server'} );
+        push @areas,
+            {
+            'area'  => qw| sound |,
+            'look'  => $answer ? FALSE             : TRUE,
+            'line'  => $answer ? "$server answers" : "no answer [ $tried ]",
+            'names' => []
+            };
+    }
+}
+
+## p7c \ p-7-r : the installed binary carries the source bmw checksum ##
+## [ the test v7-zenki decides a rebuild with ]                       ##
+foreach my $bin (
+    [   qw| p7c |, <v7-zenki.cfg.install_bin_p7c>,
+        qw| p7c |, <v7-zenki.cfg.p7c_bin_path>,
+        <system.bin_p7c_src_path>
+    ],
+    [   qw| p-7-r |, <v7-zenki.cfg.install_bin_p7r>,
+        qw| p7r |,   <v7-zenki.cfg.p7r_bin_path>,
+        <system.bin_p7r_src_path>
+    ]
+) {
+    my ( $label, $install, $key, $bin_path, $src_rel ) = $bin->@*;
+    next if not <[base.cfg_bool]>->( $install // FALSE );
+    next if not defined $bin_path or not defined $src_rel;
+    my $src_path = join '/', <system.root_path>, $src_rel;
+    my ( $look, $line );
+    if ( not -f $src_path ) {
+        ( $look, $line ) = ( TRUE, "source missing [ $src_rel ]" );
+    } elsif ( not -e $bin_path ) {
+        ( $look, $line ) = ( TRUE, "not installed [ $bin_path ]" );
+    } else {
+        my $src_sum  = <[chk-sum.bmw.filesum]>->( 224, $src_path );
+        my $comp_sub = sprintf qw| v7-zenki.bin_%s_comp_chksum |, $key;
+        my $current  = $code{$comp_sub}->( $bin_path, $src_sum );
+        ( $look, $line )
+            = $current
+            ? ( FALSE, 'built from the current source' )
+            : ( TRUE, 'older than the source [ rebuilt at v7-zenki start ]' );
+        ( $look, $line ) = ( TRUE, "$line, not executable" )
+            if not -x $bin_path;
+    }
+    push @areas,
+        { 'area' => $label, 'look' => $look, 'line' => $line, 'names' => [] };
+}
+
+return \@areas;
+
+#,,,.,,..,...,,,.,,.,,..,,,..,,,.,,..,,,.,.,,,..,,...,...,...,,.,,.,.,,..,,,,,
+#ENZSVDNWCRB4MM6LSM2FYVKHPZS64GNVFEZNGRN5RMKURTKRJLSSJ22K3N2HA2C2ZZAFFK6YC4774
+#\\\|MHO4NTNSBI3EA3G4YDBSNQEETDCEBW6P2BDPWHNNMUFRJZLLLPB \ / AMOS7 \ YOURUM ::
+#\[7]YNHW5E53A5TQCTV6S6DRA54DOMEHPXKEBM4M2NVRO5C7Q7TA7MDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

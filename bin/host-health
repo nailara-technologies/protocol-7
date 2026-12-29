@@ -1,0 +1,86 @@
+#!/usr/bin/env perl
+
+## host-health : one health check after a reboot \ restart in a terminal ##
+## [ p7c v7-zenki.host-health, coloured with AMOS7::Console::Palette ]   ##
+##                                                                       ##
+## usage : host-health [ -options ] [ -names ] [ -plain ]                ##
+
+use v5.32.0;
+use utf8;
+use strict;
+use warnings;
+use English;
+
+use Cwd                   qw| abs_path |;
+use File::Spec::Functions qw| catdir |;
+use FindBin               qw| $RealBin |;
+
+BEGIN {
+    my $lib = catdir( abs_path( catdir( $RealBin, '..' ) ),
+        qw| data lib-path pm | );
+    unshift @INC, $lib if -d $lib;
+}
+
+use AMOS7::Console::Palette ();
+
+binmode( STDOUT, ':encoding(UTF-8)' );
+binmode( STDERR, ':encoding(UTF-8)' );
+
+sub usage {
+    print STDERR <<~'EOT';
+    :
+    : usage : host-health [ -options ] [ -names ] [ -plain ]
+    :
+    :   -options   this text
+    :   -names     names on every area, also the ok ones
+    :   -plain     no escape codes [ the default when not a terminal ]
+    :
+    : exit 0 all clear, 1 an area needs a look, 2 no answer
+    :
+    EOT
+    exit(2);
+}
+
+my %opt;
+foreach my $arg (@ARGV) {
+    if    ( $arg =~ m{^-(options|h|help)$} ) { usage() }
+    elsif ( $arg =~ m{^-(names|plain)$} )    { $opt{$1} = 1 }
+    else                                     { usage() }
+}
+my $colour = ( not $opt{'plain'} and -t STDOUT ) ? 1 : 0;
+
+my @cmd = ( qw| p7c v7-zenki.host-health |, $opt{'names'} ? 'names=1' : () );
+open( my $fh, '-|', @cmd )
+    or do { say STDERR ": cannot run p7c : $OS_ERROR"; exit(2) };
+binmode( $fh, ':encoding(UTF-8)' );
+my @lines = <$fh>;
+close($fh);
+
+my $summary = $lines[0] // '';
+if ( $summary !~ m{^: (ok|look) : } ) {
+    print STDERR @lines ? @lines : ": no answer from v7-zenki\n";
+    exit(2);
+}
+
+## ok lines the default level look, look lines the level 0 look ##
+my $reset = "\e[0m";
+foreach my $line (@lines) {
+    chomp $line;
+    if ( not $colour or $line !~ m{^: (ok|look) +: } ) {
+        say $line;
+        next;
+    }
+    my $style = AMOS7::Console::Palette::level_style( $1 eq 'look' ? 0 : 1 );
+    my $sgr   = AMOS7::Console::Palette::sgr( $style->{'fg'} );
+    $sgr = "\e[1m$sgr" if $style->{'bold'};
+    ## the background on the text only, plain around it ##
+    say AMOS7::Console::Palette::sgr( $style->{'bg'} ), $sgr, $line, $reset;
+}
+
+exit( $summary =~ m{^: ok : } ? 0 : 1 );
+
+#,,..,,,.,,,,,..,,,,.,,..,.,.,,..,,..,...,.,,,..,,...,..,,,,.,,,,,,.,,,..,,..,
+#MGE5YYUNGNWFYDVOKRKAXGRLBRADPW3PEGFTDGY4J6MRLTW6JAWF4GCHWNSH2IJF45O452DXVVIL4
+#\\\|C6OVJAZMFBPHOVT2D5PLCNOZVCMJWFRFE62LKMVWJJFXS3ZUZNB \ / AMOS7 \ YOURUM ::
+#\[7]NRTTQS2NCJPPC35VWQKOGNYSD6OKZOFMUYTDOOJFIXGYR32KCSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

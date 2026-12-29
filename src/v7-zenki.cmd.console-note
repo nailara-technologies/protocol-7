@@ -33,10 +33,17 @@ $console //= qw| - |;
 my $notes = <[v7-zenki.console-notes.store]>->(qw| load |)
     // return { 'mode' => qw| false |, 'data' => 'notes store not readable' };
 
-## the caller : the session user from the transport, an agent= label is ##
-## only claimed [ routed calls arrive as the cube session ]             ##
+## the caller : the session user from the transport -- a routed call        ##
+## arrives as the cube session, its real caller is the cube caller field    ##
+## [ cube.caller_field.zenki, cube.route.caller_line ] : an agent= label is ##
+## only claimed                                                             ##
 my $caller = <[base.session.user]>->( $call->{'session_id'} // '' );
-$caller = qw| unknown | if not length $caller;
+if ( $caller eq qw| cube | ) {
+    my $field = $call->{'cube_caller'};
+    my $name  = ref $field eq qw| HASH | ? $field->{'name'} // '' : '';
+    $caller = $name if $name =~ m|^[\w.-]{1,64}$|;
+}
+$caller = qw| unknown |    if not length $caller;
 $caller .= ":agent:$label" if defined $label and length $label;
 
 ## a unique id [ the clock moves on between tries ] ##
@@ -78,8 +85,8 @@ return {
     )
 };
 
-#,,.,,...,...,,,,,.,.,.,.,.,.,.,,,.,,,...,,..,..,,...,..,,...,.,,,.,,,,,,,,.,,
-#FHJBAHJFGFMWZLO5MD2MEPNT5Q7M3QNPJKRTICOTVICCZ2GHZJLHYT5I7TSCFGF2UYF4K43HI2GZC
-#\\\|5X6RDMAPGCGVDDDJ3TXHITIRDATQF6Y6NQGVG4DCXITKRP55PM6 \ / AMOS7 \ YOURUM ::
-#\[7]3YSQQKK3HLIVGAB4R4YDEPJH3UAC65Z4WAR2PRGAZODG2AW6UQDI 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,.,,.,,,,..,..,,,.,,..,,.,.,,.,,..,,...,...,.,.,...,,.,,,,,,...,
+#TQ4MMB4N67O6XSCWGVNUWW2GN6K4OT7EL62WD3U45FOGHFPRHIZ4DTU2ISXZBDKLXRIR2R6ZHQSS2
+#\\\|MXBU2ODL6O2FNFP5BCRH73TQ7MUSEIS6MCLP2VTFCZKI7LZWIP5 \ / AMOS7 \ YOURUM ::
+#\[7]4A55L4GTO4E5VYAQTU2LNN7CWJ6OMLOQVKIDFE7MCQRNNID4ZGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

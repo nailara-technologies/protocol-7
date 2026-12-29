@@ -18,3 +18,10 @@ Taeki 2026-12-29 : the tool work of the day [ one-job sign \ commit \ push, relo
 #\\\|TJPLEI5R7BENBQVMQQAOJKSQF45LU23X5ST42PRVBH73TME4B3T \ / AMOS7 \ YOURUM ::
 #\[7]J4ECHHR4SDP5XZ6KWLEMMVOYVPZ2VBTIZTK2JABIWJHJSMINZSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+**Beyond copy-paste [ Taeki, same day ] :** a context-aware translation filter in the copy-paste chain [ colour frames -> marker prefixes ] would be the ultimate tool for that case, but the direction is deeper : the tools are wired in, so the local network already knows the context. selection buffers and even the claude \ kimi clis are an overlapping intermediate zone -- the aim is to detach from them as a functionality or context bottleneck [ models reach state through zenki, notes, console-search, references -- not through what a person pastes ].
+
+#,,..,.,,,.,.,,.,,.,.,...,...,.,,,..,,,..,,..,..,,...,...,.,.,,.,,,.,,,,,,,,.,
+#X4D6Y6U4C2R5HK3GRXANDUFSFU7H6RZ73FAMSXVDE5ZZCNQJJTUHYSXZIQR4Q26JDK4YKDX4EFCIY
+#\\\|BMZB6OI6P63PDIUN2SRC765ZYKTBVU73YISHYHEGZ7UHG7YY3ZN \ / AMOS7 \ YOURUM ::
+#\[7]JONOJ2V5J5XM37TMN7DYCCY6RCVQUQDWJ2I2YSH2FGDTKC7CNQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
