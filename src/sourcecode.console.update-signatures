@@ -290,13 +290,40 @@ if ($agent_mode) {
     }
 
     ## module versions AFTER the format pass, BEFORE the checksums : the    ##
-    ## approved content carries its new $VERSION lines. the tool works      ##
-    ## repo-wide -- a module it updates outside this run is named and the   ##
-    ## run aborts [ it belongs in the same approval, never added silently ] ##
+    ## approved content carries its new $VERSION lines. the tool touches    ##
+    ## the requested AMOS modules alone [ -only ] : a module another run is ##
+    ## still writing is never changed, so it cannot abort this run. one     ##
+    ## updated outside the request would still abort [ never silently ]     ##
     my $amos_versions
         = catfile( $work_tree, qw| bin dev update-amos-versions | );
-    if ( open( my $versions_fh, '-|', $amos_versions ) ) {
-        my %requested = map { $ARG => TRUE } @source_paths;
+    my @amos_requested
+        = grep {m{(?:^|/)data/lib-path/pm/AMOS7(?:\.pm$|/)}} @source_paths;
+    ## outdated modules outside the request : named, not touched / aborting ##
+    if ( open( my $check_fh, '-|', $amos_versions, qw| -check | ) ) {
+        my %asked = map { ( my $p = $ARG ) =~ s{^\./}{}; $p => TRUE }
+            @amos_requested;
+        while ( my $line = <$check_fh> ) {
+            $line                    =~ s|\e\[[0-9;]*m||g;
+            next if $line            !~ m|\.:\s+(AMOS7(?:::\w+)*)\s*$|;
+            ( my $module_path = $1 ) =~ s|::|/|g;
+            $module_path = sprintf qw| data/lib-path/pm/%s.pm |, $module_path;
+            <[base.logs]>->(
+                1, ': module version outdated, not in this run : ./%s',
+                $module_path
+            ) if not $asked{$module_path};
+        }
+        close $check_fh;    ## -check exits 1 when any is outdated ##
+    }
+    if ( not @amos_requested ) {
+        ## nothing of AMOS7 in the request : no version run at all ##
+    } elsif (
+        open(
+            my $versions_fh, '-|',
+            $amos_versions,  map { ( qw| -only |, $ARG ) } @amos_requested
+        )
+    ) {
+        my %requested
+            = map { ( my $p = $ARG ) =~ s{^\./}{}; $p => TRUE } @source_paths;
         my @outside;
         while ( my $line = <$versions_fh> ) {
             $line                    =~ s|\e\[[0-9;]*m||g;
@@ -671,8 +698,8 @@ printf( "%s\r", ' ' x 18 ) if <system.zenka.verbosity.console> == 1;
 <[base.log]>->( 1, ': : success =)' ) if $file_count == 0;
 #
 
-#,,,.,,.,,.,.,,,.,...,...,...,.,.,,.,,,.,,.,,,..,,...,...,.,,,..,,,,,,..,,..,,
-#BH4ARBB4KTWCETKMQNWXCPD3WP5IXGAF4S4Q5Z4LOK6V2VJD4TFXHWQ4V225C3RMMWWWGCLVALX2G
-#\\\|3I4EZFG26TO7X62UPOGBIKRXR24DOV55RZAVCYYHPM5BAR3CP35 \ / AMOS7 \ YOURUM ::
-#\[7]DZAPXPURMNR3BJG3E3YTFMY322Q7TSJNWD44SK2ZDHJL6CMW42AI 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,,.,,.,,,..,,,.,..,,,..,,,.,,.,,..,,...,...,.,,,.,.,...,,..,,,,,
+#TXHZKOVOF24CVIRZQ3F6C2VZR5N7Y3H752EP4IPCIYZ3RS6IQKYS6EKYWWKZDOEYDQI4HA6UXZA6C
+#\\\|R73WWA4JRWHZCQOOKWGSUQGKN5NC7KX544BPRNUL7ZXNTIZI737 \ / AMOS7 \ YOURUM ::
+#\[7]Y2FO4KQQBEEIS2SY7EY7Z43XBCXDVNLQ7J3EG2MSNQNF3ND3MADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

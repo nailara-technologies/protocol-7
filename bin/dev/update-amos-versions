@@ -48,26 +48,49 @@ use AMOS7::CHKSUM;
 my $check_mode = 0;
 my $dry_run    = 0;
 my $root_path  = undef;
+## -only <path> : touch these modules alone [ a sign run's request ] ##
+my @only;
 
 while ( my $arg = shift @ARGV ) {
     if ( $arg eq qw| -check | ) {
         $check_mode = 1;
     } elsif ( $arg eq qw| -dry-run | ) {
         $dry_run = 1;
+    } elsif ( $arg eq qw| -only | ) {
+        my $only_path = shift @ARGV;
+        die ":\n:: -only expects a module path\n:\n"
+            if not defined $only_path or not length $only_path;
+        push @only, $only_path;
     } elsif ( $arg eq qw| -root | ) {
         $root_path = shift @ARGV;
         die ":\n:: -root expects a directory path\n:\n"
             if not defined $root_path or not -d $root_path;
     } else {
-        die ":\n:: unknown option : $arg [ -check "
-            . "| -dry-run | -root <path> ]\n:\n";
+        die ":\n:: unknown option : $arg [ -check | "
+            . "-dry-run | -only <path>.. | -root <path> ]\n:\n";
     }
 }
 
 $root_path //= Cwd::abs_path($PROGRAM_NAME);
 $root_path =~ s|(/[^/]+){3}$||;
 
-my $lib_path   = "$root_path/data/lib-path/pm";
+my $lib_path = "$root_path/data/lib-path/pm";
+
+## -only : module paths as given                                         ##
+## [ repo-relative, absolute, or below the lib path ], compared by their ##
+## path below the lib path                                               ##
+my %only_rel = map {
+    my $p = $ARG;
+    $p =~ s{^\Q$root_path\E/}{};
+    $p =~ s{^(?:\./)?data/lib-path/pm/}{};
+    ( $p => 1 )
+} @only;
+my $in_scope = sub {
+    my $file_path = shift;
+    return 1 if not @only;
+    ( my $rel = $file_path ) =~ s{^\Q$lib_path\E/}{};
+    return $only_rel{$rel} ? 1 : 0;
+};
 my $amos7_path = "$lib_path/AMOS7";
 
 die ":\n:: AMOS7 module path not found : $amos7_path\n:\n"
@@ -96,6 +119,7 @@ find(
 my @module_changes;    ## [ module, old // undef, new ] ##
 
 foreach my $file_path ( sort @module_files ) {
+    next if not $in_scope->($file_path);
 
     open( my $fh, qw| <:raw |, $file_path ) or do {
         warn sprintf ':: cannot read %s [ %s ]', $file_path, $OS_ERROR;
@@ -177,9 +201,14 @@ foreach my $file_path ( sort @module_files ) {
     next if $check_mode or $dry_run;
 
     if ( defined $version_idx ) {    ## replacing the old value itself  ##
-        my $old_quoted = quotemeta( $current_value // '' );
-        $body[$version_idx] =~ s,qw\|\s*$old_quoted\s*\|,qw| $new_version |,;
-    } else {                         ## inserting after the package line  ##
+        ## both static forms                                            ##
+        ## [ qw| .. | and a quoted string, e.g. a new module's '0.01' ] ##
+        ## become the uniform qw form -- a quoted value was reported as ##
+        ## changed but never written [ AMOS7::PTY 0.01 ]                ##
+        $body[$version_idx] =~ s{^(\s*)(?:my\s+|our\s+)?\$VERSION\s*=.*$}
+            {$1our \$VERSION = qw| $new_version |;}s;
+        $body[$version_idx] .= "\n" if $body[$version_idx] !~ m{\n\z};
+    } else {    ## inserting after the package line  ##
         splice( @body, $package_idx + 1,
             0, sprintf( qq{our \$VERSION = qw| %s |;\n}, $new_version ) );
     }
@@ -223,6 +252,7 @@ $amos_chksum_bin = qw| amos-chksum | if not -x $amos_chksum_bin;
 foreach my $module ( sort keys $algorithm_setup->%* ) {
     my $setup     = $algorithm_setup->{$module};
     my $file_path = "$lib_path/$setup->{'path'}";
+    next if not $in_scope->($file_path);
     next if not -f $file_path;    ## partial module tree [ -root testing ]  ##
     ## the amos-chksum next to this tool [ bin/ ] -- a zenka PATH has no ##
     ## repo bin/ [ update-signatures :agent: runs this tool ]            ##
@@ -315,8 +345,8 @@ if ( $check_mode and $changes_reported ) {
     exit 0;
 }
 
-#,,,,,..,,...,.,.,,,,,...,,,,,,.,,,.,,,..,..,,..,,...,...,..,,.,.,,,,,,.,,,..,
-#DXQGZRUBC5H6B6U4SYD4MQPBAKJLS76JBC7ATK7Y2WW7Y652BCXWAWJ6U7O67INEPTPRIJJWB3KKS
-#\\\|S3HHFL3XGVEFUP7LUMFFKKCJQHRZHJZDQPVUNWY5MPFFOZZ3TI3 \ / AMOS7 \ YOURUM ::
-#\[7]BWCCZEKSPTBBNCQGE5NZKF76LIF7F4P2IGOUIU73EJ53J3WCZUDI 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,..,,,..,.,.,..,,.,,,.,,,...,,..,..,,...,...,,,,,,.,,,,,,...,,,.,
+#V53P2RCW27TONXS6RUZH3QZHSTCX3F5OXYJEQCGC4IGATPJTGPI4VEJP6HQPWQPUJSCN2N3OVYKBC
+#\\\|RXJX7QHF63NP6OTDPMUIF52HPGMPCKHSRCBA6EYHZIQBTC7P5PA \ / AMOS7 \ YOURUM ::
+#\[7]M2BGO3DCOIPZKA7I7466B4MX65SBXYWWTGDAHBBENEABAGFDBGDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

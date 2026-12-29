@@ -8,18 +8,20 @@
 use v5.32.0;
 use strict;
 use warnings;
+use English;
 use FindBin;
 BEGIN { unshift @INC, "$FindBin::Bin/../../data/lib-path/pm" }
 use AMOS7::PTY;
 
 my %opt   = ( 'timeout' => 13, 'max-bytes' => 1048576 );
 my $quiet = 0;
+my $plain = 0;
 my $eof;
 
 sub usage {
     print <<'USAGE';
 usage : pty-exec [ -timeout s ] [ -input <text> ] [ -eof | -no-eof ] [ -max-bytes n ]
-                 [ -script ] [ -quiet ] -- <command> [ args ]
+                 [ -script ] [ -quiet ] [ -plain ] -- <command> [ args ]
 
   -timeout s     kill the child group after s seconds [ exit 124 ], default 13
   -input text    text fed to the pty, '\n' \ '\t' \ '\e' escapes expanded
@@ -27,6 +29,7 @@ usage : pty-exec [ -timeout s ] [ -input <text> ] [ -eof | -no-eof ] [ -max-byte
   -max-bytes n   output byte cap, the child group is killed above it
   -script        force the `script -q` fallback over IO::Pty
   -quiet         no trailing status line on stderr
+  -plain         escape codes stripped, pty line ends \r\n as \n [ AMOS7::Console::Search ]
   -options       this text
 USAGE
     exit 0;
@@ -42,6 +45,7 @@ while ( @ARGV and $ARGV[0] ne '--' ) {
     elsif ( $a eq '-no-eof' )    { $eof              = 0 }
     elsif ( $a eq '-script' )    { $opt{'method'}    = 'script' }
     elsif ( $a eq '-quiet' )     { $quiet            = 1 }
+    elsif ( $a eq '-plain' )     { $plain            = 1 }
     else                         { unshift @ARGV, $a; last }
 }
 shift @ARGV if @ARGV and $ARGV[0] eq '--';
@@ -77,7 +81,15 @@ if ( $r->{'error'} ) {
     exit( $r->{'exit'} // 255 );
 }
 binmode STDOUT;
-print $r->{'output'};
+if ($plain) {
+    ## the console engine's own escape parser : one stripping rule ##
+    require AMOS7::Console::Search;
+    ( my $out = $r->{'output'} // '' ) =~ s|\r\n|\n|g;
+    print join '', map { AMOS7::Console::Search::plain_text($ARG) }
+        split m|(?<=\n)|, $out;
+} else {
+    print $r->{'output'};
+}
 
 if ( !$quiet ) {
     my @flags;
@@ -90,8 +102,8 @@ if ( !$quiet ) {
 }
 exit $r->{'exit'};
 
-#,,..,,,,,,,.,,..,,,,,...,..,,.,,,,..,.,,,,,,,..,,...,..,,,..,...,,,,,,..,,.,,
-#X3B6RTBSXLB5ATGCOGPIOZ2XPFE75KRTNYWYU6P2MFCUW7QFRG43HUH4L7H6KX3V5O5G6QTCDFFWC
-#\\\|VJDIA7X7DKA2BVVOE4Y7Q5JNI34IDK76O4LVEQKVYECLYCVNQO6 \ / AMOS7 \ YOURUM ::
-#\[7]3CIHZYK64IHBECAM2DAHGCFZGGFZZGHUXUPJKJOSG5CMUO357IAA 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,,,.,,.,,...,,..,.,.,,..,,.,,.,,,..,,...,..,,,.,,,.,,..,,,,,,,,,,
+#4GL64FAT7O3UK63WHZ634L5KSOMW5UAI6XPPBR2TGPSRAN3DZZW46MCCLLBKYYWB7CTILCS6UVS42
+#\\\|YU4PIJAX2NZC5DDUZPFPNZFNEAUWXKMZQ7UVEZEHDO2N37NBPCC \ / AMOS7 \ YOURUM ::
+#\[7]BMDTSLWIIT4MZXPC637HVRQEU6CKL3FSI6SRCGNQV3H7XTSS32DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

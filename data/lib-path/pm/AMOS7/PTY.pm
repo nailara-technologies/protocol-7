@@ -27,7 +27,7 @@ use constant DEFAULT_MAX_BYTES => 1048576;
 use constant KILL_GRACE        => 0.618;
 use constant READ_CHUNK        => 65536;
 
-our $VERSION = '0.01';
+our $VERSION = qw| AMOS7::PTY-VERSION.BCLSYXY |;
 
 ## which method is available [ 'io-pty' \ 'script' \ '' ]
 sub method {
@@ -210,8 +210,8 @@ sub _shell_quote {
 
 1;
 
-#,,,.,...,.,.,,.,,.,,,,.,,,..,.,.,,..,...,,,,,..,,...,...,,.,,...,...,.,,,.,.,
-#PVKIQXXXNX3XZBYIXT5OS2ASPBY3MQ645B2E6V4FBZDAHCY6O2CZCWY4Z6FQCHYVH3TA2R5AVPPD6
-#\\\|DYMI53U6D76NQ564T2R67N6FPN7M5XHMD4CBZB64AWEWALJHBOW \ / AMOS7 \ YOURUM ::
-#\[7]IYVL45VCUI2Z4RLHTB7E3BU5XRSAK3LI63FIHBR5KAUUQHULXKCQ 7  DATA SIGNATURE ::
+#,,.,,...,,,,,.,,,..,,,.,,,..,,,.,.,,,,,.,,.,,..,,...,...,,..,,.,,.,,,,.,,...,
+#ZGK3GI2VIKCZJXO7ES6TM7ZZINZYPU2PIBCDDUB7UCWHHEFEUWZ7FQVTMUL7S5ETJVP42JYD6VQHK
+#\\\|SOLAMVCEJHWJFVAD4AB3MLRPT5GAWEPNKN2XCSNTHWBZJDWJ7J7 \ / AMOS7 \ YOURUM ::
+#\[7]JWSYLOXDX3YCTSTURXN7ZOF6MRTN72IVPUW3MCDNJPZWYHJRCEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -71,10 +71,18 @@ my $fe = "$FindBin::Bin/../pty-exec";
 system $fe, '-quiet', '--', $^X, '-e', 'exit 5';
 is $? >> 8, 5, 'pty-exec passes the exit code on';
 
+## -plain : the console engine strips the escapes, pty line ends become \n ##
+my $coloured
+    = qx{$fe -quiet -- $^X -e 'print "\e[1;38;2;9;9;200mblue\e[0m line\n"'};
+like $coloured, qr{\e\[}, 'without -plain the escapes stay';
+my $plain_out
+    = qx{$fe -quiet -plain -- $^X -e 'print "\e[1;38;2;9;9;200mblue\e[0m line\n"'};
+is $plain_out, "blue line\n", '-plain : no escapes, \\r\\n as \\n';
+
 done_testing;
 
-#,,..,.,.,,.,,,.,,,,.,...,,,,,.,.,,,,,.,,,,,,,..,,...,..,,...,.,,,,,,,,,,,,,,,
-#IPBLBQCUN5CSZYJC5JF2IJRQQNFQTWYW6DJCBKD2PZ2DGUUKCB7XEKM45TO3FGT5ZBWJ5N4JPNOG4
-#\\\|KNFJVUKNF3SYPKNRHG63CGMCULTRQJIP7L4XP3PX7RBD5TNBVW6 \ / AMOS7 \ YOURUM ::
-#\[7]BQZ6VJGRKKT2ITG5MXZIH4CFGYBOVHGN5GAJZMXWDXHSC2FQ2OCA 7  DATA SIGNATURE ::
+#,,.,,.,.,,.,,,,.,,.,,,,,,,..,,..,,..,,,,,...,..,,...,...,.,.,.,,,,..,,..,,.,,
+#ONPXLGSBX3Z36LKBW3DOLGZ4QLQQZ3PDFLTOZEETEHUH4BNL5WEMIKEPLCURAZFPBXMWF4W7QYUKW
+#\\\|MXZYZA7QIPTTRKJ7OS4HIIQMIXP3UGJZYDPFNQ3XITCVAKOX3U4 \ / AMOS7 \ YOURUM ::
+#\[7]GETDUN3K4IO5DKQV6M76JIRMQJGXDG3OXF4NVNH744D33CTKSYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
