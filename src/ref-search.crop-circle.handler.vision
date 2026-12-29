@@ -37,6 +37,7 @@ if ( $answer eq qw| yes | ) {
             unlink sprintf '%s/rejected/%s.img.p7',
                 <ref-search.crop_circle_pool>, $item->{'bmw384'};
             $state->{'crop_stats'}{'accepted'}{ $item->{'provider'} }++;
+            <[ref-search.crop-circle.normalize]>->( $item->{'bmw384'} );
             push $state->{'delivered'}->@*, $item;
         } else {
             push $state->{'notes'}->@*, $why;
@@ -57,8 +58,8 @@ if ( $answer eq qw| yes | ) {
 
 0;
 
-#,,,,,,..,.,.,..,,,.,,,,,,,,.,.,.,,,,,,,,,,,.,..,,...,...,.,,,.,.,.,.,.,.,,..,
-#7PMSDV72MD3MJQJT5DM5SIBRPAPU7XFX2MS3DOMMJTN7SCUFVKBAG35OOTBBNAEEFDRJSHLK447VC
-#\\\|2HYOYHS7ZVFSM7RDI6KBHJNCSNNHGR3ILWRSZAKL726BTV5SFV5 \ / AMOS7 \ YOURUM ::
-#\[7]K6WAPCMTP3O5H66QUBXN5WRH5BKPHG6MN5KRWWEUTRZQB2TFFEBQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,.,,,.,,,...,,..,,,,,.,,,.,.,.,,,..,,...,..,,..,,.,.,,,.,.,.,,.,,
+#INKEMTDQNJJYWB7JHF43UW3ZYDS3WRG5VKVERJHURHVVSBBKTZMITI3TLLP43PA3DTXND22TZKT7K
+#\\\|P7HMD3M4ZHCG2IQJ2MQYFOBPUT6OMBRJ22P4UAAWVXXCQWQ4P3O \ / AMOS7 \ YOURUM ::
+#\[7]TGM6HSZGQ5MUZG6OBZF4JRRNH6ORDQ6IBPHCUT4JN24GLIOBSCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

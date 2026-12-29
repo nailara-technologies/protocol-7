@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = opencv.crop-circle.normalize
+# descr = flatten one accepted crop circle and write its native record
+
+my $checksum = shift // '';
+return { 'mode' => qw| false |, 'data' => 'invalid crop circle checksum' }
+    if $checksum !~ m|\A[A-Z2-7]{77}\z|;
+my $source = <opencv.crop_circle_pool> . "/$checksum.img";
+return { 'mode' => qw| false |, 'data' => 'crop circle source not found' }
+    if not -f $source;
+my $output = <opencv.crop_circle_pool> . "/normal/$checksum";
+<[file.make_path]>->(
+    $output, 0750, <system.amos-zenka-user>, <system.amos-zenka-user>
+);
+my $record_path = "$output/normal.p7";
+my $result      = {};
+my $error       = '';
+
+if ( not <[opencv.python.ensure]> ) {
+    $error = 'opencv python not available';
+} else {
+    eval {
+        $result = Inline::Python::py_call_function( '__main__',
+            'crop_circle_normalize', $source, $output );
+        1;
+    } or $error = "$EVAL_ERROR";
+}
+my $actual_sum = <[chk-sum.bmw.filesum]>->( 384, $source ) // '';
+$error = 'source checksum does not match pool key'
+    if not length $error and $actual_sum ne $checksum;
+my $status
+    = length $error                    ? 'failed'
+    : $result->{'boundary'} eq 'guess' ? 'guessed'
+    :                                    'normalized';
+my @pairs = (
+    [ 'format',          'protocol-7 crop circle normalization v1' ],
+    [ 'status',          $status ],
+    [ 'boundary',        $result->{'boundary'}      // 'guess' ],
+    [ 'center-x',        $result->{'center_x'}      // '' ],
+    [ 'center-y',        $result->{'center_y'}      // '' ],
+    [ 'ellipse-major',   $result->{'axis_major'}    // '' ],
+    [ 'ellipse-minor',   $result->{'axis_minor'}    // '' ],
+    [ 'ellipse-angle',   $result->{'angle'}         // '' ],
+    [ 'perspective',     $result->{'perspective'}   // 'none' ],
+    [ 'fit-error',       $result->{'fit_error'}     // '' ],
+    [ 'line-coverage',   $result->{'line_coverage'} // '' ],
+    [ 'source-checksum', $actual_sum || $checksum ],
+    [ 'error',           $error ]
+);
+<[file.write]>->( $record_path, <[format.inline-nested.encode]>->( \@pairs ) )
+    or return {
+    'mode' => qw| false |,
+    'data' => 'normal record write failed'
+    };
+CORE::chmod( 0640, $record_path );
+if ( length $error ) {
+    unlink "$output/normal.png", "$output/lines.png";
+    return { 'mode' => qw| false |, 'data' => $error };
+}
+CORE::chmod( 0640, "$output/normal.png", "$output/lines.png" );
+return {
+    'mode' => qw| size |,
+    'data' => sprintf
+        "%s : %s : axes %.3f %.3f : angle %.3f : lines %.3f%%\n",
+    $checksum, $status, @{$result}{qw| axis_major axis_minor angle |},
+    $result->{'line_coverage'}
+};
+
+0;
+
+#,,,.,,,.,,,,,.,.,.,.,,..,.,,,..,,,..,.,.,..,,..,,...,...,.,.,,,,,,..,,..,..,,
+#4RSUZC7I3WV4JVTIEQENCWWFFO7O6MUY2R5UKVLVFNUQWNRLX33Z27EXN6QGD6ZCUZQBRESJ3V7SI
+#\\\|3XDZZWQVGQ5A2JSDIYQKTA42EWVNABKJM3CKLGLHQWBW3EKAB3E \ / AMOS7 \ YOURUM ::
+#\[7]3K4NDDTSPYBE7QHPF5RACR25P2B6IWPECIZTG73NALMQHXO4QAAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

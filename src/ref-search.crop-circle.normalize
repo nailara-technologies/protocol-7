@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = ref-search.crop-circle.normalize
+# descr = send one accepted image to opencv without waiting for the result
+
+my $checksum = shift // '';
+return FALSE if $checksum !~ m|\A[A-Z2-7]{77}\z|;
+return FALSE if not -f <ref-search.crop_circle_pool> . "/$checksum.img";
+my $pending = <ref-search.crop_normalize_pending>;
+if ( not defined $pending ) {
+    $pending = {};
+    <ref-search.crop_normalize_pending> = $pending;
+}
+return TRUE if exists $pending->{$checksum};
+$pending->{$checksum} = TRUE;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| opencv.crop-normalize |,
+        'call_args' => { 'args' => $checksum },
+        'reply'     => {
+            'handler' => qw| ref-search.crop-circle.handler.normalize |,
+            'params'  => { 'checksum' => $checksum }
+        }
+    }
+);
+if ( not $sent ) {
+    delete $pending->{$checksum};
+    <[base.logs]>->( 0, 'crop circle normalize : opencv not reachable' );
+    return FALSE;
+}
+return TRUE;
+
+0;
+
+#,,.,,,..,,.,,,,,,.,.,..,,.,,,...,,.,,.,,,,.,,..,,...,...,,.,,..,,,,,,..,,..,,
+#IMR6P2EDIAHRLUHP2QHDQRMJLQD23TBYDOCZX6SO43N44MRRVEBJ3SRAGPDQR7K3I6N2A2OP66RTA
+#\\\|YAPYQVE45QDNHTPKRC6JPAEYJATL7YPFAA5QGRKTTSIQHQTVEUY \ / AMOS7 \ YOURUM ::
+#\[7]KS7QZJQ3NIOHAUALN3B3HA7AO3MQPL6BFOAWMIMUOE5M53JOFUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

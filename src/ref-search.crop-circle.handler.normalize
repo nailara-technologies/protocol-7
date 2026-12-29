@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = ref-search.crop-circle.handler.normalize
+# descr = receive the asynchronous crop circle normalization result
+
+my $response = shift                               // {};
+my $params   = $response->{'params'}               // {};
+my $checksum = $params->{'checksum'}               // return;
+my $pending  = <ref-search.crop_normalize_pending> // {};
+delete $pending->{$checksum};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$text = '' if not defined $text or ref $text;
+$text =~ s|\s+| |g;
+$text =~ s{^\s+|\s+$}{}g;
+
+if ( $mode =~ m{\A(?:true|size)\z} ) {
+    <[base.logs]>->( 1, 'crop circle normalize : %s : %s', $checksum, $text );
+} else {
+    <[base.logs]>->(
+        0,         'crop circle normalize failed : %s : %s',
+        $checksum, $text
+    );
+}
+
+0;
+
+#,,,.,,..,..,,,,.,,,,,.,.,,.,,.,,,..,,,,,,,..,..,,...,...,...,,.,,,,,,.,.,.,.,
+#KMA2N6D2KQNGENQUKMJWDHL7W66OEJMMGGFI7GLGFS5RUCK2NMJSV5UAEJIMYPWWTDLO64NGPFBLM
+#\\\|5MJNYF2XJ5WIOALQKKGV6O6XFO3X4AWYWB6ZXEISV32QVIMAKEU \ / AMOS7 \ YOURUM ::
+#\[7]HY7HFZGKVTROEROORNEVFO3PJP2OPKTFEOK6JPAPBTHB7K7MZUDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -28,21 +28,23 @@ base.interval.cfg.type.ref-search-provider.cap_jitter = 0.3
 
 access.cmd.usr.cube = heart working subname name commands reload verify-instance \
                       list src-age src-ver show-buffer load-times \
-                      buffer-erase buffer-erase-level find set-up crop-circles
+                      buffer-erase buffer-erase-level find set-up crop-circles \
+                      crop-normalize
 
 modules.load = auth.client net protocol io.unix ui base.file base.format.inline-nested \
                clients.http clients.https channels ref-search
 [load_modules:<modules.load>]
 [init_modules]
 
+[base.path-set-up.check-zenka-paths:TRUE,0750,FALSE,0,'crop-circles/normal',TRUE]
 [root.drop_privs:<system.amos-zenka-user>]
 
 [base.net.connect:'unix']
 [base.get_session_id]
 [zenka.loop]
 
-#,,,.,,,.,.,.,.,.,,,,,.,.,,,.,..,,,..,..,,.,.,..,,...,...,.,,,,..,..,,..,,.,,,
-#V2BFSK5PD3VPCHICUWP7DQU2KB5UCLF3PSUSIDKPS3AFTCAETA2HHWB5CHCLMNZULVWLDBV7DP5JK
-#\\\|UXSYYFK2FUXRMFOS4GBILFWG25KQOFSJZDS32QVANMU5IQT5RJD \ / AMOS7 \ YOURUM ::
-#\[7]FSU35MRZWKRHNVVLWJEOXQ7MRYQTN5ERFA3ZYP5XVXUEDBIADSBY 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,..,,...,.,,,,,.,,,,,..,,...,,,,,..,,...,..,,.,,,.,.,.,.,,,.,,,.,
+#4OWICWCWA5FT5B5QYYFG5QXLTECAZH2SFDRFYU6O5PWG5FI6XTUSRZIZQTUTTHJ4OQN76ESTFFPXE
+#\\\|DLXB6CBP6KEZ7EP54FS2L4WKNE2G4YK55EYFNEE7Q7AAJW5LYZJ \ / AMOS7 \ YOURUM ::
+#\[7]3UPDFNGUPXHZJE6BC3JTFGOFWGYK4TNWGC3IX6ZZ326DP7RHYIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

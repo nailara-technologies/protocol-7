@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = ref-search.cmd.crop-normalize
+# descr = queue crop normalization for all or one image
+
+my $params = shift             // {};
+my $args   = $params->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : ref-search.crop-normalize all|<bmw384>'
+    }
+    if not length $args or $args =~ m|\s|;
+my @checksums;
+if ( $args eq qw| all | ) {
+    my $pool = <ref-search.crop_circle_pool>;
+    if ( opendir my $dh, $pool ) {
+        @checksums
+            = sort map { m|\A([A-Z2-7]{77})\.img\z| ? $1 : () } readdir $dh;
+        closedir $dh;
+    }
+} elsif ( $args =~ m|\A[A-Z2-7]{77}\z| ) {
+    @checksums = ($args);
+} else {
+    return {
+        'mode' => qw| false |,
+        'data' => 'invalid crop circle checksum'
+    };
+}
+my ( $queued, $failed ) = ( 0, 0 );
+foreach my $checksum (@checksums) {
+    <[ref-search.crop-circle.normalize]>->($checksum) ? $queued++ : $failed++;
+}
+return {
+    'mode' => qw| size |,
+    'data' => "queued : $queued\nfailed : $failed\n"
+};
+
+0;
+
+#,,,.,.,.,.,.,,..,.,,,...,,,,,.,,,.,,,.,,,,.,,..,,...,..,,..,,,..,..,,...,,,,,
+#42FWH4SHOWDGCOWUSU2JU6AW6WAKH7AYMAHUIIY7HC3IHECN2IRFA2R23S3QXTYMVF6XJL4I64SI4
+#\\\|E2I4SAC2UMKCSUPTOGWHC7X7X56CHUUR2WSAPV2PNTNIN4IAXEQ \ / AMOS7 \ YOURUM ::
+#\[7]2C24VUMV2OVSGYCV23S2N6IZI5KZCJOA2H573SMNAADSMAGOUUDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

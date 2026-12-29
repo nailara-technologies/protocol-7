@@ -37,12 +37,35 @@ foreach my $provider ( sort keys %{ { map { %{$_} } values %stats } } ) {
         $stats{'rejected'}{$provider}   // 0,
         $stats{'duplicates'}{$provider} // 0;
 }
+my %normal     = map { $ARG => 0 } qw| normalized guessed failed |;
+my $normal_dir = "$pool/normal";
+if ( opendir my $dh, $normal_dir ) {
+    foreach my $entry ( readdir $dh ) {
+        next if $entry !~ m|\A[A-Z2-7]{77}\z|;
+        next
+            if not open my $fh, '<:encoding(UTF-8)',
+            "$normal_dir/$entry/normal.p7";
+        while ( my $line = <$fh> ) {
+            if ( $line
+                =~ m{\A\s*status\s*[:=]\s*['"]?(normalized|guessed|failed)} )
+            {
+                $normal{$1}++;
+                last;
+            }
+        }
+        close $fh;
+    }
+    closedir $dh;
+}
+push @lines,
+    sprintf 'normalized : %d : guessed : %d : failed : %d',
+    @normal{qw| normalized guessed failed |};
 return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
 
 0;
 
-#,,,.,,.,,,..,...,.,,,,,,,,,.,...,,,,,,,.,,,,,..,,...,...,,..,.,.,..,,,,.,..,,
-#K2NA46ODVPBXENPDF7PVKISZGKK6F6SLMBCCQGZ3O6TVCITQVVCFY4ETTQUA56BHM4X7MBN7WWIVQ
-#\\\|VS5ILX62WL65A57MVWA7YXETTB5PEEOBGLQSXNXPLPFDSUDJXDK \ / AMOS7 \ YOURUM ::
-#\[7]5JLRKCHHFY2RXGVJLNWRDDMLEYFJ3YEPBACZDNZATOBHZFFSGGDI 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,.,,,.,.,,..,,,.,,,,,..,,...,..,,..,,...,...,..,,...,.,,,..,,,,,,
+#JRRHYRB5VVCIHMA4LCADEQONTM6JZGEO7QU6NESGTTMJAP6T3I6AEJFBYNZN4RJOVMJRP5V4XP6W2
+#\\\|FCU3AWGYX5AL3PMSKXQO2SGBPQZERL63I4I7KSLRTGJBDQYEBIP \ / AMOS7 \ YOURUM ::
+#\[7]TW6AB7HLVUX7GZTODJWRNK32HEPFCXMP5S3SDDNYHOELYZ2CMCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

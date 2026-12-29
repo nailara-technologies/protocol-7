@@ -11,6 +11,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       cats-detect grab-select grab-select-batch grab-overlay grab-ground grab-matte matte \
                       nsfw-detect objects-detect \
                       batch-detect batch-extract batch-stop video-tracks pages \
+                      crop-normalize \
                       set-up ring view filter-apply transform-warp view-snapshot \
                       view-close view-keep-open current snapshot child.reload child.commands
 ## child -> parent : what the child may call           ##
@@ -38,6 +39,7 @@ opencv.cfg.face_crop_margin = 0.6
 opencv.cfg.face_crop_size = 512
 opencv.cfg.face_crop_dir = /var/protocol-7/opencv/faces
 opencv.cfg.track_crop_dir = /var/protocol-7/opencv/track-frames
+opencv.crop_circle_pool = /var/protocol-7/ref-search/crop-circles
 opencv.cfg.video_track_step = 3
 opencv.cfg.video_track_gap = 2
 opencv.cfg.video_track_overlap = 0.2
@@ -170,8 +172,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,.,,..,,.,.,...,,,.,,.,,.,.,..,,,,,,,,.,.,.,.,.,...,...,,,.,,,.,...,...,,,,,
-#DSYZXGW7KY5YQCFGKIFHTXOFIJMTT6CJ3SRBX4XJRD7WQ43PDN6FSUZS2MNH6LYXC43XTJUTBPXDO
-#\\\|QEY6YTRQD5L5WNLZOSRGLXWA5HPW2DG7LM42KDYA5KBSUI7DOFZ \ / AMOS7 \ YOURUM ::
-#\[7]LPDZ6K2LV5INH4EJYZEMPE6VXQQSLPPYICOYVFQTSEPYLQ2LVABY 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,,..,,,.,.,,,,.,,..,,,..,...,,.,,.,.,...,...,,.,,,.,,,..,.,,,.,.,
+#F56IDYY52JO6T3CP4NSQ3WOWJDXZI3NHAMDUTMKLDUUK5GL3XADWMPEATBVZHVGU4C6HXTC2DXA4Q
+#\\\|R56G22ABRTBXC7GSZOKSXJMQPOVVZOSJP4J5G6GUTXH33XP4RWB \ / AMOS7 \ YOURUM ::
+#\[7]P4WNNW7FU5ESCW55G4PBERRINNSCWNXJJADBOGL5ISPXVE5YU4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

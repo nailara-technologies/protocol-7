@@ -209,8 +209,10 @@
             access.cmd.usr.dunst  =  dbus.socket_address \
                                      v7-zenki.register_child
 
-        access.cmd.usr.ref-search  = channels.publish lm-vision.analyze_image
-             access.cmd.usr.ncode  = ref-search.find ref-search.crop-circles
+        access.cmd.usr.ref-search  = channels.publish opencv.crop-normalize \
+                                     lm-vision.analyze_image
+             access.cmd.usr.ncode  = ref-search.find ref-search.crop-circles \
+                                     ref-search.crop-normalize
 
            access.cmd.usr.notify  = channels.ack channels.react \
                                     channels.publish ticker.status-set \
@@ -776,8 +778,8 @@ access.cmd.usr.settings = channels.ack settings.sync channels.react \
 
 access.cmd.usr.channels = tts.speech-spec
 
-#,,.,,..,,...,,.,,...,.,.,,..,..,,.,.,,..,,,.,.,.,...,...,...,,,.,..,,,,.,,,.,
-#SYYE4ILGYT56KZTLRGORZNPXXN6AICUABLUCGMXE7MEKH2E22IXWCU4ODAHV7CHRG2QGUVC4552QC
-#\\\|JI6PDRLHKQUZHRDCWLRUAJMNZP4G4OBASFJQHPPML63EVCE3VTH \ / AMOS7 \ YOURUM ::
-#\[7]WNFUWANMGTVWERBUU2PFWDJ3WNUSQGB3WGR6PSQVQOFC5NSN5OAA 7  DATA SIGNATURE ::
+#,,..,,,,,..,,.,,,,,.,...,,,.,,.,,...,,.,,..,,.,.,...,...,,.,,.,,,,,.,.,,,..,,
+#KMN3R3WICZ7N2GQWMLMZGOJIGCQ77ZYQQ7JW7WGJ7QQQ2J5NHMRPLMIZANYZGMNEZLJLEGDUTGI4C
+#\\\|L2WRQEMDEB6AGPSABZRHWTT3XGC56YOVFEBKEWXW332JSPIVFBU \ / AMOS7 \ YOURUM ::
+#\[7]K3PCLR5AAMWHWJXEDWVXMMCMWF5UHDXN7YOO3U5CMOYOF57SKUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
