@@ -1,0 +1,63 @@
+## [:< ##
+
+# name   = invoke-web.render_graph.enrich
+# descr  = render graph : one render record from a render statistics row
+#          and the vram loads seen in the log inside its time window
+# param  = render hashref [ item, start, end, maybe shares \ boot_inferred
+#          from a marker render ], renders row hashref | undef, loads
+#          arrayref [ parse_line load events ] | undef
+# return = the render hashref, completed
+# note   = shares = the lowest share per slot loaded in [ start, end ] :
+#          the worst load is what streams over pci-e each step, unknown
+#          stays undef. boot time = end time minus host uptime [ the uptime
+#          of this kernel : wsl vm, not the windows host ]
+
+my $render = shift // return undef;
+my $row    = shift;
+my $loads  = shift // [];
+
+if ( ref $row eq qw| HASH | ) {
+    $render->{'item'}    = $row->{'item'};
+    $render->{'install'} = $row->{'install'};
+    $render->{'model'}   = $row->{'model'};
+    $render->{'start'}   = $row->{'started_at'};
+    $render->{'end'}     = $row->{'ended_at'};
+    $render->{'size'}    = sprintf '%sx%s', $row->{'width'} // '?',
+        $row->{'height'} // '?';
+    $render->{'steps'} = $row->{'steps'};
+    my $passes = ( $row->{'steps'} // 0 ) * ( $row->{'passes'} || 1 );
+    $render->{'s_step'} = sprintf '%.2f', $row->{'secs_denoise'} / $passes
+        if $passes and defined $row->{'secs_denoise'};
+
+    if ( defined $row->{'uptime_s'} and $row->{'ended_at'} ) {
+        ## minute resolution : one boot keeps one value across renders ##
+        my $boot = $row->{'ended_at'} - $row->{'uptime_s'};
+        $render->{'boot'}        = 60 * int( $boot / 60 + 0.5 );
+        $render->{'boot_source'} = qw| uptime |;
+    }
+}
+
+foreach my $load (@$loads) {
+    next
+        if $load->{'ts'} < $render->{'start'}
+        or $load->{'ts'} > $render->{'end'};
+    my $key = "vram_$load->{'slot'}";
+    next if defined $render->{$key} and $render->{$key} <= $load->{'share'};
+    $render->{$key} = $load->{'share'};
+    $render->{'tf_class'} = $load->{'class'} if $load->{'slot'} eq qw| tf |;
+}
+
+if ( not defined $render->{'boot'} and defined $render->{'boot_inferred'} ) {
+    $render->{'boot'}        = int $render->{'boot_inferred'};
+    $render->{'boot_source'} = qw| inferred |;
+}
+$render->{'wall'} = sprintf '%.1f', $render->{'end'} - $render->{'start'}
+    if defined $render->{'end'} and defined $render->{'start'};
+
+return $render;
+
+#,,,.,.,,,,,.,..,,...,,,.,,,,,.,.,,,,,.,,,,.,,.,.,...,...,...,,.,,,,,,,..,.,,,
+#GSSJ7XL74B7URE2D5RX2KE5BFNOPLPB3LFLSX4T7MJLAVUWFL2QAHG6G3EGNBVXYGLVEHHMJOZPEQ
+#\\\|AWWBPIUVLOLKQNPMIXFEO6TDEAM2U7HCE42JPCBSA5FRSQYLSPU \ / AMOS7 \ YOURUM ::
+#\[7]6L5U4BGIMZQFHEYIS6D7EY7YS64LLL32UNPQ36G66PE6HH6HVGBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,99 @@
+## [:< ##
+
+# name   = invoke-web.render_graph.export
+# descr  = render graph : plain text export of the records [ one line per
+#          render, one per boot ] and an offline copy of the graph page
+# param  = { dir => output dir, page => template path [ optional ] }
+# return = number of renders exported | undef
+# note   = render-graph.lines : 'render key=value ..' \ 'boot n=.. source=..'
+#          lines, times in ntime. render-graph.html : the page template with
+#          the lines and spectrum.css inlined [ opens from file:// offline ]
+
+my $args = shift          // {};
+my $dir  = $args->{'dir'} // return undef;
+
+my %render;
+if ( open my $fh, '<:encoding(UTF-8)', "$dir/render-graph.records" ) {
+    while ( my $line = <$fh> ) {
+        next if $line !~ m{^render\.(\w+-\d+-\d+)\.(\w+)\s*=\s*(.*?)\s*$};
+        my $fields = $render{$1} //= {};
+        $fields->{$2} = $3;
+    }
+    close $fh;
+}
+
+my @keys = sort {
+    ( $render{$a}->{'start'} // 0 ) <=> ( $render{$b}->{'start'} // 0 )
+} keys %render;
+
+my $text = "## render graph export [ invoke-web.render_graph.export ] ##\n";
+my %boot;
+foreach my $key (@keys) {
+    my $fields = $render{$key};
+    $text .= join(
+        ' ', qw| render |,
+        map {"$ARG=$fields->{$ARG}"}
+            grep { defined $fields->{$ARG} and length $fields->{$ARG} }
+            qw| item start end wall steps s_step vram_tf vram_te tf_class size
+            boot |
+    ) . "\n";
+    my $boot = $fields->{'boot'} // next;
+    $boot{$boot} //= $fields->{'boot_source'} // qw| uptime |;
+}
+
+## current boot from this kernel's uptime ##
+if ( open my $fh, '<', '/proc/uptime' ) {
+    my ($uptime) = split ' ', scalar <$fh> // '';
+    close $fh;
+    if ($uptime) {
+        my $boot = 60 * int( ( <[base.time]>->(3) - $uptime ) / 60 + 0.5 );
+        $boot = <[base.ntime]>->( sprintf( '%.3f', $boot ), FALSE );
+        $boot{$boot} //= qw| proc |;
+    }
+}
+## one marker per boot : uptime readings jitter by a minute or two ##
+my $last;
+foreach my $boot ( sort { $a <=> $b } keys %boot ) {
+    next if defined $last and $boot - $last < 900 * 4200;
+    $text .= "boot n=$boot source=$boot{$boot}\n";
+    $last = $boot;
+}
+
+open my $out, '>:encoding(UTF-8)', "$dir/render-graph.lines.new"
+    or return undef;
+print {$out} $text;
+close $out;
+rename "$dir/render-graph.lines.new", "$dir/render-graph.lines";
+
+## offline page copy ##
+my $templates = sprintf '%s/data/web-root/shared/templates',
+    <system.root_path> // '.';
+my $page = $args->{'page'} // "$templates/render-stats/index.html";
+if ( open my $fh, '<:encoding(UTF-8)', $page ) {
+    my $html = do { local $RS = undef; <$fh> };
+    close $fh;
+    my $css = '';
+    if ( open my $css_fh,
+        '<:encoding(UTF-8)', "$templates/components/spectrum.css" ) {
+        $css = do { local $RS = undef; <$css_fh> };
+        close $css_fh;
+    }
+    $html =~ s{<link[^>]+spectrum\.css[^>]*>}{<style>\n$css</style>}
+        if length $css;
+    $html =~ s{(<script type="text/plain" id="render-data">)\s*(</script>)}
+        {$1\n$text$2};
+    if ( open my $html_fh, '>:encoding(UTF-8)', "$dir/render-graph.html.new" )
+    {
+        print {$html_fh} $html;
+        close $html_fh;
+        rename "$dir/render-graph.html.new", "$dir/render-graph.html";
+    }
+}
+
+return scalar @keys;
+
+#,,..,.,,,,.,,,,.,...,,,,,,,,,,..,...,.,.,,..,.,.,...,...,.,.,.,,,...,.,.,...,
+#3KRVMUHZ64H7USEVBZNENDD76ELLIFOXTC36RDZKJVGHHFOPS53MIFHRPOJTH7CTMD2HTYRJZAWVK
+#\\\|4UCWXHJFS6SQSOWQO57BA5MAIWSTRGR4OMWO2JUQYXCZ6JATVGI \ / AMOS7 \ YOURUM ::
+#\[7]FF3A63KHZUJVTMJLC6FWSEIFXVLGZYY42NMBSF73WTN3D53NGMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

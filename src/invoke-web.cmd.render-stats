@@ -2,7 +2,27 @@
 
 # name  = invoke-web.cmd.render-stats
 # descr = recent render statistics [ time, memory, disk, gpu ]
-# param = [ count ] [ install ]
+# param = [ count ] [ install ] | collect
+# note  = collect : one budgeted pass of the render graph collector [ vram
+#         share, s/step, wall time per render from the zenka log ], repeat
+#         until it says done [ backfill ]
+
+if ( ( $call->{'args'} // '' ) =~ m{^\s*collect\s*$} ) {
+    my $pass = <[invoke-web.render_graph.collect]>;
+    return { mode => qw| false |, data => "render graph : $pass->{'error'}" }
+        if defined $pass->{'error'};
+    return {
+        mode => qw| true |,
+        data => sprintf(
+            "render graph : %d new records : offset %d of %d : %.2f s : %s\n",
+            $pass->{'records'},
+            $pass->{'offset'},
+            $pass->{'size'},
+            $pass->{'seconds'},
+            $pass->{'done'} ? 'done' : 'call again to continue'
+        )
+    };
+}
 
 my ( $count, $install ) = ( 20, undef );
 foreach my $arg ( split ' ', $call->{'args'} // '' ) {
@@ -73,8 +93,8 @@ foreach my $row ( reverse @$rows ) {
 
 return { mode => qw| size |, data => $out };
 
-#,,.,,,,,,,..,...,,.,,.,,,..,,,,.,,..,.,.,,..,..,,...,...,...,..,,,..,,,.,,.,,
-#EPO4K4CJHP6G3IEYK5E2NJHHHC6IPDV3T4HHWPRMAEFN76RM2IZHTHRCGCC6GKSFZV76QJGOKBMVS
-#\\\|VLBYGDS2XUFRZBHUERZMQIA3J6UVW5CK3KYRSFDOZOBAMOQ5XC6 \ / AMOS7 \ YOURUM ::
-#\[7]H7R2TZFSRAEOZ7LJO6EJUHCQVAB7V5ZAORB4ZNX7NZ2Q3Q66BGDI 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,,.,,,,,,..,,.,,,,,.,,,,,,,.,.,.,..,,...,...,.,,,.,.,.,,,,.,,,,.,
+#I4V56IY55QBIWF5VMTUIFXYHO33NAABHL46MVPXY67D5SDYXKDAUVB76MALUDRJ76WN56FH2AY6PI
+#\\\|UNADCYEWX4XV67WVZMEEE6DFRVB5H675BVZ6DQHOY4RHFPVAJM7 \ / AMOS7 \ YOURUM ::
+#\[7]3VIZBX2NE476UCPLJKNKC5NDAZ3476STLEBIMA4RLE4IQQ3PAQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

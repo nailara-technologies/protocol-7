@@ -1,0 +1,86 @@
+## [:< ##
+
+# name   = invoke-web.render_graph.parse_line
+# descr  = render graph : one zenka log line into the parse state
+# param  = state hashref [ open render, last invoke time ], log line
+# return = event hashref | undef : { kind => load, ts, slot [ tf | te ],
+#          class, share } for a transformer \ text encoder load, { kind =>
+#          render, item, start, end, vram_tf, vram_te, .. } at an end marker
+# note   = invoke.ai lines carry their own wall clock [ local time ] :
+#          converted with POSIX::mktime. queue item \ graph stats markers
+#          are often missing from the log : the database drives records,
+#          marker renders are the fallback before the database existed
+
+my $state = shift // return undef;
+my $line  = shift // return undef;
+
+return undef if index( $line, '[invoke.ai]', 0 ) == -1;
+return undef
+    if $line !~ m|\[(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d),(\d{3})\]|;
+my $when = POSIX::mktime( $6, $5, $4, $3, $2 - 1, $1 - 1900, 0, 0, -1 );
+return undef if not defined $when;
+$when += $7 / 1000;
+
+my $gap = defined $state->{'last_ts'} ? $when - $state->{'last_ts'} : 0;
+$state->{'last_ts'} = $when;
+
+## invoke.ai started again after a long silence : a boot candidate, marked ##
+## inferred [ a plain process restart looks the same ]                     ##
+if ( index( $line, 'InvokeAI version', 0 ) != -1
+    and $gap > ( $state->{'boot_gap'} // 3600 ) ) {
+    $state->{'inferred_boot'} = $when;
+}
+
+if ( $line =~ m{Executing queue item (\d+)} ) {
+    $state->{'open'} = {
+        'item'  => $1,
+        'start' => $when,
+        (   defined $state->{'inferred_boot'}
+            ? ( 'boot_inferred' => $state->{'inferred_boot'} )
+            : ()
+        ),
+    };
+    return undef;
+}
+
+if ( $line
+    =~ m{Loaded model .*?\[ (\w+) \] onto cuda device.*?VRAM: [\d.]+MB \(([\d.]+)%\)}
+) {
+    my ( $class, $share ) = ( $1, $2 );
+    my $slot
+        = $class =~ m{Transformer|UNet} ? qw| tf |
+        : $class =~ m{TextModel|TextEncoder|Qwen3VL(?:ForCond|Model)|T5Enc}
+        ? qw| te |
+        : return undef;
+    my $load = {
+        'kind'  => qw| load |,
+        'ts'    => $when,
+        'slot'  => $slot,
+        'class' => $class,
+        'share' => $share,
+    };
+
+    ## lowest share inside a marker render [ the worst load streams most ] ##
+    my $open = $state->{'open'} // return $load;
+    if ( not defined $open->{"vram_$slot"} or $share < $open->{"vram_$slot"} )
+    {
+        $open->{"vram_$slot"} = $share;
+        $open->{'tf_class'}   = $class if $slot eq qw| tf |;
+    }
+    return $load;
+}
+
+if ( index( $line, 'Graph stats:', 0 ) != -1 ) {
+    my $open = delete $state->{'open'} // return undef;
+    $open->{'end'}  = $when;
+    $open->{'kind'} = qw| render |;
+    return $open;
+}
+
+return undef;
+
+#,,,,,.,,,.,.,,,.,,,.,,,,,,..,,..,,.,,...,.,,,.,.,...,...,.,.,,,.,,,,,.,.,,,,,
+#57JDISGZ5OHYG6LWPTO343OYPL54RSA5NSRFTP5TD2LVMTVENVN7IVT7NQFHS3MOOMMFVGCPJJLOW
+#\\\|ZLJ3CQRHKKV5IHUFLFCH42EJZAIIWEALZUTGEYFGIZJCI2TX3C2 \ / AMOS7 \ YOURUM ::
+#\[7]PM4LRAMID6QZDGJF5A4GNZXHRTV2JN22RZKTIZBQC52QF4XLTODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
