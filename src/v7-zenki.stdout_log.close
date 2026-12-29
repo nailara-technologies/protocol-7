@@ -10,7 +10,8 @@ return TRUE if not defined <v7-zenki.stdout_log.fh>;
 my $fh = <v7-zenki.stdout_log.fh>;
 
 ## write termination marker for tail -f clients ##
-say {$fh} join( '', $colors{'p7_fg_0000'}, qw| ▼ |, $colors{'reset'} )
+<[v7-zenki.stdout_log.write]>
+    ->( join( '', $colors{'p7_fg_0000'}, qw| ▼ |, $colors{'reset'} ) )
     if $write_marker and defined fileno($fh);
 
 close($fh)
@@ -20,8 +21,8 @@ close($fh)
 
 return TRUE;
 
-#,,.,,..,,.,,,..,,,,,,,,,,.,,,,.,,,.,,,..,..,,.,.,...,...,.,,,..,,,,.,,..,..,,
-#HNNM2YB5AQ4UQESQSBIPJVDAEHTDIYNHMAOL6YMR2CGIQISWT37XQPMX6DPB5RUWMPQY2D7FNLBD4
-#\\\|H4Q4CUCJYFDXOCJLGLVD7CALKVD6XMZ5XBHJB5CGKRMYCQXC7NN \ / AMOS7 \ YOURUM ::
-#\[7]RU5YAOKMEBAJL3XIX45YDK5IXQM5RVJBEMUSXKU3EO5OCSOHEODY 7  DATA SIGNATURE ::
+#,,.,,,,,,.,,,.,,,..,,.,,,.,.,,,,,..,,.,,,..,,.,.,...,...,,,,,.,.,,.,,,.,,,,.,
+#ABKGTBH3YVASMR4HKGVQBBXFVIBJ3BM6JZ2OXGDW3XIMBHGH5KLMM4XWPOOPLXTCMXA2ISWPOYIIQ
+#\\\|H5KLFNCBAQFKUESXYPOYT4COMDD2GODVBZEVITVFFYVXV74SOCR \ / AMOS7 \ YOURUM ::
+#\[7]JMTCMZU75LLK2MBZZIXZ3KMPPMTN7R7JI6YPHRBLDL7UHSXHJWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

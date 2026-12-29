@@ -8,7 +8,7 @@
 ## pattern [ spaces kept ] -- a '--' word ends the options. level also ##
 ## takes 'level<=1' \ 'level>=2' [ quote it in a shell ]               ##
 my %known = map { $ARG => TRUE }
-    qw| zenka host last plain nocase from to level window window-zenka |;
+    qw| zenka host last plain nocase from to level window window-zenka stamp ring-view |;
 my ( %opt, @words );
 my $peel = TRUE;
 foreach my $word ( split( m| |, $call->{'args'} // '' ) ) {
@@ -35,10 +35,133 @@ return {
     'data' => 'pattern, zenka=, level= or from= expected'
     }
     if not length $pattern
+    and not defined $opt{'stamp'}
+    and not $opt{'ring-view'}
     and not grep { length( $opt{$ARG} // '' ) } qw| zenka level from to |;
 
 my $path = <v7-zenki.stdout_log.path>
     // return { 'mode' => qw| false |, 'data' => 'no console file open' };
+my $ring = <v7-zenki.stdout_log.lines> //= [];
+if ( ( -s $path // 0 ) != ( <v7-zenki.stdout_log.byte_sum> // 0 ) ) {
+    <[v7-zenki.setup_stdout_redir]>->(qw| resync |);
+    $ring = <v7-zenki.stdout_log.lines> //= [];
+}
+
+if ( $opt{'ring-view'} ) {
+    my $reply  = "# [absolute-line] [offset] [ntime-b32]\n";
+    my $offset = 0;
+    foreach my $index ( 0 .. $ring->$#* ) {
+        my $entry = $ring->[$index];
+        my $stamp
+            = defined $entry->[0]
+            ? <[base.encode_ntime_to_B32]>->( $entry->[0] )
+            : '-';
+        $reply .= sprintf(
+            " : %07d :. %d : %s\n",
+            <v7-zenki.stdout_log.overrun> + $index,
+            $offset, $stamp // '-'
+        );
+        $offset += $entry->[1];
+    }
+    return { 'mode' => qw| size |, 'data' => $reply };
+}
+
+if ( defined $opt{'stamp'} ) {
+    my $stamp = $opt{'stamp'};
+    return { 'mode' => qw| false |, 'data' => 'not an ntime-b32' }
+        if $stamp !~ m|^[A-Z2-7]{4,26}$|;
+    my $target = eval { <[base.ntime_BASE32_to_numerical]>->($stamp) };
+    return { 'mode' => qw| false |, 'data' => 'not an ntime-b32' }
+        if not defined $target or length $EVAL_ERROR;
+
+    ## lower bound over native ntime           ##
+    ## [ recovered lines sort first as undef ] ##
+    my ( $low, $high ) = ( 0, scalar $ring->@* );
+    while ( $low < $high ) {
+        my $middle = int( ( $low + $high ) / 2 );
+        my $ntime  = $ring->[$middle]->[0];
+        if ( not defined $ntime or $ntime < $target ) { $low = $middle + 1 }
+        else                                          { $high = $middle }
+    }
+    return {
+        'mode' => qw| size |,
+        'data' => ": console-search : $stamp : 0 console lines\n"
+        }
+        if $low >= scalar $ring->@*
+        or not defined $ring->[$low]->[0];
+
+    my $center = $low;
+    if ( $ring->[$center]->[0] > $target and $center > 0 ) {
+        my $before = $ring->[ $center - 1 ]->[0];
+        $center--
+            if defined $before
+            and $target - $before <= $ring->[$center]->[0] - $target;
+    }
+    my $window = $opt{'window'} // 3;
+    $window = 3  if $window !~ m|^\d+$|;
+    $window = 34 if $window > 34;
+    my $first = $center > $window ? $center - $window : 0;
+    my $last  = $center + $window;
+    $last = $ring->$#* if $last > $ring->$#*;
+
+    my @offset = (0);
+    push( @offset, $offset[-1] + $ring->[$#offset]->[1] )
+        foreach 1 .. $#$ring;
+    open( my $read_fh, '<:raw', $path )
+        or return {
+        'mode' => qw| false |,
+        'data' => "cannot read console : $OS_ERROR"
+        };
+    sysseek( $read_fh, $offset[$first], 0 );
+    my $length = $offset[$last] + $ring->[$last]->[1] - $offset[$first];
+    my $buffer = '';
+
+    while ( length($buffer) < $length ) {
+        my $got = sysread( $read_fh, $buffer, $length - length($buffer),
+            length($buffer) );
+        last if not defined $got or not $got;
+    }
+    close($read_fh);
+
+    <[base.perlmod.load]>->('AMOS7::Console::Search')
+        if not <[base.perlmod.loaded]>->('AMOS7::Console::Search');
+    <[base.perlmod.load]>->('Encode')
+        if not <[base.perlmod.loaded]>->('Encode');
+    my @lines = split( m|\n|, $buffer, -1 );
+    pop @lines;
+    my ($console_id) = $path =~ m|([A-Z2-7]{7})$|;
+    $console_id //= $path;
+    my $reply = sprintf( ': console-search : %s : %d console lines' . "\n",
+        $stamp, scalar @lines );
+
+    foreach my $index ( $first .. $last ) {
+        my $line = shift @lines // '';
+        my $record
+            = AMOS7::Console::Search::parse_line(
+            Encode::decode( 'UTF-8', $line, Encode::FB_DEFAULT() ),
+            $offset[$index] );
+        my $ntime = $ring->[$index]->[0];
+        my $time
+            = defined $ntime ? <[base.encode_ntime_to_B32]>->($ntime) : '-';
+        my $place
+            = defined $ntime && $ntime == $target ? qw| exact |
+            : $index == $center                   ? qw| near |
+            :                                       qw| window |;
+        my $name
+            = defined $record->{'zenka'}
+            ? join( '.', $record->{'host'}, $record->{'zenka'} )
+            : '-';
+        my $text = $record->{'text'} // '';
+        $text =~ s|[\x00-\x1f\x7f]| |g;
+        $reply .= sprintf(
+            ': console %s : %d : %s : %s : %s : %s' . "\n",
+            $console_id, <v7-zenki.stdout_log.overrun> + $index,
+            $place,      $time // '-',
+            $name,       $text
+        );
+    }
+    return { 'mode' => qw| size |, 'data' => $reply };
+}
 
 <[base.perlmod.load]>->('AMOS7::Console::Search')
     if not <[base.perlmod.loaded]>->('AMOS7::Console::Search');
@@ -97,8 +220,8 @@ foreach my $record ( @{ $result->{'records'} } ) {
 
 return { 'mode' => qw| size |, 'data' => $text };
 
-#,,.,,.,,,..,,...,..,,,,.,,,.,,.,,...,,.,,.,,,..,,...,...,...,,,,,..,,,,.,..,,
-#MVZ2QWSCXJ3GUECBMDAMW3TD2IGU4WFRSRCAJBPFASCA4DEWV2ZZCNQ7QKI553XUSL4JNV7SWR7LQ
-#\\\|WYDHAHVCS2PWCIY4DCXFHIQKCU6VB2P3WUGPMI2WIPLSCYNCRE2 \ / AMOS7 \ YOURUM ::
-#\[7]ZF5SUCASK7U2HUNEHL7X5NZHF5L3XO4QSAHBENZR2JP6YCCQTEBQ 7  DATA SIGNATURE ::
+#,,..,...,.,,,..,,,.,,,,.,.,,,,..,,..,,,,,,,,,..,,...,...,...,,..,,..,,,.,.,,,
+#UHFBYUNWPNTIXUPEMYUP5PSZTIKKRWU2QZ44YMIUBL5K5J7W2DKFVHGYMUY2R3AMXNLZNRMT45HNY
+#\\\|XPGSSGGXJE2QQMO2JPDGBTYMVWJLXS3OMF62SVWQLXPDTKE5XST \ / AMOS7 \ YOURUM ::
+#\[7]YDZG5X7TYCJWILKOJ3MDCGLPCBDDAFLEM5BBKNSALRMTMXVZPWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -18,6 +18,35 @@ $op //= qw| load |;
 my $path = catfile( <system.path.zenka-dirs.var_P7>,
     <system.zenka.name>, qw| notes console-notes | );
 
+my $admin_gid;
+if ( length( <system.admin-user> // '' ) ) {
+    $admin_gid = ( CORE::getpwnam(<system.admin-user>) )[3];
+}
+my $group_readable = sub {
+    my $target = shift;
+    if ( defined $admin_gid ) {
+        my @stat = CORE::stat($target);
+        if ( @stat and $stat[5] != $admin_gid ) {
+            chown( -1, $admin_gid, $target ) or do {
+                <[base.logs]>->(
+                    0, ': cannot chgrp notes store : %s',
+                    <[base.str.os_err]>
+                );
+                return FALSE;
+            };
+        }
+    }
+    chmod( 0640, $target ) or do {
+        <[base.logs]>->(
+            0, ': cannot chmod notes store : %s',
+            <[base.str.os_err]>
+        );
+        return FALSE;
+    };
+    return TRUE;
+};
+$group_readable->($path) if -e $path;
+
 if ( $op eq qw| load | ) {
     return [] if not -e $path;
     open( my $fh, '<:encoding(UTF-8)', $path ) or do {
@@ -44,6 +73,10 @@ close($fh) or do {
     CORE::unlink($tmp);
     return undef;
 };
+$group_readable->($tmp) or do {
+    CORE::unlink($tmp);
+    return undef;
+};
 CORE::rename( $tmp, $path ) or do {
     <[base.logs]>
         ->( 0, ': cannot rename %s : %s', $tmp, <[base.str.os_err]> );
@@ -52,8 +85,8 @@ CORE::rename( $tmp, $path ) or do {
 };
 return TRUE;
 
-#,,..,...,.,,,..,,...,.,,,,.,,..,,...,...,,.,,..,,...,...,.,.,...,,,,,,..,,,,,
-#IMP3ELUQU6N6DPYMEV4ROTN6UBUTLWQ4RGXD3LNBXZ52ZEEQ67CQL66FSZ3MRASMMRVFOV76HIPDQ
-#\\\|6AJIA5FJIEAQICJTHP2BPN537ZLDOVUMO4FGPECOWQ5JSD2E66Q \ / AMOS7 \ YOURUM ::
-#\[7]HI4PZV2ZUQUHM3MKODRPVJZGA7PEOUBMNN5XDJLIXVF5PSJ3WYAY 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,.,,,,,,,,..,...,,.,,,,.,,.,,,,.,..,,...,...,...,,,.,,,.,,,,,,.,,
+#6VUQRTXNU7TYKTVT7B3YICNCIJTYFRXVOIBBVX65ASYTBCTQOBBE7432XLIBQEJTHLUECQGLGL47U
+#\\\|YQGM7WKSXA6GTYTMUSDOWQ24ITM4ACLESGUO2BOCTKYMUU2XVRK \ / AMOS7 \ YOURUM ::
+#\[7]YB44TT5E55PONTLLTOGWKFNHVFGFL7SZ67XGZ4DENX6TXZPALQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -129,7 +129,13 @@ foreach my $bin (
     } elsif ( not -e $bin_path ) {
         ( $look, $line ) = ( TRUE, "not installed [ $bin_path ]" );
     } else {
-        my $src_sum  = <[chk-sum.bmw.filesum]>->( 224, $src_path );
+        my $src_sum = <[chk-sum.bmw.filesum]>->( 224, $src_path );
+        ## p-7-r : the build checksum also covers the root filled into it ##
+        ## [ as v7-zenki.bin_p7r_chksum_current builds it ]               ##
+        $src_sum
+            = <[chk-sum.bmw.224.B32]>
+            ->( join( "\n", $src_sum, <system.root_path> ) )
+            if $key eq qw| p7r |;
         my $comp_sub = sprintf qw| v7-zenki.bin_%s_comp_chksum |, $key;
         my $current  = $code{$comp_sub}->( $bin_path, $src_sum );
         ( $look, $line )
@@ -145,8 +151,8 @@ foreach my $bin (
 
 return \@areas;
 
-#,,,.,,..,...,,,.,,.,,..,,,..,,,.,,..,,,.,.,,,..,,...,...,...,,.,,.,.,,..,,,,,
-#ENZSVDNWCRB4MM6LSM2FYVKHPZS64GNVFEZNGRN5RMKURTKRJLSSJ22K3N2HA2C2ZZAFFK6YC4774
-#\\\|MHO4NTNSBI3EA3G4YDBSNQEETDCEBW6P2BDPWHNNMUFRJZLLLPB \ / AMOS7 \ YOURUM ::
-#\[7]YNHW5E53A5TQCTV6S6DRA54DOMEHPXKEBM4M2NVRO5C7Q7TA7MDY 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,.,,,.,,,.,.,,.,,,,,,,.,,..,,,,.,..,,...,...,..,,.,,,,..,..,,..,,
+#4CBL74C27HZAKSNDJX2NMWPVGIIEJ2W7NQMQ7TTA3SFE3I5EKP65AKB6KJO3SDIPYX4QGYHFVN43G
+#\\\|AEKABV3PUJVNH4ADNNOCKJ5XFDH2VRQJE67MGPEA75QFDMZCKSP \ / AMOS7 \ YOURUM ::
+#\[7]5FGBVECQFOIUOHFCNHNZGYWDRJODEDZ3UOYSNAPTGH4AGO4XLYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -42,8 +42,21 @@ each zenka line is written by `base.log.format_entry` with the prefix from `log.
   unknown : a `zenka=` or `level=` filter leaves them out.
 - the colours are 24-bit sgr [ `38;2;r;g;b` \ `48;2;r;g;b` ], plus `0`, `1` and palette forms. any other csi
   sequence is stripped from the plain text.
-- the file is a **ring** [ `v7-zenki.callback.stdout_log_rotate` : at 256k it is trimmed in place to its last 128k ].
-  after a trim the first line can be cut, even inside a utf-8 sequence. lines carry **no time**.
+- the file is a **ring** [ `v7-zenki.callback.stdout_log_rotate` : at 256k it is trimmed in place to whole lines
+  totalling at most 128k ]. trims keep the inode and never cut a line or a utf-8 sequence. the file text carries no time.
+
+## line ring
+
+`v7-zenki.stdout_log.lines` shifts in sync with the file : one `[ ntime, byte length ]` entry per newline, including
+every newline of a multi-line write. `overrun + array index` is the zero-based absolute line number. existing lines on
+start get `[ undef, length ]` once, and direct writes found by a size check are resynced with unknown time and a logged
+gap. a flood doubles `max_size` up to `max_size_initial * widen_factor` [ default 8 ] with one loud console line, then
+trims normally at the cap. there is no throttling.
+
+`v7-zenki.console-search stamp=<ntime-b32> [ window=<n> ]` binary-searches native ntime, reads that line range from
+the file and returns absolute lines. `ring-view=1` returns the `file.line_map`-shaped text view with absolute line,
+byte offset and ntime-b32. `bin/console-search -stamp` asks this command through p7c first and uses
+`AMOS7::Console::Resolve` when v7-zenki does not answer.
 
 ## records [ native fields, no json ]
 
@@ -60,7 +73,7 @@ text_at   offset of the message in plain [ named lines only ]
 level     log level read from the colour of the first message character, undef = unknown
 context   set on a window line that is no match itself
 gap_before set on the first record of each later window group
-time      undef for console lines : p7-log lines carry an ntime stamp and fill it [ next layer ]
+time      undef in ordinary console search : the line ring supplies it to stamp \ ring-view readers
 ```
 
 ## filters
@@ -127,7 +140,8 @@ the anchor words reuse `from` \ `to` : `since` \ `until` do not pass is-true \ h
 ## bounded reads
 
 the file is opened `<:raw` and read **backwards** in blocks of 64k. each complete line is decoded on its own
-[ `Encode` with replacement, so a cut utf-8 sequence after a trim costs one replacement character, never a die ].
+[ `Encode` with replacement, so a cut utf-8 sequence in an externally supplied file costs one replacement character,
+never a die ].
 the scan stops at `last` matches or at the byte `budget` [ default 1 MiB, more than the whole ring ], whichever
 comes first. a line that crosses a block border is carried into the next block. the line left over when the budget
 runs out is dropped, never half-parsed. memory use stays at about one block plus the records found.
@@ -260,7 +274,7 @@ already, and each of them holds the current time implicitly. `AMOS7::Console::Re
 | source | carries the stamp | resolved by |
 |---|---|---|
 | console notes | the note id | `AMOS7::Console::Notes::find_note` on the store, any branch, the archive included. the same ntime written with another precision matches too |
-| console | no time on its lines | 1. the visible note line `note <name> <id>` of v7-zenki [ never the stored pos : ring trims move it ] 2. the text of a matched p7-log line, same host + zenka 3. the nearest visible note line by its id, marked `approximate` with the gap in seconds and `not bracketed` when the stamp is outside the notes |
+| console | native ntime in the v7-zenki line ring | the v7-zenki command binary-searches the ring and reads its line range. the standalone fallback uses 1. the visible note line `note <name> <id>` 2. the text of a matched p7-log line, same host + zenka 3. the nearest visible note line, marked `approximate` |
 | p7-log files | `<ntime-b32> <instance> <level> <text>` per line [ `p7-log.add_line` ] | files that ended before the stamp are skipped [ mtime ]. bisection by byte offset on the stamp, then a bounded forward scan. `exact` = the same decoded ntime, `mention` = the stamp in the text [ a note's id and its log line's stamp differ by milliseconds ], `near` = within the drift [ 1.3 s, 13 kept per file ] |
 | xz containment | the same line format | `<log>.containment.<unix open time>.<pid>.<n>.xz` : candidates by open time [ 233 s lead : 13 lines are buffered before the open ] and mtime. streamed, 4 MiB decompressed per file at most |
 | todo items | `added`, `done_at`, `references` | `bin/todo show <id>` resolves each reference |
@@ -274,7 +288,7 @@ one byte budget [ 8 MiB ] and one file cap [ 233 ] cover all sources. the header
 faces : `bin/console-search -stamp <ntime-b32> [ -window N ] [ -file \ -id ]`, `bin/todo add -reference
 <b32>,.. \ reference \ unreference \ show`. `⌖` in the todo list marks an item with references. the env names
 `P7_NOTES_PATH`, `P7_LOG_DIR`, `P7_CONSOLE_DIR`, `P7_CONSOLE_PATH` point the resolver at other paths
-[ tests, copies from another host ]. the v7-zenki command word is `stamp=`, not built yet.
+[ tests, copies from another host ]. the v7-zenki command word is `stamp=` and uses the line ring directly.
 
 ## next layers [ named, not built here ]
 
@@ -327,13 +341,12 @@ group readable for the admin group only ].
 
 ## non-goals
 
-- no index and no persistent cursor : the ring is small, and a scan of the whole thing is cheap. notes are marks,
-  not a cursor.
+- no on-disk index and no persistent cursor : the in-memory line ring is enough. notes are marks, not a cursor.
 - no rewrite of the console format.
 - no time stamps added to console lines [ p7-log carries the time ].
 
-#,,.,,.,.,,.,,...,,,.,.,.,..,,,,.,,,,,,,.,,.,,..,,...,...,,.,,.,,,,.,,,.,,.,,,
-#BNNPCT6MR2J4ZLUQICTMCF5E7YWCF742UAZGJPIRHXOY34FETTDUD4VA3PNTITJWFFBEE5S5SJTI2
-#\\\|FQHIJZBSY6F4HC5HSRUPVCGZT3ZDYU7SSBOXKQOX7L7NBP3QOT5 \ / AMOS7 \ YOURUM ::
-#\[7]TQQVVETHXGCBFXMNKSUK427P72CFSYI56EQG75FJZMORRKGQZCCY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,.,.,...,.,,,,..,,..,,.,,.,.,,,.,..,,...,...,,,,,...,,.,,..,,,,.,
+#44R6MSVDFTGYCYJ6ZAPPHYP4UXBOQCVATEWAZRZKLAHBZKM4OGJLUI7RZGKG7MZWXMU3VVLJKMVTE
+#\\\|VFXJLJ5UHAHYKPLG22B352QIWEVHNCRIO7NFQ4HOM4SBQIB72QU \ / AMOS7 \ YOURUM ::
+#\[7]2DJ6GWMXC55ODUEIBE37LBZQMF33JSSHAANMGMVAGRF4Y2BGOOAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

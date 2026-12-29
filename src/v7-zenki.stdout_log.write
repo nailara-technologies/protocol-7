@@ -23,10 +23,23 @@ if ( not $result ) {
     return FALSE;
 }
 
+## one ring entry per newline [ say supplies the final one ] ##
+my $encoded = $log_line;
+utf8::encode($encoded) if utf8::is_utf8($encoded);
+my @lines = split( m|\n|, $encoded . "\n", -1 );
+pop @lines;
+my $ring = <v7-zenki.stdout_log.lines> //= [];
+foreach my $line (@lines) {
+    push( $ring->@*, [ scalar <[base.ntime]>, bytes::length($line) + 1 ] );
+    <v7-zenki.stdout_log.byte_sum>++;
+    <v7-zenki.stdout_log.byte_sum> += bytes::length($line);
+}
+<v7-zenki.stdout_log.write_count>++;
+
 return TRUE;
 
-#,,.,,,..,.,.,.,.,,.,,,.,,,,,,...,...,.,,,,.,,.,.,...,..,,,,,,.,.,,.,,,,,,...,
-#UGXJ6VDDDLVGNBPDPWEW67LHQJNJELLQOBP5COI4TMYDINZ5YC44ECX2ULV72BZUE5MVZ5YSJ47ZA
-#\\\|676RVK4IVQMJZHETVF4HHO2ES6UB7QYVDIV667XBBYRPXDYZDUZ \ / AMOS7 \ YOURUM ::
-#\[7]KSDAOU6YIQBV7KG3NZE7JXXV7XB7ZEQBQ5RLILYWTHI27Y6R5QAA 7  DATA SIGNATURE ::
+#,,..,,,.,...,,,.,.,,,..,,,..,,.,,,,,,...,.,.,.,.,...,...,..,,,,.,,.,,.,.,,,,,
+#EVP4Q6CWKYHRCZBE5F6T3FZ7MTHAWPEOXGHRCEFTGVS6LA5LOMX6Q5NJ4HNYJB6KZRUZVEDM5W6VU
+#\\\|CRQAYDOCT3YZ54MHLDA7TOPMP22WHLY4Z53PVN7NVS34A6ASN4W \ / AMOS7 \ YOURUM ::
+#\[7]TOYHFVCMMCVAWUDC2P23UITCKDUQEIGLUGIWLKD4HRSHZEX6WACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

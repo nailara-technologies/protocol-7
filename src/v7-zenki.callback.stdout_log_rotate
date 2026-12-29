@@ -8,49 +8,88 @@ use Fcntl qw| O_WRONLY O_APPEND |;
 my $log_path = <v7-zenki.stdout_log.path> // return FALSE;
 my $log_fh   = <v7-zenki.stdout_log.fh>   // return FALSE;
 
-my $max_size  = <v7-zenki.stdout_log.max_size>;
 my $rotate_to = <v7-zenki.stdout_log.rotate_to>;
 my $check_mod = <v7-zenki.stdout_log.check_every> // 113;
 
-## only check every N writes to avoid stat() overhead ##
-<v7-zenki.stdout_log.write_count>++;
+## the writer owns the counter [ this callback only checks it ] ##
 return TRUE if <v7-zenki.stdout_log.write_count> % $check_mod != 0;
 
-my $size = -s $log_path // 0;
-return TRUE if $size < $max_size;
+my $size    = -s $log_path                   // 0;
+my $tracked = <v7-zenki.stdout_log.byte_sum> // 0;
+if ( $size != $tracked ) {
+    <[v7-zenki.setup_stdout_redir]>->(qw| resync |);
+    $size = <v7-zenki.stdout_log.byte_sum> // 0;
+}
+return TRUE if $size <= <v7-zenki.stdout_log.max_size>;
 
-## need to rotate - read and truncate ##
+## a flood widens first [ one loud console line ] and never throttles ##
+if ( <v7-zenki.stdout_log.max_size> < <v7-zenki.stdout_log.ring-ceiling> ) {
+    my $limit = <v7-zenki.stdout_log.max_size> * 2;
+    $limit = <v7-zenki.stdout_log.ring-ceiling>
+        if $limit > <v7-zenki.stdout_log.ring-ceiling>;
+    <v7-zenki.stdout_log.max_size> = $limit;
+    <[v7-zenki.stdout_log.write]>->(
+        sprintf(
+            ': stdout log flood : widened to %d bytes [ cap %d ]',
+            $limit, <v7-zenki.stdout_log.ring-ceiling>
+        )
+    );
+    return TRUE;
+}
+
+return TRUE if $size <= $rotate_to;
+
 <[base.logs]>->( 2, ': rotating stdout log [size: %d ]', $size );
 
-## close, trim, reopen atomically ##
+## the line lengths give the exact whole-line cut point ##
+my $ring = <v7-zenki.stdout_log.lines> //= [];
+my ( $cut, $dropped ) = ( 0, 0 );
+foreach my $entry ( $ring->@* ) {
+    last if $size - $cut <= $rotate_to;
+    $cut += $entry->[1];
+    $dropped++;
+}
+
 close($log_fh)
     or <[base.s_warn]>->( 'close log for rotate : %s', <[base.str.os_err]> );
 
-## read last $rotate_to bytes ##
-if ( open( my $read_fh, qw| < |, $log_path ) ) {
-    binmode( $read_fh, qw| :raw | );
-
-    my $seek_pos = $size > $rotate_to ? $size - $rotate_to : 0;
-    sysseek( $read_fh, $seek_pos, 0 ) or goto ROTATE_FAIL;
-
-    my $buffer;
-    my $read_len = sysread( $read_fh, $buffer, $rotate_to );
-    close($read_fh);
-
-    if ( defined $read_len and $read_len > 0 ) {
-        ## write trimmed content back ##
-        if ( open( my $write_fh, qw| > |, $log_path ) ) {
-            binmode( $write_fh, qw| :raw | );
-            syswrite( $write_fh, $buffer )
-                or <[base.s_warn]>->('rotate write failed');
-            close($write_fh);
+my $ok = FALSE;
+if ( open( my $read_fh, '<:raw', $log_path ) ) {
+    if ( sysseek( $read_fh, $cut, 0 ) ) {
+        my $buffer = '';
+        my $length = $size - $cut;
+        while ( length($buffer) < $length ) {
+            my $got = sysread( $read_fh, $buffer, $length - length($buffer),
+                length($buffer) );
+            last if not defined $got or not $got;
         }
+        close($read_fh);
+        if ( length($buffer) == $length
+            and open( my $write_fh, '>:raw', $log_path ) ) {
+            my $written = 0;
+            while ( $written < $length ) {
+                my $put = syswrite( $write_fh, $buffer, $length - $written,
+                    $written );
+                last if not defined $put or not $put;
+                $written += $put;
+            }
+            close($write_fh);
+            $ok = $written == $length ? TRUE : FALSE;
+        }
+    } else {
+        close($read_fh);
     }
 }
 
-ROTATE_FAIL:
+if ($ok) {
+    splice( $ring->@*, 0, $dropped );
+    <v7-zenki.stdout_log.byte_sum> -= $cut;
+    <v7-zenki.stdout_log.overrun>  += $dropped;
+} else {
+    <[base.s_warn]>->( 'line ring trim failed : %s', <[base.str.os_err]> );
+}
 
-## reopen in append mode ##
+## reopen the same inode with the writer's utf-8 layer restored ##
 sysopen( $log_fh, $log_path, O_WRONLY | O_APPEND, 0600 )
     or do {
     <[base.logs]>->(
@@ -61,12 +100,13 @@ sysopen( $log_fh, $log_path, O_WRONLY | O_APPEND, 0600 )
     return FALSE;
     };
 $log_fh->autoflush(1);
+binmode( $log_fh, ':encoding(UTF-8)' );
 <v7-zenki.stdout_log.fh> = $log_fh;
 
-return TRUE;
+return $ok;
 
-#,,.,,,,.,,,,,.,.,..,,..,,.,,,.,.,.,.,..,,..,,.,.,...,...,,,.,.,.,,.,,,..,.,.,
-#GT2UTXALZWHWTGHRBAQXS5K3NG2MKK4L3BSEZJXQQHTS7N2ZZJJLRKEQEMSD65XYYMBYYA65G32TO
-#\\\|SBNEZJUXWKYYNDAZCGNGMOXVARPIX6VTVQH6WBM7BQW235QATXE \ / AMOS7 \ YOURUM ::
-#\[7]LBN4XH7UKCRVY7ZG62P4O43I6TZFAEQ7XP4SM6MMDZVLGFFSFGBY 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,.,,.,.,,..,,,,,,..,.,.,.,.,.,.,.,.,...,...,..,,,,.,,.,,,.,,,.,,
+#OPPOV5W2JWUP32YUFDZHEOL4RHQJ6IIYUCW4ZS252CHUBHPNS7LA7QGBKMHX37MVYXDU7BZYDJEP4
+#\\\|PY6YNUPWWULJ7P4G6DARVINETEV3VRNBSGZXFRSXI7O2NPBSX6Z \ / AMOS7 \ YOURUM ::
+#\[7]44ZZHTWYO5BSXS5R4PXTAVQM5W5OC4RRW6IL3OOUBJYKGGD2PYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

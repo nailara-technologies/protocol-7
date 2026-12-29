@@ -14,6 +14,7 @@ use English;
 use Cwd                   qw| abs_path |;
 use File::Spec::Functions qw| catdir catfile |;
 use FindBin               qw| $RealBin |;
+use IPC::Open3            qw| open3 |;
 use Time::HiRes           qw| sleep |;
 
 our ( %data, %code );
@@ -184,6 +185,25 @@ exit( $result->{'matches'} ? 0 : 1 );
 ## one ntime-b32 across sources [ AMOS7::Console::Resolve ] : notes and ##
 ## p7-log resolve without a console file too                            ##
 sub stamp {
+    my @command = ( 'p7c', 'v7-zenki.console-search' );
+    my $args    = "stamp=$opt{'stamp'}";
+    $args .= " window=$opt{'window'}" if defined $opt{'window'};
+    push( @command, $args );
+    my ( $out_fh, $err_fh );
+    my $pid = eval { open3( undef, $out_fh, $err_fh, @command ) };
+    if ( defined $pid ) {
+        my $text   = join( '', <$out_fh> );
+        my $errors = defined $err_fh ? join( '', <$err_fh> ) : '';
+        waitpid( $pid, 0 );
+        if (    $CHILD_ERROR == 0
+            and $text
+            =~ m|^: console-search : \Q$opt{'stamp'}\E : \d+ console lines| )
+        {
+            print $text;
+            exit( $text =~ m|: 0 console lines| ? 1 : 0 );
+        }
+    }
+
     require AMOS7::Console::Resolve;
     my %path = AMOS7::Console::Resolve::paths_from_env();
     $path{'console_path'} = $opt{'file'} if defined $opt{'file'};
@@ -297,8 +317,8 @@ sub tail {
     }
 }
 
-#,,..,,.,,,,.,,.,,,.,,,,.,...,,.,,...,,..,...,..,,...,..,,...,,..,,,.,.,.,.,,,
-#AFR2TX4MXJ5ASQG22SNDDZV4E5D3HGKHA3FZQIIBHQ5PG4KRXI4CHZHKVQJ6EYJAL6V4EX4AFM3QU
-#\\\|AUEHAJRC75WLIAIZA3BRGMSLFFERZQL3CJSI7IM6E56EGP7WN5S \ / AMOS7 \ YOURUM ::
-#\[7]NEF5UARCYHMWUWFJMGVRSAX2HKWNHY4ZNFXE6JHROTWDFKI6AKAI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,.,,,.,,,.,,,,,.,,,,,..,,,.,,...,..,,...,...,..,,.,,,..,,...,..,,
+#JR3QQXGSFYVF2OCHEQFZ5ZMX27S4FZWDBEQ3K5PWHM63IYWRS4E5RQ2M4PGUGFEMWTVH4EYYYSAQ4
+#\\\|BX4G5NTG7G3ZUQAKKZ73KA3FDFK6XXU2XSJEYO2O7ED6CKIZZHL \ / AMOS7 \ YOURUM ::
+#\[7]STLQ57FNVNI6I7FB6GBRMLHEZCMMF7OXNMQQKTWL6OUDNDZBQ4DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

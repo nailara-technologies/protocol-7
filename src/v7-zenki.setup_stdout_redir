@@ -3,6 +3,49 @@
 # name  = v7-zenki.setup_stdout_redir
 # descr = sets up in-memory stdout log buffer using tmpfs [re-init safe]
 
+my $action = shift // qw| setup |;
+if ( $action ne qw| setup | ) {
+    my $path = <v7-zenki.stdout_log.path> // return FALSE;
+    my $size = -s $path                   // return FALSE;
+    my $full = $action eq qw| restart| ? TRUE : FALSE;
+    my $at   = $full ? 0 : <v7-zenki.stdout_log.byte_sum> // 0;
+    $at = 0 if $at > $size;
+
+    my $ring = <v7-zenki.stdout_log.lines> //= [];
+    if ( $full or not $at ) {
+        <v7-zenki.stdout_log.overrun> += scalar $ring->@* if not $full;
+        $ring->@* = ();
+        <v7-zenki.stdout_log.overrun> = 0 if $full;
+    }
+
+    open( my $read_fh, '<:raw', $path ) or return FALSE;
+    sysseek( $read_fh, $at, 0 ) or do {
+        close($read_fh);
+        return FALSE;
+    };
+    my $read_bytes = 0;
+    while ( my $line = <$read_fh> ) {
+        my $length = bytes::length($line);
+        push( $ring->@*, [ undef, $length ] );
+        $read_bytes += $length;
+    }
+    close($read_fh);
+    <v7-zenki.stdout_log.byte_sum> = $at + $read_bytes;
+
+    if ( not $full ) {
+        <v7-zenki.stdout_log.drift_count>++;
+        <[base.logs]>->(
+            0,
+            ': stdout log gap : resync at %d '
+                . 'bytes [ file %d, ring %d lines ]',
+            $at,
+            $size,
+            scalar $ring->@*
+        );
+    }
+    return scalar $ring->@*;
+}
+
 <[base.perlmod.autoload]>->('File::Spec');
 <[base.perlmod.autoload]>->( 'Fcntl', qw| O_WRONLY O_CREAT O_APPEND | );
 
@@ -19,8 +62,13 @@ if ( not defined <unix.path> or <unix.path> !~ m|/UNIX/[0-2A-Z]{7}$| ) {
 }
 
 ## configuration [ idempotent ] ##
-<v7-zenki.stdout_log.max_size>  //= 256 * 1024;    ## 256KB ring buffer ##
-<v7-zenki.stdout_log.rotate_to> //= 128 * 1024;    ## truncate to 128KB ##
+<v7-zenki.stdout_log.max_size>         //= 256 * 1024; ## 256KB ring buffer ##
+<v7-zenki.stdout_log.rotate_to>        //= 128 * 1024; ## truncate to 128KB ##
+<v7-zenki.stdout_log.max_size_initial> //= <v7-zenki.stdout_log.max_size>;
+<v7-zenki.stdout_log.widen_factor>     //= 8;
+<v7-zenki.stdout_log.ring-ceiling>
+    //= <v7-zenki.stdout_log.max_size_initial> *
+    <v7-zenki.stdout_log.widen_factor>;
 ## check size every N writes ##
 <v7-zenki.stdout_log.check_every> //= 100;
 
@@ -193,6 +241,10 @@ binmode( $log_fh, ':encoding(UTF-8)' ); ## write character strings as utf-8 ##
 ## flush any early messages captured before we opened the file ##
 <[v7-zenki.stdout_log.early_buffer]>->(qw| flush |);
 
+## existing lines and the direct startup writes get unknown timestamps ##
+<[v7-zenki.setup_stdout_redir]>->(qw| restart |);
+<v7-zenki.stdout_log.drift_count> = 0;
+
 ## set up periodic rotation watcher [only once] ##
 if ( not defined <v7-zenki.watchers.stdout_log_rotate> ) {
     <v7-zenki.watchers.stdout_log_rotate> = <[event.add_var]>->(
@@ -215,8 +267,8 @@ push <callbacks.end_code>->@*, qw| v7-zenki.stdout_log.close |;
 
 return TRUE;
 
-#,,..,,,.,,,.,,,,,.,.,,..,,.,,,..,,,,,,..,.,,,..,,...,...,.,.,..,,,,.,,,.,,..,
-#ALH3O4FDBLYZRPJ6VQFUMYXK2DMCEMFPXAHZU6MFMCPYPC2X2TZCT3FXXSMQKWJYK7KTAT4Y5PO6C
-#\\\|PBMD47NGFCAWA62TB6BJGXE2QRD5TWKVOC4LZFLMF7RYOBKMWR6 \ / AMOS7 \ YOURUM ::
-#\[7]BL5BO44RSCXL6NNX73AXZ24UKM2VZDCQFKZAQH4TVPDNXWGNHABY 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,,,.,,.,,.,,,,.,,...,,,.,..,,..,,..,,...,.,.,..,,,,,,,,.,,,,,,.,,
+#I5ZFM55BA7QOVY6UXR26VZ47CZEQR2F3ZLE5MTY46DIVRWF566KOVL2TGD3LN45UJFO3P5AWDRVJQ
+#\\\|QWBWAFUE4ZPOBT2D4DDHOYJUM6EMIULET3NHND2RVPD6KNZSEGY \ / AMOS7 \ YOURUM ::
+#\[7]AN5HVSWUSJEGOJM7CBPLXRUXSDY7T33JCT2VROLXAATPSQH3AKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

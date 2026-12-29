@@ -88,7 +88,7 @@ $buffrs->{$name}->{'size'} += $message_len + 1;    ## <--[\n]
 
 ##  handle buffer size overflow  ##
 ##
-while ( $buffrs->{$name}->{'size'} + $message_len > $buffer_size ) {
+while ( $buffrs->{$name}->{'size'} > $buffer_size ) {
 
     my $deleted_bytes = bytes::length( $buffrs->{$name}->{'data'}->[0] );
 
@@ -134,8 +134,8 @@ if ( defined $buffrs->{$name}->{'log_cmd'}
 
 return TRUE;    ##  true  [ added to buffer ] ##
 
-#,,.,,..,,,,,,,,.,.,.,..,,.,,,,,,,.,,,..,,,,.,..,,...,...,..,,..,,,,,,,..,,.,,
-#PF2FXL2R6FJYRRHIUZC54IEOTU3ZWQNQFA4MNDN2R2DSUJF6UULJITDRE4SHVJTJ3ESTILYHUXCHW
-#\\\|HQA555SH66UCM34H2SCZ4DWMDFARQAWUCAHIP47HWIMWFGUDRIA \ / AMOS7 \ YOURUM ::
-#\[7]VPPFTJ7L6QB4IXHCRS3XXR6CF7TF4HTQBQLR33IAUR2B2MY3MMAY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,..,,.,,,,,.,...,...,,,.,,..,,..,..,,...,...,...,,,.,.,.,.,.,..,,
+#UMI25MZUP56NQO22AFKKAQNJFVQ7RS46P6NMYCFEZPEB5LVGQHXQ7J7KK5XGK4JC7PI3JSLH7FBH4
+#\\\|Z4CQWJCMXBBU5UGCO742AQJMWPTBTWPI7IOBA54NS5HBBZEFPCY \ / AMOS7 \ YOURUM ::
+#\[7]J3G7RR2POXEIOGC4CDWD6BGXIISCVN6SROPEFICQ2TPF3QJVAYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
