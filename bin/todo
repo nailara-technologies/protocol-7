@@ -387,6 +387,41 @@ sub item_has_details {
     return length( $item->{details} ) ? 1 : 0;
 }
 
+## ntime-b32 references [ console notes, console lines, p7-log lines ] ##
+sub item_references {
+    my $item = shift;
+    return [] if ref( $item->{references} // '' ) ne 'ARRAY';
+    return $item->{references};
+}
+
+## 'A,B' words -> checked, de-duplicated stamps [ dies on a bad one ] ##
+sub parse_references {
+    my @stamps;
+    foreach my $word ( map { split m|,| } @_ ) {
+        next if not length $word;
+        my $stamp = uc $word;
+        die "not an ntime-b32 reference : $word\n"
+            if not reference_valid($stamp);
+        push @stamps, $stamp;
+    }
+    return @stamps;
+}
+
+## decodes to a plausible time [ plain uppercase words can decode too ] ##
+sub reference_valid {
+    my $stamp = shift;
+    my $unix  = ntime_b32_decode($stamp) // return 0;
+    return ( $unix > NTIME_START and $unix < 4102444800 ) ? 1 : 0;
+}
+
+sub add_references {
+    my ( $item, @stamps ) = @_;
+    my %have = map  { $_ => 1 } item_references($item)->@*;
+    my @new  = grep { not $have{$_}++ } @stamps;
+    $item->{references} = [ item_references($item)->@*, @new ] if @new;
+    return scalar @new;
+}
+
 sub center_ellipse {
     ## standalone port of bin/Protocol-7's p7_parser__ellipse_center        ##
     ## [ same shape as gen_id/chk3 above ] -- cuts chars from the center of ##
@@ -426,7 +461,8 @@ sub item_list_layout {
     if ( $item->{tags} and $item->{tags}->@* ) {
         $tags = sprintf ' ‧%s ┊', join( ' · ', $item->{tags}->@* );
     }
-    $tags .= item_has_details($item) ? '┋' : ' ';
+    $tags .= item_references($item)->@* ? '⌖' : '';
+    $tags .= item_has_details($item)    ? '┋' : ' ';
 
     return ( $marker, $prefix, $item->{text} // '', $tags );
 }
@@ -547,17 +583,23 @@ my $option_list = <<'EOL';
     long ...........................  list text cut off at 106 columns
     search [-all] [-no-color] <re> ..  search items [ default : open ]
     add [-h|-l] [-t tag,..] <text> .  add a new item
+        [-reference <ntime-b32>,..]   with references [ console notes,
+                                      console lines, p7-log lines ]
+    reference <id> <ntime-b32>.. ...  add references to an item
+    unreference <id> <ntime-b32>.. .  remove references from an item
     done <id> [<id>..] .............  mark item[s] as done
     del <id> .......................  remove an item
     edit <id> <text> ...............  replace item text [ argv|stdin ]
     details <id> [<text>] ..........  edit item details [ tty|argv|stdin ]
     append <id> <text> .............  append to item details [ argv|stdin ]
-    show <id> ......................  show item with details
+    show <id> ......................  show item, details, references
     pri <id> <high|normal|low> .....  change item priority
     tag <id> <tag> .................  add a tag to an item
     untag <id> <tag> ...............  remove a tag from an item
     clear ..........................  remove all done items
     reset ..........................  remove all items [ tty confirm ]
+
+    ⌖ in the list : the item has references [ show <id> resolves them ]
 
     <id> above accepts either the permanent numeric id or the short
     chk code shown in the listing [ e.g. 'X6O' ] -- both resolve to the
@@ -863,6 +905,7 @@ sub cmd_add {
 
     my $priority = 'normal';
     my @tags;
+    my @reference_words;
 
     while ( @args and $args[0] =~ m{^-} ) {
         my $flag = shift @args;
@@ -871,13 +914,17 @@ sub cmd_add {
         elsif ( $flag eq '-t' ) {
             die "expected tag list after -t\n" unless @args;
             @tags = split m|,|, shift @args;
+        } elsif ( $flag eq '-reference' ) {
+            die "expected ntime-b32 list after -reference\n" unless @args;
+            push @reference_words, shift @args;
         } else {
             die "unknown flag: $flag\n";
         }
     }
 
     die "expected todo text\n" unless @args;
-    my $text = join ' ', @args;
+    my $text       = join ' ', @args;
+    my @references = parse_references(@reference_words);
 
     my $data = load_data();
     my $id   = gen_id( $data->{items} );
@@ -893,6 +940,7 @@ sub cmd_add {
         added    => ntime_B32_current(),
         done_at  => undef,
         };
+    add_references( $data->{items}->[-1], @references );
 
     save_data($data);
     warn_text_cutoff( $data->{items}->[-1], $data->{items} );
@@ -1217,6 +1265,67 @@ sub cmd_show {
     die "item $id_str not found\n" if not defined $item;
 
     draw_item_details( $item, $TERM_WIDTH, 0 );
+    show_references($item);
+}
+
+## each reference resolved across notes, console and p7-log [ bounded ] ##
+sub show_references {
+    my $item   = shift;
+    my @stamps = item_references($item)->@*;
+    return if not @stamps;
+    say '';
+    draw_detail_rule( $TERM_WIDTH, 'references' );
+    my $loaded = eval { require AMOS7::Console::Resolve; 1 };
+    foreach my $stamp (@stamps) {
+        say '';
+        if ( not $loaded ) {
+            say ": $stamp : resolver not loaded [ AMOS7::Console::Resolve ]";
+            next;
+        }
+        my $result = AMOS7::Console::Resolve::resolve(
+            stamp => $stamp,
+            AMOS7::Console::Resolve::paths_from_env()
+        );
+        say AMOS7::Console::Resolve::header_line($result);
+        next if defined $result->{error};
+        say ": $_" for $result->{notices}->@*;
+        say AMOS7::Console::Resolve::render_record($_)
+            for $result->{records}->@*;
+        say ': no match' if not $result->{records}->@*;
+    }
+    say '';
+}
+
+sub cmd_reference {
+    my ( $id_str, @words ) = @_;
+    die "expected item id and ntime-b32 reference[s]\n"
+        unless defined $id_str and @words;
+    my @stamps = parse_references(@words);
+    my $data   = load_data();
+    my $item   = resolve_item( $id_str, $data->{items} );
+    die "item $id_str not found\n" if not defined $item;
+    my $added = add_references( $item, @stamps );
+    save_data($data) if $added;
+    say "$item->{id} : $added reference"
+        . ( $added == 1 ? '' : 's' )
+        . ' added'
+        if $TTY;
+}
+
+sub cmd_unreference {
+    my ( $id_str, @words ) = @_;
+    die "expected item id and ntime-b32 reference[s]\n"
+        unless defined $id_str and @words;
+    my %drop = map { uc($_) => 1 } map { split m|,| } @words;
+    my $data = load_data();
+    my $item = resolve_item( $id_str, $data->{items} );
+    die "item $id_str not found\n" if not defined $item;
+    my @kept = grep { not $drop{$_} } item_references($item)->@*;
+    die "no such reference on $item->{id}\n"
+        if @kept == item_references($item)->@*;
+    if (@kept) { $item->{references} = \@kept }
+    else       { delete $item->{references} }
+    save_data($data);
 }
 
 sub cmd_pri {
@@ -1324,6 +1433,10 @@ if ( $cmd eq 'list' or $cmd eq '' ) {
     cmd_append(@ARGV);
 } elsif ( $cmd eq 'show' ) {
     cmd_show(@ARGV);
+} elsif ( $cmd eq 'reference' ) {
+    cmd_reference(@ARGV);
+} elsif ( $cmd eq 'unreference' ) {
+    cmd_unreference(@ARGV);
 } elsif ( $cmd eq 'pri' ) {
     cmd_pri(@ARGV);
 } elsif ( $cmd eq 'tag' ) {
@@ -1344,8 +1457,8 @@ if ( $cmd eq 'list' or $cmd eq '' ) {
 
 exit 0;
 
-#,,.,,,,,,..,,.,,,,.,,...,,..,.,,,...,,.,,,,,,..,,...,...,.,.,,,.,.,,,...,,.,,
-#CAYL4YFM2XUIPEPGA7EC4TF2EKNYNBAFVO2XRTNG3ATBLOYL5ZOOQ3BB7ZJCULVN742WPS2HZN3V4
-#\\\|FNCY7QLGFWDGNRATZROJUE7RBK2FNHCQW6IVE6BXSFFDYM2YULB \ / AMOS7 \ YOURUM ::
-#\[7]GGDXVA3EROSUJZCKHY7RULIFGLR7T7TWFPENH2YXLQFZ4HOIEQBQ 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,..,,..,,,.,,,.,,,.,,,.,,,..,,..,..,,...,...,..,,.,,,,.,,,..,,,.,
+#6BF7XTMS5PRJRGV2MUXUSFK77LXJOGCJ7HA4CQRZBGKVN4CQR7QQLWDHWC5QS2IBVISABTMENNP56
+#\\\|HI66TQSTXITAIYBZ32N7KOVIRXWXZSS2D3QIMXLNUNGSTSUTYSU \ / AMOS7 \ YOURUM ::
+#\[7]5NDOM7UJZPEKGQ5J65IX6RPYIT3EXMW3PQK5LUGF6SDWOMDHY4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

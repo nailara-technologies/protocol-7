@@ -250,6 +250,32 @@ bin/console-search -note <name> [ <text> ] \ -notes ..
   grants are per command, so who may list and who may archive \ branch cannot be told apart while both are words of
   `console-notes`. none are added here.
 
+## ntime-b32 as the correlation id [ built, brief 125 ]
+
+one ntime-b32 stamp names one moment across all sources. console notes, p7-log lines and todo items carry it
+already, and each of them holds the current time implicitly. `AMOS7::Console::Resolve`
+[ `data/lib-path/pm/AMOS7/Console/Resolve.pm`, beside the engine ] takes a stamp and returns native records
+`{ source, file, position, place, text, time }`.
+
+| source | carries the stamp | resolved by |
+|---|---|---|
+| console notes | the note id | `AMOS7::Console::Notes::find_note` on the store, any branch, the archive included. the same ntime written with another precision matches too |
+| console | no time on its lines | 1. the visible note line `note <name> <id>` of v7-zenki [ never the stored pos : ring trims move it ] 2. the text of a matched p7-log line, same host + zenka 3. the nearest visible note line by its id, marked `approximate` with the gap in seconds and `not bracketed` when the stamp is outside the notes |
+| p7-log files | `<ntime-b32> <instance> <level> <text>` per line [ `p7-log.add_line` ] | files that ended before the stamp are skipped [ mtime ]. bisection by byte offset on the stamp, then a bounded forward scan. `exact` = the same decoded ntime, `mention` = the stamp in the text [ a note's id and its log line's stamp differ by milliseconds ], `near` = within the drift [ 1.3 s, 13 kept per file ] |
+| xz containment | the same line format | `<log>.containment.<unix open time>.<pid>.<n>.xz` : candidates by open time [ 233 s lead : 13 lines are buffered before the open ] and mtime. streamed, 4 MiB decompressed per file at most |
+| todo items | `added`, `done_at`, `references` | `bin/todo show <id>` resolves each reference |
+
+stamps are never compared as strings : the precision differs [ todo 10 characters, p7-log 15 ] and ascii order is
+not base32 order. they are decoded [ `AMOS7::NTIME::b32_to_ntime` ] and compared as numbers. a valid reference
+decodes and falls between 2002-06-05 and 2100, because plain uppercase words can decode.
+
+one byte budget [ 8 MiB ] and one file cap [ 233 ] cover all sources. the header says `[ budget reached ]` `[ file cap reached ]`. an unreadable notes store is its own notice, never a silent no match.
+
+faces : `bin/console-search -stamp <ntime-b32> [ -window N ] [ -file \ -id ]`, `bin/todo add -reference
+<b32>,.. \ reference \ unreference \ show`. `⌖` in the todo list marks an item with references. the env names
+`P7_NOTES_PATH`, `P7_LOG_DIR`, `P7_CONSOLE_DIR`, `P7_CONSOLE_PATH` point the resolver at other paths
+[ tests, copies from another host ]. the v7-zenki command word is `stamp=`, not built yet.
+
 ## next layers [ named, not built here ]
 
 each layer adds a **source** or a **face**. none of them adds a parser.
@@ -306,8 +332,8 @@ group readable for the admin group only ].
 - no rewrite of the console format.
 - no time stamps added to console lines [ p7-log carries the time ].
 
-#,,,,,,,,,,,.,.,.,.,.,.,,,,.,,...,...,,,.,.,.,..,,...,..,,,..,,,.,...,...,..,,
-#US25NF25FR3NZCMQ6HSCJAJLQ43ECLEITESKJWX6AH3HPKVFOCQHF2Q2GPGOC4HMGRLGPAJM6UKJK
-#\\\|Y5VOFAF7GRVL3KHMSNEF43BEZ6LATRKFKMSFMG2X7QBCVOGRHYK \ / AMOS7 \ YOURUM ::
-#\[7]FSXEYKBQ3P5MWOUBAK62NLZTI7PN425YYT3ZG27SINEGVVIT5GCQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,.,,...,,,.,.,.,..,,,,.,,,,,,,.,,.,,..,,...,...,,.,,.,,,,.,,,.,,.,,,
+#BNNPCT6MR2J4ZLUQICTMCF5E7YWCF742UAZGJPIRHXOY34FETTDUD4VA3PNTITJWFFBEE5S5SJTI2
+#\\\|FQHIJZBSY6F4HC5HSRUPVCGZT3ZDYU7SSBOXKQOX7L7NBP3QOT5 \ / AMOS7 \ YOURUM ::
+#\[7]TQQVVETHXGCBFXMNKSUK427P72CFSYI56EQG75FJZMORRKGQZCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

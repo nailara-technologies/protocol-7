@@ -40,6 +40,7 @@ sub usage {
     :         console-search -tail [ -options ] [ <pattern> ]
     :         console-search -note <name> [ <text> ]
     :         console-search -notes [ <console-notes words> ]
+    :         console-search -stamp <ntime-b32> [ -window <n> ]
     :
     :   -options          this text
     :   -zenka <glob>     only lines of matching zenka names
@@ -60,6 +61,8 @@ sub usage {
     :   -tail             new lines as they arrive, through the same filters
     :   -note <name> ..   a named mark here [ p7c v7-zenki.console-note ]
     :   -notes ..         list \ archive \ branch notes [ v7-zenki.console-notes ]
+    :   -stamp <b32>      correlation view : the note, console lines and
+    :                     p7-log lines of that ntime [ -window : console lines ]
     :
     EOT
     exit(1);
@@ -69,9 +72,9 @@ my %opt;
 my @words;
 while (@ARGV) {
     my $arg = shift(@ARGV);
-    if ( $arg =~ m{^-(options|h|help)$} ) { usage() }
-    elsif (
-        $arg =~ m{^-(zenka|host|last|budget|from|to|id|file|level|window)$} )
+    if    ( $arg =~ m{^-(options|h|help)$} ) { usage() }
+    elsif ( $arg
+        =~ m{^-(zenka|host|last|budget|from|to|id|file|level|window|stamp)$} )
     {
         usage() if not @ARGV;
         $opt{$1} = shift(@ARGV);
@@ -90,6 +93,7 @@ while (@ARGV) {
     }
 }
 my $pattern = join( ' ', @words );
+stamp() if defined $opt{'stamp'};
 usage()
     if not length $pattern
     and not $opt{'tail'}
@@ -174,6 +178,35 @@ say AMOS7::Console::Search::header_line(
 );
 show($ARG) foreach @{ $result->{'records'} };
 exit( $result->{'matches'} ? 0 : 1 );
+
+##[ stamp ]###################################################################
+
+## one ntime-b32 across sources [ AMOS7::Console::Resolve ] : notes and ##
+## p7-log resolve without a console file too                            ##
+sub stamp {
+    require AMOS7::Console::Resolve;
+    my %path = AMOS7::Console::Resolve::paths_from_env();
+    $path{'console_path'} = $opt{'file'} if defined $opt{'file'};
+    $path{'console_path'} = AMOS7::Console::Search::console_path( $opt{'id'} )
+        if defined $opt{'id'} and not defined $opt{'file'};
+    my $result = AMOS7::Console::Resolve::resolve(
+        %path,
+        stamp  => $opt{'stamp'},
+        window => $opt{'window'},
+        budget => $opt{'budget'},
+    );
+    if ( defined $result->{'error'} ) {
+        say STDERR AMOS7::Console::Resolve::header_line( $result,
+            label => 'console-search' );
+        exit(2);
+    }
+    say AMOS7::Console::Resolve::header_line( $result,
+        label => 'console-search' );
+    say ": $ARG" foreach @{ $result->{'notices'} };
+    say AMOS7::Console::Resolve::render_record($ARG)
+        foreach @{ $result->{'records'} };
+    exit( @{ $result->{'records'} } ? 0 : 1 );
+}
 
 ##[ tail ]####################################################################
 
@@ -264,8 +297,8 @@ sub tail {
     }
 }
 
-#,,,,,.,.,.,.,.,,,..,,,,.,...,.,,,,..,,,,,,,,,..,,...,...,.,,,..,,,.,,,.,,.,,,
-#ZP4ILNDJIXKIXDIAXSICFCY3VCN6RCZYAG7EER5QVSXGDU6UYC4MMEHFTLGVM7YMDIL4XM2GO7WFQ
-#\\\|HZC3R5MLAWGELOZE35DGSGZL24JBGCUK5BLERXXKCCAC3DCQSBI \ / AMOS7 \ YOURUM ::
-#\[7]5UDSM3DS7IP7F4T53YBEMCYLBDK6PKKCBBSHAJLIUPXIGZQE3WBA 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,,.,,,.,,,,.,...,,.,,...,,..,...,..,,...,..,,...,,..,,,.,.,.,.,,,
+#AFR2TX4MXJ5ASQG22SNDDZV4E5D3HGKHA3FZQIIBHQ5PG4KRXI4CHZHKVQJ6EYJAL6V4EX4AFM3QU
+#\\\|AUEHAJRC75WLIAIZA3BRGMSLFFERZQL3CJSI7IM6E56EGP7WN5S \ / AMOS7 \ YOURUM ::
+#\[7]NEF5UARCYHMWUWFJMGVRSAX2HKWNHY4ZNFXE6JHROTWDFKI6AKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
