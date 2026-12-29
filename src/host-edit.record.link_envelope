@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = host-edit.record.link_envelope
+# descr = build the input-router link record for add-link
+# param = $name, $ssh_alias, $cube_port, $existing_envelope [ or undef ]
+# return = ( $envelope ) or ( undef, $why )
+#
+# the record a pair needs on the INITIATOR [ the host that can reach the
+# other one, e.g. a WSL host behind NAT ] : transports 'ssh-w' only
+# [ ssh -W 127.0.0.1:<cube port> <alias> -- a tcp entry would dial the
+# address directly ], 'ssh' = an alias in the ssh config of the user
+# input-router runs as [ the AMOS user after root.drop_privs ], addresses '<alias>:<cube port>' [ link.record.cube_port reads
+# the port, ssh-w never dials the host part ], role 'input' added
+# [ input-router reads it, the external link supervisor does not ]. an
+# existing record keeps its other fields, its roles and 'created'.
+
+my ( $name, $alias, $cube_port, $existing ) = @ARG;
+
+return ( undef, 'invalid host name' )
+    if not <[host-edit.record.name_valid]>->($name);
+
+## the link.transport.ssh-w.open target rule : no leading '-' ##
+$alias //= '';
+return ( undef, 'ssh alias not valid' )
+    if $alias !~ m{ \A
+        [A-Za-z0-9_] [A-Za-z0-9._-]{0,63}
+        (?: @ [A-Za-z0-9] [A-Za-z0-9.-]{0,252} )?
+        \z }x;
+
+$cube_port = <protocol-7.remote.default-port> // 42
+    if not defined $cube_port or not length $cube_port;
+return ( undef, 'cube port not valid' )
+    if $cube_port !~ m|\A[0-9]{1,5}\z|
+    or $cube_port < 1
+    or $cube_port > 65535;
+
+my $now     = <[base.ntime]>;
+my $fields  = <[host-edit.record.default_fields]>->($name);
+my $created = $now;
+if ( ref $existing eq qw| HASH | and ref $existing->{'fields'} eq qw| HASH | )
+{
+    my %known = map { $ARG => TRUE } <[host-edit.record.field_names]>;
+    foreach my $field ( keys $existing->{'fields'}->%* ) {
+        $fields->{$field} = $existing->{'fields'}{$field} if $known{$field};
+    }
+    $created = $existing->{'created'} if $existing->{'created'};
+}
+
+$fields->{'name'} = $name;
+$fields->{'ssh'}  = $alias;
+$fields->{'addresses'}
+    = [ sprintf( '%s:%d', ( split m|@|, $alias )[-1], $cube_port ) ];
+$fields->{'transports'} = [qw| ssh-w |];
+my @roles
+    = ref $fields->{'roles'} eq qw| ARRAY | ? @{ $fields->{'roles'} } : ();
+push( @roles, qw| input | ) if not grep { $ARG eq qw| input | } @roles;
+$fields->{'roles'} = \@roles;
+
+return {
+    qw| name |    => $name,
+    qw| created | => $created,
+    qw| updated | => $now,
+    qw| fields |  => $fields,
+};
+
+#,,,,,.,,,.,,,,..,,,,,...,.,.,,,.,.,.,,..,...,..,,...,...,,,.,,,,,,.,,,,.,.,.,
+#53EDETSUSJRDEZNYSMHSYLDRNQBFE6J6XUJI5V4JSE5CL4OFLE5EM56VPI4VIEZTNKJJOUVKLIXI6
+#\\\|4ZL52E6M42X6Y6L3EA6C3JAEQM3GD67SZNPWG5FLNJ4NUDEW7DU \ / AMOS7 \ YOURUM ::
+#\[7]RFWNUTLREFFARGPT5LIG7KNLP3MDCTYXGQF3NCUEYCJBNQRU3IBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

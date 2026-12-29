@@ -8,7 +8,7 @@ system.zenka-user.current = <system.AMOS-user>
 
 access.cmd.usr.cube = commands heart working subname name reload verify-instance \
                       show-buffer load-times buffer-erase buffer-erase-level \
-                      frame grant revoke status
+                      frame grant revoke status pair-check
 
 input-router.cfg.local-host = host-a
 input-router.cfg.peer-host = host-b
@@ -74,10 +74,22 @@ base.interval.cfg.type.input-link-retry.factor = 1.6
 base.interval.cfg.type.input-link-retry.cap = 13
 base.interval.cfg.type.input-link-retry.cap_jitter = 3
 
+base.interval.cfg.type.input-link-wait.start = 11.3
+base.interval.cfg.type.input-link-wait.factor = 1.2
+base.interval.cfg.type.input-link-wait.cap = 21
+base.interval.cfg.type.input-link-wait.cap_jitter = 3
+
 base.interval.cfg.type.input-held-off-retry.start = 0.77
 base.interval.cfg.type.input-held-off-retry.factor = 1.6
 base.interval.cfg.type.input-held-off-retry.cap = 13
 base.interval.cfg.type.input-held-off-retry.cap_jitter = 3
+
+## the pair of THIS host : /etc/protocol-7/host-config/input-router.cfg     ##
+## [ base.load_host_config, outside the tree, root owned ] overrides the    ##
+## placeholders above -- local-host, peer-host, link-initiator, link-user,  ##
+## grant.*, edge.<id>.* [ data/md/design/  INPUT-ROUTER-PAIRING.md, check : ##
+## p7c input-router.pair-check ]                                            ##
+[load_host_config]
 
 modules.load = auth.client auth.binding net protocol io.unix io.ip ui \
                crypt.C25519 trust format.json link input-router
@@ -94,8 +106,8 @@ modules.load = auth.client auth.binding net protocol io.unix io.ip ui \
 
 [zenka.loop]
 
-#,,..,..,,.,,,,,,,,,,,,.,,,.,,.,.,.,,,.,,,,..,..,,...,...,,,,,.,,,..,,.,.,...,
-#7KIGCQ5LGVKQIAN6CLPCENZRY6IT7LOGJY7S5LX4OV72C6UZTZDSQFPULMHW44GFA7FT5Z6GREY2A
-#\\\|27WELJLDO66O4FQKZRWZP4ND6DLQHECU3O6BNWHUPSSGCF7E6E3 \ / AMOS7 \ YOURUM ::
-#\[7]CE2MLGWVBVVUW3JAYUKFJLXPO6CPHOSBYAZ7EPDYWSZ5MHSQB4CI 7  DATA SIGNATURE ::
+#,,,.,,,,,...,.,,,.,.,,..,,..,.,,,,..,.,.,,,.,..,,...,...,..,,,..,,,.,.,.,.,,,
+#PST4NYSAFEXVG2GNK6TDS2PA7NOGO3H25V5SRQ3NEZWG6HZPSOJIHRMNWJKNVVZ6GMAGENBXA5J3Q
+#\\\|LE3P5U6B6WUK33IQWTFDFTUBYBCWHKJ42QHEMSJMLDPESAJTPO5 \ / AMOS7 \ YOURUM ::
+#\[7]6OA7CKYYR5MNIUDKFR5Q6JJR5SUW3HHEW4QAAXAV2JOI6BAY5SCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

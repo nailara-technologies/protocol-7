@@ -8,10 +8,25 @@ return FALSE
     if <input-router.cfg.local-host> ne <input-router.cfg.link-initiator>;
 my $known_sid = <input-router.link.sid>;
 return TRUE if defined $known_sid and exists $data{'session'}{$known_sid};
+## an ssh stream is waiting for the peer's banner [ handler.link-banner ] ##
+return TRUE if defined <input-router.link.pending>;
 
-my ($record)
-    = grep { $ARG->{'name'} eq $peer }
-    <[link.records.list]>->(qw| link |)->@*;
+## role 'input' first [ host-edit add-link : input-router only ], then a ##
+## role 'link' record [ the external supervisor manages those as well ]  ##
+my $record;
+foreach my $role (qw| input link |) {
+    my $records = <[link.records.list]>->($role);
+    if ( ref $records ne qw| ARRAY | ) {
+        <[base.logs]>->(
+            1,
+            'input-router : host records not listed [ %s ]',
+            <[base.str.os_err]> || 'no var dir'
+        );
+        next;
+    }
+    ($record) = grep { $ARG->{'name'} eq $peer } @{$records};
+    last if ref $record eq qw| HASH |;
+}
 if ( ref $record ne 'HASH' ) {
     ## a peer config gap, not a link loss : local input stays untouched  ##
     ## [ no fence ], reported once per peer name, the retry rhythm keeps ##
@@ -24,7 +39,8 @@ if ( ref $record ne 'HASH' ) {
         );
         <input-router.link.missing-reported> = $peer;
     }
-    <input-router.link.state> = qw| down |;
+    <input-router.link.state>        = qw| down |;
+    <input-router.link.last-failure> = qw| no-host-record |;
     <[input-router.timer.arm]>->(
         {   'name'    => 'link-retry',
             'type'    => 'input-link-retry',
@@ -36,62 +52,92 @@ if ( ref $record ne 'HASH' ) {
 }
 <input-router.link.missing-reported> = undef;
 
-my ( $host, $port ) = <[link.record.cube_port]>->( $record->{'fields'} );
-my $as_user = $record->{'fields'}{'link_user'}
-    // <input-router.cfg.link-user> // '';
+my $fields = $record->{'fields'};
+my ( $host, $port ) = <[link.record.cube_port]>->($fields);
+## an empty record field falls back to the cfg [ records store '' ] ##
+my $as_user = $fields->{'link_user'} // '';
+$as_user = <input-router.cfg.link-user> // '' if not length $as_user;
 if ( not defined $host or not defined $port or not length $as_user ) {
     <[base.log]>->( 0, 'input-router : incomplete host link record' );
     <[input-router.link.retry_down]>->( 'incomplete-host-record', FALSE );
     return FALSE;
 }
 
-my $fd = <[base.open]>->( qw| ip.tcp output |, $host, $port );
-if ( not defined $fd ) {
-    <[input-router.link.retry_down]>->( 'connect-failed', FALSE );
-    return FALSE;
-}
-
-my $opened = eval {
-    <[link.session.open]>->(
-        {   'fd'          => $fd,
-            'name'        => qw| input-router |,
-            'pin_host'    => $peer,
-            'pin_port'    => $port,
-            'as_user'     => $as_user,
-            'target_host' => $host,
-            'target_port' => $port,
-        }
-    );
+## the record's transports in order, as the link supervisor reads them : an ##
+## empty list is ssh-w with an ssh target, else tcp                         ##
+my @transports = @{
+    ref $fields->{'transports'} eq qw| ARRAY |
+    ? $fields->{'transports'}
+    : []
 };
-if ( length $EVAL_ERROR ) {
-    close($fd);
-    die $EVAL_ERROR;
-}
-if ( ref $opened ne 'HASH' or $opened->{'mode'} ne 'true' ) {
+@transports = length( $fields->{'ssh'} // '' ) ? qw| ssh-w | : qw| tcp |
+    if not scalar @transports;
+my ($transport)
+    = grep { $ARG eq qw| ssh-w | or $ARG eq qw| tcp | } @transports;
+if ( not defined $transport ) {
     <[base.logs]>->(
-        1,
-        'input-router : link open failed [ %s ]',
-        ref $opened eq 'HASH' ? $opened->{'data'} // 'unknown' : 'unknown'
+        0,     'input-router : no usable transport for %s [ %s ]',
+        $peer, join( ' ', @transports )
     );
-    <[input-router.link.retry_down]>->( 'authentication-failed', FALSE );
+    <[input-router.link.retry_down]>->( 'no-transport', FALSE );
     return FALSE;
 }
 
-my $sid = $opened->{'data'};
-<input-router.link.sid>   = $sid;
-<input-router.link.state> = qw| up |;
-$data{'session'}{$sid}{'rip_handler'} = qw| input-router.handler.link_rip |;
-<input-router.timers> {'link-retry'}{'interval'}
-= {};
-<[input-router.timer.cancel]>->('link-retry');
-<[base.logs]>->(
-    1,     'input-router : encrypted link to %s is up [ session %d ]',
-    $peer, $sid
+my $link = {
+    'peer'      => $peer,
+    'host'      => $host,
+    'port'      => $port,
+    'as_user'   => $as_user,
+    'transport' => $transport,
+};
+
+if ( $transport eq qw| tcp | ) {
+    my $fd = <[base.open]>->( qw| ip.tcp output |, $host, $port );
+    if ( not defined $fd ) {
+        <[input-router.link.retry_down]>->( 'connect-failed', FALSE );
+        return FALSE;
+    }
+    $link->{'fd'} = $fd;
+    return <[input-router.link.session]>->($link);
+}
+
+## ssh-w : the initiator behind NAT reaches the peer's sshd, ssh -W carries ##
+## the stream to the peer's cube on its own loopback                        ##
+## [ link.transport.ssh-w.open ]. the ssh connect never blocks this loop :  ##
+## an io watcher waits for the peer's banner, a timer bounds the wait       ##
+my ( $fd, $info ) = <[link.transport.ssh-w.open]>->($record);
+if ( not defined $fd ) {
+    <[base.logs]>->(
+        1,     'input-router : ssh transport to %s not opened [ %s ]',
+        $peer, $info // 'unknown'
+    );
+    <[input-router.link.retry_down]>->( 'ssh-transport-failed', FALSE );
+    return FALSE;
+}
+$link->{'fd'}   = $fd;
+$link->{'info'} = $info;
+<input-router.link.pending> = $link;
+<input-router.link.state>   = qw| connecting |;
+
+$link->{'watcher'} = <[event.add_io]>->(
+    {   'fd'      => $fd,
+        'poll'    => qw| r |,
+        'repeat'  => FALSE,
+        'handler' => qw| input-router.handler.link-banner |,
+        'desc'    => "input-router banner wait [$peer]",
+    }
+);
+<[input-router.timer.arm]>->(
+    {   'name'    => 'link-wait',
+        'type'    => 'input-link-wait',
+        'reset'   => FALSE,
+        'handler' => qw| input-router.handler.link-wait |,
+    }
 );
 return TRUE;
 
-#,,.,,,,.,,.,,,,,,,.,,...,,..,,,.,,.,,.,,,.,,,..,,...,...,...,,.,,.,,,,,,,,.,,
-#GNUTYI3MA4CVFGIBQSGGALSFTUVD2CZYT67UF33WBK47VZWLHLYTK7QGJWQSEJD6XR55ZZYH2EDFK
-#\\\|I4ASRJ44N2IVMWCITHPKDOP47ZAHX6ITUPH3RBNWIGWSEVJWF4R \ / AMOS7 \ YOURUM ::
-#\[7]DU6O7XKCEP4EBBZEOQZMFTUKN3RYT5YXW2YY2YMA3CJKDGFE7QAQ 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,.,,,.,.,..,,.,.,,.,,,,.,..,,...,..,,...,...,...,..,,.,.,,,,,...,
+#GD3AHU54FQY54FORSVO344EAWSPP723UAPZF3YGPMJA3IFKHQKCOFF23YOF277RU2NJOANMX5I4MQ
+#\\\|UG3LLDTBUXWEDIETFP7F52NZSTYAAB4UZO5YF447ZXLUFOPHWSF \ / AMOS7 \ YOURUM ::
+#\[7]WCVB7POMNSNXBXN5EDMBUUMJ2W7JNLFCQ3GGDYC6L6M2XYXFSCAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

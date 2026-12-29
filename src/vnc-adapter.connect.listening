@@ -1,0 +1,31 @@
+## [:< ##
+
+# name = vnc-adapter.connect.listening
+# descr = is a local tcp port in LISTEN state on 127.0.0.1 [ no connect ]
+# param = port [, tcp table path, tests ]
+# return = TRUE \ FALSE
+
+## x11vnc runs with -once : a probe connect through the forward would reach ##
+## it and use up the share, so the kernel table is read instead             ##
+my ( $port, $table ) = @ARG;
+return FALSE if ( $port // '' ) !~ m|^[0-9]{1,5}$|;
+$table //= '/proc/net/tcp';
+my $want = sprintf '0100007F:%04X', $port;
+open( my $fh, '<', $table ) or return FALSE;
+my $found = FALSE;
+while ( my $line = <$fh> ) {
+    my @f = split m{\s+}, $line =~ s{^\s+}{}r;
+    next if @f < 4;
+    if ( $f[1] eq $want and $f[3] eq '0A' ) {
+        $found = TRUE;
+        last;
+    }
+}
+close $fh;
+return $found;
+
+#,,..,,..,,,,,,,,,..,,..,,..,,.,.,.,,,,.,,.,.,..,,...,...,.,.,,..,,..,..,,,,,,
+#VUGVIKGTDJJF5PQBYD5KZJCEIMWHJQLEITBQSRGLMDACT6KQL5I7I7ARITV2545D3LC6VS4U7PZ2E
+#\\\|TEI2OFNSJANWU42F5ECGWE66BFAYMZEFZWQZKANSSUFN3YBAZ4V \ / AMOS7 \ YOURUM ::
+#\[7]5B2TRA2CC5WK37BXPOCA4IED7UWF5TEVGU2FCOFCAKKJ5N3XL6CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

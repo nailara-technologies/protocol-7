@@ -6,7 +6,10 @@
 return { 'mode' => qw| false |, 'data' => 'a share is already active' }
     if ref <vnc-adapter.share> eq qw| HASH |;
 
-my @args = split m{\s+}, $call->{'args'} // '';
+my $caller = <[vnc-adapter.caller]>->($call);
+return { 'mode' => qw| false |, 'data' => 'requesting peer not known' }
+    if ref $caller ne qw| HASH |;
+my @args = split m{\s+}, $caller->{'args'};
 my ( $display, $mode ) = @args;
 return {
     'mode' => qw| false |,
@@ -17,10 +20,8 @@ return {
     or ( $mode // qw| view-only | ) !~ m{^(?:view-only|control)$};
 $mode //= qw| view-only |;
 
-my $sid  = $call->{'session_id'}          // '';
-my $peer = $data{'session'}{$sid}{'user'} // '';
-return { 'mode' => qw| false |, 'data' => 'requesting peer not known' }
-    if $peer !~ m|^[\w.-]{1,64}$|;
+my $sid     = $caller->{'sid'};
+my $peer    = $caller->{'peer'};
 my $control = $mode eq qw| control| ? TRUE : FALSE;
 my @granted = split m{\s+}, <vnc-adapter.cfg.control-peers> // '';
 return {
@@ -95,12 +96,17 @@ if ( not $started->{'ok'} ) {
     return { 'mode' => qw| false |, 'data' => 'x11vnc start failed' };
 }
 
+## the password stays in zenka memory only, bound to the starting session : ##
+## vnc-adapter.share-secret hands it out once, then vnc-adapter.secret.wipe ##
 <vnc-adapter.share> = {
     'display' => $display,
     'peer'    => $peer,
     'mode'    => $mode,
     'handle'  => $started->{'handle'},
+    'secret'  => { 'value' => $password, 'sid' => $sid, 'peer' => $peer },
 };
+$password = undef;
+<[vnc-adapter.secret.arm]>;
 <vnc-adapter.state> = qw| active |;
 AMOS7::InputRouter::X11::p7ir_marker( <vnc-adapter.backend.display>, 'active',
     sprintf 'vnc %s %s clipboard %s',
@@ -148,8 +154,8 @@ return {
     ),
 };
 
-#,,,,,,..,.,.,,,,,..,,,.,,,.,,,,,,...,,..,,.,,..,,...,...,,,.,.,.,,..,.,.,,,,,
-#5LXRWIYWXTXCQ7AE4VRTIEEQ7CVQQB2TD45J57NJITAMWYMO7MR764ZRRINS3KGMJB3B6RR2Z2ET2
-#\\\|YYZULLJE6H7GUKGWPYEJSP3AWZ4CPG5OYU4Z7BMJQB4MJOVLXYC \ / AMOS7 \ YOURUM ::
-#\[7]AIKW7UMKJMTOOVUPRADKQETDLUHIDWKEN7C2ECKPGNGQBPJKHWCA 7  DATA SIGNATURE ::
+#,,.,,,,,,,..,,,,,..,,.,,,,.,,...,..,,.,.,..,,..,,...,...,,.,,.,.,,,,,...,,,.,
+#SBTESZHVP7FFENMQFGP6WW2ID6JDCV4RLZWKJ4PEV3Q5TN2UGWELTP3KSDJEAOMAPXDGXOHWUQHQY
+#\\\|BF7OO2KD56HSUNKJVW523ULYTDTQ54YVGNQK47QSTZ2OQ4ACR34 \ / AMOS7 \ YOURUM ::
+#\[7]B26QG2BT4JQ2KPPCTJKISLLO2MGTQCKGFKNJL4CCHGX54OPJL6CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

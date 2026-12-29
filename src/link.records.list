@@ -8,7 +8,8 @@
 # the supervisor's scan [ LINK-ZENKI-AND-TRANSPORTS.md stage 1 ] : every
 # host record with role 'link' becomes a managed link. records live in
 # host-edit's own var dir [ HOST-SETUP.md decision 2 :
-# /var/protocol-7/host-edit/hosts/<name>.json ] -- read HERE, not through
+# /var/protocol-7/host-edit/hosts/<name>.p7, a legacy <name>.json only
+# where no native record exists ] -- read HERE, not through
 # host-edit.record.* : [VAR_P7] resolves per-zenka, so host-edit's
 # modules loaded into external would look in external's dir. names are
 # re-validated with the host-edit.record.name_valid rule [ mirrored
@@ -29,9 +30,15 @@ opendir( my $dir_h, $hosts_dir ) or return undef;
 my @files = sort { $a cmp $b } readdir($dir_h);
 closedir($dir_h);
 
+## native <name>.p7 first [ host-edit.record.write ], a legacy <name>.json ##
+## only where no native record of that name exists                         ##
+my %native = map { $ARG => TRUE }
+    grep {m|\A[a-z0-9][a-z0-9._-]{0,62}\.p7\z|} @files;
+
 foreach my $file (@files) {
-    next if $file !~ m|\A([a-z0-9][a-z0-9._-]{0,62})\.json\z|;
-    my $name = $1;
+    next if $file !~ m{\A([a-z0-9][a-z0-9._-]{0,62})\.(p7|json)\z};
+    my ( $name, $kind ) = ( $1, $2 );
+    next if $kind eq qw| json | and $native{"$name.p7"};
     my $path = "$hosts_dir/$file";
 
     open( my $fh, '<', $path ) or do {
@@ -41,10 +48,33 @@ foreach my $file (@files) {
         );
         next;
     };
-    my $json_str = do { local $INPUT_RECORD_SEPARATOR; <$fh> };
+    my $text = do { local $INPUT_RECORD_SEPARATOR; <$fh> };
     close($fh);
 
-    my $envelope = <[format.json.decode]>->($json_str);
+    my $envelope;
+    if ( $kind eq qw| json | ) {
+        $envelope = <[format.json.decode]>->($text);
+    } else {
+        ## the host-edit.record.decode mapping, mirrored : host-edit's ##
+        ## modules stay out of the zenki that read records             ##
+        my $decoded = <[format.inline-nested.decode]>->( $text // '' );
+        if ( ref $decoded eq qw| HASH |
+            and ( $decoded->{'inline_path'} // '' ) eq qw| host-edit.record |
+        ) {
+            my $fields = {};
+            foreach my $pair ( @{ $decoded->{'pairs'} // [] } ) {
+                my ( $key, $value ) = @{$pair};
+                $value //= '';
+                if ( $key =~ m|\Afield\.(.+)\z| ) {
+                    $fields->{$1} = $value;
+                } elsif ( $key =~ m|\Alist\.(.+)\z| ) {
+                    $fields->{$1}
+                        = [ length $value ? split( m|\n|, $value, -1 ) : () ];
+                }
+            }
+            $envelope = { qw| fields | => $fields };
+        }
+    }
     if (   ref $envelope ne qw| HASH |
         or ref $envelope->{'fields'} ne qw| HASH | ) {
         <[base.logs]>->(
@@ -63,8 +93,8 @@ foreach my $file (@files) {
 
 return \@found;
 
-#,,..,.,,,..,,,,,,.,,,,.,,.,,,..,,,,,,,,,,,..,..,,...,...,,,.,,.,,.,,,...,,.,,
-#2RXL2VKB2QLRD5LU43K2HZ3CMBI6ZUF43PB2EIZG2GRNILBN4DMHOXUEK35ADVEPA6577K2XNBGRS
-#\\\|R432XINL5NDTXVZQI6DFQ4GB52YQ5W3TYFMMWE7JJKPS4HSFU4H \ / AMOS7 \ YOURUM ::
-#\[7]ANSYU7H6DZTDSZ62BK5VIQR6AOCLJXQHJIDUKYDLBVGAQCGMZSBY 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,.,,,,,,,,..,...,,,.,,..,,.,,.,,,..,,...,...,..,,...,,,,,,.,,.,,,
+#OLCAEIEOYCTSD7T6XAD5OVDJH3DE7YHFYMTY7WO6LVW7QZOCNQRHFB2QI5JE5SVLMRT2L2M7V3IWW
+#\\\|RJPY2CKK3WXDHK6DW4XQBBZ6KNDTBUTMUBOHNOKGKXHBGF6EKWX \ / AMOS7 \ YOURUM ::
+#\[7]HBIQ43BHC6YAQXRK65NBTOBMIZTUPAT2KVPBHDPYE37DBVJPJCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

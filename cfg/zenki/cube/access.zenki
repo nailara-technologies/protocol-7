@@ -383,10 +383,14 @@
                                     models.gpu-lease-acquire \
                                     models.gpu-lease-released
 
-      access.cmd.usr.vnc-adapter  =  subscribe-presence unsubscribe-presence \
+      access.cmd.usr.vnc-adapter  =  subscribe-presence *.vnc-adapter.stop \
+                                     v7-zenki.gone_child *.vnc-adapter.share \
+                                     unsubscribe-presence \
+                                     *.vnc-adapter.status \
                                      v7-zenki.notify_online \
                                      channels.desktop-grant \
-                                     channels.desktop-publish
+                                     channels.desktop-publish \
+                                     *.vnc-adapter.share-secret
 
      access.cmd.usr.input-router  =  X-11.get_display channels.desktop-grant \
                                      channels.desktop-publish \
@@ -778,8 +782,8 @@ access.cmd.usr.settings = channels.ack settings.sync channels.react \
 
 access.cmd.usr.channels = tts.speech-spec
 
-#,,..,,,,,..,,.,,,,,.,...,,,.,,.,,...,,.,,..,,.,.,...,...,,.,,.,,,,,.,.,,,..,,
-#KMN3R3WICZ7N2GQWMLMZGOJIGCQ77ZYQQ7JW7WGJ7QQQ2J5NHMRPLMIZANYZGMNEZLJLEGDUTGI4C
-#\\\|L2WRQEMDEB6AGPSABZRHWTT3XGC56YOVFEBKEWXW332JSPIVFBU \ / AMOS7 \ YOURUM ::
-#\[7]K3PCLR5AAMWHWJXEDWVXMMCMWF5UHDXN7YOO3U5CMOYOF57SKUCI 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,.,,,..,,,.,,,.,,,..,,,,,.,.,,.,,.,.,...,.,.,,.,,,,.,,,,,.,.,...,
+#OYY5S45NM6VJJGHIN2NOT2MDXXEMFYYBBK2RYJB7KYP33JEYTNOAW7IOR6JEEJHIOZCEFQAAK2TAM
+#\\\|3GGWY3QLLGK4QW65AVVPSGVKLCZYCKTXDKCZMCUIRVP2TUDHIM3 \ / AMOS7 \ YOURUM ::
+#\[7]YFRFY2BHDA6SDGIMX3JZIW46FQ5T24QM6EPB2YJSUJJZBIIPJUAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

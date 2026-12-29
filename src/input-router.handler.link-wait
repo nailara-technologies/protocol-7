@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = input-router.handler.link-wait
+# descr = no banner on the ssh-w stream in time : drop it, retry later
+#
+# ssh did not reach the peer's cube [ host key, ssh key, a peer cube
+# without a loopback tcp listener ] : ssh's own stderr is in the log.
+
+my $timers = <input-router.timers> //= {};
+$timers->{'link-wait'}{'watcher'} = undef;
+
+my $link = <input-router.link.pending> // return FALSE;
+<input-router.link.pending> = undef;
+$link->{'watcher'}->cancel if ref $link->{'watcher'};
+close( $link->{'fd'} )     if defined $link->{'fd'};
+<[link.supervisor.kill_transport]>->( $link->{'info'} );
+
+<[base.logs]>->(
+    1, 'input-router : no banner from %s through ssh',
+    $link->{'peer'}
+);
+return <[input-router.link.retry_down]>->( 'no-banner', FALSE );
+
+#,,,,,,,,,.,,,..,,...,...,,,,,,,.,..,,.,.,..,,..,,...,...,...,.,,,,.,,...,.,,,
+#7GU2ISRM63CALCFXF6XTTTVKJ2U3JRB4S5TJ3XN3WE3WBJXKQTGRTTQ4GJZ7RNTBNYITWUVE2OV5C
+#\\\|DWIFH4NHXBB7S3RX4XFONW7TBYFKIYBRD2QHWB53HPZNCPOWBKJ \ / AMOS7 \ YOURUM ::
+#\[7]6YX4HWH3V43URP5IIYEG3ZMPUJPQEYQ2QULKXVZKSCDP645TY6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

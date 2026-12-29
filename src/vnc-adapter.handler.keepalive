@@ -1,0 +1,21 @@
+## [:< ##
+
+# route-send = *.vnc-adapter.status
+# name = vnc-adapter.handler.keepalive
+# descr = remote status while viewing : re-arms the remote idle deadline
+
+my $conn = <vnc-adapter.connect>;
+return FALSE if ref $conn ne qw| HASH | or $conn->{'state'} ne qw| viewing |;
+delete $conn->{'timers'}{'keep'}{'watcher'};
+<[protocol-7.route-send]>->(
+    {   'command'   => "$conn->{'route'}.status",
+        'call_args' => { 'args' => '' },
+    }
+);
+return <[vnc-adapter.connect.timer]>->(qw| keep |);
+
+#,,,,,.,,,,,,,.,.,,,.,.,,,..,,,,,,..,,,.,,.,.,..,,...,...,..,,,.,,...,...,.,.,
+#BLN3AZWJW6BLUFYG35Y2655INLMEVXB2QZJK25X2GX4IIZBCZHUISODWRVGXWOCVSEV5MT2S7U3ZA
+#\\\|AQRE5HDEAQGYT2UUX3BQAA55BU7AKL3ZHY7YPQVAK353K4QR5RB \ / AMOS7 \ YOURUM ::
+#\[7]LOMAGLHZXNIV2YIE5LVOSGVCP2PUC33DDDJYSZAMGGGOWYFOAQBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

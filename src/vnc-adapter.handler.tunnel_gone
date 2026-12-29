@@ -1,0 +1,17 @@
+## [:< ##
+
+# name = vnc-adapter.handler.tunnel_gone
+# descr = the ssh forward ended : the viewer has nothing left to show
+
+my ( $reason, $handle ) = @ARG;
+my $conn = <vnc-adapter.connect>;
+return FALSE if ref $conn ne qw| HASH |;
+return FALSE if ( $conn->{'tunnel'} // '' ) ne ( $handle // '' );
+$conn->{'tunnel'} = undef;
+return <[vnc-adapter.connect.close]>->( 'tunnel-' . ( $reason // 'gone' ) );
+
+#,,.,,..,,,.,,,..,...,...,..,,,,,,.,,,...,..,,..,,...,..,,..,,..,,,.,,.,,,..,,
+#NVFMTQMBIOZTITZYF5CUNMBDZERZCMWTJPNCHYEZIVKZLYUPIIVQ26SENDDHRGDEU7LFPHVRPS6JE
+#\\\|2PT4UEOCQBGAR5YBSNNCEL2MKVXZ262UG76BWQUM7KEHSAUK5HJ \ / AMOS7 \ YOURUM ::
+#\[7]3KYPDCHOAHFSQ25XQRVM7B7PFZYFQ6HMOFC6SVS5EHDWV6QOFOAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

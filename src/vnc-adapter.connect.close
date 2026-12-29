@@ -1,0 +1,46 @@
+## [:< ##
+
+# route-send = *.vnc-adapter.stop
+# name = vnc-adapter.connect.close
+# descr = end a connect : viewer, ssh forward, password file, remote share
+
+my $reason = shift // qw| close |;
+my $conn   = <vnc-adapter.connect>;
+return FALSE if ref $conn ne qw| HASH |;
+<vnc-adapter.connect> = undef;
+
+foreach my $slot ( values %{ $conn->{'timers'} // {} } ) {
+    next if ref $slot ne qw| HASH |;
+    if ( my $watcher = delete $slot->{'watcher'} ) {
+        eval { $watcher->cancel };
+    }
+}
+foreach my $key (qw| viewer_handle tunnel |) {
+    my $handle = delete $conn->{$key} // next;
+    <[stream_child.stop]>->($handle) if not $handle->{'gone'};
+}
+if ( my $file = delete $conn->{'passwd_file'} ) {
+    unlink $file;
+}
+## stop only a confirmed share : a share reply still out is stopped by ##
+## handler.connect_shared when it arrives [ route in its params ]      ##
+if ( $conn->{'remote_stop'} ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => "$conn->{'route'}.stop",
+            'call_args' => { 'args' => '' },
+        }
+    );
+}
+<[base.zenki.resume_ondemand_timeout]>->(qw| vnc-viewer |)
+    if $conn->{'state'} eq qw| viewing |;
+<[base.logs]>->(
+    1,                'vnc-adapter : connection to %s ended [ %s ]',
+    $conn->{'alias'}, $reason
+);
+return TRUE;
+
+#,,,.,.,,,,.,,..,,,,.,,..,,,.,...,.,,,.,.,,,,,..,,...,...,...,..,,,.,,,,,,.,.,
+#DOTFI3GYFIRATSUEAERPAQ7LE2VLMFCYLLTRPHQKIEJ2HLSJIWHFXBCIT5ICSKYAMKVQEGM2JRQGS
+#\\\|MJJGWJTA7HWW5Q2PFB2GGK2IZU4BKZPQTOGJI6DR5U7P3OE5L64 \ / AMOS7 \ YOURUM ::
+#\[7]Q7TXSKSQUKEE2C7LNAOD66R5EYR7Z26D453PKPU6CBZ3XLWVV4BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

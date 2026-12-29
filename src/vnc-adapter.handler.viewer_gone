@@ -1,0 +1,17 @@
+## [:< ##
+
+# name = vnc-adapter.handler.viewer_gone
+# descr = the viewer exited : close the forward and stop the remote share
+
+my ( $reason, $handle ) = @ARG;
+my $conn = <vnc-adapter.connect>;
+return FALSE if ref $conn ne qw| HASH |;
+return FALSE if ( $conn->{'viewer_handle'} // '' ) ne ( $handle // '' );
+$conn->{'viewer_handle'} = undef;
+return <[vnc-adapter.connect.close]>->( 'viewer-' . ( $reason // 'exit' ) );
+
+#,,.,,,..,.,.,,.,,.,,,,,.,,.,,,,,,..,,...,..,,..,,...,...,..,,,,.,,.,,,,,,.,.,
+#2OSRQHENIA3IPEU65OHT4UI36HN4PW5PX7VRRULFITSXFSIUYMITSFLO7W7RQWA2TPX7UWNKN4HUC
+#\\\|BVYQ3ESXZHRRZ4KXFCZ4R2AAH7MHPXMCWPCEFV3FRNKQHAXWKG4 \ / AMOS7 \ YOURUM ::
+#\[7]454IRCJYMRFYZO7EHQUZKLL3K7NB5X33ZNZ4ODIYSQBPZNYH4MAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

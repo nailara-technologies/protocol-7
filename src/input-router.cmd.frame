@@ -10,7 +10,8 @@ return { 'mode' => qw| false |, 'data' => 'status=refused reason=no-grant' }
     or ( $grant->{'target'}       // '' ) ne <input-router.cfg.local-host>
     or ( $grant->{'session-user'} // '' ) ne <system.zenka-user.current>
     or ( $grant->{'capabilities'} // '' ) !~ m{\bshared-input\b}
-    or ( $grant->{'direction'}    // '' ) ne 'host-a-to-host-b';
+    or ( $grant->{'direction'}    // '' ) ne join( '-to-',
+    <input-router.cfg.peer-host>, <input-router.cfg.local-host> );
 
 my $session = <input-router.session> // return {
     'mode' => qw| false |,
@@ -32,8 +33,8 @@ return {
             qw| status epoch reply_seq ack reason | ),
 };
 
-#,,..,...,,,,,.,.,.,.,,,.,...,,.,,,.,,.,,,...,..,,...,...,,,,,..,,,.,,,..,,,,,
-#QJGICLIOJETNTHUEBRFWAZUZZ5G7BNLKIHEI65H2CE7ZMDQOW6H33CUASG5PIOCLBFDUAJEY2IKTY
-#\\\|53PLNMF7NFC2R4UEZYLNYZTZLGZI2EJLD2RUWA3ZAC5AISZO7K6 \ / AMOS7 \ YOURUM ::
-#\[7]DB6PNFL33OLQP3ZVKPCMKCOZ72E755IANSEBORSJBRIJMJ2NU2CI 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,,,.,,,.,,.,,..,,,,,,..,,.,.,,,.,..,,...,...,,.,,,,,,.,,,,,.,.,,,
+#D5WWWTWDOIZKLI5VBXBZ3QXFFMCYR2F6RB4EYMWCWBPAIYOLZG4OCPQNDLGUXW3QOV4J5KXB6BJQW
+#\\\|EQM5KW3SP6AL6WV7CKF5NQYN6PYFJRQ2E47FKIKEMJRSXJXXMHO \ / AMOS7 \ YOURUM ::
+#\[7]FPZ7N7TQ3MRBA2BS3RY7XF6BZHQHMP5AGCRPOSZR6TMU2PMHIUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

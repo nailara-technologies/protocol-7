@@ -24,9 +24,21 @@ my $backend = {
         sub { AMOS7::InputRouter::X11::p7ir_inject_motion( $display, @ARG ) },
 };
 
+## every edge.<id> between this host and its peer, in either direction :  ##
+## the placeholder ab \ ba sets of the repo file drop out once a host     ##
+## overlay names real hosts, edges toward other hosts wait for their pair ##
+my $edges = <input-router.cfg.edge> // {};
+my %pair  = map { $ARG => TRUE } grep {defined} <input-router.cfg.local-host>,
+    <input-router.cfg.peer-host>;
 my @links;
-for my $name (qw| ab ba |) {
-    my $edge            = <input-router.cfg.edge>->{$name} // next;
+for my $name ( sort keys $edges->%* ) {
+    my $edge = $edges->{$name};
+    next if ref $edge ne 'HASH';
+    next
+        if not $pair{ $edge->{'source-host'} // '' }
+        or not $pair{ $edge->{'target-host'} // '' }
+        or ( $edge->{'source-host'}          // '' ) eq
+        ( $edge->{'target-host'}             // '' );
     my @source_interval = split m{\.\.}, $edge->{'source-interval'} // '';
     my @target_interval = split m{\.\.}, $edge->{'target-interval'} // '';
     next if @source_interval != 2 or @target_interval != 2;
@@ -72,8 +84,8 @@ for my $name (qw| ab ba |) {
 
 return TRUE;
 
-#,,.,,...,..,,..,,...,,,,,,,,,...,,..,,..,..,,..,,...,..,,...,..,,,,,,.,,,,.,,
-#KKIYSGY6CP4LQEL4RHZATLRLDII4J2CMZT7REVVULPRMTA53RECOUNBGBGZ3GCRBGOZZ26L5MWB7U
-#\\\|5HIVJ52HCBLA5QWSLVCXU65EFHQG23E7OSUHEQ5P6ZH2WUMCVFP \ / AMOS7 \ YOURUM ::
-#\[7]SMIGJ6CXZGVGUMVLMZJ2GRPJIYINDVHAQPHUNPHIF63C3CTTDUAQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,..,,,,.,,,,,..,,...,...,.,,,.,.,..,,...,...,,,.,..,,...,..,,,..,
+#7FX435ZLAJOAPAYA2CSHPKDKBSGHDY5YYEQRWV5IWZI2JLXWWLINRZMVLPUTYPQJD5J2WYT32QAPQ
+#\\\|XNSRLPMITPSGLCJPLVBE3OX4REBJ6BULUPJE6OJMJA2KEYAWS3R \ / AMOS7 \ YOURUM ::
+#\[7]FZZVJRG6VD367VXKSME47XBDR7L4UAOFO2NY22ZNKOTY6AX2NSDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

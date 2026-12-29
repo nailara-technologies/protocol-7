@@ -8,7 +8,8 @@ system.zenka-user.current = <system.AMOS-user>
 
 access.cmd.usr.cube = commands heart working subname name reload verify-instance \
                       show-buffer load-times buffer-erase buffer-erase-level \
-                      share stop status grant presence-gone
+                      share stop status grant presence-gone \
+                      share-secret connect disconnect
 
 vnc-adapter.cfg.port = 5900
 vnc-adapter.cfg.x11vnc = x11vnc
@@ -19,6 +20,15 @@ vnc-adapter.cfg.control-peers = host-b-link
 ## grants \ control records onto the channels desktop lanes [ empty : off ] ##
 vnc-adapter.cfg.desktop-session = vnc
 
+## viewer side [ connect ] : ssh binary, viewer order, forward wait ##
+vnc-adapter.cfg.ssh = ssh
+vnc-adapter.cfg.vncpasswd = vncpasswd
+vnc-adapter.cfg.viewer = xtigervncviewer vncviewer gvncviewer
+vnc-adapter.cfg.tunnel-tries = 21
+vnc-adapter.cfg.secret-tries = 13
+## p7 route per ssh alias [ host cfg, default <alias>.vnc-adapter ] :  ##
+## vnc-adapter.cfg.route.host-b = host-b-link.vnc-adapter              ##
+
 base.interval.cfg.type.vnc-share-idle.minutes = 13
 base.interval.cfg.type.vnc-share-idle.jitter = 0.03
 base.interval.cfg.type.vnc-child-stop.start = 0.13
@@ -27,6 +37,17 @@ base.interval.cfg.type.vnc-child-stop.cap = 1.3
 base.interval.cfg.type.vnc-child-reap.start = 0.013
 base.interval.cfg.type.vnc-child-reap.factor = 1.3
 base.interval.cfg.type.vnc-child-reap.cap = 0.13
+base.interval.cfg.type.vnc-secret-window.start = 37
+base.interval.cfg.type.vnc-tunnel-ready.start = 0.13
+base.interval.cfg.type.vnc-tunnel-ready.factor = 1.2
+base.interval.cfg.type.vnc-tunnel-ready.cap = 1.3
+base.interval.cfg.type.vnc-passwd-unlink.start = 3.7
+base.interval.cfg.type.vnc-secret-retry.start = 0.13
+base.interval.cfg.type.vnc-secret-retry.factor = 1.3
+base.interval.cfg.type.vnc-secret-retry.cap = 1.3
+## under the remote 13 minute share idle deadline ##
+base.interval.cfg.type.vnc-share-keepalive.minutes = 7
+base.interval.cfg.type.vnc-share-keepalive.jitter = 0.03
 
 modules.load = auth.client net protocol io.unix ui stream_child vnc-adapter
 
@@ -41,8 +62,8 @@ modules.load = auth.client net protocol io.unix ui stream_child vnc-adapter
 
 [zenka.loop]
 
-#,,,,,,..,,,,,,,.,,..,..,,,,,,..,,,..,,..,.,.,..,,...,...,..,,.,,,.,.,,,.,.,,,
-#GQ7FVZQX5KEVKW7QQ6P6QCMJF3PIK7JEFOCEMASJIORCR4S5FBWCRHPWG43HGPW6WBEDS3LVU7MFC
-#\\\|YDAJAKPJ7GWF2AJZS5OIIJ25NLS24QJE7XKEETM6ONEGWLXX274 \ / AMOS7 \ YOURUM ::
-#\[7]FTDR7JO5DXLTQUXVZ45NTSPYD6B5CUB7OG3LACN64INMJQGNRGAA 7  DATA SIGNATURE ::
+#,,,,,.,,,...,.,,,,,.,..,,,,.,,..,..,,,,,,...,..,,...,...,...,.,.,..,,...,...,
+#F6UZ5JIEUFAY6WFDCWLAUNGO7UYVUFX45KNHL4UZIQB7NJDNFOIAWDVSBFOWDFQ3442763P5GTP5E
+#\\\|UAQEKHMUVW7WQLFZMRULFDP73TPDJ32DJNH32DXHHW62JICXXY5 \ / AMOS7 \ YOURUM ::
+#\[7]TKRKR5LVSMP6BZMMMHPMNJ2RWYX2RMGYPW4FXFKEVQQRPB7VAUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

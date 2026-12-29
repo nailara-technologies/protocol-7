@@ -1,0 +1,72 @@
+## [:< ##
+
+# route-send = *.vnc-adapter.share
+# name = vnc-adapter.cmd.connect
+# descr = view a share on another host over ssh
+
+return { 'mode' => qw| false |, 'data' => 'a connection is already active' }
+    if ref <vnc-adapter.connect> eq qw| HASH |;
+
+my @args = split m{\s+}, $call->{'args'} // '';
+my ( $alias, $display, $mode ) = @args;
+$mode //= qw| view-only |;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : connect <host-alias> <display> [ view-only | control ]'
+    }
+    if @args < 2
+    or @args > 3
+    or ( $display // '' ) !~ m{^:[0-9]+(?:\.[0-9]+)?$}
+    or $mode !~ m{^(?:view-only|control)$};
+
+my $route = <[vnc-adapter.connect.route]>->($alias);
+return { 'mode' => qw| false |, 'data' => 'host alias not valid' }
+    if not defined $route;
+my ( $viewer, $flavour ) = <[vnc-adapter.connect.viewer]>;
+return { 'mode' => qw| false |, 'data' => 'no vnc viewer installed' }
+    if not defined $viewer;
+return {
+    'mode' => qw| false |,
+    'data' => "viewer $viewer takes no password file [ install tigervnc ]"
+    }
+    if $flavour ne qw| tigervnc |;
+
+my $id = <[base.prng.chars-anum]>->(13);
+<vnc-adapter.connect> = {
+    'id'      => $id,
+    'alias'   => $alias,
+    'route'   => $route,
+    'display' => $display,
+    'mode'    => $mode,
+    'viewer'  => $viewer,
+    'flavour' => $flavour,
+    'state'   => qw| sharing |,
+};
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => "$route.share",
+        'call_args' => { 'args' => "$display $mode" },
+        'reply'     => {
+            'handler' => qw| vnc-adapter.handler.connect_shared |,
+            'params'  => { 'id' => $id, 'route' => $route },
+        },
+    }
+);
+
+if ( not $sent ) {
+    <vnc-adapter.connect> = undef;
+    return { 'mode' => qw| false |, 'data' => "route to $route failed" };
+}
+<[base.logs]>->(
+    1, 'vnc-adapter : connect %s %s %s requested',
+    $alias, $display, $mode
+);
+return {
+    'mode' => qw| true |,
+    'data' => "connect $alias $display $mode requested [ see status ]"
+};
+
+#,,.,,,.,,,,.,..,,.,,,..,,,,,,,.,,,,.,,.,,,..,..,,...,...,.,.,,..,...,.,.,,,,,
+#QRG5YGHBQOSJZHSSUVK57S3WTHYRT7GESIHBBKWHC5LZEREWKG7AWD64KAKGEDE7Q6WPCBGTE5HAS
+#\\\|4U33BIYH4Z42QH4REGRUCQYCBOKIUMBESH5TFZEGLPL7C2SEFMS \ / AMOS7 \ YOURUM ::
+#\[7]N7AHJZQUZPOVNUIMKGW6URRBJES45MEHHQJABMKM6SLVFAQNTQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

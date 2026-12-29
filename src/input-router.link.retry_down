@@ -11,8 +11,10 @@ if ( $close_session and defined $sid and exists $data{'session'}{$sid} ) {
     delete $data{'session'}{$sid}{'rip_handler'};
     <[base.session.shutdown]>->($sid);
 }
-<input-router.link.sid>   = undef;
-<input-router.link.state> = qw| down |;
+<input-router.link.sid>          = undef;
+<input-router.link.state>        = qw| down |;
+<input-router.link.last-failure> = $reason if defined $reason;
+
 <input-router.session>->link_loss if defined <input-router.session>;
 ##  one control record per up -> down change, after the release  ##
 my $publish = $code{'input-router.desktop.publish'} // sub {FALSE};
@@ -21,6 +23,12 @@ $publish->(
     { 'reason' => $reason // qw| unknown | }
 ) if $was_up;
 <[input-router.timer.cancel]>->(qw| safety heartbeat |);
+
+## after the release : an ssh-w child of the closed session ends on eof, ##
+## TERM \ reap here [ bounded wait ]                                     ##
+my $transport = <input-router.link.transport>;
+<input-router.link.transport> = undef;
+<[link.supervisor.kill_transport]>->($transport) if ref $transport;
 <[base.logs]>->( 1, 'input-router : link down [ %s ]', $reason // 'unknown' )
     if defined $reason;
 
@@ -34,8 +42,8 @@ return <[input-router.timer.arm]>->(
     }
 );
 
-#,,,.,...,.,,,.,,,,..,,.,,,.,,,,,,.,,,,,.,.,,,..,,...,..,,...,...,.,,,.,.,,,.,
-#RGJI53A5EJVWTCUM4PXVNQMQW7KZ6ZY7755OX4FSAUCGRGUMU2CGDABNJNPBHTRJMFBE2HO3JJ7M2
-#\\\|JINJQHG27PNBC4ZK2N6ZCHAWORDORD73BPKQ57A7WNEYI5CZ3GZ \ / AMOS7 \ YOURUM ::
-#\[7]77AQCGLASFCPYSLUNQWBY3NBMGI6QIJVY6ZNUKAIWOYTJ42OXYBA 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,,,,,,.,,,,.,,.,,.,.,,.,,,,,,,.,,..,,...,...,.,,,,,,,...,,,.,...,
+#YAYK6JE7LKOVAMX45ZMNLSO3NCSC674QPCZT7JCUVFWLAHG2VR3P6ECQEHDIJ3ZBQ5LNXCVBJRENM
+#\\\|GHDX4KJNGGIKP6HDFFE5CUVI3OPMTCLLLUJOEC5FGECIP3XYCBM \ / AMOS7 \ YOURUM ::
+#\[7]TCQ5F6Q7MNR6FFSH7BI2YT7LR3AITHD44O7ORJ7BNP2QC5BKZCCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

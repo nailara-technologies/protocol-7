@@ -1,0 +1,200 @@
+## [:< ##
+
+# name  = input-router.cmd.pair-check
+# descr = what a host pair still misses, one line per item
+#
+# reads only this zenka's config, the host records and the link state :
+# no probe, no connect [ reachability is the last link result ]. works
+# without an input session [ a failed X11 start still answers ].
+# lines : '<item> : ok|missing|wait|note : <detail>'.
+
+my $cfg       = <input-router.cfg>       // {};
+my $local     = $cfg->{'local-host'}     // '';
+my $peer      = $cfg->{'peer-host'}      // '';
+my $initiator = $cfg->{'link-initiator'} // '';
+my @lines;
+my $missing = 0;
+my $add     = sub {
+    my ( $item, $state, $detail ) = @ARG;
+    $missing++ if $state eq qw| missing |;
+    push @lines, sprintf( '%s : %s : %s', $item, $state, $detail );
+};
+
+## 1. the host overlay ##
+my $overlay = sprintf '%s/%s.cfg', <[base.host.config_dir]>,
+    <system.zenka.name> // qw| input-router |;
+$add->(
+    qw| overlay |,
+    <system.host_config.applied> ? ( qw| ok |, $overlay )
+    : -e $overlay ? ( qw| missing |, "$overlay not applied [ see the log ]" )
+    :               ( qw| missing |, "$overlay absent" )
+);
+
+## 2. names : set, distinct, no repo placeholder left ##
+my @placeholder
+    = grep { ( $cfg->{$ARG} // '' ) =~ m{\Ahost-[ab](?:-link)?\z} }
+    qw| local-host peer-host link-initiator link-user |;
+$add->(
+    qw| names |,
+    ( not length $local or not length $peer or $local eq $peer )
+    ? ( qw| missing |, "local-host '$local' peer-host '$peer'" )
+    : @placeholder
+    ? ( qw| missing |, "placeholders still set : @placeholder" )
+    : ( qw| ok |, "local $local - peer $peer" )
+);
+$add->(
+    qw| names |,
+    qw| note |,
+    "'$peer' is no plain state name [ a-z 0-9 - ] : held-off state not kept"
+) if length $peer and $peer !~ m{\A[a-z0-9-]+\z};
+
+## 3. who starts the link [ the side that can reach the other one ] ##
+my $starts = $initiator eq $local;
+$add->(
+    qw| initiator |,
+    $starts ? ( qw| ok |, 'this host starts the link and controls the pair' )
+    : $initiator eq $peer
+    ? ( qw| ok |, "$peer starts the link and controls the pair" )
+    : ( qw| missing |, "link-initiator '$initiator' is neither host" )
+);
+
+## 4. the grant : checked by the receiving side [ input-router.cmd.frame ] ##
+my $grant = ref $cfg->{'grant'} eq 'HASH' ? $cfg->{'grant'} : {};
+if ($starts) {
+    $add->( qw| grant |, qw| note |, "read on $peer, not here" );
+} else {
+    my @wrong;
+    push @wrong, 'source' if ( $grant->{'source'} // '' ) ne $peer;
+    push @wrong, 'target' if ( $grant->{'target'} // '' ) ne $local;
+    push @wrong, 'direction'
+        if ( $grant->{'direction'} // '' ) ne "$peer-to-$local";
+    push @wrong, 'session-user'
+        if ( $grant->{'session-user'} // '' ) ne
+        ( <system.zenka-user.current> // '' );
+    push @wrong, 'capabilities'
+        if ( $grant->{'capabilities'} // '' ) !~ m{\bshared-input\b};
+    $add->(
+        qw| grant |,
+        @wrong
+        ? ( qw| missing |, "grant.@wrong [ $peer-to-$local expected ]" )
+        : ( qw| ok |, "$peer-to-$local shared-input" )
+    );
+}
+
+## 5. edges between the two hosts ##
+my $edges = ref $cfg->{'edge'} eq 'HASH' ? $cfg->{'edge'} : {};
+my ( @out, @in );
+foreach my $id ( sort keys $edges->%* ) {
+    my $edge = $edges->{$id};
+    next if ref $edge ne 'HASH';
+    my ( $from, $to )
+        = map { $edge->{$ARG} // '' } qw| source-host target-host |;
+    push @out, $id if $from eq $local and $to eq $peer;
+    push @in,  $id if $from eq $peer  and $to eq $local;
+}
+$add->(
+    qw| edges |,
+    @out && @in
+    ? ( qw| ok |, "out @out - back @in" )
+    : ( qw| missing |,
+        sprintf(
+            'out %s - back %s',
+            @out ? "@out" : 'none',
+            @in  ? "@in"  : 'none'
+        )
+    )
+);
+
+## 6. host record, transport, link user, pin [ initiator only ] ##
+if ( not $starts ) {
+    $add->(
+        qw| record |, qw| note |,
+        "none needed here, $peer dials in through its record"
+    );
+    my $state = <input-router.link.state> // 'incoming';
+    $add->( qw| link |, qw| wait |, "waiting for $peer [ state $state ]" );
+} else {
+    my ($record);
+    foreach my $role (qw| input link |) {
+        my $records = <[link.records.list]>->($role);
+        next if ref $records ne 'ARRAY';
+        ($record) = grep { $ARG->{'name'} eq $peer } @{$records};
+        last if ref $record eq 'HASH';
+    }
+    if ( ref $record ne 'HASH' ) {
+        $add->(
+            qw| record |,
+            qw| missing |,
+            "no host record $peer [ p7-host-edit "
+                . "add-link $peer <ssh-alias> [ cube-port ] ]"
+        );
+    } else {
+        my $fields = $record->{'fields'};
+        my ( $host, $port ) = <[link.record.cube_port]>->($fields);
+        my @transports
+            = ref $fields->{'transports'} eq 'ARRAY'
+            ? @{ $fields->{'transports'} }
+            : ();
+        my $ssh = $fields->{'ssh'} // '';
+        $add->(
+            qw| record |,
+            ( not defined $port ) ? ( qw| missing |, 'no cube address' )
+            : ( grep { $ARG eq 'ssh-w' } @transports )
+                && !length $ssh
+            ? ( qw| missing |, 'transport ssh-w without an ssh target' )
+            : ( qw| ok |,
+                sprintf(
+                    'transports %s - ssh %s - cube port %s',
+                    @transports ? "@transports" : 'default',
+                    length $ssh ? $ssh          : 'none',
+                    $port
+                )
+            )
+        );
+        my $as_user = $fields->{'link_user'} // '';
+        $as_user = $cfg->{'link-user'} // '' if not length $as_user;
+        $add->(
+            qw| link-user |,
+            !length $as_user ? ( qw| missing |, 'record and cfg empty' )
+            : $as_user =~ m{\Ahost-[ab]-link\z}
+            ? ( qw| missing |, "placeholder $as_user" )
+            : ( qw| ok |, "$as_user [ needs a grant on the cube of $peer ]" )
+        );
+
+        if ( defined $port ) {
+            my $pin = sprintf '%s/.n/remote-keys/servers/%s_%d.public',
+                <[base.get_homedir]> // '', $peer, $port;
+            $add->(
+                qw| pin |,
+                -f $pin
+                ? ( qw| ok |, $pin )
+                : ( qw| note |, "${peer}_$port taken on the first connect" )
+            );
+        }
+    }
+    my $state   = <input-router.link.state>        // 'down';
+    my $failure = <input-router.link.last-failure> // '';
+    my $detail  = <input-router.link.last-detail>  // '';
+    $add->(
+        qw| link |,
+        $state eq 'up'
+        ? ( qw| ok |, 'encrypted link up' )
+        : ( qw| missing |,
+            join( ' ',
+                "state $state",
+                length $failure ? "- last $failure" : (),
+                length $detail  ? "[ $detail ]"     : () )
+        )
+    );
+}
+
+unshift @lines,
+    sprintf( 'pair %s - %s : %s',
+    $local, $peer, $missing ? "$missing missing" : 'complete' );
+return { 'mode' => qw| true |, 'data' => join( qq|\n|, @lines ) };
+
+#,,,.,...,,,,,,,,,.,,,,,.,...,,,.,,,.,,.,,.,.,..,,...,...,..,,.,.,,.,,,,,,...,
+#BZ3UHOZJ43OSBYTZ7H3L2TZIXNQMN3QS3Z7R2QTWV3SZB5O3RQY2GFM6R42KFV5PCGBGODZEHOU2M
+#\\\|DW6KA6XYKJQPJF7JU7ORMOV4CHIKOIBOZTOX3SLR2GDPZYYFG6J \ / AMOS7 \ YOURUM ::
+#\[7]VCWQ4DPWGX7KBNUINXBG5DVYFYRP5NXLY7ZN4J2O54TNZIU7U6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

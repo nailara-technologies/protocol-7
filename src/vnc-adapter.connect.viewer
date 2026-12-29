@@ -1,0 +1,27 @@
+## [:< ##
+
+# name = vnc-adapter.connect.viewer
+# descr = the first installed vnc viewer with its flavour
+# return = ( path, flavour ) or empty list
+
+## tigervnc viewers take -passwd <file> : gvncviewer has no password file ##
+## option, it stays the last fallback and connect refuses it with reason  ##
+my @names = split m{\s+},
+    <vnc-adapter.cfg.viewer> // 'xtigervncviewer vncviewer gvncviewer';
+foreach my $name (@names) {
+    next if $name !~ m{^[\w./-]+$};
+    my $path
+        = $name =~ m{/}
+        ? ( -x $name ? $name : undef )
+        : <[file.which]>->($name);
+    next if not defined $path;
+    my $flavour = $name =~ m{gvncviewer$} ? qw| gvnc | : qw| tigervnc |;
+    return ( $path, $flavour );
+}
+return;
+
+#,,..,,..,,..,...,.,.,..,,,,.,.,.,,.,,.,,,..,,..,,...,...,.,.,.,,,.,,,,,.,..,,
+#OGGPJWKZ4H6OV6R4Y4CSDTZKHCMQM5WEWIZUJVS3BASH4NPH3TB4JHUDFT6JGO3642ZIWKNHX5VNY
+#\\\|RRSMYGWZVSUKKVOT7J7F6VZ5QTY3KVYNB7CZUDFPM5DUQ4VJBR5 \ / AMOS7 \ YOURUM ::
+#\[7]ZQ76F6BPUQIZMCYCO2HQ6RMNATWQLEJ4VI7IJQSEIFX6I3SKPWAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

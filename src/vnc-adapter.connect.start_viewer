@@ -1,0 +1,57 @@
+## [:< ##
+
+# name = vnc-adapter.connect.start_viewer
+# descr = start the local viewer on the forward, password file by path only
+
+my $conn = <vnc-adapter.connect>;
+return FALSE if ref $conn ne qw| HASH |;
+my ( $cmd, $why ) = <[vnc-adapter.connect.args]>->(
+    {   'kind'        => qw| viewer |,
+        'viewer'      => $conn->{'viewer'},
+        'flavour'     => $conn->{'flavour'},
+        'local_port'  => $conn->{'local_port'},
+        'passwd_file' => $conn->{'passwd_file'},
+        'view_only'   => $conn->{'mode'} eq qw| control | ? FALSE : TRUE,
+    }
+);
+if ( not defined $cmd ) {
+    <[base.logs]>->( 0, 'vnc-adapter : viewer : %s', $why );
+    return <[vnc-adapter.connect.close]>->('viewer-args');
+}
+## the viewer opens on the caller's display [ the zenka's X-11 display ] ##
+my $display = <x11.display> // $ENV{'DISPLAY'} // '';
+return <[vnc-adapter.connect.close]>->('no-local-display')
+    if $display !~ m{^[\w.-]*:[0-9]+(?:\.[0-9]+)?$};
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => $cmd,
+        'env'       => { 'DISPLAY' => $display },
+        'group'     => TRUE,
+        'on_stderr' => qw| vnc-adapter.handler.stderr |,
+        'on_gone'   => qw| vnc-adapter.handler.viewer_gone |,
+        'stop'      => 'close TERM | KILL | gone',
+        'interval'  => {
+            'stop' => qw| vnc-child-stop |,
+            'reap' => qw| vnc-child-reap |,
+        },
+    }
+);
+return <[vnc-adapter.connect.close]>->('viewer-start-failed')
+    if not $started->{'ok'};
+$conn->{'viewer_handle'} = $started->{'handle'};
+$conn->{'state'}         = qw| viewing |;
+<[base.logs]>->(
+    1, 'vnc-adapter : viewing %s %s %s',
+    $conn->{'alias'}, $conn->{'display'}, $conn->{'mode'}
+);
+## the zenka stays up while a viewer runs [ on-demand idle paused ] ##
+<[base.zenki.pause_ondemand_timeout]>->(qw| vnc-viewer |);
+## the remote share idles out at 13 minutes without a status call ##
+<[vnc-adapter.connect.timer]>->(qw| keep |) or return FALSE;
+## the viewer reads the file when it connects : removed shortly after ##
+return <[vnc-adapter.connect.timer]>->(qw| unlink |);
+
+#,,..,.,,,,,.,.,.,.,,,.,,,,,,,,..,,..,..,,,.,,..,,...,..,,.,,,..,,,,.,..,,,,.,
+#QDCWR4TJXU5LTRDT6QVF635GJ3NW4R4JJ4SUABEK7I4PPL2PYU5TMT5KHBNHMEDGDQS2NPSMEKVAU
+#\\\|ZU6SXOBBOXGG4TIEYTBCYCJX32JDAQ23LLA4OJBGR4Q5R2T6TX7 \ / AMOS7 \ YOURUM ::
+#\[7]XNSLM2WSQS4KOGYIJDTLP6OW6XUJJUYPEZHUZN6GRXRXGQS2NKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

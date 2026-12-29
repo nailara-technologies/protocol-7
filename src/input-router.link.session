@@ -1,0 +1,81 @@
+## [:< ##
+
+# name  = input-router.link.session
+# descr = auth-keypair + link-upgrade over an opened pair stream
+# param = { fd, peer, host, port, as_user, transport [, info ] }
+# return = TRUE when the encrypted link is up
+#
+# the session half of input-router.link.open, shared by the tcp and the
+# ssh-w transport [ a handshake that dies or fails goes to the retry
+# rhythm, never up the stack ]. the pin is '<peer>_<port>' : the record name + the
+# peer's cube port, never the dial address [ link.session.open ]. an
+# ssh-w child [ info.pid ] stays for the session's life, it is stopped
+# in input-router.link.retry_down.
+
+my $link = shift         // return FALSE;
+my $fd   = $link->{'fd'} // return FALSE;
+my $peer = $link->{'peer'};
+my $port = $link->{'port'};
+
+## bytes on the wire : the zenka's default utf8 layer off ##
+binmode( $fd, ':raw' ) if $link->{'transport'} eq qw| ssh-w |;
+
+my $opened = eval {
+    <[link.session.open]>->(
+        {   'fd'          => $fd,
+            'name'        => qw| input-router |,
+            'pin_host'    => $peer,
+            'pin_port'    => $port,
+            'as_user'     => $link->{'as_user'},
+            'target_host' => $link->{'host'},
+            'target_port' => $port,
+        }
+    );
+};
+if ( length $EVAL_ERROR ) {
+    ## an eof from a failed ssh makes the stream readable : the handshake ##
+    ## may die on it, the retry rhythm must go on                         ##
+    my $error = "$EVAL_ERROR";
+    $error =~ s{\s+\z}{};
+    close($fd);
+    <[link.supervisor.kill_transport]>->( $link->{'info'} );
+    <[base.logs]>->( 1, 'input-router : link handshake died [ %s ]', $error );
+    <input-router.link.last-detail> = $error;
+    <[input-router.link.retry_down]>->( 'handshake-died', FALSE );
+    return FALSE;
+}
+if ( ref $opened ne 'HASH' or $opened->{'mode'} ne 'true' ) {
+    my $why
+        = ref $opened eq 'HASH'
+        ? $opened->{'data'} // 'unknown'
+        : 'unknown';
+    <[base.logs]>->( 1, 'input-router : link open failed [ %s ]', $why );
+    close($fd);
+    <[link.supervisor.kill_transport]>->( $link->{'info'} );
+    <input-router.link.last-detail> = $why;
+    <[input-router.link.retry_down]>->( 'authentication-failed', FALSE );
+    return FALSE;
+}
+
+my $sid = $opened->{'data'};
+<input-router.link.sid>          = $sid;
+<input-router.link.state>        = qw| up |;
+<input-router.link.transport>    = $link->{'info'};
+<input-router.link.last-failure> = undef;
+<input-router.link.last-detail>  = undef;
+$data{'session'}{$sid}{'rip_handler'} = qw| input-router.handler.link_rip |;
+my $timers = <input-router.timers> //= {};
+$timers->{'link-retry'}{'interval'} = {};
+$timers->{'link-wait'}{'interval'}  = {};
+<[input-router.timer.cancel]>->('link-retry');
+<[base.logs]>->(
+    1, 'input-router : encrypted link to %s is up [ %s, session %d ]',
+    $peer, $link->{'transport'}, $sid
+);
+return TRUE;
+
+#,,,.,,..,,..,.,,,...,,,.,...,,,.,...,,.,,.,,,..,,...,..,,.,.,,,.,,..,.,,,,,,,
+#M6K7PVT2VHA5EUEU2T5PVP52Z7X35HONL5V25HBMEHSL33ZDMG5M7ZG3WHI32SV2IPF23GLACWV4K
+#\\\|5XL5ROTJJETXPSOXGCUIF5BS64YVUR7GUJTIZUU6QVGVEKARXLJ \ / AMOS7 \ YOURUM ::
+#\[7]3I3LYWWVQIZQYRMWZJZORTDY6G7NZXJOUUATDSBLFBF4BLGGWIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

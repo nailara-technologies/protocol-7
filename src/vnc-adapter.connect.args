@@ -1,0 +1,66 @@
+## [:< ##
+
+# name = vnc-adapter.connect.args
+# descr = ssh forward and vnc viewer argv for a connect, never a password
+# param = { kind => ssh | viewer, .. } [ below ]
+# return = array ref or undef [ list context : ( undef, reason ) ]
+#
+# ssh    : alias, local_port, remote_port [, ssh ]
+# viewer : viewer, flavour [ tigervnc ], local_port, passwd_file, view_only
+# the password only ever reaches the viewer as a 0600 file path made by
+# vncpasswd -f : argv is world readable through /proc/<pid>/cmdline
+
+my $in     = shift // {};
+my $refuse = sub { return wantarray ? ( undef, shift ) : undef };
+return $refuse->('no arguments') if ref $in ne qw| HASH |;
+
+my $port_ok = sub {
+    my $port = shift // '';
+    return $port =~ m|^[0-9]{1,5}$| && $port >= 1 && $port <= 65535;
+};
+return $refuse->('local port not valid')
+    if not $port_ok->( $in->{'local_port'} );
+
+my $kind = $in->{'kind'} // '';
+if ( $kind eq qw| ssh | ) {
+    ## a Host alias of the caller's ~/.ssh/config : no dots, no leading '-' ##
+    return $refuse->('host alias not valid')
+        if ( $in->{'alias'} // '' ) !~ m|^[A-Za-z0-9_][A-Za-z0-9_-]{0,62}$|;
+    return $refuse->('remote port not valid')
+        if not $port_ok->( $in->{'remote_port'} );
+    my $ssh = $in->{'ssh'} // qw| ssh |;
+    return $refuse->('ssh binary not valid') if $ssh !~ m{^[\w./-]+$};
+    return [
+        $ssh, qw| -N |, qw| -o |,
+        qw| BatchMode=yes |,
+        qw| -o |,
+        qw| ExitOnForwardFailure=yes |,
+        qw| -L |,
+        sprintf(
+            '127.0.0.1:%d:127.0.0.1:%d',
+            $in->{'local_port'}, $in->{'remote_port'}
+        ),
+        qw| -- |,
+        $in->{'alias'},
+    ];
+}
+if ( $kind eq qw| viewer | ) {
+    my $viewer = $in->{'viewer'} // '';
+    return $refuse->('viewer binary not valid') if $viewer !~ m{^[\w./-]+$};
+    return $refuse->('password file not valid')
+        if ( $in->{'passwd_file'} // '' ) !~ m{^/[\w./-]+$};
+    my $flavour = $in->{'flavour'} // qw| tigervnc |;
+    return $refuse->("viewer flavour '$flavour' takes no password file")
+        if $flavour ne qw| tigervnc |;
+    my @cmd = ( $viewer, qw| -passwd |, $in->{'passwd_file'} );
+    push @cmd, qw| -ViewOnly | if $in->{'view_only'};
+    push @cmd, sprintf '127.0.0.1::%d', $in->{'local_port'};
+    return \@cmd;
+}
+return $refuse->("kind '$kind' not known");
+
+#,,,.,,.,,,,.,.,,,.,.,,.,,,,.,.,.,,,.,,.,,,,.,..,,...,...,.,.,,..,,,,,...,,,.,
+#U7EEF35E7Y3HI7PMXDTAXLAXMNQ4P36WGZME7RNWWFATUF4MQORNGF2KOHQOQPRKASZPFRCBEXI66
+#\\\|D6SH66TR5WBKLVYRVELPEC5NCOSAZ625WUMSPWABM3OGYUPMGSB \ / AMOS7 \ YOURUM ::
+#\[7]YFBU4C5JQUVCLA6T2I5WCM2DQYVCF7WBTK2BDRM53YWRKTLNV2CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

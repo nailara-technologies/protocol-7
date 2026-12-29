@@ -143,6 +143,7 @@ base.context.list
 base.cmd.commands
 base.chk-sum.amos
 ascii.frame.parse
+vnc-adapter.caller
 ui.render.fallback
 ui.fields.fallback
 stream_child.write
@@ -196,6 +197,7 @@ vnc-adapter.cmd.stop
 io.ip.tcp.input.open
 base.route.init_code
 base.root.drop_privs
+base.reply.mode_text
 base.reload.announce
 base.prng.chars-anum
 base.prng.characters
@@ -250,6 +252,7 @@ base.cmd.buffer-erase
 base.balanced-average
 base.X-11.get_display
 vnc-adapter.share.stop
+vnc-adapter.secret.arm
 vnc-adapter.cmd.status
 crypt.C25519.sign_data
 base.session.init_code
@@ -263,7 +266,9 @@ base.host.trusted_file
 base.get_max_verbosity
 base.comp-int.is_valid
 auth.client.owner_pins
+vnc-adapter.secret.wipe
 vnc-adapter.handler.x11
+vnc-adapter.cmd.connect
 protocol.sftp.init_code
 jobqueue.queue_template
 io.unix.socket.end_code
@@ -293,6 +298,7 @@ base.auth.set_zenka_key
 vnc-adapter.timer.cancel
 vnc-adapter.handler.idle
 vnc-adapter.handler.gone
+vnc-adapter.connect.args
 vnc-adapter.backend.open
 ui.caller.security-level
 protocol.https.init_code
@@ -313,6 +319,9 @@ base.cmd.verify-instance
 base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
+vnc-adapter.connect.timer
+vnc-adapter.connect.route
+vnc-adapter.connect.close
 vnc-adapter.backend.close
 ui.render.tree.invalidate
 stream_child.handler.reap
@@ -337,6 +346,8 @@ base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
 vnc-adapter.handler.stderr
+vnc-adapter.connect.viewer
+vnc-adapter.cmd.disconnect
 stream_child.handler.timer
 stream_child.handler.stdin
 protocol.sftp.read_ssh_env
@@ -379,6 +390,7 @@ base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
+vnc-adapter.cmd.share-secret
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
@@ -394,6 +406,8 @@ base.event.follow_wall_clock
 base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
 auth.client.server_pin.check
+vnc-adapter.handler.keepalive
+vnc-adapter.connect.listening
 vnc-adapter.cmd.presence-gone
 protocol.protocol-7.init_code
 crypt.C25519.key_name_to_skey
@@ -419,6 +433,7 @@ base.callback.report_children
 base.alias.setup_source_zenka
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
+vnc-adapter.connect.ask_secret
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 crypt.C25519.key_name_and_type
@@ -431,6 +446,9 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+vnc-adapter.handler.viewer_gone
+vnc-adapter.handler.tunnel_gone
+vnc-adapter.connect.passwd_file
 crypt.C25519.decrypt_secret_key
 base.zenki.set_ondemand_timeout
 base.zenki.resolve_routing_sids
@@ -438,6 +456,9 @@ base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
+vnc-adapter.handler.tunnel_ready
+vnc-adapter.handler.secret_retry
+vnc-adapter.connect.start_viewer
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -450,6 +471,8 @@ base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
 ascii.frame.parse.border_segment
+vnc-adapter.handler.secret_window
+vnc-adapter.handler.passwd_unlink
 protocol.amos-chksum.ext-cmd.exit
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
@@ -457,6 +480,8 @@ base.session.cancel_source_routes
 base.perlmod.init_install_buffers
 base.parser.center_ellipse_string
 base.callback.expire_code_version
+vnc-adapter.handler.connect_shared
+vnc-adapter.handler.connect_secret
 protocol.sftp.server.start-process
 protocol.sftp.callback.kill_server
 protocol.amos-chksum.ext-cmd.reset
@@ -533,8 +558,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,.,,,.,,,.,,,,,.,.,,,,,,,..,,.,.,,.,,...,..,,...,...,,,.,...,,,.,...,,,.,
-#FL5RQN4CNM3SJZF2ZUQRB3FXUSUZ3TY6MIWWH7QWUUSU3PXLRFASADKZHE64BFZRNU5VR3BO46JVO
-#\\\|3Y6S3S7RTMQ6PCHSFZTGYTJVP6FIT6BD5RCZQNQWA7ZINZIUYF5 \ / AMOS7 \ YOURUM ::
-#\[7]5BUTGPEFYEGGWRP37GYRPY6K4X2LDX5WFJ7WMIMT757OLYF6QUDA 7  DATA SIGNATURE ::
+#,,,.,...,,,,,,..,..,,..,,.,,,..,,.,,,..,,...,..,,...,...,..,,,,,,...,,,.,...,
+#N4QTZDAAAEBU2DBIYQPDAYQSRIOKVZSFZM6T5GD4NBVIN5CFM235KBIC6SEQHKIHKZUGTB6SWHIVW
+#\\\|AUGXV6BJOTYHJ4QQAIH7BZDKB35GM7JEBACPIBLEKAZHXS5GXJB \ / AMOS7 \ YOURUM ::
+#\[7]U3277YTKLGLD3AIV2H6SR4PUPN2C5CDZB3NXKIC2XBAVJWXYUGCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

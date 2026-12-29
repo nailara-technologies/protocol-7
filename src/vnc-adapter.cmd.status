@@ -4,22 +4,31 @@
 # descr = state of the x11vnc share [ idle or running ]
 
 my $share = <vnc-adapter.share>;
-return { 'mode' => qw| true |, 'data' => 'state=idle' }
+my $conn  = <vnc-adapter.connect>;
+my $view
+    = ref $conn eq qw| HASH |
+    ? sprintf(
+    ' connect=%s host=%s display=%s mode=%s',
+    $conn->{'state'},   $conn->{'alias'},
+    $conn->{'display'}, $conn->{'mode'}
+    )
+    : '';
+return { 'mode' => qw| true |, 'data' => "state=idle$view" }
     if ref $share ne qw| HASH |;
-my $sid  = $call->{'session_id'}          // '';
-my $peer = $data{'session'}{$sid}{'user'} // '';
-<[vnc-adapter.timer.arm]> if $peer eq $share->{'peer'};
+my $caller = <[vnc-adapter.caller]>->($call) // {};
+<[vnc-adapter.timer.arm]> if ( $caller->{'peer'} // '' ) eq $share->{'peer'};
 return {
     'mode' => qw| true |,
     'data' => sprintf(
         'state=active display=%s peer=%s mode=%s host=127.0.0.1 port=%d',
         $share->{'display'}, $share->{'peer'},
         $share->{'mode'},    <vnc-adapter.cfg.port> // 5900
-    ),
+        )
+        . $view,
 };
 
-#,,..,,,.,.,.,,,,,..,,..,,...,...,,,.,,,,,..,,..,,...,...,...,,..,,.,,,,.,..,,
-#L4PCM4B5G5I5S4XWWEQX7UO4DIZFVNSJXNNQ5N3BEUTDQAVRWYCXCRUBX6MJLB7OXSU2U6LUR5HMS
-#\\\|G3EOJI6MJY2TQ6GTTRLVM6B3Z2DD6WK76FBJZU3RJEYU3NZKF4R \ / AMOS7 \ YOURUM ::
-#\[7]IW4QODODRRVDYI2MEPP67AHSYHJRGEJMRSODWDVIO5JF6D3U6YBQ 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,,,,,.,,,,.,,,,.,,,.,.,,,,.,,,,.,..,,...,...,...,,..,.,,,,..,..,,
+#S7S3Q3IHEG673OFQ5JOM3Y5H5QQANOJKY2IYAX4N346JOAA27X7XC5TYF53VVCJ2ZWBZ4YR2UAKAY
+#\\\|BALRLUIAQPIAEJRCJ4YQI3KSTKO2KAGVKYLXCKRQZJKZ7ZIDHI6 \ / AMOS7 \ YOURUM ::
+#\[7]W2G4LNSN6SVA7EMTKMLV3IPEFWZX5L5GWCXL2R2Q4P2GTCBG6ICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

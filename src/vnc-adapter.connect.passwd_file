@@ -1,0 +1,64 @@
+## [:< ##
+
+# name = vnc-adapter.connect.passwd_file
+# descr = a 0600 tigervnc password file from vncpasswd -f, password via stdin
+# param = password, directory
+# return = file path or undef [ list context : ( undef, reason ) ]
+
+my ( $password, $dir ) = @ARG;
+my $refuse = sub { return wantarray ? ( undef, shift ) : undef };
+return $refuse->('no password')
+    if not defined $password or not length $password;
+return $refuse->('no runtime dir') if not defined $dir or not -d $dir;
+
+my $vncpasswd = <vnc-adapter.cfg.vncpasswd> // qw| vncpasswd |;
+return $refuse->('vncpasswd binary not valid') if $vncpasswd !~ m{^[\w./-]+$};
+
+require IPC::Open3;
+require Symbol;
+my $err = Symbol::gensym();
+my ( $to, $from );
+my $pid
+    = eval { IPC::Open3::open3( $to, $from, $err, $vncpasswd, qw| -f | ); };
+return $refuse->('vncpasswd not startable') if not $pid;
+binmode $to;
+binmode $from;
+print {$to} "$password\n";
+close $to;
+my $obfuscated = do { local $INPUT_RECORD_SEPARATOR; <$from> }
+    // '';
+close $from;
+close $err;
+## base.sig_chld may reap it first : its exit code is then in child_exit ##
+my $rc = 0;
+
+if ( CORE::waitpid( $pid, 0 ) == $pid ) {
+    $rc = $CHILD_ERROR;
+} elsif ( ref <base.child_exit> eq qw| HASH | ) {
+    $rc = delete( <base.child_exit>->{$pid} ) // 0;
+}
+return $refuse->('vncpasswd failed')
+    if $rc
+    or length $obfuscated != 8;
+
+my $file = sprintf '%s/view-%d-%s.pass', $dir, $PID,
+    <[base.prng.chars-anum]>->(13);
+my $fh;
+return $refuse->('password file not writable')
+    if not sysopen( $fh, $file,
+    Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL(), 0600 );
+binmode $fh;
+my $ok = print {$fh} $obfuscated;
+$ok = FALSE if not close $fh;
+
+if ( not $ok ) {
+    unlink $file;
+    return $refuse->('password file not writable');
+}
+return $file;
+
+#,,..,...,..,,,,,,.,,,,..,.,,,.,,,..,,...,.,.,..,,...,...,..,,...,,..,.,.,..,,
+#YL43QP5QRKSTHAVVVWFGRC5BPUVBFTUT3M6AE4PQOLNDNTOJPZ2I3QRVGCE4WV7JYV7GPGDCJ7B74
+#\\\|PTF4EWSG6FFNOIA2EQ4UXYLSPJOUENBKOPLJ4TBPQG2EWLOFQII \ / AMOS7 \ YOURUM ::
+#\[7]6T7HBFRAKZSHTZ6PAOZXIDOG57IVSON3D7VXX2SMHTKUDLNUKCAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

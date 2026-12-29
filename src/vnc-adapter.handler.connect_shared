@@ -1,0 +1,41 @@
+## [:< ##
+
+# route-send = *.vnc-adapter.stop
+# name = vnc-adapter.handler.connect_shared
+# descr = remote share reply : remember the port, fetch the secret
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+my $conn = <vnc-adapter.connect>;
+
+## a late share for a connection already closed : stop it over there ##
+if ( ref $conn ne qw| HASH | or $conn->{'id'} ne ( $params->{'id'} // '' ) ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => "$params->{'route'}.stop",
+            'call_args' => { 'args' => '' }
+        }
+        )
+        if $mode eq qw| true |
+        and ( $params->{'route'} // '' ) =~ m{^[\w.-]+$};
+    return FALSE;
+}
+if ( $mode ne qw| true | ) {
+    $text =~ s{[\r\n]+}{ }g;
+    <[base.logs]>->( 0, 'vnc-adapter : remote share refused : %s', $text );
+    ## the share did not start : what runs there is not ours to stop ##
+    return <[vnc-adapter.connect.close]>->('remote-share-refused');
+}
+$conn->{'remote_stop'} = TRUE;
+my ($port) = $text =~ m|\bport=([0-9]{1,5})\b|;
+return <[vnc-adapter.connect.close]>->('remote-port-missing')
+    if not defined $port;
+$conn->{'remote_port'} = $port;
+$conn->{'state'}       = qw| secret |;
+return <[vnc-adapter.connect.ask_secret]>;
+
+#,,.,,..,,...,,,.,,,,,,.,,,.,,...,,.,,.,.,.,.,..,,...,...,,,,,,.,,,..,..,,...,
+#JNCMKBPQWSZV54FUX6BOXD5LPXC3I44WYWLW5QBIZ7ZBO4P4WNC6ZOAAPH4GOQGKWEQGGAYD6J7LS
+#\\\|IF6LKQHR4KEOWWFWTGQFK4DOTQVCI6I6E3O4QMNQ462WENJXCPL \ / AMOS7 \ YOURUM ::
+#\[7]BMBOVR7LSKOB6PRS5SSZ46RYCPXAJQB64725CIRF5KCA4TMJJSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

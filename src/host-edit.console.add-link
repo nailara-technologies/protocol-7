@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = host-edit.console.add-link
+# descr = write a native input-router link record [ ssh-w ]
+# param = <name> <ssh-alias> [ cube-port ]
+#
+# 'p7-host-edit add-link host-b host-b-ssh 42' on the host that starts
+# the link [ input-router.cfg.link-initiator ]. the record is
+# host-edit.record.link_envelope, written native through
+# host-edit.record.write [ <var>/host-edit/hosts/<name>.p7, a legacy
+# json of that name is removed ].
+
+my $params = shift // '';
+$params =~ s{^\s+|\s+$}{}g;
+my ( $name, $alias, $cube_port, @rest ) = split( m|\s+|, $params );
+
+if ( not defined $alias or @rest ) {
+    print "\n  usage : add-link <name> <ssh-alias> [ cube-port ]\n\n";
+    return FALSE;
+}
+
+my $existing = <[host-edit.record.read]>->($name);
+my ( $envelope, $why ) = <[host-edit.record.link_envelope]>->(
+    $name, $alias, $cube_port, $existing
+);
+if ( not defined $envelope ) {
+    print "\n  << add-link : $why >>\n\n";
+    return FALSE;
+}
+
+my ( $written, $error ) = <[host-edit.record.write]>->( $name, $envelope );
+if ( not $written ) {
+    print "\n  << add-link : $error >>\n\n";
+    return FALSE;
+}
+
+## role link : the external supervisor dials this record as well ##
+print "\n  << add-link : $name has role link : ssh, addresses "
+    . "and transports changed for the external link too >>\n"
+    if grep { $ARG eq qw| link | } @{ $envelope->{'fields'}{'roles'} };
+
+printf "\n  %s : %s record %s, ssh %s, address %s, roles %s\n\n",
+    $name, defined $existing ? 'updated' : 'new',
+    <[base.path.resolve_keywords]>->( <[host-edit.record.path]>->($name) ),
+    $alias, $envelope->{'fields'}{'addresses'}[0],
+    join( ' ', @{ $envelope->{'fields'}{'roles'} } );
+return TRUE;
+
+#,,.,,...,,,.,..,,,..,,,,,,,,,..,,..,,..,,.,,,..,,...,...,..,,,..,.,.,,,.,,..,
+#7AZVFMDCITAFMBRVKRGAFNOHJ4N535FOTBZDBZEFFUAKPD2ZYSPMQO7KXYI7NJMGG5EU4QABVULUI
+#\\\|CRDZEB6QSZNLTAADCZGYWW6I6WIK2LJR7RSDVPTTMHSGKFFCTES \ / AMOS7 \ YOURUM ::
+#\[7]TVECI7DLUSJA3W2FHGVMDBTSV6E4FSNR3ZXCJPVD6NI443TQHIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

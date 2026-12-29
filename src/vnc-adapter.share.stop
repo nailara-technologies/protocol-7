@@ -7,6 +7,7 @@ my $reason = shift // qw| stop |;
 my $share  = <vnc-adapter.share>;
 return FALSE if ref $share ne qw| HASH |;
 
+<[vnc-adapter.secret.wipe]>->($share);
 <vnc-adapter.share> = undef;
 <vnc-adapter.state> = qw| idle |;
 <[vnc-adapter.timer.cancel]>;
@@ -23,8 +24,8 @@ $publish->( qw| control share-end |, { 'reason' => $reason } );
 <[base.logs]>->( 1, 'vnc-adapter : share ended [ %s ]', $reason );
 return TRUE;
 
-#,,,,,..,,.,,,,..,...,..,,.,.,.,,,,..,,,.,,,,,..,,...,...,...,.,.,,,,,..,,,,.,
-#TPJNLSV3WY2UMSYDKFBFKHYQKFJHG6DNVSHDE7J4LIBRFOK2J6HNHPA7ZQFAIGWNNEMWE2VUTWW4K
-#\\\|HS6NWO2NA6PMLL5RYJEAATXEVLYW4F5G2CHPNY3MEA4PJ67KPVV \ / AMOS7 \ YOURUM ::
-#\[7]WVJM667T7Y2GZ522UW654QTBU4YQEP5TCIZVX73DZLP3PDT4PUDI 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,..,,,..,.,,,...,,.,,..,,.,.,,.,,..,,...,...,,,,,..,,.,,,...,,,,,
+#65VTM6DFIFCGE2JKWFJL7VLPLCYUMW4JNSYW5ANA6IR3RZ5GKAFL4BH66XIIHYIHKQMOICSFSCLVA
+#\\\|DOPGNNPMBNYARJIF2XFGVJY57CUPXQN2L52L5C4JZNXE4X7NR7T \ / AMOS7 \ YOURUM ::
+#\[7]NLBK4XZVZ4SOBM2AU5ZILD2XP53KRK4BFNS5NXM4TWV7FONDSEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -64,6 +64,13 @@ if ( $cmd =~ m,^(TRUE|FALSE|WAIT|SIZE|CHRSIZE|STRM|STRM-SIZE|GET|TERM)$, ) {
                                 'params'    => $route->{'reply'}->{'params'}
                             }
                         );
+                        ## params secret : the reply line carried a secret ##
+                        ## [ vnc-adapter share-secret ], erased once read  ##
+                        <[base.buffer.erase_secure]>
+                            ->( \$call_args->{'args'} )
+                            if ref $route->{'reply'}->{'params'} eq qw| HASH |
+                            and $route->{'reply'}->{'params'}->{'secret'}
+                            and defined $call_args->{'args'};
                     } else {
                         <[base.logs]>->(
                             0,   "[%d] called undefined reply handler [%s]",
@@ -1353,8 +1360,8 @@ UNKNOWN_TYPE_HANDLED:
 
 return 0;    ##  command complete  ##
 
-#,,,,,..,,,,.,...,,,.,,..,,.,,.,.,,,.,,..,..,,..,,...,...,..,,..,,,..,,.,,.,.,
-#T75ED6ZFGABCZY3OQAQIEZQSAVCRAOONLZR7WD6SNNTWQ3MK4KP5SGOANOSK52PPR4BCK7SXLJZNO
-#\\\|A6GQLADGCSB4UIZN3KRZ75JB2ZT3ROR3BWGAGFSAIV6MTGV7X7S \ / AMOS7 \ YOURUM ::
-#\[7]4I57EDYOS6POESYI7HG46SM34JOAKDFBFYL6H2FCY4VNLC632SDQ 7  DATA SIGNATURE ::
+#,,..,,..,,..,,,,,,..,.,.,.,.,,,.,,..,,..,.,,,..,,...,...,,.,,,..,,.,,,,,,,,.,
+#JI6CKHHIFEOZV46LMQ6TM7WPGVGPOIVAQ5MSNZIUO3GU5XFJ6EYLWLXVIRBE4E36BCQKCSOM2JPQA
+#\\\|RRQELW33ONEQ4B52EYXFWVXXVTVOUYMALXP4BJMZ6RY5OTK5BLM \ / AMOS7 \ YOURUM ::
+#\[7]LHQUAZAK3HCSYNS4BKPX34EEWUE2VS6ZXLQDKYM5LYOBKJ3UB4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

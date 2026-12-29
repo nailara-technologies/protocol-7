@@ -1,0 +1,17 @@
+## [:< ##
+
+# name = vnc-adapter.handler.passwd_unlink
+# descr = remove the viewer password file once the viewer had it
+
+my $conn = <vnc-adapter.connect>;
+return FALSE if ref $conn ne qw| HASH |;
+delete $conn->{'timers'}{'unlink'}{'watcher'};
+my $file = delete $conn->{'passwd_file'} // return TRUE;
+unlink $file;
+return TRUE;
+
+#,,.,,,,,,.,.,,.,,,,.,,,.,,.,,,,.,.,,,.,.,,,,,..,,...,...,,..,,.,,..,,.,.,.,.,
+#VUB5BQQFY6UKAJEOJMN6WQQWQ6QSTXYVK52HTOLMAMBTFNJUGEER2474UBZ5VWXKVWXNZTG4CBZ2U
+#\\\|BUERFEZYQSEBDGF5RXT2DY3TRRI75YTQ5SYTR7BVDHEDGLWGOFA \ / AMOS7 \ YOURUM ::
+#\[7]ZF2IBWUQE5LFIRZ5BHRN4NCUATOIVREJHI4W43RIT6Z2ES2UXWAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

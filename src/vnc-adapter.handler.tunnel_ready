@@ -1,0 +1,22 @@
+## [:< ##
+
+# name = vnc-adapter.handler.tunnel_ready
+# descr = wait until the ssh forward listens, then start the viewer
+
+my $conn = <vnc-adapter.connect>;
+return FALSE if ref $conn ne qw| HASH | or $conn->{'state'} ne qw| tunnel |;
+delete $conn->{'timers'}{'ready'}{'watcher'};
+
+if ( not <[vnc-adapter.connect.listening]>->( $conn->{'local_port'} ) ) {
+    my $tries = ++$conn->{'ready_tries'};
+    return <[vnc-adapter.connect.close]>->('tunnel-not-ready')
+        if $tries > ( <vnc-adapter.cfg.tunnel-tries> // 21 );
+    return <[vnc-adapter.connect.timer]>->(qw| ready |);
+}
+return <[vnc-adapter.connect.start_viewer]>;
+
+#,,,,,,,.,.,.,,,,,,,,,,,,,,,.,.,,,.,,,,,,,,..,..,,...,...,,,,,.,.,,.,,,,.,,.,,
+#BIXYU7RKEVWLTG3VPMMOTWJXMLKVKPPLOEAMMD5DJGGFQ27WLLCCVUM3MFQ2FNNSWA4CU45EWEZMS
+#\\\|Y3TCZ5LHFZUKQTRZK3FTTEHDXFHAUSMXC2HPYEYHKQRKYVG3MPY \ / AMOS7 \ YOURUM ::
+#\[7]C4YYYNQZRGUKIOYBHVPAT4SZDKMP3RR74FDNMGTQL6X7ZGJVZQDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

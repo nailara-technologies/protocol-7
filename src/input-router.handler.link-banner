@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = input-router.handler.link-banner
+# descr = the ssh-w stream became readable : open the link session
+#
+# the peer's banner [ or an eof ] is waiting, so the handshake reads in
+# input-router.link.session do not wait on the ssh connect.
+
+my $link = <input-router.link.pending> // return FALSE;
+<input-router.link.pending> = undef;
+<[input-router.timer.cancel]>->('link-wait');
+$link->{'watcher'}->cancel if ref $link->{'watcher'};
+delete $link->{'watcher'};
+
+return <[input-router.link.session]>->($link);
+
+#,,.,,,,.,.,.,...,,..,.,.,,.,,...,.,,,...,.,,,..,,...,...,.,,,...,..,,,,.,,.,,
+#T2HH3Y5QUV7TQTTBNTCQOXHDG5TUL7SF4K3ZFAZ7S4WLUACB53OE7TI5MPPEWYIEYKGQBPEDMCR2E
+#\\\|ODUGWS7B5D3BTJZV6J6IT2H5BRGEX4P5AMQ47SD7KS3IZ652PG6 \ / AMOS7 \ YOURUM ::
+#\[7]ZXAP2QEAMTUFXOBDH3BYBJWFZGBVNDHDIR7DTKTUEMVMZBL5VMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

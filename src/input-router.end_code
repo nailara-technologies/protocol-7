@@ -3,6 +3,7 @@
 # name = input-router.end_code
 
 <[input-router.timer.cancel]>;
+<[input-router.timer.cancel]>->('link-wait');
 <input-router.session>->link_loss if defined <input-router.session>;
 if ( my $display = <input-router.backend.display> ) {
     AMOS7::InputRouter::X11::p7ir_ungrab($display);
@@ -10,10 +11,21 @@ if ( my $display = <input-router.backend.display> ) {
     AMOS7::InputRouter::X11::p7ir_close($display);
 }
 <input-router.backend.display> = 0;
+
+## the link transport after the input release ##
+my $pending = <input-router.link.pending>;
+<input-router.link.pending> = undef;
+if ( ref $pending eq 'HASH' ) {
+    $pending->{'watcher'}->cancel if ref $pending->{'watcher'};
+    close( $pending->{'fd'} )     if defined $pending->{'fd'};
+    <[link.supervisor.kill_transport]>->( $pending->{'info'} );
+}
+<[link.supervisor.kill_transport]>->(<input-router.link.transport>)
+    if ref <input-router.link.transport>;
 0;
 
-#,,.,,..,,,..,.,,,.,,,,.,,,..,..,,,,.,..,,,,.,..,,...,...,...,,.,,,,,,...,,,.,
-#23PJ224IDXKH4CHE2QQC2E3R2BZIT5IVQ7XWRZ64L7E5RE2NS5W4LY6CBKTVE2WRA2D2LW4QCKA5Y
-#\\\|Z2Q3PRMJBDJCQC6YHIZNHLFGPNLLPWWGGPZYLQTU2X4LA4ZOMPI \ / AMOS7 \ YOURUM ::
-#\[7]PDLMGOS7S6UOMAH3LYLAMTXKYTVYRTII4DNE2NMWHDQZK7ABBIAI 7  DATA SIGNATURE ::
+#,,..,..,,,.,,.,.,...,,.,,.,,,,,,,.,,,..,,...,..,,...,...,..,,...,..,,.,.,,.,,
+#S4MN5WQWMLOFL45CE7CDFMORIBLALR46SOBTRAC2QLRERWIOPKOHRWEYVT3K3SJOLOPJG6OTSGU7A
+#\\\|24HOQYBK4CSEYTQWWWLDFTGRQTS3HVUY65H5GZCXM23Y622BAGD \ / AMOS7 \ YOURUM ::
+#\[7]ZIR2E6W6ZTNZ6PGB7TDGZX7B76VSMBX2OIVLMUXBW3LXJ2XQ5MAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

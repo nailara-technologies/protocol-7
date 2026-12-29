@@ -1,0 +1,45 @@
+## [:< ##
+
+# name = vnc-adapter.connect.timer
+# descr = arm a connect timer [ ready unlink secret keep ]
+
+my $which = shift // '';
+my %type  = (
+    'ready' =>
+        [ qw| vnc-tunnel-ready |, qw| vnc-adapter.handler.tunnel_ready | ],
+    'unlink' =>
+        [ qw| vnc-passwd-unlink |, qw| vnc-adapter.handler.passwd_unlink | ],
+    'secret' =>
+        [ qw| vnc-secret-retry |, qw| vnc-adapter.handler.secret_retry | ],
+    'keep' =>
+        [ qw| vnc-share-keepalive |, qw| vnc-adapter.handler.keepalive | ],
+);
+my $spec = $type{$which} // return FALSE;
+my $conn = <vnc-adapter.connect>;
+return FALSE if ref $conn ne qw| HASH |;
+my $timers = $conn->{'timers'} //= {};
+my $slot   = $timers->{$which} //= {};
+
+if ( my $watcher = delete $slot->{'watcher'} ) {
+    eval { $watcher->cancel };
+}
+my $delay = <[base.interval.next]>
+    ->( { 'type' => $spec->[0], 'state' => $slot->{'interval'} //= {} } );
+return <[vnc-adapter.connect.close]>->("$which-timer-unavailable")
+    if not defined $delay;
+$slot->{'watcher'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => $spec->[1],
+        'desc'    => "vnc-adapter connect $which",
+    }
+);
+return <[vnc-adapter.connect.close]>->("$which-timer-unavailable")
+    if not defined $slot->{'watcher'};
+return TRUE;
+
+#,,,,,...,...,,..,,.,,...,,..,..,,.,,,,.,,...,..,,...,...,,.,,,,.,..,,...,,..,
+#H33C5XWBKL7DIGOWWXLBY6IFAGECSDAYTTEPULUYOQVIEC644ERFKUYLGKDJWBEYBZYHVXRNRTCJ6
+#\\\|6MPHINKYIJXHYUJO2XNFC6SXDQI5JETGMZ457GITBECNU3CJKIL \ / AMOS7 \ YOURUM ::
+#\[7]DSV4M5FYOCMGQUOOO3V6SD4WXXGYR6XTPL3YTAB4IJBV66BTFMAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

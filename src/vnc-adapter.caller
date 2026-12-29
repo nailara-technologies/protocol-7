@@ -1,0 +1,47 @@
+## [:< ##
+
+# name = vnc-adapter.caller
+# descr = caller identity from the cube caller field, never from the args
+# param = $call
+# return = { peer, sid, kind, args } or undef
+#
+# routed commands arrive on the cube link : the session user is cube for
+# every caller. the cube writes 'CALLER <cmd_id> <sid> <kind> <name>' in
+# front of every command it routes to zenki in <cube.caller_field.zenki>
+# [ cfg/zenki/cube/command_aliases, cube.route.caller_line ], any form.
+# base.handler.command binds it to that command id as $call->{cube_caller}.
+# a '<name> kind: sid:' text in the args stays plain args. a cube call
+# without the field is refused. a direct session is its own identity.
+
+my $call = shift                 // {};
+my $sid  = $call->{'session_id'} // '';
+my $args = $call->{'args'}       // '';
+return undef if not length $sid or not exists $data{'session'}{$sid};
+my $user = $data{'session'}{$sid}{'user'} // '';
+return undef if $user !~ m|^[\w.-]{1,64}$|;
+
+if ( $user eq qw| cube | ) {
+    my $field = $call->{'cube_caller'};
+    return undef if ref $field ne qw| HASH |;
+    my $name = $field->{'name'} // '';
+    my $csid = $field->{'sid'}  // '';
+    return undef if $name !~ m|^[\w.-]{1,64}$| or $csid !~ m|^[0-9]{1,17}$|;
+    return {
+        'peer' => $name,
+        'sid'  => "$sid:$csid",
+        'kind' => $field->{'kind'} // qw| user |,
+        'args' => $args,
+    };
+}
+return {
+    'peer' => $user,
+    'sid'  => $sid,
+    'kind' => qw| direct |,
+    'args' => $args
+};
+
+#,,.,,,,.,.,.,,..,..,,,..,,..,,,,,,..,.,.,.,.,..,,...,...,...,.,,,,,.,..,,..,,
+#H3MQODZZGDCLWER3QPNCPT23IRAZCCBRP6ZF2LYENUQAWXWKKKDC63AY4G6K5ZSZFARMTDONHS6GI
+#\\\|RR525RTIQ7LU2BRZQD7SRHP72M3RCPGHEEO3SR2BT6LQ4UGUHHB \ / AMOS7 \ YOURUM ::
+#\[7]FH3FUKPGUOBSWAMSKPGFSFZJ3MVUD2IZNN7LBANN3GJTZ2HJJWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
