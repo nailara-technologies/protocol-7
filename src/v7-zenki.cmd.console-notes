@@ -1,0 +1,102 @@
+## [:< ##
+
+# name  = v7-zenki.cmd.console-notes
+# param = [ <selector> ] [ begin= all=1 words= ] ..
+# descr = console notes : list, archive [ close ], branch
+
+## notes outlive their console : listed and searchable by text once the  ##
+## console id is gone, only their use as a position anchor is refused.   ##
+## closing = archiving under notes.archive.<kind>.<branch>, never delete ##
+my $args = $call->{'args'} // '';
+$args =~ s|^\s+||;
+$args =~ s|\s+$||;
+
+<[base.perlmod.load]>->('AMOS7::Console::Notes')
+    if not <[base.perlmod.loaded]>->('AMOS7::Console::Notes');
+<[base.perlmod.load]>->('AMOS7::NTIME')
+    if not <[base.perlmod.loaded]>->('AMOS7::NTIME');
+
+my $notes = <[v7-zenki.console-notes.store]>->(qw| load |)
+    // return { 'mode' => qw| false |, 'data' => 'notes store not readable' };
+my $live
+    = ( <v7-zenki.stdout_log.path> // '' ) =~ m|([A-Z2-7]{7})$| ? $1 : undef;
+
+## archive kinds : cfg list, each word passes is-true \ harmony ##
+my @kinds = split( m|\s+|,
+    <v7-zenki.cfg.console-notes.kinds>
+        // 'bug-fixed completed superseded dropped obsolete' );
+
+## archive <id> <kind> [ <resolution> ] : close a note ##
+if ( $args =~ m|^archive\s+([A-Z2-7]{4,26})(?:\s+(\S+))?(?:\s+(.*))?$| ) {
+    my ( $id, $kind, $resolution ) = ( $1, $2, $3 );
+    my ( $note, $error )
+        = AMOS7::Console::Notes::archive_note( $notes, $id, $kind,
+        <[base.ntime.b32]>, $resolution, \@kinds );
+    return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+    <[v7-zenki.console-notes.store]>->( qw| save |, $notes ) // return {
+        'mode' => qw| false |,
+        'data' => 'notes store not written'
+    };
+    return {
+        'mode' => qw| true |,
+        'data' => AMOS7::Console::Notes::render_note( $note, 'live' => $live )
+    };
+}
+
+## branch <id> <branch> : move a note, its id stays ##
+if ( $args =~ m|^branch\s+([A-Z2-7]{4,26})\s+(\S+)$| ) {
+    my ( $note, $error )
+        = AMOS7::Console::Notes::branch_note( $notes, $1, $2 );
+    return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+    <[v7-zenki.console-notes.store]>->( qw| save |, $notes ) // return {
+        'mode' => qw| false |,
+        'data' => 'notes store not written'
+    };
+    return {
+        'mode' => qw| true |,
+        'data' => AMOS7::Console::Notes::render_note( $note, 'live' => $live )
+    };
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'archive <ntime-b32> <kind> [ <resolution> '
+        . '] \ branch <ntime-b32> <branch> -- kinds : '
+        . join( ' \ ', @kinds )
+    }
+    if $args =~ m{^(archive|branch)\s};
+
+## listing : [ <selector> ] [ begin=<ntime-b32> ] [ all=1 ]   ##
+## [ words=<text> ]                                           ##
+## [ begin= and all= are taken first, words= takes the rest ] ##
+my %opt;
+while ( $args =~ s{(?:^|\s)(begin|all)=(\S+)}{} ) { $opt{$1} = $2 }
+$opt{'words'} = $1 if $args =~ s{(?:^|\s)words=(.*)$}{};
+$args =~ s|^\s+||;
+$args =~ s|\s+$||;
+return { 'mode' => qw| false |, 'data' => 'one selector expected' }
+    if $args =~ m|\s|;
+
+my ( $list, $error ) = AMOS7::Console::Notes::select_notes(
+    $notes,
+    'selector' => $args,
+    'begin'    => $opt{'begin'},
+    'words'    => $opt{'words'},
+    'all'      => $opt{'all'} ? TRUE : FALSE,
+    'ntime_of' => \&AMOS7::NTIME::b32_to_ntime
+);
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+
+my $text = sprintf(
+    ": console-notes : %d note%s\n",
+    scalar @{$list},
+    @{$list} == 1 ? '' : 's'
+);
+$text .= AMOS7::Console::Notes::render_note( $ARG, 'live' => $live ) . "\n"
+    foreach @{$list};
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,,,.,.,..,,,,,,.,,,,.,,,,.,.,,,,..,,,,,...,..,,...,...,.,,,,.,,.,,,,,,,,,.,
+#ITUIBMHSMNZOJ3JE3EA4QP4EFLAER76HSIYVPCBEU7SEVC4UOBKOMXWHRSYOIWSGSKAU2CVR3MC4U
+#\\\|WD3AOBJK7EOR473F6CABPRNR33UYMOW4NFV4FAAXBKJHON5OEQK \ / AMOS7 \ YOURUM ::
+#\[7]KW2UBI6BB5V4VRMWJGUQJOVAXDEQD45HBZH6YZKP6TISUZBJSIBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

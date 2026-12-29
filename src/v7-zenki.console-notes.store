@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = v7-zenki.console-notes.store
+# param = 'load' \ 'save', <notes ref> [ save ]
+# descr = console notes store : native lines in the v7-zenki dir
+
+## v7-zenki is the only writer [ console-note, console-notes ]. the store ##
+## is read by AMOS7::Console::Notes::parse_store, never by the config     ##
+## loader : note texts stay data. saved by temp file + rename             ##
+my ( $op, $notes ) = @ARG;
+$op //= qw| load |;
+
+<[base.perlmod.load]>->('AMOS7::Console::Notes')
+    if not <[base.perlmod.loaded]>->('AMOS7::Console::Notes');
+
+<[base.path-set-up.check-zenka-paths]>->( TRUE, 0750, FALSE, 0700, 'notes' )
+    or return undef;
+my $path = catfile( <system.path.zenka-dirs.var_P7>,
+    <system.zenka.name>, qw| notes console-notes | );
+
+if ( $op eq qw| load | ) {
+    return [] if not -e $path;
+    open( my $fh, '<:encoding(UTF-8)', $path ) or do {
+        <[base.logs]>->(
+            0,     ': cannot read %s : %s',
+            $path, <[base.str.os_err]>
+        );
+        return undef;
+    };
+    my $text = join( '', <$fh> );
+    close($fh);
+    return AMOS7::Console::Notes::parse_store($text);
+}
+
+return undef if $op ne qw| save | or ref $notes ne qw| ARRAY |;
+
+my $tmp = "$path.$PID";
+open( my $fh, '>:encoding(UTF-8)', $tmp ) or do {
+    <[base.logs]>->( 0, ': cannot write %s : %s', $tmp, <[base.str.os_err]> );
+    return undef;
+};
+print {$fh} AMOS7::Console::Notes::format_store($notes);
+close($fh) or do {
+    CORE::unlink($tmp);
+    return undef;
+};
+CORE::rename( $tmp, $path ) or do {
+    <[base.logs]>
+        ->( 0, ': cannot rename %s : %s', $tmp, <[base.str.os_err]> );
+    CORE::unlink($tmp);
+    return undef;
+};
+return TRUE;
+
+#,,..,...,.,,,..,,...,.,,,,.,,..,,...,...,,.,,..,,...,...,.,.,...,,,,,,..,,,,,
+#IMP3ELUQU6N6DPYMEV4ROTN6UBUTLWQ4RGXD3LNBXZ52ZEEQ67CQL66FSZ3MRASMMRVFOV76HIPDQ
+#\\\|6AJIA5FJIEAQICJTHP2BPN537ZLDOVUMO4FGPECOWQ5JSD2E66Q \ / AMOS7 \ YOURUM ::
+#\[7]HI4PZV2ZUQUHM3MKODRPVJZGA7PEOUBMNN5XDJLIXVF5PSJ3WYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

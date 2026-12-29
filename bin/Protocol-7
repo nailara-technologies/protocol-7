@@ -379,6 +379,10 @@ sub p7_load_perl_modules { ##  load early used perl modules [ more later ]  ##
     ) {
         $data{'base'}{'perlmod'}{'loaded'}->{$module} = TRUE;    ## true ##
     }
+
+    ## console colours + log level styles, one table for every log writer ##
+    ## and the console search engine [ before the first log line ]        ##
+    require AMOS7::Console::Palette;
 }
 
 ##############################################################################
@@ -875,17 +879,14 @@ sub p7_init_exec {    ##  main variable initialization  ##
     $data{'base'}{'timestamp-count'}      //= {};
     $data{'base'}{'retry-limits-reached'} //= {};
 
-    ## defining console ansi colors ###
+    ## defining console ansi colors  the colour values come from one table, ##
+    ## read by the console search engine as well                            ##
+    ## [ AMOS7::Console::Palette, p7_load_perl_modules ]                    ##
     if ( $data{'system'}{'ansi_color'} ) {
         %colors = (
-            qw| B00 |      => "\e[48;2;0;0;17m",
-            qw| B01 |      => "\e[48;2;9;5;24m",
-            qw| B02 |      => "\e[48;2;9;5;42m",
-            'p7_fg_0000'   => "\e[38;2;68;39;172m",
-            'p7_fg_0001'   => "\e[38;2;38;46;153m",
-            'p7_fg_0002'   => "\e[38;2;170;94;2m",
-            'p7_fg_0003'   => "\e[38;2;9;170;94m",
-            'p7_fg_0004'   => "\e[38;2;6;71;195m",
+            (   map { $ARG => AMOS7::Console::Palette::sgr($ARG) }
+                    AMOS7::Console::Palette::names()
+            ),
             'bold'         => "\e[1m",
             'reset'        => "\e[0m",
             'clear_screen' => "\e[H\c[[2J"
@@ -5432,7 +5433,7 @@ sub p7__log__noerr {
                 $llvl = $lmsg;
                 $lmsg = shift @ARG;
             }
-            my $color = $llvl < 1 ? qw| p7_fg_0002 |       : qw| p7_fg_0004 |;
+            my $color = AMOS7::Console::Palette::early_fg($llvl);
             my $hl    = index( $lmsg, '.\\7', 0 ) == 0 ? 1 : 0;
             if (    $data{'system'}{'zenka'}{'verbosity'}{'console'}
                 and $llvl
@@ -5475,7 +5476,8 @@ sub p7__log__error {
                     : 0;
                 my $spaces = ' ' x $s_len;
                 say $code{'log.format_name'}->(), ' ',
-                    $colors{'p7_fg_0002'}, $ARG, $spaces
+                    $colors{ AMOS7::Console::Palette::early_fg(0) }, $ARG,
+                    $spaces
                     if defined fileno( \*STDOUT );
 
             } else {
@@ -5556,7 +5558,7 @@ sub p7__log__string {
         $lmsg =~ s|\0|\\0|g;
         $lmsg =~ s|\e|\\e|g;
 
-        my $color = $llvl < 1 ? qw| p7_fg_0002 |       : qw| p7_fg_0004 |;
+        my $color = AMOS7::Console::Palette::early_fg($llvl);
         my $hl    = index( $lmsg, '.\\7', 0 ) == 0 ? 1 : 0;
         if (    $data{'system'}{'zenka'}{'verbosity'}{'console'}
             and $llvl <= $data{'system'}{'zenka'}{'verbosity'}{'console'} ) {
@@ -5631,7 +5633,7 @@ sub p7__log__fmt {
         $lmsg =~ s|\0|\\0|g;
         $lmsg =~ s|\e|\\e|g;
 
-        my $color = $llvl < 1 ? qw| p7_fg_0002 |       : qw| p7_fg_0004 |;
+        my $color = AMOS7::Console::Palette::early_fg($llvl);
         my $hl    = index( $lmsg, '.\\7', 0 ) == 0 ? 1 : 0;
         if (    $data{'system'}{'zenka'}{'verbosity'}{'console'}
             and $llvl <= $data{'system'}{'zenka'}{'verbosity'}{'console'} ) {
@@ -7984,8 +7986,8 @@ __DATA__
 :
 :.
 
-#,,.,,.,,,..,,,,,,,,.,,,.,,,.,.,,,,,,,,.,,.,,,..,,...,...,..,,..,,,..,,,,,,,,,
-#3TYQRCWEMOK6FVNXLPMIORKGGXBIUFPJDGTWKDJIRW64JKO2XE2TN3NV2XMHTSCPAWHZWQONLM7ZK
-#\\\|KJYRXHKZN2JNCPCECYHEWZKJ2OYNAJ7X5UFDRQMRBOQGMQ4XATC \ / AMOS7 \ YOURUM ::
-#\[7]7V2JMZKTSSLI6SIWLF2FEHWP6TBAWW7HQL232EHZUI4WJD622MCI 7  DATA SIGNATURE ::
+#,,..,,,,,,..,.,.,,,,,..,,.,.,...,,.,,...,,,,,..,,...,...,...,...,,.,,,,.,,..,
+#NRDAIYJWRIRDHB6GNSXAH4NXNZBIKAAAWMNBY4CTWNP4FIJYTVDDFWZSJ3YFB54WVSC57YNWKJIT4
+#\\\|YRTHT26VU3KARFMRM64C5S56UDHNGXQ46YWTNG4AX5B3WMNSE5D \ / AMOS7 \ YOURUM ::
+#\[7]O772WGMSQ5JU7LTRA7JR7ENMVMMU52SGBVSGT54ZVBPNI23MUYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

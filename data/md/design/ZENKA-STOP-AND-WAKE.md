@@ -60,7 +60,7 @@ a person who types `:: settings.get x` wants the answer -- for that caller a rea
 - **scripts, cron, pipes** running as the same user send no marker : they stay readers. otherwise the blind sender
   problem returns through the side door.
 - **effect** : in the on-demand branch a declared read from such a session is queued and starts the zenka like work.
-  the reply stays exactly what the zenka answers : a reply is protocol, never decorated. the start is logged
+  the reply stays exactly what the zenka answers : a note mixed undeclared into a reply value is no reader's field [ decorations are information only where readers know them -- data/md/design/CONSOLE-SEARCH.md, log levels in the colours ]. the start is logged
   [ `<name> started for an interactive admin read`, base.zenki.ondemand.handler.startup_reply ]. a first version
   appended a note to TRUE \ FALSE \ SIZE replies and broke every caller that parses them -- removed the same day.
 - **nshell limit** : the marker is per session, not per line -- nshell's own automatic sends on that session count as
@@ -121,8 +121,8 @@ start path -- the history below is why.
 - **116** : an interactive call of the AMOS user turns a declared read into work, with a note in the reply. scripts
   stay readers, holds have no admin bypass.
 
-#,,,,,,.,,,,.,...,.,.,,,,,.,,,,,.,,,.,.,.,...,..,,...,...,,,.,.,.,..,,,..,,,.,
-#6RRTYDQTPSFJ3X7ZTRTXY23J55BT3I6YMWMNOROUD2ZBGALMNE6UVBMAB7BL2FWH4MRDXNRLIPLZ4
-#\\\|EV7AWNPIFS3U4KPCYMNBQV4P44BDD7MTKV3LV6ZCLVQEYBIUQFY \ / AMOS7 \ YOURUM ::
-#\[7]YMFMMA36R7I2VSVY5O6I2J6AJQ27ICYQU7HWCMTY4CGDWGGAMYDI 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,.,,,.,.,,,,,,,.,.,.,,,.,...,,..,..,,...,...,,,.,..,,..,,,,,,...,
+#4VZL2HDQX7R5SNK7ZS7UVSQEPCXIEE4HGRQ72FYFALAN2TILNQNIOBKYLMSTE7CTGXVZMH4YEQB5Y
+#\\\|ETYONS5LZ3DSHDESIK477VTHSN52AIQYURA4DVGM7X2P4T2VDOO \ / AMOS7 \ YOURUM ::
+#\[7]VWCAZ5CSBZBQU66SR5J23HWJMOC7EHGRIJHTDOX6IGJUKZ5BUODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

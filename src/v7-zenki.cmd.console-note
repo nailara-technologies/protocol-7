@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = v7-zenki.cmd.console-note
+# param = [ <name> [ <text> ] ] [ agent=<label> first ]
+# descr = mark the console : a named note, a text
+
+## a note = ntime-b32 id + the console id + the byte position, stored by  ##
+## v7-zenki [ v7-zenki.console-notes.store ] and one visible console line ##
+## 'note <name> <ntime-b32> <text>' a person reading sees and             ##
+## console-search finds as an anchor [ from=note:<name> ]                 ##
+my $args = $call->{'args'} // '';
+$args =~ s|^\s+||;
+my $label;
+$label = $1 if $args =~ s|^agent=(\S+)\s*||;
+my ( $name, $text ) = split( m|\s+|, $args, 2 );
+$name = qw| note | if not length( $name // '' );    ## the name is optional ##
+
+<[base.perlmod.load]>->('AMOS7::Console::Notes')
+    if not <[base.perlmod.loaded]>->('AMOS7::Console::Notes');
+
+return {
+    'mode' => qw| false |,
+    'data' => 'a note name expected [ lowercase, '
+        . 'not archive \ branch \ notes ]'
+    }
+    if not AMOS7::Console::Notes::valid_name($name);
+
+my $path = <v7-zenki.stdout_log.path>
+    // return { 'mode' => qw| false |, 'data' => 'no console file open' };
+my ($console) = $path =~ m|([A-Z2-7]{7})$|;
+$console //= qw| - |;
+
+my $notes = <[v7-zenki.console-notes.store]>->(qw| load |)
+    // return { 'mode' => qw| false |, 'data' => 'notes store not readable' };
+
+## the caller : the session user from the transport, an agent= label is ##
+## only claimed [ routed calls arrive as the cube session ]             ##
+my $caller = <[base.session.user]>->( $call->{'session_id'} // '' );
+$caller = qw| unknown | if not length $caller;
+$caller .= ":agent:$label" if defined $label and length $label;
+
+## a unique id [ the clock moves on between tries ] ##
+my $id;
+foreach my $try ( 1 .. 13 ) {
+    my $candidate = <[base.ntime.b32]>;
+    next if AMOS7::Console::Notes::find_note( $notes, $candidate );
+    $id = $candidate;
+    last;
+}
+return { 'mode' => qw| false |, 'data' => 'no unique note id' }
+    if not defined $id;
+
+my ( $note, $error ) = AMOS7::Console::Notes::add_note(
+    $notes,
+    'id'      => $id,
+    'name'    => $name,
+    'console' => $console,
+    'pos'     => ( -s $path ) // 0,
+    'caller'  => $caller,
+    'text'    => $text
+);
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+
+<[v7-zenki.console-notes.store]>->( qw| save |, $notes )
+    // return { 'mode' => qw| false |, 'data' => 'notes store not written' };
+
+## the visible line : level 1, written whatever the console verbosity ##
+<[base.log.forced_console]>->(
+    1, 'note %s %s%s', $name, $id,
+    length $note->{'text'} ? " $note->{'text'}" : ''
+);
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        ': note : %s : %s : %s : %d',
+        $id, $note->{'branch'}, $console, $note->{'pos'}
+    )
+};
+
+#,,.,,...,...,,,,,.,.,.,.,.,.,.,,,.,,,...,,..,..,,...,..,,...,.,,,.,,,,,,,,.,,
+#FHJBAHJFGFMWZLO5MD2MEPNT5Q7M3QNPJKRTICOTVICCZ2GHZJLHYT5I7TSCFGF2UYF4K43HI2GZC
+#\\\|5X6RDMAPGCGVDDDJ3TXHITIRDATQF6Y6NQGVG4DCXITKRP55PM6 \ / AMOS7 \ YOURUM ::
+#\[7]3YSQQKK3HLIVGAB4R4YDEPJH3UAC65Z4WAR2PRGAZODG2AW6UQDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

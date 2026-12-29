@@ -12,12 +12,19 @@ use warnings;
 use English;
 
 use Cwd                   qw| abs_path |;
-use File::Spec::Functions qw| catdir |;
+use File::Spec::Functions qw| catdir catfile |;
 use FindBin               qw| $RealBin |;
+use Time::HiRes           qw| sleep |;
+
+our ( %data, %code );
+use constant TRUE  => 5;
+use constant FALSE => 0;
+
+my $root;
 
 BEGIN {
-    my $lib = catdir( abs_path( catdir( $RealBin, '..' ) ),
-        qw| data lib-path pm | );
+    $root = abs_path( catdir( $RealBin, '..' ) );
+    my $lib = catdir( $root, qw| data lib-path pm | );
     unshift @INC, $lib if -d $lib;
 }
 
@@ -30,38 +37,51 @@ sub usage {
     print STDERR <<~'EOT';
     :
     : usage : console-search [ -options ] <pattern>
+    :         console-search -tail [ -options ] [ <pattern> ]
+    :         console-search -note <name> [ <text> ]
+    :         console-search -notes [ <console-notes words> ]
     :
-    :   -options        this text
-    :   -zenka <glob>   only lines of matching zenka names
-    :   -host <glob>    only lines of matching host names
-    :   -last <n>       newest n matching lines [ 13 ]
-    :   -budget <bytes> bytes scanned from the end [ 1048576 ]
-    :   -from <pos>     scan no further back than this byte position
-    :   -to <pos>       scan back from this byte position
-    :   -re             the pattern is a perl regex [ literal otherwise ]
-    :   -i              ignore case
-    :   -plain          plain records, no escape codes
-    :   -id <cube-id>   console of this cube id [ the newest otherwise ]
-    :   -file <path>    a console file at another path
+    :   -options          this text
+    :   -zenka <glob>     only lines of matching zenka names
+    :   -host <glob>      only lines of matching host names
+    :   -level <spec>     log level : 0 \ 0-1 \ '<=1' \ 2- [ by the line colour ]
+    :   -window <n>       n lines before + after each match
+    :   -window-zenka     the window from the same zenka only
+    :   -last <n>         newest n matching lines [ 13, 233 after an anchor ]
+    :   -budget <bytes>   bytes scanned from the end [ 1048576 ]
+    :   -from <anchor>    a byte position, zenka-start:<zenka>, note,
+    :                     note:<name>, note:<ntime-b32>
+    :   -to <anchor>      the same forms, the scan ends before it
+    :   -re               the pattern is a perl regex [ literal otherwise ]
+    :   -i                ignore case
+    :   -plain            plain records, no escape codes
+    :   -id <cube-id>     console of this cube id [ the newest otherwise ]
+    :   -file <path>      a console file at another path
+    :   -tail             new lines as they arrive, through the same filters
+    :   -note <name> ..   a named mark here [ p7c v7-zenki.console-note ]
+    :   -notes ..         list \ archive \ branch notes [ v7-zenki.console-notes ]
     :
     EOT
     exit(1);
 }
 
-my %opt = ( last => 13 );
+my %opt;
 my @words;
 while (@ARGV) {
     my $arg = shift(@ARGV);
-    if    ( $arg =~ m{^-(options|h|help)$} ) { usage() }
-    elsif ( $arg =~ m{^-(zenka|host|last|budget|from|to|id|file)$} ) {
+    if ( $arg =~ m{^-(options|h|help)$} ) { usage() }
+    elsif (
+        $arg =~ m{^-(zenka|host|last|budget|from|to|id|file|level|window)$} )
+    {
         usage() if not @ARGV;
         $opt{$1} = shift(@ARGV);
-    } elsif ( $arg eq '-re' ) {
-        $opt{'regex'} = 1;
-    } elsif ( $arg eq '-i' ) {
-        $opt{'nocase'} = 1;
-    } elsif ( $arg eq '-plain' ) {
-        $opt{'plain'} = 1;
+    } elsif ( $arg =~ m{^-(re|i|plain|tail|window-zenka)$} ) {
+        $opt{$1} = 1;
+    } elsif ( $arg =~ m{^-(note|notes)$} ) {
+        ## v7-zenki stores notes : its command does the work ##
+        my $command = $1 eq 'note' ? 'console-note' : 'console-notes';
+        exec( 'p7c', "v7-zenki.$command", @ARGV )
+            or do { say STDERR ": cannot run p7c : $OS_ERROR"; exit(2) };
     } elsif ( $arg eq '--' ) {
         push( @words, @ARGV );
         last;
@@ -70,36 +90,74 @@ while (@ARGV) {
     }
 }
 my $pattern = join( ' ', @words );
-usage() if not length $pattern and not defined $opt{'zenka'};
+usage()
+    if not length $pattern
+    and not $opt{'tail'}
+    and not grep { defined $opt{$ARG} } qw| zenka level from to |;
 
+my $console_id;
 my $path = $opt{'file'};
 if ( not defined $path ) {
     my @ids = AMOS7::Console::Search::console_ids();
-    my $id  = $opt{'id'} // $ids[0];
-    if ( not defined $id ) {
+    $console_id = $opt{'id'} // $ids[0];
+    if ( not defined $console_id ) {
         say STDERR ': no console file in ',
             AMOS7::Console::Search::console_dir();
         exit(2);
     }
-    say STDERR ": several consoles, newest used [ $id ] : -id to choose"
+    say STDERR ": several consoles, newest used "
+        . "[ $console_id ] : -id to choose"
         if @ids > 1 and not defined $opt{'id'};
-    $path = AMOS7::Console::Search::console_path($id) // do {
-        say STDERR ": not a cube id : $id";
+    $path = AMOS7::Console::Search::console_path($console_id) // do {
+        say STDERR ": not a cube id : $console_id";
         exit(2);
     };
 }
 
-my $result = AMOS7::Console::Search::search(
-    path    => $path,
+my %filter = (
     pattern => $pattern,
-    regex   => $opt{'regex'},
-    nocase  => $opt{'nocase'},
+    regex   => $opt{'re'},
+    nocase  => $opt{'i'},
     zenka   => $opt{'zenka'},
     host    => $opt{'host'},
-    last    => $opt{'last'},
-    budget  => $opt{'budget'},
-    from    => $opt{'from'},
-    to      => $opt{'to'},
+    level   => $opt{'level'},
+);
+
+sub show {
+    my $record = shift;
+    say AMOS7::Console::Search::separator_line() if $record->{'gap_before'};
+    say $opt{'plain'}
+        ? AMOS7::Console::Search::render_plain($record)
+        : AMOS7::Console::Search::render_colour($record);
+}
+
+## a bad filter fails once, before a tail loop could repeat it ##
+if ( $opt{'tail'} ) {
+    my $probe = AMOS7::Console::Search::tail_read(
+        {   path    => '/dev/null',
+            pos     => 0,
+            partial => '',
+            guard   => ''
+        },
+        %filter
+    );
+    if ( defined $probe->{'error'} ) {
+        say STDERR ": console-search : $probe->{'error'}";
+        exit(2);
+    }
+    tail();
+}
+
+my $anchored = grep { ( $opt{$ARG} // '' ) =~ m|\D| } qw| from to |;
+my $result   = AMOS7::Console::Search::search(
+    %filter,
+    path         => $path,
+    last         => $opt{'last'} // ( $anchored ? 233 : 13 ),
+    budget       => $opt{'budget'},
+    from         => $opt{'from'},
+    to           => $opt{'to'},
+    window       => $opt{'window'},
+    window_zenka => $opt{'window-zenka'},
 );
 
 if ( defined $result->{'error'} ) {
@@ -109,16 +167,105 @@ if ( defined $result->{'error'} ) {
     exit(2);
 }
 
-say AMOS7::Console::Search::header_line( $result, pattern => $pattern );
-foreach my $record ( @{ $result->{'records'} } ) {
-    say $opt{'plain'}
-        ? AMOS7::Console::Search::render_plain($record)
-        : AMOS7::Console::Search::render_colour($record);
-}
+say AMOS7::Console::Search::header_line(
+    $result,
+    pattern     => $pattern,
+    last_signal => $anchored
+);
+show($ARG) foreach @{ $result->{'records'} };
 exit( $result->{'matches'} ? 0 : 1 );
 
-#,,,,,,..,,,.,,.,,.,.,,,.,..,,,..,.,.,,,,,.,,,..,,...,...,,,,,.,.,,.,,.,,,.,,,
-#U2BPUXPTMWJVYMBIL2LNRODRXP5Z6SSZTZM5HB3J5CZSHDRPDTOHIDSYU72IDBTL6IYPWEO677GTG
-#\\\|EWZ6QDAPPXTXXVIIDH4MJORMH6ZBHH4Y7TCT7TOVRRTA6PFWRRW \ / AMOS7 \ YOURUM ::
-#\[7]JLFFYJ4SN7J74Z7TGN6GNEVMIRE6ULO24453BVQS2P6RQ45EAWAA 7  DATA SIGNATURE ::
+##[ tail ]####################################################################
+
+## the re-read delay comes from base.interval.next itself                 ##
+## [ the src modules, translated as the tests do ] with the rhythm cfg of ##
+## type console-tail-read from cfg/zenki/v7-zenki/zenka.v7 -- no literal  ##
+## interval here                                                          ##
+sub load_interval {
+    require AMOS7::Protocol::P7Syntax;
+    my $pragmas = q{no bytes; use open qw| :encoding(UTF-8) |;};
+    foreach
+        my $name (qw| base.interval.next base.interval.rhythm.non-linear |) {
+        my $file = catfile( $root, 'src', $name );
+        open( my $fh, '<', $file ) or die ": cannot read $file : $OS_ERROR\n";
+        my $src = join( '', <$fh> );
+        close($fh);
+        my $perl = AMOS7::Protocol::P7Syntax::p7_syntax__translate($src);
+        $code{$name} = eval "$pragmas sub {\n# line 1 \"$name\"\n$perl\n}"
+            // die ": cannot compile $name : $EVAL_ERROR\n";
+    }
+    $code{'base.log'}  = sub { shift; say STDERR ': ', shift; return TRUE };
+    $code{'base.logs'} = $code{'base.log'};
+    $code{'base.cfg_bool'} = sub {
+        return ( shift // '' ) =~ m{^(y(es)?|1|5|true|on)$}i ? TRUE : FALSE;
+    };
+    if ( eval { require AMOS7::Assert::Truth; TRUE } ) {
+        $code{'base.assert.harmony'} = sub {
+            my $value = shift // '';
+            return AMOS7::Assert::Truth::is_true( \$value, 1, TRUE );
+        };
+    }
+    my $cfg_file = catfile( $root, qw| cfg zenki v7-zenki zenka.v7 | );
+    if ( open( my $fh, '<', $cfg_file ) ) {
+        while ( my $line = <$fh> ) {
+            next
+                if $line
+                !~ m|^\s*base\.interval\.cfg\.type\.console-tail-read\.(\w+)\s*=\s*([\d.]+)|;
+            $data{'base'}{'interval'}{'cfg'}{'type'}{'console-tail-read'}{$1}
+                = $2;
+        }
+        close($fh);
+    }
+}
+
+sub tail {
+    load_interval();
+    my $cursor = AMOS7::Console::Search::tail_open( path => $path );
+    die ": $cursor->{'error'}\n" if defined $cursor->{'error'};
+    my %state;
+    my $reset = TRUE;
+    $OUTPUT_AUTOFLUSH = 1;
+    $SIG{'INT'} = sub { exit(0) };
+    say ": console-search : tail : $path";
+
+    while (TRUE) {
+        my $delay = $code{'base.interval.next'}->(
+            {   type  => 'console-tail-read',
+                state => \%state,
+                reset => $reset
+            }
+        ) // die ": no interval\n";
+        sleep($delay);
+
+        ## a new cube id [ a cube restart ] : follow the newest console ##
+        if ( defined $console_id and not defined $opt{'id'} ) {
+            my ($newest) = AMOS7::Console::Search::console_ids();
+            if ( defined $newest and $newest ne $console_id ) {
+                $console_id = $newest;
+                $path       = AMOS7::Console::Search::console_path($newest);
+                $cursor     = AMOS7::Console::Search::tail_open(
+                    path => $path,
+                    pos  => 0
+                );
+                say ": console-search : tail : new console $newest";
+            }
+        }
+
+        my $got = AMOS7::Console::Search::tail_read( $cursor, %filter );
+        if ( defined $got->{'error'} ) {
+            say ": console-search : tail : $got->{'error'}";
+            $reset = FALSE;
+            next;
+        }
+        say ": console-search : tail : $got->{'notice'}"
+            if defined $got->{'notice'};
+        show($ARG) foreach @{ $got->{'records'} };
+        $reset = $got->{'lines'} ? TRUE : FALSE;
+    }
+}
+
+#,,,,,.,.,.,.,.,,,..,,,,.,...,.,,,,..,,,,,,,,,..,,...,...,.,,,..,,,.,,,.,,.,,,
+#ZP4ILNDJIXKIXDIAXSICFCY3VCN6RCZYAG7EER5QVSXGDU6UYC4MMEHFTLGVM7YMDIL4XM2GO7WFQ
+#\\\|HZC3R5MLAWGELOZE35DGSGZL24JBGCUK5BLERXXKCCAC3DCQSBI \ / AMOS7 \ YOURUM ::
+#\[7]5UDSM3DS7IP7F4T53YBEMCYLBDK6PKKCBBSHAJLIUPXIGZQE3WBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,12 +1,14 @@
 ## [:< ##
 
 # name  = v7-zenki.cmd.console-search
-# param = <pattern> [ zenka= host= last= plain=1 .. ]
+# param = <pattern> [ zenka= level= window= from= .. ]
 # descr = search the zenka console, match highlighted
 
-## options are peeled only as known key=value words, the rest is the ##
-## pattern [ spaces kept ] -- a '--' word ends the options           ##
-my %known = map { $ARG => TRUE } qw| zenka host last plain nocase from to |;
+## options are peeled only as known key=value words, the rest is the   ##
+## pattern [ spaces kept ] -- a '--' word ends the options. level also ##
+## takes 'level<=1' \ 'level>=2' [ quote it in a shell ]               ##
+my %known = map { $ARG => TRUE }
+    qw| zenka host last plain nocase from to level window window-zenka |;
 my ( %opt, @words );
 my $peel = TRUE;
 foreach my $word ( split( m| |, $call->{'args'} // '' ) ) {
@@ -14,7 +16,11 @@ foreach my $word ( split( m| |, $call->{'args'} // '' ) ) {
         $peel = FALSE;
         next;
     }
-    if ( $peel and $word =~ m|^([a-z]+)=(.*)$| and $known{$1} ) {
+    if ( $peel and $word =~ m{^(level)([<>]=.*)$} ) {
+        $opt{$1} = $2;
+        next;
+    }
+    if ( $peel and $word =~ m|^([a-z][a-z-]*)=(.*)$| and $known{$1} ) {
         $opt{$1} = $2;
         next;
     }
@@ -26,9 +32,10 @@ $pattern =~ s|\s+$||;
 
 return {
     'mode' => qw| false |,
-    'data' => 'pattern or zenka= expected'
+    'data' => 'pattern, zenka=, level= or from= expected'
     }
-    if not length $pattern and not length( $opt{'zenka'} // '' );
+    if not length $pattern
+    and not grep { length( $opt{$ARG} // '' ) } qw| zenka level from to |;
 
 my $path = <v7-zenki.stdout_log.path>
     // return { 'mode' => qw| false |, 'data' => 'no console file open' };
@@ -36,33 +43,51 @@ my $path = <v7-zenki.stdout_log.path>
 <[base.perlmod.load]>->('AMOS7::Console::Search')
     if not <[base.perlmod.loaded]>->('AMOS7::Console::Search');
 
-## bounds : the reply stays small, a literal pattern only               ##
-## [ a runaway regex would stall the zenka that supervises all others ] ##
-my $last = $opt{'last'} // 13;
+## bounds : the reply stays small, a literal pattern only                  ##
+## [ a runaway regex would stall the zenka that supervises all others ] an ##
+## anchor without last= : every match after it, up to the cap              ##
+my $anchored = grep { ( $opt{$ARG} // '' ) =~ m|\D| } qw| from to |;
+my $last     = $opt{'last'} // ( $anchored ? 233 : 13 );
 $last = 13  if $last !~ m|^\d+$| or $last < 1;
 $last = 233 if $last > 233;
+my $window = $opt{'window'} // 0;
+$window = 0  if $window !~ m|^\d+$|;
+$window = 34 if $window > 34;
+
+## note anchors : the store decides a note no longer in the ring ##
+my $notes;
+$notes = <[v7-zenki.console-notes.store]>->(qw| load |)
+    if grep { ( $opt{$ARG} // '' ) =~ m|^note| } qw| from to |;
 
 my $result = AMOS7::Console::Search::search(
-    'path'    => $path,
-    'pattern' => $pattern,
-    'regex'   => FALSE,
-    'nocase'  => $opt{'nocase'} ? TRUE : FALSE,
-    'zenka'   => $opt{'zenka'},
-    'host'    => $opt{'host'},
-    'last'    => $last,
-    'from'    => $opt{'from'},
-    'to'      => $opt{'to'},
+    'path'         => $path,
+    'pattern'      => $pattern,
+    'regex'        => FALSE,
+    'nocase'       => $opt{'nocase'} ? TRUE : FALSE,
+    'zenka'        => $opt{'zenka'},
+    'host'         => $opt{'host'},
+    'level'        => $opt{'level'},
+    'last'         => $last,
+    'from'         => $opt{'from'},
+    'to'           => $opt{'to'},
+    'window'       => $window,
+    'window_zenka' => $opt{'window-zenka'} ? TRUE : FALSE,
+    'notes'        => $notes,
 );
 
 my $plain = $opt{'plain'} ? TRUE : FALSE;
-my $text
-    = AMOS7::Console::Search::header_line( $result, 'pattern' => $pattern )
-    . "\n";
+my $text  = AMOS7::Console::Search::header_line(
+    $result,
+    'pattern'     => $pattern,
+    'last_signal' => $anchored ? TRUE : FALSE
+) . "\n";
 
 return { 'mode' => qw| false |, 'data' => $text }
     if defined $result->{'error'};
 
 foreach my $record ( @{ $result->{'records'} } ) {
+    $text .= AMOS7::Console::Search::separator_line() . "\n"
+        if $record->{'gap_before'};
     $text .= (
         $plain
         ? AMOS7::Console::Search::render_plain($record)
@@ -72,8 +97,8 @@ foreach my $record ( @{ $result->{'records'} } ) {
 
 return { 'mode' => qw| size |, 'data' => $text };
 
-#,,,,,,.,,...,..,,,..,...,,.,,...,..,,,.,,,,.,..,,...,...,.,,,,,.,,.,,..,,..,,
-#PJNU6KCUL3HHAOXSH7M53SFAQPR2Z4GJ3CZ65CKEW4NSDO6KRLESPENSTJXGO5XJQDUU2HA6LASP2
-#\\\|TPOWKBU3EF4TLKUSZTLZYN7CEF4XKA5S4LEN24GUX6FJVN5VCF6 \ / AMOS7 \ YOURUM ::
-#\[7]KO4GQWCD6VSMHM6MONOGLWUSV7EHRPDLAGERVBN6O6VVFBHL7ACI 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,...,..,,,,.,,,.,,.,,...,,.,,.,,,..,,...,...,...,,,,,..,,,,.,..,,
+#MVZ2QWSCXJ3GUECBMDAMW3TD2IGU4WFRSRCAJBPFASCA4DEWV2ZZCNQ7QKI553XUSL4JNV7SWR7LQ
+#\\\|WYDHAHVCS2PWCIY4DCXFHIQKCU6VB2P3WUGPMI2WIPLSCYNCRE2 \ / AMOS7 \ YOURUM ::
+#\[7]ZF5SUCASK7U2HUNEHL7X5NZHF5L3XO4QSAHBENZR2JP6YCCQTEBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

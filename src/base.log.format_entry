@@ -11,19 +11,22 @@ my ( $log_level, $log_msg, $prefix ) = @ARG;
 
 $prefix //= <[log.format_name]>;
 
-## color index per log level [ 0=error 1=default 2=info 3+=debug ] ##
-state @fg_idx = ( 3, 4, 1 );
+## level styles from the one palette table [ AMOS7::Console::Palette ] : ##
+## console-search reads a line's level back by the same table            ##
+## [ 0 = error 1 = default 2 = info 3+ = debug ]                         ##
+state $palette = do { require AMOS7::Console::Palette; TRUE };
+my $style = AMOS7::Console::Palette::level_style($log_level);
 
 return sprintf '%s %s%s%s%s%s',
     $prefix,
-    ( $log_level        ? ''    : $colors{'bold'} ),
-    $colors{ $log_level ? 'B01' : 'B02' },
-    $colors{ 'p7_fg_000' . ( $fg_idx[$log_level] // 0 ) },
+    ( $style->{'bold'} ? $colors{'bold'} : '' ),
+    $colors{ $style->{'bg'} },
+    $colors{ $style->{'fg'} },
     $log_msg,
     $colors{'reset'};
 
-#,,,.,.,.,.,,,..,,.,,,...,,,,,.,,,.,.,.,.,...,..,,...,..,,..,,..,,.,.,,,.,,,,,
-#7MWOIT6B5LWIOIJ3MDSHQ3ZO2MR37GZI4JN2I4ZNZBELNSPZY4BGL53AVRWED3ALAVZZ26A4ETZ3I
-#\\\|WCXQD7A6AJJ6UO7UWQ2OAE6NS7L4DYNDDY4TYAS474YQQOUTBSJ \ / AMOS7 \ YOURUM ::
-#\[7]3PS4ROOFKXVBCKOWHFFVTKGZPV35BXGA4BVINZSPDE7LMCPYSWDA 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,...,.,.,.,,,...,..,,,,,,,,,,.,,,..,,...,...,...,,,,,.,,,..,,...,
+#MXIRCMTWX7UTSRPPSOWO5WY4WVIGDAHJ2X3ZP5MK2Q7CWUTA342CXNKN44OCTHATTI67IDRMBJXBI
+#\\\|6CLXTTR3MWJMUK6VDHFZVTAGPEK2NOMRPPZTSXXMX4QJ7GLLFJL \ / AMOS7 \ YOURUM ::
+#\[7]SINPJ5QZS2KSIIPHWEM4FB7OHSKS4J65ZAOH4DA6LDIR4PNPQIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

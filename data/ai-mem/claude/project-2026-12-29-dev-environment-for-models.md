@@ -1,0 +1,20 @@
+---
+name: dev-environment-for-models
+description: direction : protocol-7 grows a full development environment for any model, tools that think for it where useful
+metadata:
+  type: project
+---
+
+Taeki 2026-12-29 : the tool work of the day [ one-job sign \ commit \ push, reload-plan, console-search + notes, pty-exec, scoped module versions ] points the right way -- eventually any model gets a full protocol-7 development environment that thinks for it where possible or useful.
+
+**Why:** each removed manual step cuts overhead for every later commit and debug session, for every model, not only claude.
+**How to apply:** when a manual routine repeats or a mistake class shows up [ staging lists, wrong remote, forgotten restarts, grep + sed on logs ], propose the tool that removes it ; keep the tools generic, p7c-reachable and in project style so kimi \ local models \ zenki use them too. related [[infrastructure-improvements-early]] [[fix-the-sender-not-the-gate]].
+
+**Converging perspectives [ Taeki, same day ] :** the environment is the same for Taeki, later users and models -- a model developing is always also a full user testing the user environment, so its use speeds up its optimization and makes the work on it easier at once. a UI integration on top makes it a desktop that can optimize itself, without degrading models to silent components : they stay full users and full developers at the same time, self-similarly nested [ the zenka \ child zenka pattern ]. design consequence : no separate "model api" next to the user tools -- one set of tools, faces per need [ like console-search : colour face, plain face, data face ].
+**Two bridge ends [ Taeki, same day ] :** zenki are the other end -- machine-readable functionality lives in them [ commands, records, data faces ], so no separate model api is needed and models are not denied it. the user end of the protocol is already machine readable as human readable [ fixed-shape lines, native formats ]. so : keep user-facing replies regular enough to parse, put richer machine structure into zenka commands, never a second parallel interface.
+
+#,,..,.,.,...,..,,,,,,,.,,.,,,.,.,...,,,,,,,,,..,,...,...,..,,,..,,,.,.,.,.,.,
+#T3FTYTYGPXHPAUU4PB5HMRCX43IVMFBAGBUFZCY6IVGEFQTOE5BTQWKYHPHD7N452CPZ6OLM5MDIY
+#\\\|TJPLEI5R7BENBQVMQQAOJKSQF45LU23X5ST42PRVBH73TME4B3T \ / AMOS7 \ YOURUM ::
+#\[7]J4ECHHR4SDP5XZ6KWLEMMVOYVPZ2VBTIZTK2JABIWJHJSMINZSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
