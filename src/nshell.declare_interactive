@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = nshell.declare_interactive
+# descr = interactive marker for typed lines [ brief 116 ] : nshell's cube
+#         session carries 'select-strm-mode interactive' when stdin and
+#         stdout are a terminal. cube keeps it only for a user session of
+#         the AMOS user [ cube.route.interactive_admin ], then a declared
+#         read of a stopped on-demand zenka typed here starts it. no-tty
+#         debug mode and piped runs send nothing
+
+## start \ wake rules : data/md/design/ZENKA-STOP-AND-WAKE.md -- extend the ##
+## intent declarations, never add a gate here                               ##
+
+return FALSE if <nshell.mode.no_tty_debug>;
+return FALSE if not -t STDIN or not -t STDOUT;
+
+<[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.select-strm-mode |,
+        'call_args' => { 'args' => qw| interactive | },
+    }
+);
+
+return TRUE;
+
+#,,,.,,,.,,..,.,,,...,.,.,,.,,.,,,,..,,.,,,,,,.,.,...,...,.,,,,,.,...,.,.,,,.,
+#QHOWFPYPDJXA4WYNYUYEYOTCAQBLSQUPAVUDIANP62HJEOHUXIPDFF5IA4WBHHE5MUICSMMOEN4BW
+#\\\|PFWPYM6GPGGVSO4AOL6JYH7KPZJGMJWINPLLBGSI7DXUZIN427C \ / AMOS7 \ YOURUM ::
+#\[7]L3RDM6AV2GC4KZF4OS3RUMBR3CPHVR7DSNUMOM46D4LTGLYHOSCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

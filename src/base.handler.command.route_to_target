@@ -112,12 +112,28 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
             undef $target_user;
         }
 
-        ## declared read call [ brief 115 ] : the target lists the command ##
-        ## in 'command.intent.read' -> it never starts the zenka, the      ##
-        ## caller hears at once. no queue entry, no start_once, no         ##
-        ## watchdog. a deeper path or an unlisted word stays work          ##
+        ## declared read call [ brief 115 ] : the target lists the command  ##
+        ## in 'command.intent.read' -> it never starts the zenka, the       ##
+        ## caller hears at once. no queue entry, no start_once, no          ##
+        ## watchdog. a deeper path or an unlisted word stays work start \   ##
+        ## wake rules : data/md/design/ZENKA-STOP-AND-WAKE.md -- extend the ##
+        ## intent declarations, never add a gate here an interactive call   ##
+        ## of the AMOS user turns a declared read into work [ brief 116 ] : ##
+        ## the person typing wants the answer. scripts \ cron \ pipes as    ##
+        ## the same user carry no marker, stay readers                      ##
         my $intent_read = <zenki.virtual>->{$v_id}->{'intent_read'};
+        my $read_as_work;
         if (    ref $intent_read eq qw| HASH |
+            and $command_str !~ m|\.|
+            and $intent_read->{$command_str}
+            and defined $code{'cube.route.interactive_admin'}
+            and <[cube.route.interactive_admin]>->($id) ) {
+            $read_as_work = TRUE;
+            <[base.logs]>->(
+                2, ": read call '%s.%s' : interactive AMOS user, started",
+                $target_name, $command_str
+            );
+        } elsif ( ref $intent_read eq qw| HASH |
             and $command_str !~ m|\.|
             and $intent_read->{$command_str} ) {
             $output->$*
@@ -165,6 +181,12 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
                     'src_cmd_id'  => $cmd_id,
                     'cmd_subname' => $target_subname,
                     'cmd_str'     => $command_str,
+                    ## the note only when this read starts the zenka ##
+                    (   $read_as_work
+                            && !exists <zenki.virtual>->{$v_id}->{'starting'}
+                        ? ( 'read_started' => TRUE )
+                        : ()
+                    ),
                     @cmd_param
                 }
             );
@@ -479,8 +501,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
 return undef;    ##  fell through : caller handles unknown-command  ##
 
-#,,,.,.,.,,.,,.,.,..,,.,,,..,,,,,,,,,,,,,,.,,,..,,...,...,.,.,...,,,,,...,.,.,
-#SRWOFF2LTKFUOX3L25FFSUDZKWHCF7VQBG3N46HE5HKEQWWBDJHN44ZJIRTBGW5J2VMH2A2GBUKBE
-#\\\|5DJCPRTDU6BOJQ2WR3YN7CQORODSNUZXBORDSIDL724YGPCKUTT \ / AMOS7 \ YOURUM ::
-#\[7]TNVQOWIGKIYJYX4WAKMMFVY6A2EVVKWZCQSH7GCIVB6ISJNQOUBA 7  DATA SIGNATURE ::
+#,,.,,...,,.,,..,,,.,,,..,..,,,.,,,..,.,,,.,.,..,,...,...,,,,,.,.,.,.,,,,,,..,
+#76UBLI5RZ6OTMKRESMYD6IBBLNBLVJ2IBXZ6YVZAXNUYNCY56PRY2PRL2ZANEZKKSC46DTTL5PKZ4
+#\\\|NA2D36XFEDYMUUO4PN5ARWJ7I6MSJRMBWIJM6JKNHBIDTFOVCYP \ / AMOS7 \ YOURUM ::
+#\[7]SAOXBYSRZGCUDN3JGG4MWA2ZN63U5J2BBTNJCU4FAU5QVLNYV4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

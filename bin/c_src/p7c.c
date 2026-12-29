@@ -394,6 +394,24 @@ int main( int argc, char * argv[] ) {
     if (getenv("DEBUG"))
         fprintf(stderr, "[select-strm-mode locked] accepted\n");
 
+    /* interactive marker [ brief 116 ] : only when stdin AND stdout are a
+       terminal -- a person typing. scripts, cron, pipes send nothing and
+       stay readers. cube keeps it only for a user session of the AMOS user.
+       an old cube answers FALSE : read and ignored */
+    if ( isatty(STDIN_FILENO) && isatty(STDOUT_FILENO) ) {
+        write( socket_fd, "select-strm-mode interactive\n", 29 );
+        char interactive_line[256] = {0};
+        if (read_line(socket_fd, interactive_line,
+                      sizeof(interactive_line)) < 0) {
+            fprintf(stderr, "error reading interactive marker response\n");
+            close(socket_fd);
+            return 4;
+        }
+        if (getenv("DEBUG"))
+            fprintf(stderr, "[select-strm-mode interactive] %s\n",
+                    interactive_line);
+    }
+
     /* send protocol-7 command string to socket */
     write( socket_fd, cmd_str, strlen(cmd_str) );
     free(cmd_str);

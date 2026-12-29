@@ -1489,6 +1489,42 @@ int main( int argc, char * argv[] ) {
     if (getenv("DEBUG"))
         fprintf(stderr, "[select-strm-mode locked] accepted\n");
 
+    /* interactive marker [ brief 116 ] : only when stdin AND stdout are a
+       terminal -- a person typing. scripts, cron, pipes send nothing and
+       stay readers. the remote cube keeps it only for a user session of its
+       AMOS user. an old cube answers FALSE : read and ignored */
+    if ( isatty(STDIN_FILENO) && isatty(STDOUT_FILENO) ) {
+        static const char interactive_req[] = "select-strm-mode interactive\n";
+        size_t interactive_len = sizeof(interactive_req) - 1;
+        if ( enc_state.enabled ) {
+            if ( lu_send_frame( socket_fd, &enc_state,
+                                (unsigned char *)interactive_req,
+                                interactive_len ) < 0 ) {
+                fprintf(stderr, "error sending encrypted interactive marker\n");
+                free(cmd_str);
+                close(socket_fd);
+                return 4;
+            }
+        } else {
+            write( socket_fd, interactive_req, interactive_len );
+        }
+        char interactive_line[256] = {0};
+        int interactive_ok = enc_state.enabled
+            ? ( lu_read_line( socket_fd, &enc_state, interactive_line,
+                              sizeof(interactive_line) ) > 0 )
+            : ( read_line( socket_fd, interactive_line,
+                           sizeof(interactive_line) ) > 0 );
+        if ( ! interactive_ok ) {
+            fprintf(stderr, "error reading interactive marker response\n");
+            free(cmd_str);
+            close(socket_fd);
+            return 4;
+        }
+        if (getenv("DEBUG"))
+            fprintf(stderr, "[select-strm-mode interactive] %s\n",
+                    interactive_line);
+    }
+
     /* send protocol-7 command string to socket [ encrypted when upgraded ] */
     if ( enc_state.enabled ) {
         if ( lu_send_frame( socket_fd, &enc_state, (unsigned char *)cmd_str,

@@ -162,6 +162,13 @@ while ($connect) {
         $shell_sock = shell_auth( $shell_sock, login_prompt() );
     }
 
+    ## interactive marker [ brief 116 ] : typed lines on a terminal. cube ##
+    ## keeps it only for the AMOS user, its one-line answer is read here  ##
+    if ( $shell_sock and !$no_tty and -t STDIN and -t STDOUT ) {
+        s_write( $shell_sock, "select-strm-mode interactive\n" );
+        my $marker_answer = <$shell_sock>;
+    }
+
 # Initialize Term::ReadLine after authentication (AMOS7::TERM no longer needed)
     if ( !$no_tty and !defined $term ) {
         $term = new Term::ReadLine('protocol-7.shell');
@@ -891,8 +898,8 @@ sub decrypt_message {
     return $success ? $plaintext : undef;
 }
 
-#,,,,,,..,.,.,,,.,..,,,..,.,,,.,,,...,,.,,.,,,..,,...,...,...,,,.,,..,..,,...,
-#OWFCUF3KBRHRVJ4YEPB3QN4QPWUW4XNEUEN76JJKLAL2QMMJQ2UJGF6FCYKBUYUT7SYKRCO5D42NW
-#\\\|NFCRQ624UBPIQIGORWRZOVUBXJBPEJNXH3XP23LJFVI5PA3MGSB \ / AMOS7 \ YOURUM ::
-#\[7]FZNW4E6ZR6G66C7OAVQNG2OIMRGTOIQIXYXRWYGD47626MV5CEDQ 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,,,,,,,,,,.,,,,.,,,,,..,,.,.,,.,,..,,...,...,,..,.,,,...,,..,,,.,
+#PF4IHZNBREAJ4HRQDS43RZAFIKD6JY3DQ7FJYVYAVPRAJIR4JU47IOCP452CIYBJJHZH5ZTUDVIFS
+#\\\|J7W4O22ZP7AWWURFHNFFEH5XYZHGM2O5XS6LLLYX4IVEYNAYRTD \ / AMOS7 \ YOURUM ::
+#\[7]ZMHJYSLHU4UFQAKTF7Q2NURF424QKPJ5QY2EITKMNK5FBIQ6MACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

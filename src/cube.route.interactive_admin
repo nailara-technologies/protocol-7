@@ -1,0 +1,38 @@
+## [:< ##
+
+# name   = cube.route.interactive_admin
+# descr  = TRUE when a cube session is an interactive call of the AMOS user :
+#          the session set 'select-strm-mode interactive' [ p7c \ p-7-r on a
+#          terminal, nshell typed lines ], is a user session [ auth method
+#          not zenka ] and its user is the AMOS user [ bare or 'unix-' ].
+#          a marker from any other session never counts [ brief 116 ]
+# param  = cube session id
+# return = TRUE \ FALSE
+
+## start \ wake rules : data/md/design/ZENKA-STOP-AND-WAKE.md -- extend the ##
+## intent declarations, never add a gate here                               ##
+
+my $sid = shift // return FALSE;
+
+my $session = $data{'session'}{$sid};
+return FALSE if ref $session ne qw| HASH |;
+return FALSE if not $session->{'interactive'};
+
+my $auth = ref $session->{'auth'} eq qw| HASH | ? $session->{'auth'} : {};
+return FALSE if ( $auth->{'method'} // '' ) eq qw| zenka |;
+
+my $amos_user = <system.AMOS-user> // '';
+return FALSE if not length $amos_user;
+
+( my $user = $session->{'user'} // '' ) =~ s|\[[^\]]*\]\z||;
+return TRUE
+    if $user eq $amos_user
+    or $user eq sprintf( qw| unix-%s |, $amos_user );
+
+return FALSE;
+
+#,,..,,.,,,,,,.,.,.,.,.,.,,,,,,,,,...,.,.,.,.,.,.,...,...,.,.,.,,,,..,,..,..,,
+#TS5QQNUCHRYOOVJ2AGGMXSUJQXALDXQSE36ZB7ON3GUIVXJQ3Q4NY2V4N6KAGRJZRC6ZMCVOXYGKO
+#\\\|DWMZUZGKU5HIGRVCLFG53EQJSDB3FBQNGDZX3ZOZWJCDIQZD5ET \ / AMOS7 \ YOURUM ::
+#\[7]QNENJSBND4BUQXOBBJFABN2NO6DE47IMIVVGKIGPCLAGMKGJ3OBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

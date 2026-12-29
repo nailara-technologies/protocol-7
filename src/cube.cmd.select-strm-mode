@@ -2,7 +2,9 @@
 
 # name  = cube.cmd.select-strm-mode
 # descr = Select STRM response mode for current session
-# param = [locked|normal]
+# param = [locked|normal|interactive]
+#         interactive : the interactive marker of p7c \ p-7-r on a
+#         terminal and nshell typed lines [ brief 116 ], strm-mode unchanged
 # return = { mode => 'true', data => 'strm-mode [locked|normal]' }
 
 my $sid     = $call->{'session_id'};
@@ -19,15 +21,36 @@ if ( length $mode and $mode eq qw| locked | ) {
     <[base.logs]>->( 2, "[%d] strm-mode set to normal", $sid );
     return { 'mode' => qw| true |, 'data' => 'strm-mode [normal]' };
 
+} elsif ( length $mode and $mode eq qw| interactive | ) {
+
+    ## start \ wake rules : data/md/design/ZENKA-STOP-AND-WAKE.md -- extend ##
+    ## the intent declarations, never add a gate here                       ##
+
+    ## kept only for a user session of the AMOS user : any other session    ##
+    ## gets TRUE as well [ nothing to learn from a refusal ], the marker is ##
+    ## ignored and logged                                                   ##
+    $session->{'interactive'} = TRUE;
+    if (   not defined $code{'cube.route.interactive_admin'}
+        or not <[cube.route.interactive_admin]>->($sid) ) {
+        delete $session->{'interactive'};
+        <[base.logs]>->(
+            2, "[%d] interactive marker ignored [ not an AMOS user session ]",
+            $sid
+        );
+        return { 'mode' => qw| true |, 'data' => 'interactive [ ignored ]' };
+    }
+    <[base.logs]>->( 2, "[%d] interactive session [ AMOS user ]", $sid );
+    return { 'mode' => qw| true |, 'data' => 'interactive' };
+
 } else {
     return {
         'mode' => qw| false |,
-        'data' => 'expected [locked|normal] to select strm-mode'
+        'data' => 'expected [locked|normal|interactive] to select strm-mode'
     };
 }
 
-#,,..,,,.,..,,,.,,.,.,..,,...,.,.,..,,,,,,..,,..,,...,...,.,,,,,,,.,.,.,.,,..,
-#MAQF4KWIKGWN3OQW4TYEPCHWSEOYIU6UJVMD3GAOYY3SB2GERJ6PMTCI2SQQTVQIPT3LB4EIYGMKY
-#\\\|TFCJNPNPDZEHT3RDKGZX4CGGG2LPFPUI56QTTWQXWNVPBJX4MBQ \ / AMOS7 \ YOURUM ::
-#\[7]LI4IQIKQFO2UR6FCK2SQNMZNA3TSWZOXXDQVJOHFWEWKL7YAA6BA 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,.,.,...,,,,,,,,,,.,,,,.,,,,,.,,,..,,...,..,,..,,.,.,,.,,.,,,,,,,
+#CZOHKI6QQHN3LMYEF67355ANQSRFKYLLQCICNJOTBGSJDR5P6KHIT72KEUAWN2QWOGHYNHM7ERV4E
+#\\\|ZP3DY3SEEO7QUAC6YGNI5IS5MZND5OQDORE4O2GZSTJ6FHMGSNZ \ / AMOS7 \ YOURUM ::
+#\[7]7WJDE6HX2UHNEMSIRTE7PSSIYEDOVK3YYZFQOKNDIEGW5LGXKQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

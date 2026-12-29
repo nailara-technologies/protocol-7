@@ -97,6 +97,33 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
         );
         my $target_cmd_id = $route->{'target'}->{'cmd_id'};    ## numerical ##
 
+        ## an interactive read of the AMOS user started this zenka      ##
+        ## [ brief 116 ] : the TRUE \ FALSE \ SIZE reply carries a note ##
+        ## through the route's filter hook                              ##
+        ## [ base.handler.command.process_reply ]                       ##
+        $route->{'hook_data'} = {
+            'mode'    => qr{\A(?:TRUE|FALSE|SIZE)\z},
+            'data'    => { 'name' => $zenka_name },
+            'handler' => sub {
+                my $hook = shift;
+                my $args = $hook->{'args'};
+                my $note = sprintf "[ '%s' started for your read ]",
+                    $hook->{'data'}->{'name'};
+                if ( $hook->{'mode'} eq qw| SIZE | ) {    ## own line ##
+                    $args->$* //= '';
+                    $args->$* .= "\n"
+                        if length $args->$* and $args->$* !~ m|\n\z|;
+                    $args->$* .= "$note\n";
+                } else {
+                    $args->$*
+                        = defined $args->$* && length $args->$*
+                        ? sprintf( '%s %s', $args->$*, $note )
+                        : $note;
+                }
+            }
+            }
+            if $element->{'read_started'} and ref $route eq qw| HASH |;
+
         ### sending to arrived zenka ###
 
         ## the caller field, as route_to_target writes it [ cube only ] ##
@@ -152,8 +179,8 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
     }
 }
 
-#,,..,..,,..,,,.,,.,.,,,.,,,,,,,,,,.,,,.,,,,,,..,,...,...,,,,,.,.,...,,.,,...,
-#FVPMLRJYWJMQ5JQ6COSLLIUYZJXQOWLVHNU67YVYNU5YTCRPJ5CODGICYAIIMV6CNI3KTTAV7TTNY
-#\\\|5J6WID5ONM2KL7JJYZXCWDGVNKQARLNNATCV7TPDUVCKPMGJQG4 \ / AMOS7 \ YOURUM ::
-#\[7]F2ABJBWXHXQYZPADJ3KITDGMNXRCFQXPVEHXJLMTRFITDZPZ7OBY 7  DATA SIGNATURE ::
+#,,..,...,,..,,.,,,.,,...,...,...,..,,,,.,.,.,..,,...,...,,,.,,..,...,,..,.,.,
+#HWLMUXNHLBWY5NW35SHTBGX4XQLSBJGDNBIN4XJESFNUK6RLOQOYRLNAM4TL263NMZNIWLPM3RGPC
+#\\\|H5FENXWBGBTMTM5WBEYLAIG6QFFMF4VCRVWLPYN6CKL53UBID57 \ / AMOS7 \ YOURUM ::
+#\[7]HWG6DXJSM464SBMAV6XH2EJHMDURJFPYE3Q526VR4TN7GM3UAGDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

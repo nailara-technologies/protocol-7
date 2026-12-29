@@ -180,6 +180,16 @@ if ( $cmd =~ m,^(TRUE|FALSE|WAIT|SIZE|CHRSIZE|STRM|STRM-SIZE|GET|TERM)$, ) {
                                 );
                             }
                         } else {    ## sending SIZE reply to target ##
+                            ## the route's filter hook, as for TRUE \ FALSE ##
+                            ## [ brief 116 note ], emit counts the bytes    ##
+                            $route->{'hook_data'}->{'handler'}->(
+                                {   'mode' => $cmd,
+                                    'args' => \$data_reply,
+                                    'data' => $route->{'hook_data'}->{'data'}
+                                }
+                                )
+                                if defined $route->{'hook_data'}
+                                and $cmd =~ $route->{'hook_data'}->{'mode'};
                             <[base.stream.emit]>->(
                                 {   'sid'    => $route->{'source'}->{'sid'},
                                     'cmd_id' =>
@@ -1360,8 +1370,8 @@ UNKNOWN_TYPE_HANDLED:
 
 return 0;    ##  command complete  ##
 
-#,,..,,..,,..,,,,,,..,.,.,.,.,,,.,,..,,..,.,,,..,,...,...,,.,,,..,,.,,,,,,,,.,
-#JI6CKHHIFEOZV46LMQ6TM7WPGVGPOIVAQ5MSNZIUO3GU5XFJ6EYLWLXVIRBE4E36BCQKCSOM2JPQA
-#\\\|RRQELW33ONEQ4B52EYXFWVXXVTVOUYMALXP4BJMZ6RY5OTK5BLM \ / AMOS7 \ YOURUM ::
-#\[7]LHQUAZAK3HCSYNS4BKPX34EEWUE2VS6ZXLQDKYM5LYOBKJ3UB4DI 7  DATA SIGNATURE ::
+#,,,,,..,,...,.,,,,.,,,,.,,,,,,.,,,,,,.,,,,,,,..,,...,..,,.,,,,,.,,,,,.,,,,..,
+#MATP453P7CCCDBYMT4BVFQHO2XUUMXVPW7IV7LME5W6ML4ESW6XHAYTQGD5MQVRKSC5NEHBKGGCLS
+#\\\|WHUKGFHLVMSRU4DEIWUTXN6FJXKIAJPZDJG7L6ZMDLSKSPVXDBM \ / AMOS7 \ YOURUM ::
+#\[7]6WJY563SYOW5OP6LXPEEEGY723E6STLF7E3IQB6R2ILSBEAFF4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
