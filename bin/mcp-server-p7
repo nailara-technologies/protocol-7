@@ -341,7 +341,8 @@ my @external_tools = (
             . '+ result. holds no key and cannot answer the prompt. with '
             . 'a message : one job from approval to pushed commit [ the '
             . 'exact signed + version + unsigned paths staged, committed '
-            . 'via bin/dev/p7-commit, pushed to hub ].',
+            . 'via bin/dev/p7-commit, pushed to the branch push remote '
+            . '].',
         'params' => [
             [   'paths',
                 'repo-relative files to sign, '
@@ -380,8 +381,8 @@ my @external_tools = (
                 0
             ],
             [   'push',
-                'with message : push to hub, the current branch '
-                    . '[ default true ] ; false stops at the commit',
+                'with message : push the current branch to its push '
+                    . 'remote [ default true ] ; false stops at the commit',
                 0
             ],
         ],
@@ -7795,8 +7796,8 @@ sub log_msg {
     printf STDERR "[mcp-server-p7] %s\n", $msg;
 }
 
-#,,,,,,,,,..,,,.,,.,,,,,.,,,.,,..,...,...,.,,,..,,...,...,..,,..,,,..,.,,,,,.,
-#FS3AOMNBQZ7LSVAUVIUNWTH5BERSPUCAICE2HTIR6X4YKSNTYQCNOAFYQV5FAETDGERPFZYSVU6ZA
-#\\\|HESTVHYEGNIU3BXVZJMTF7JRZNCZHMHOPNN72K42OKQJS33RJHI \ / AMOS7 \ YOURUM ::
-#\[7]QP2YIJKUNUCUR5PC4SQOGET2HKEMCPPQGJFR4M6G3OY3T73EJ6BI 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,,,.,,,,,,,,,...,,,,,,.,,..,,,,,,..,,...,...,.,.,,,.,.,.,..,,,,,,
+#YNMPGWX5MKURYJGQGTX2WI35N2HJLMKB4A5532RVZ5O6CPK3YVV7NEWBZQ72U5ZAYAKHG4UF3B7H2
+#\\\|TXYY47MC7G2G4IYT4MDZG7P7R5OZX7JNYKQBS6FIQOUZ2AUCOWZ \ / AMOS7 \ YOURUM ::
+#\[7]MEEE2AZ2CAMNZBVZ6ATUWITVAZJWWD4Q3JIQKNLC4E2VMH2P6KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

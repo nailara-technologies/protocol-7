@@ -50,7 +50,8 @@ use warnings;
 ## -unsigned <path> : committed without a signature
 ## [ C, lua, fixtures, templates ] -- checked before the approval prompt by
 ## bin/dev/git-hooks/pre-commit -dry-check, a refusal names the file
-## -no-push : stop at the commit [ default : git push hub <current branch> ]
+## -no-push : stop at the commit
+## [ default : push the current branch to its push remote ]
 ##
 ## with a message the run stages nothing itself [ no :stage: ] : after
 ## approved it stages EXACTLY the signed paths + the version \ plan files it
@@ -361,7 +362,8 @@ sub commit_chain {
     );
     finish() if $no_push;
 
-    ## push : the hub remote, the current branch ##
+    ## push : the current branch to its push remote [ git's own order : ##
+    ## branch.<b>.pushRemote, remote.pushDefault, the upstream remote ] ##
     my ( $branch, $branch_rc )
         = run_capture( undef, qw| git rev-parse --abbrev-ref HEAD | );
     chomp $branch;
@@ -372,7 +374,24 @@ sub commit_chain {
         if $branch_rc != 0
         or $branch eq qw| HEAD |
         or not length $branch;
-    my $remote = qw| hub |;
+    my $remote = q||;
+    foreach my $ask (
+        [ qw| git config --get |, "branch.$branch.pushRemote" ],
+        [qw| git config --get remote.pushDefault |],
+        [ qw| git config --get |, "branch.$branch.remote" ],
+    ) {
+        my ( $name, $ask_rc ) = run_capture( undef, @{$ask} );
+        chomp $name;
+        if ( $ask_rc == 0 and length $name and $name ne q|.| ) {
+            $remote = $name;
+            last;
+        }
+    }
+    finish(
+        qw| status |      => qw| push-failed |,
+        qw| push_report | => "no push remote for $branch [ set an "
+            . "upstream or branch.$branch.pushRemote ]"
+    ) if not length $remote;
     ( $out, $rc ) = run_capture( undef, qw| git push -q |, $remote, $branch );
     finish(
         qw| status |      => qw| push-failed |,
@@ -887,8 +906,8 @@ finish(
     qw| report | => $report
 );
 
-#,,,.,...,,,,,..,,,.,,.,,,..,,,..,,..,,,.,.,,,..,,...,...,,..,...,...,,..,..,,
-#Y2FO3UFGVKSJRL2N23UESCS6JXT4GUSL4EW42B74MJYIR7ZGKX2QFQVOUE7MC53ZRYEUXOJT7DN7E
-#\\\|DWZAP7IOQNUII7QURU44VPWUSIQYK6IGHHFVSVTCXAALR6A7YOJ \ / AMOS7 \ YOURUM ::
-#\[7]WDXRDYSDBZDIF3VOHPSF6UNLVDEYUWLFPULQNCDHCYRQ2CJRGICA 7  DATA SIGNATURE ::
+#,,..,,..,,,.,,,,,,.,,,,.,.,,,,..,.,.,..,,...,..,,...,...,,.,,,.,,,.,,,.,,..,,
+#2MDTB5HPEVFKFLO56XHNYCL7FC6SXQ7CT4ETW3H72MBQHYYFHJC5YCW5JF5ZOYCW5R5QWGLAEU6UM
+#\\\|4OE2JRW3D5FR2CVEFKQWIHXWCGN6BXI4BX5RK4NDGR6HK4GBHUX \ / AMOS7 \ YOURUM ::
+#\[7]CCKM77TCXK42QAWIGUOVRVVI6KBDPMDPCF2TLWA5AQLNSRNKVUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -200,6 +200,10 @@ sub make_tree {
     my $hub = "$tree-hub.git";
     system( qw| git init -q --bare |, $hub ) == 0 or die 'git init bare';
     git( $tree, qw| remote add hub |, $hub );
+    ## the push remote comes from git config, never a fixed name ##
+    my $branch_name = qx|git -C $tree rev-parse --abbrev-ref HEAD|;
+    chomp $branch_name;
+    git( $tree, qw| config |, "branch.$branch_name.pushRemote", qw| hub | );
     ## work that is not this commit's : modified, unstaged ##
     put_file( catfile( $tree, qw| src other.work | ),   "other changed\n" );
     put_file( catfile( $tree, qw| src example.one | ),  "one changed\n" );
@@ -488,8 +492,8 @@ sub run_job {
 
 done_testing();
 
-#,,,,,,.,,.,.,.,.,,.,,,,.,...,...,.,,,,,.,,,,,..,,...,...,..,,,,,,..,,...,,,.,
-#2ODE32OE3GJ6PR25AUKSQZHPK4EFZRUU3NSU2JU2M6YRRNO6YW6ZUYSWNIOAEEUR44AXXL2PNLERA
-#\\\|UCC2IHWJN7TPV3RQFKPMXXR4NHW2WDH5UFOFGOPP75V6WJLR2HK \ / AMOS7 \ YOURUM ::
-#\[7]L37BS6YF6K7YMSLYTFFOP4NWTPOX4JYM3CNCAONDTRTAPHJKUUAY 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,,..,..,,.,,,..,,..,,,,.,.,,,,.,,..,,...,...,...,..,,..,,,,.,.,.,
+#FTX2R5FMC3NQJLH3L6LG5RLOBIV2MICGVVMDXGWOHPSWM5B2SD7KUW6RMDLEIELCZRXHHQKDEFIR4
+#\\\|UYXDHLTQQHZ2QXPB3LMOGKSXNUHK6SMZU4NN2DZCLUBUXDVPGBI \ / AMOS7 \ YOURUM ::
+#\[7]NT67MZTDXPPG66SZVO4ILS64KDEHPJQB3W4PI2GJWXTIM4KNAQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
