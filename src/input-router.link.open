@@ -10,6 +10,8 @@ my $known_sid = <input-router.link.sid>;
 return TRUE if defined $known_sid and exists $data{'session'}{$known_sid};
 ## an ssh stream is waiting for the peer's banner [ handler.link-banner ] ##
 return TRUE if defined <input-router.link.pending>;
+## routed over the pair's one external link [ below ] : probing or up ##
+return TRUE if ( <input-router.link.mode> // '' ) eq qw| routed |;
 
 ## role 'input' first [ host-edit add-link : input-router only ], then a ##
 ## role 'link' record [ the external supervisor manages those as well ]  ##
@@ -51,6 +53,50 @@ if ( ref $record ne 'HASH' ) {
     return FALSE;
 }
 <input-router.link.missing-reported> = undef;
+
+## one link per host pair : a record with role 'link' is dialed by the   ##
+## external link supervisor, frames route over it as                     ##
+## external.<peer>.input-router.frame -- no second ssh, no second auth [ ##
+## the external zenka's link state decides, a refused route reply fences ##
+## and comes back here, input-router.handler.reply ]                     ##
+my @roles
+    = ref $record->{'fields'}{'roles'} eq qw| ARRAY |
+    ? @{ $record->{'fields'}{'roles'} }
+    : ();
+if ( grep { $ARG eq qw| link | } @roles ) {
+    <input-router.link.mode>  = qw| routed |;
+    <input-router.link.route> = "external.$peer";
+    <input-router.link.state> = qw| connecting |;
+    ## one probe : an invalid frame [ no seq ] the peer refuses without a ##
+    ## state change -- any status= reply proves the path                  ##
+    ## [ input-router.handler.route-probe ]                               ##
+    my $probe = <[protocol-7.route-send]>->(
+        {   'command'   => "external.$peer.input-router.frame",
+            'call_args' => {
+                'param' => {
+                    'kind'   => qw| probe |,
+                    'source' => <input-router.cfg.local-host> // '',
+                    'target' => $peer,
+                    'epoch'  => qw| probe |,
+                }
+            },
+            'reply' =>
+                { 'handler' => qw| input-router.handler.route-probe | },
+        }
+    );
+    if ( not $probe ) {
+        <[input-router.link.retry_down]>->( 'route-send-failed', FALSE );
+        return FALSE;
+    }
+    <[input-router.timer.arm]>->(
+        {   'name'    => 'route-wait',
+            'type'    => 'input-link-wait',
+            'reset'   => FALSE,
+            'handler' => qw| input-router.handler.route-wait |,
+        }
+    );
+    return TRUE;
+}
 
 my $fields = $record->{'fields'};
 my ( $host, $port ) = <[link.record.cube_port]>->($fields);
@@ -136,8 +182,8 @@ $link->{'watcher'} = <[event.add_io]>->(
 );
 return TRUE;
 
-#,,,.,.,,,..,,.,,,.,.,..,,.,.,,.,,,,.,..,,...,..,,...,...,...,..,,.,.,,,,,...,
-#GD3AHU54FQY54FORSVO344EAWSPP723UAPZF3YGPMJA3IFKHQKCOFF23YOF277RU2NJOANMX5I4MQ
-#\\\|UG3LLDTBUXWEDIETFP7F52NZSTYAAB4UZO5YF447ZXLUFOPHWSF \ / AMOS7 \ YOURUM ::
-#\[7]WCVB7POMNSNXBXN5EDMBUUMJ2W7JNLFCQ3GGDYC6L6M2XYXFSCAY 7  DATA SIGNATURE ::
+#,,,.,...,.,,,.,.,,.,,,,,,,.,,.,.,,,.,.,,,,..,..,,...,...,.,,,...,...,,,,,,..,
+#FF6NAFNEBPV7URDCEOGTFSF5APE64LDIBFAKTOUDFL26TXABWBO6IIWFEUM4Y47OUMHYG277QRYUO
+#\\\|SZ6CSD5627BZFZDEKQ5IEYXCAHKSYT5PWMIP53FSOH46YU7YDZQ \ / AMOS7 \ YOURUM ::
+#\[7]KZMWQOIKM34RKLYB6OYOM4V72AKZTZPG6JTXQVN4UHB5LHHHYSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

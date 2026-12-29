@@ -6,7 +6,10 @@
 # reads only this zenka's config, the host records and the link state :
 # no probe, no connect [ reachability is the last link result ]. works
 # without an input session [ a failed X11 start still answers ].
-# lines : '<item> : ok|missing|wait|note : <detail>'.
+# lines : '<item> : ok|missing|wait|note : <detail>'. one link per host
+# pair [ brief 114 ] : a record with roles 'link input' is dialed by the
+# external zenka, input-router frames and vnc-adapter commands route over
+# it [ external.<peer>.* ] -- the 'vnc' line reports that second user.
 
 my $cfg       = <input-router.cfg>       // {};
 my $local     = $cfg->{'local-host'}     // '';
@@ -125,12 +128,21 @@ if ( not $starts ) {
         $add->(
             qw| record |,
             qw| missing |,
-            "no host record $peer [ p7-host-edit "
-                . "add-link $peer <ssh-alias> [ cube-port ] ]"
+            "no host record $peer [ ./bin/Protocol-7 host-edit "
+                . "add-link $peer <ssh-alias> [ cube-port [ link-user ] ] ]"
+        );
+        $add->(
+            qw| vnc |, qw| missing |,
+            "no host record $peer : vnc-adapter routes over external.$peer"
         );
     } else {
         my $fields = $record->{'fields'};
         my ( $host, $port ) = <[link.record.cube_port]>->($fields);
+        my @roles
+            = ref $fields->{'roles'} eq 'ARRAY'
+            ? @{ $fields->{'roles'} }
+            : ();
+        my $shared = grep { $ARG eq 'link' } @roles;
         my @transports
             = ref $fields->{'transports'} eq 'ARRAY'
             ? @{ $fields->{'transports'} }
@@ -144,24 +156,50 @@ if ( not $starts ) {
             ? ( qw| missing |, 'transport ssh-w without an ssh target' )
             : ( qw| ok |,
                 sprintf(
-                    'transports %s - ssh %s - cube port %s',
+                    'transports %s - ssh %s - cube port %s - roles %s',
                     @transports ? "@transports" : 'default',
                     length $ssh ? $ssh          : 'none',
-                    $port
+                    $port,
+                    @roles ? "@roles" : 'none'
                 )
             )
         );
+        ## the second user of the one link : ok once the route answered ##
+        my $routed_up = ( <input-router.link.state> // '' ) eq 'routed';
+        $add->(
+            qw| vnc |,
+            ( $shared and $routed_up )
+            ? ( qw| ok |, "external.$peer.vnc-adapter over the same link" )
+            : $shared ? (
+                qw| missing |,
+                "external.$peer not answering yet "
+                    . '[ see link, external.list links ]'
+                )
+            : ( qw| missing |,
+                "role link absent : input-router keeps its own link, "
+                    . "vnc-adapter needs external.$peer [ re-run add-link ]"
+            )
+        );
         my $as_user = $fields->{'link_user'} // '';
-        $as_user = $cfg->{'link-user'} // '' if not length $as_user;
+        $as_user = $cfg->{'link-user'} // ''
+            if not length $as_user and not $shared;
         $add->(
             qw| link-user |,
-            !length $as_user ? ( qw| missing |, 'record and cfg empty' )
+            ( !length $as_user and $shared )
+            ? ( qw| note |, 'record empty : external.cfg.link_user decides' )
+            : !length $as_user ? ( qw| missing |, 'record and cfg empty' )
             : $as_user =~ m{\Ahost-[ab]-link\z}
             ? ( qw| missing |, "placeholder $as_user" )
             : ( qw| ok |, "$as_user [ needs a grant on the cube of $peer ]" )
         );
 
-        if ( defined $port ) {
+        if ( defined $port and $shared ) {
+            $add->(
+                qw| pin |,
+                qw| note |,
+                "${peer}_$port kept by the external zenka [ protocol-7 user ]"
+            );
+        } elsif ( defined $port ) {
             my $pin = sprintf '%s/.n/remote-keys/servers/%s_%d.public',
                 <[base.get_homedir]> // '', $peer, $port;
             $add->(
@@ -177,8 +215,9 @@ if ( not $starts ) {
     my $detail  = <input-router.link.last-detail>  // '';
     $add->(
         qw| link |,
-        $state eq 'up'
-        ? ( qw| ok |, 'encrypted link up' )
+        $state eq 'up' ? ( qw| ok |, 'encrypted link up' )
+        : $state eq 'routed'
+        ? ( qw| ok |, "routed over external.$peer [ external.list links ]" )
         : ( qw| missing |,
             join( ' ',
                 "state $state",
@@ -193,8 +232,8 @@ unshift @lines,
     $local, $peer, $missing ? "$missing missing" : 'complete' );
 return { 'mode' => qw| true |, 'data' => join( qq|\n|, @lines ) };
 
-#,,,.,...,,,,,,,,,.,,,,,.,...,,,.,,,.,,.,,.,.,..,,...,...,..,,.,.,,.,,,,,,...,
-#BZ3UHOZJ43OSBYTZ7H3L2TZIXNQMN3QS3Z7R2QTWV3SZB5O3RQY2GFM6R42KFV5PCGBGODZEHOU2M
-#\\\|DW6KA6XYKJQPJF7JU7ORMOV4CHIKOIBOZTOX3SLR2GDPZYYFG6J \ / AMOS7 \ YOURUM ::
-#\[7]VCWQ4DPWGX7KBNUINXBG5DVYFYRP5NXLY7ZN4J2O54TNZIU7U6CQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,..,,...,.,,,,,.,..,,..,,,..,.,,,..,,...,...,...,,.,,,,,,,,,,...,
+#GGYYPKRGPQP46BMMVK7JM6ZE7VJT5ZFCJWYC7ZN4ZYM7SPISOJY27IKNDEMRGZLYET4HP3HGYDS4I
+#\\\|ZLREP3JZL4D2WOILEJD26VWRK6BA6V4TH3N4E4E6XZKEJTKCBPQ \ / AMOS7 \ YOURUM ::
+#\[7]ZD5ZTJHE773HR7JXVQQH76KC3G6OZAN7SHJYQOHVLEU2IF22CICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

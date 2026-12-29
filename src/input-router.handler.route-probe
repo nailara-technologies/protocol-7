@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = input-router.handler.route-probe
+# descr = the routed pair answered the probe : the one link carries frames
+#
+# input-router.link.open sends one deliberately invalid frame over
+# external.<peer>.input-router.frame [ no seq : the peer's
+# receive_frame refuses it before any state change ]. any 'status='
+# reply proves the whole path [ local cube, external, the link, the
+# peer cube, the peer input-router ]. no 'status=' : the route itself
+# refused [ external link down, client not present, an access rule ].
+
+my $info = shift // {};
+return FALSE if ( <input-router.link.mode>  // '' ) ne qw| routed |;
+return FALSE if ( <input-router.link.state> // '' ) ne qw| connecting |;
+<[input-router.timer.cancel]>->('route-wait');
+
+my $text = $info->{'call_args'}{'args'} // '';
+$text = '' if ref $text;
+my $peer = <input-router.cfg.peer-host> // '';
+
+if ( $text !~ m{\bstatus=} ) {
+    <[base.logs]>->(
+        1,     'input-router : route to %s refused [ %s ]',
+        $peer, length $text ? $text : 'no detail'
+    );
+    <input-router.link.last-detail> = length $text ? $text : undef;
+    return <[input-router.link.retry_down]>->( 'route-refused', FALSE );
+}
+
+my ($reason) = $text =~ m{\breason=([^\s]+)};
+$reason //= '';
+<input-router.link.state>        = qw| routed |;
+<input-router.link.last-failure> = undef;
+## a refusal other than the probe's own is worth a look [ no-grant .. ] ##
+<input-router.link.last-detail>
+    = ( length $reason and $reason ne qw| invalid-frame | )
+    ? "peer answered $reason"
+    : undef;
+my $timers = <input-router.timers> //= {};
+$timers->{'link-retry'}{'interval'} = {};
+$timers->{'route-wait'}{'interval'} = {};
+<[input-router.timer.cancel]>->('link-retry');
+<[base.logs]>->(
+    1,     'input-router : %s answers over the external link [ external.%s ]',
+    $peer, $peer
+);
+return TRUE;
+
+#,,..,.,,,,.,,..,,,,,,.,.,...,,..,.,.,.,.,.,.,..,,...,...,.,.,..,,,..,,..,,,,,
+#IWOUUSGN5QSOAOFG3CVA2ENHXG7ZKNKQ4IRZ4XWZDSDANZZI5NSHTDUKJ37LC6VM6XK34GANSUKIA
+#\\\|HJT65XRPMIEJ67UCZTXK2KEKJPCJXRETPIFL3QGVFIVM3KJBR7H \ / AMOS7 \ YOURUM ::
+#\[7]CXRS4EKFSSEK4EDPWWAPA63ENKIICCBOI7Q7EFMRJGTYK73LZKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

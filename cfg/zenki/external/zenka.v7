@@ -22,7 +22,10 @@ access.cmd.usr.cube    = verify-instance commands heart working reload subname \
                          *.task.claim *.task.start *.task.show \
                          *.task.complete *.task.fail *.task.queue \
                          *.task.next *.task.subscribe *.task.touch \
-                         *.task.release
+                         *.task.release \
+                         *.input-router.frame \
+                         *.vnc-adapter.share *.vnc-adapter.share-secret \
+                         *.vnc-adapter.stop *.vnc-adapter.status
 
 ## devmod commands : only reachable while devmod is loaded on this zenka ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant      ##
@@ -45,6 +48,10 @@ access.devcmd.usr.cube = devmod:*
 ## [ 27 s still dropped zulum once during renders, 2026-12-06 : 32 s ]   ##
 link.cfg.timeout = 32
 
+## *.input-router.frame \ *.vnc-adapter.* : the one link per host pair     ##
+## [ brief 114, INPUT-ROUTER-PAIRING.md ] -- the peer's cube grant for the ##
+## link label decides what really runs                                     ##
+
 ## *.task.* : a remote task worker's claims through a managed link       ##
 ## [ the task-worker grant on the REMOTE cube decides what really runs ] ##
 
@@ -64,8 +71,8 @@ link.cfg.timeout = 32
 
 [zenka.loop]
 
-#,,,.,.,.,,..,.,.,...,...,.,.,..,,,..,..,,...,..,,...,.,,,.,,,...,.,.,.,,,.,.,
-#QLPAZSYQUSKW5GRELPJFYZW4FHPIQ5A5IK4OHD2IJMEIKC43WKBXQPQ2PBORDOZGJ5Q7ITQVKYV7O
-#\\\|NHVYBPX7TMAWP4BTX5P62W2DS3CXHDMMC3T3U42LCOSMNSND5CB \ / AMOS7 \ YOURUM ::
-#\[7]IQO7MHZQKXAXZ5MFGE3BLFTFZEI3SKME6XWPQYTEZQLXYT4TPADQ 7  DATA SIGNATURE ::
+#,,..,...,...,.,,,,.,,,,.,..,,,,,,,..,..,,..,,..,,...,...,..,,..,,,,,,...,...,
+#OSNXBUGQ344DGHJCN6TF74KSGAUNO54HCGMRJFPOS66275MBDHOEBTZZPUVANCX3FUJQYGJZRECFK
+#\\\|GL2BMW6QJEAY7P6KN7YPG2VBTFAGV4IMKSB3F3COASTSG46UHGD \ / AMOS7 \ YOURUM ::
+#\[7]4SMLGBNGSXKVH6IS4FVC2N7ELM6KZJCLWASIZM6GHBVHXPKAESCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

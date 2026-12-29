@@ -2,10 +2,23 @@
 
 # name = input-router.link.send
 # descr = send one native p7 control frame on the persistent encrypted link
+# route-send = external.*.input-router.frame
+#
+# own session : '<sid>.input-router.frame' on input-router's link. routed
+# [ a role 'link' record, input-router.link.open ] : through the cube to
+# the external zenka's link of the pair, external.<peer>.input-router.frame
 
-my $frame = shift                   // return FALSE;
-my $sid   = <input-router.link.sid> // return FALSE;
-return FALSE if not exists $data{'session'}{$sid};
+my $frame  = shift // return FALSE;
+my $routed = ( <input-router.link.mode> // '' ) eq qw| routed |;
+my $sid    = <input-router.link.sid>;
+my $route  = <input-router.link.route>;
+if ($routed) {
+    ## probing : no frame before the route answered ##
+    return FALSE if not defined $route;
+    return FALSE if ( <input-router.link.state> // '' ) ne qw| routed |;
+} else {
+    return FALSE if not defined $sid or not exists $data{'session'}{$sid};
+}
 
 my $params = {};
 for my $key ( keys $frame->%* ) {
@@ -15,20 +28,25 @@ for my $key ( keys $frame->%* ) {
     $params->{$key} = "$value";
 }
 
-my $sent = <[protocol-7.command.send.local]>->(
-    {   'command'   => "$sid.input-router.frame",
-        'call_args' => { 'param' => $params },
-        'reply'     => {
-            'handler' => qw| input-router.handler.reply |,
-            'params'  =>
-                { 'epoch' => $frame->{'epoch'}, 'seq' => $frame->{'seq'} },
-        },
-    }
-);
+my $command
+    = $routed ? "$route.input-router.frame" : "$sid.input-router.frame";
+my $request = {
+    'command'   => $command,
+    'call_args' => { 'param' => $params },
+    'reply'     => {
+        'handler' => qw| input-router.handler.reply |,
+        'params'  =>
+            { 'epoch' => $frame->{'epoch'}, 'seq' => $frame->{'seq'} },
+    },
+};
+my $sent
+    = $routed
+    ? <[protocol-7.route-send]>->($request)
+    : <[protocol-7.command.send.local]>->($request);
 return $sent ? TRUE : FALSE;
 
-#,,.,,..,,,.,,,..,,,.,.,.,...,,,,,.,.,...,,.,,..,,...,...,.,,,..,,,.,,,.,,,,.,
-#L5DSYQVXZGIDI7TSJTD6C4OJCLMZHZMFP3I6ERAM4Q6EF7ZJTFUTSYRQ6E7PFWQN6CMFP5H3MJ7B2
-#\\\|JNJRBKFVLPPYDONZFBBM3L3GBEDGIYWFTXX5RTYU6RZCMOMY6RY \ / AMOS7 \ YOURUM ::
-#\[7]ERYDKENHGGDF45OIUZX4YDAQDNR36OUL6OW4L63SDSK7N52WKMAI 7  DATA SIGNATURE ::
+#,,..,,..,,.,,,,.,..,,,.,,.,,,.,.,.,,,.,.,...,..,,...,...,,..,.,.,,.,,..,,.,,,
+#ZP77IZPPQJ3KBTKQGKSLUSD4TW7HCG5JPDMD2HDQEN64ZPVHUT2L5N6OX2SWHGT6DA3JO4LWQFMAC
+#\\\|SESN7CD4NLWFWTQUAKXIJWGJMA2VLDWEX7AYNREZFOCCVAM3JSP \ / AMOS7 \ YOURUM ::
+#\[7]JKWUKQ7U3KIYDU3TCA7C5PSR72OZJYCRO7QQWXIU2V5H7MRSZ4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

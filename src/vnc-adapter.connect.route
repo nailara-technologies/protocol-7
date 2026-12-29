@@ -6,15 +6,18 @@
 
 my $alias = shift // '';
 return undef if $alias !~ m|^[A-Za-z0-9_][A-Za-z0-9_-]{0,62}$|;
-## vnc-adapter.cfg.route.<alias> = <link session>.vnc-adapter [ host cfg ] ##
+## default : the pair's one link of the external zenka, named after the     ##
+## host record [ external.<alias>.vnc-adapter, brief 114 ] -- an alias that ##
+## is not the record name needs  vnc-adapter.cfg.route.<alias> =            ##
+## external.<record>.vnc-adapter                                            ##
 my $routes = <vnc-adapter.cfg.route>;
 $routes = {} if ref $routes ne qw| HASH |;
-my $route = $routes->{$alias} // "$alias.vnc-adapter";
+my $route = $routes->{$alias} // "external.$alias.vnc-adapter";
 return undef if $route !~ m|^[A-Za-z0-9][\w.-]{0,95}$|;
 return $route;
 
-#,,..,.,,,..,,.,,,.,,,,..,..,,,,,,,.,,.,.,,..,..,,...,...,,..,,..,,,,,..,,.,,,
-#Z2F2JMTE3DD3YGXFJI7J6GYU5FVLYTYXCZHH647OSR7NI3FWGKF2NECHAB2IM54YT7ROU6XBBYU5S
-#\\\|P65C7D6TVMCBFALZ46JGMOWV2DN52RQ36GZQMEXQAFCHD3HZF2V \ / AMOS7 \ YOURUM ::
-#\[7]5DG5YAOHELVOVO52PEXLWQJTJ43L45SL6KJL7XQGPS7AJDAIUCBY 7  DATA SIGNATURE ::
+#,,.,,,..,..,,,,,,.,.,.,.,.,,,.,,,,..,..,,.,.,..,,...,...,,.,,,..,..,,,..,,..,
+#2MQGGKKLAPMJ7QZFXLF5EYFMVXFEO5H5IVQNYXZPPI5IHFAIYIOLW53AFTNBWPETC4YCTDNM4HAP2
+#\\\|3PUZAIU5TI5CSVIZCLBPE2KCLYDMXCJA7JWIIIFUJW3RPSFIPPW \ / AMOS7 \ YOURUM ::
+#\[7]V5DTGU42CFUFXNHXGBGSXFHBZU6PDEHUHIA5CSSVDYTZDEPFCAAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

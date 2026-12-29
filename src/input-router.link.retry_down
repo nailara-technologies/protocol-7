@@ -6,12 +6,15 @@
 my ( $reason, $close_session ) = @ARG;
 $close_session //= TRUE;
 my $sid    = <input-router.link.sid>;
-my $was_up = ( <input-router.link.state> // '' ) eq qw| up |;
+my $was_up = ( <input-router.link.state> // '' ) =~ m{\A(?:up|routed)\z};
 if ( $close_session and defined $sid and exists $data{'session'}{$sid} ) {
     delete $data{'session'}{$sid}{'rip_handler'};
     <[base.session.shutdown]>->($sid);
 }
-<input-router.link.sid>          = undef;
+<input-router.link.sid> = undef;
+## routed : the link is the external zenka's, nothing to close here ##
+<input-router.link.mode>         = undef;
+<input-router.link.route>        = undef;
 <input-router.link.state>        = qw| down |;
 <input-router.link.last-failure> = $reason if defined $reason;
 
@@ -22,7 +25,7 @@ $publish->(
     qw| control link-down |,
     { 'reason' => $reason // qw| unknown | }
 ) if $was_up;
-<[input-router.timer.cancel]>->(qw| safety heartbeat |);
+<[input-router.timer.cancel]>->(qw| safety heartbeat route-wait |);
 
 ## after the release : an ssh-w child of the closed session ends on eof, ##
 ## TERM \ reap here [ bounded wait ]                                     ##
@@ -42,8 +45,8 @@ return <[input-router.timer.arm]>->(
     }
 );
 
-#,,.,,,..,,.,,,,,,,.,,,,.,,.,,.,.,,.,,,,,,,.,,..,,...,...,.,,,,,,,...,,,.,...,
-#YAYK6JE7LKOVAMX45ZMNLSO3NCSC674QPCZT7JCUVFWLAHG2VR3P6ECQEHDIJ3ZBQ5LNXCVBJRENM
-#\\\|GHDX4KJNGGIKP6HDFFE5CUVI3OPMTCLLLUJOEC5FGECIP3XYCBM \ / AMOS7 \ YOURUM ::
-#\[7]TCQ5F6Q7MNR6FFSH7BI2YT7LR3AITHD44O7ORJ7BNP2QC5BKZCCQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,.,,..,,..,,,.,,.,.,.,.,.,.,,,.,..,,...,..,,..,,,,.,,,,,,,.,...,
+#WRLAVF43YTZ6YNTZ5X7452FQMV3ITOEZ7HK7NJWVDUGCEOZ7IMI3BSMOY5WEBPSIOJPXHNPTFU3O4
+#\\\|T26I5JN4KBOTGLWSIGKMYZBM5C4TLBTONQ4FTJNU3BQOPR7XEB4 \ / AMOS7 \ YOURUM ::
+#\[7]MVJFJWJGJE7EN2JKBWQV5VX6RPZVUMVQ7FCXTXCJ2RY4KLCCTUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

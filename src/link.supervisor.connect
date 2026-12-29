@@ -107,8 +107,10 @@ if ( not $pin_ok ) {
     return FALSE;
 }
 
-## 2. who we authenticate as ##
-my $as_user = $fields->{'link_user'} // <external.cfg.link_user> // '';
+## 2. who we authenticate as  records store an unset field as '' : that ##
+## falls back to the cfg too                                            ##
+my $as_user = $fields->{'link_user'} // '';
+$as_user = <external.cfg.link_user> // '' if not length $as_user;
 if ( not length $as_user ) {
     <[base.logs]>->(
         0,
@@ -139,8 +141,8 @@ $entry->{'cycle'} = {
 };
 return <[link.supervisor.transport_next]>->($name);
 
-#,,,,,,,.,,,,,...,,..,.,.,.,.,,,.,,,,,..,,,,,,..,,...,...,.,.,,.,,,,,,,,,,,.,,
-#PVOJTFNXMJRNODQJ67NCVHD7JSZCYXHBYIHRQOZTPMSK4RBTGMXAMTGUWLJNNYA4NPRG33QXMQKKK
-#\\\|QHS6RJDXEEOW2JCVJZPN4EGGRVDKHWOPUSDZOAY7RKZV7FJIAON \ / AMOS7 \ YOURUM ::
-#\[7]QN7C7YAFGXTZDTTCMS5Z4W7YZHS6EKC2R37H4XIEL72NM6ZG5IDY 7  DATA SIGNATURE ::
+#,,..,,.,,,..,..,,,..,,,.,,,,,...,,,.,.,.,...,..,,...,..,,,,,,.,.,..,,,,.,.,.,
+#3WZ3VQOTDHVSHRLCHX44JI6FCOLNVXXUAYWN4XWVWQWPKNTUVP65WYSAOXRDMNZOJYEHMQ7LVUW5O
+#\\\|NFT3LMCP4T2CSAIYUS4NFHSA5MCQ6PXOEO4DJ57X6YXIA47I7GZ \ / AMOS7 \ YOURUM ::
+#\[7]KIEBBXOKFLRH7OFIW2I6EYRG66ZG7EDCD7ZRYGS3X7K6NXIRJ2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

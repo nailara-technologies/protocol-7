@@ -1,20 +1,24 @@
 ## [:< ##
 
 # name  = host-edit.record.link_envelope
-# descr = build the input-router link record for add-link
-# param = $name, $ssh_alias, $cube_port, $existing_envelope [ or undef ]
+# descr = build the one pair link record for add-link
+# param = $name, $ssh_alias, $cube_port, $existing_envelope [ or undef ] [, $link_user ]
 # return = ( $envelope ) or ( undef, $why )
 #
 # the record a pair needs on the INITIATOR [ the host that can reach the
 # other one, e.g. a WSL host behind NAT ] : transports 'ssh-w' only
 # [ ssh -W 127.0.0.1:<cube port> <alias> -- a tcp entry would dial the
-# address directly ], 'ssh' = an alias in the ssh config of the user
-# input-router runs as [ the AMOS user after root.drop_privs ], addresses '<alias>:<cube port>' [ link.record.cube_port reads
-# the port, ssh-w never dials the host part ], role 'input' added
-# [ input-router reads it, the external link supervisor does not ]. an
-# existing record keeps its other fields, its roles and 'created'.
+# address directly ], 'ssh' = an alias in the ssh config of the user the
+# external zenka runs as [ the protocol-7 user after root.drop_privs ],
+# addresses '<alias>:<cube port>' [ link.record.cube_port reads the port,
+# ssh-w never dials the host part ], roles 'link' + 'input' added : ONE
+# link per host pair, the external link supervisor dials it, input-router
+# frames and '<name>.vnc-adapter.*' commands route over it
+# [ external.<name>.* ]. link_user = the label the peer authorized
+# [ external.authorize-link ], kept when not given. an existing record
+# keeps its other fields, its roles and 'created'.
 
-my ( $name, $alias, $cube_port, $existing ) = @ARG;
+my ( $name, $alias, $cube_port, $existing, $link_user ) = @ARG;
 
 return ( undef, 'invalid host name' )
     if not <[host-edit.record.name_valid]>->($name);
@@ -33,6 +37,10 @@ return ( undef, 'cube port not valid' )
     if $cube_port !~ m|\A[0-9]{1,5}\z|
     or $cube_port < 1
     or $cube_port > 65535;
+
+$link_user //= '';
+return ( undef, 'link user not valid' )
+    if length $link_user and $link_user !~ m|\A[a-z0-9][a-z0-9-]{2,31}\z|;
 
 my $now     = <[base.ntime]>;
 my $fields  = <[host-edit.record.default_fields]>->($name);
@@ -53,8 +61,11 @@ $fields->{'addresses'}
 $fields->{'transports'} = [qw| ssh-w |];
 my @roles
     = ref $fields->{'roles'} eq qw| ARRAY | ? @{ $fields->{'roles'} } : ();
-push( @roles, qw| input | ) if not grep { $ARG eq qw| input | } @roles;
-$fields->{'roles'} = \@roles;
+foreach my $role (qw| link input |) {
+    push( @roles, $role ) if not grep { $ARG eq $role } @roles;
+}
+$fields->{'roles'}     = \@roles;
+$fields->{'link_user'} = $link_user if length $link_user;
 
 return {
     qw| name |    => $name,
@@ -63,8 +74,8 @@ return {
     qw| fields |  => $fields,
 };
 
-#,,,,,.,,,.,,,,..,,,,,...,.,.,,,.,.,.,,..,...,..,,...,...,,,.,,,,,,.,,,,.,.,.,
-#53EDETSUSJRDEZNYSMHSYLDRNQBFE6J6XUJI5V4JSE5CL4OFLE5EM56VPI4VIEZTNKJJOUVKLIXI6
-#\\\|4ZL52E6M42X6Y6L3EA6C3JAEQM3GD67SZNPWG5FLNJ4NUDEW7DU \ / AMOS7 \ YOURUM ::
-#\[7]RFWNUTLREFFARGPT5LIG7KNLP3MDCTYXGQF3NCUEYCJBNQRU3IBA 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,...,,.,,,,.,,,.,..,,,..,.,,,,,,,..,,...,...,.,,,,..,..,,,,.,...,
+#76UGHC5MWJUVDFNDWALRJJFS23WERBQD2DGIC3FKSKG3JR2NM6ZUHYT7ZXB5GQFOBQQWPDO22UVJY
+#\\\|O7HHDDAOS36ILIKEEUG3WXHMRTTZHVBPV3FA67ITUDN2KOCUPXK \ / AMOS7 \ YOURUM ::
+#\[7]XSDPAAI5ZTUBHQTKAWEVDMBQY76RRIFJ4G2Q743QAWYXZDJNQCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

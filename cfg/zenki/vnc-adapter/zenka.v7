@@ -26,8 +26,10 @@ vnc-adapter.cfg.vncpasswd = vncpasswd
 vnc-adapter.cfg.viewer = xtigervncviewer vncviewer gvncviewer
 vnc-adapter.cfg.tunnel-tries = 21
 vnc-adapter.cfg.secret-tries = 13
-## p7 route per ssh alias [ host cfg, default <alias>.vnc-adapter ] :  ##
-## vnc-adapter.cfg.route.host-b = host-b-link.vnc-adapter              ##
+## p7 route per ssh alias [ host cfg ] -- default                      ##
+## external.<alias>.vnc-adapter : the pair's one external link, named  ##
+## after the host record. an alias that is not the record name :       ##
+## vnc-adapter.cfg.route.host-b-ssh = external.host-b.vnc-adapter      ##
 
 base.interval.cfg.type.vnc-share-idle.minutes = 13
 base.interval.cfg.type.vnc-share-idle.jitter = 0.03
@@ -62,8 +64,8 @@ modules.load = auth.client net protocol io.unix ui stream_child vnc-adapter
 
 [zenka.loop]
 
-#,,,,,.,,,...,.,,,,,.,..,,,,.,,..,..,,,,,,...,..,,...,...,...,.,.,..,,...,...,
-#F6UZ5JIEUFAY6WFDCWLAUNGO7UYVUFX45KNHL4UZIQB7NJDNFOIAWDVSBFOWDFQ3442763P5GTP5E
-#\\\|UAQEKHMUVW7WQLFZMRULFDP73TPDJ32DJNH32DXHHW62JICXXY5 \ / AMOS7 \ YOURUM ::
-#\[7]TKRKR5LVSMP6BZMMMHPMNJ2RWYX2RMGYPW4FXFKEVQQRPB7VAUDQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,,,,,,..,,,.,..,,,,,,...,..,,,,.,..,,...,.,,,,.,,..,,.,.,..,,,..,
+#2J5KFEDW77MIZOHOYKGJLZ2ZGIMA76R6QS5W6NLV6O5E27UXDSNDA777HI4QAOXTOMDQDI5QNMYLW
+#\\\|UF2GA6FJBGG2TAP7QDJNXRMWS5VBAUI3LTN6VWZCBKHHGUMPVWC \ / AMOS7 \ YOURUM ::
+#\[7]HOTGVF2ND3RDBMM2ZSDYGQTVFAWLRFSHKDT6BTB77ZDOP3II5KDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

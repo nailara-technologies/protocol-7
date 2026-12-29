@@ -297,10 +297,12 @@ my $not_ready     = 2;
 my @replies;
 $route_reply = sub {
     my $msg = shift;
-    if ( $msg->{'command'} eq 'host-a.vnc-adapter.share' ) {
+    if ( $msg->{'command'} eq 'external.host-a.vnc-adapter.share' ) {
         push @replies,
             [ $msg, 'true', 'display=:13 host=127.0.0.1 port=5900' ];
-    } elsif ( $msg->{'command'} eq 'host-a.vnc-adapter.share-secret' ) {
+    } elsif (
+        $msg->{'command'} eq 'external.host-a.vnc-' . 'adapter.share-secret' )
+    {
         $not_ready-- > 0
             ? push @replies, [ $msg, 'false', 'share not ready' ]
             : push @replies, [ $msg, 'true', $remote_secret ];
@@ -364,8 +366,12 @@ ok( !defined $data{'vnc-adapter'}{'connect'},
 ok( scalar( grep { $_ == $ssh_h } @stopped ), 'ssh forward stopped' );
 ok( !-e $vpf,              'viewer password file removed' );
 ok( !$holds{'vnc-viewer'}, 'on-demand idle resumed' );
-ok( scalar( grep { $_->{'command'} eq 'host-a.vnc-adapter.stop' } @sent ),
-    'remote stop sent' );
+ok( scalar(
+        grep { $_->{'command'} eq 'external.host-a.' . 'vnc-adapter.stop' }
+            @sent
+    ),
+    'remote stop sent'
+);
 
 ## refused remote share : no remote stop ##
 @sent        = ();
@@ -396,8 +402,12 @@ ok( !grep( { $_->{'command'} =~ m{\.stop$} } @sent ),
     'no stop before the share is confirmed'
 );
 $deliver->();
-ok( scalar( grep { $_->{'command'} eq 'host-a.vnc-adapter.stop' } @sent ),
-    'late share TRUE is stopped' );
+ok( scalar(
+        grep { $_->{'command'} eq 'external.host-a.' . 'vnc-adapter.stop' }
+            @sent
+    ),
+    'late share TRUE is stopped'
+);
 
 ## disconnect closes a live tunnel ##
 @stopped     = ();
@@ -418,8 +428,8 @@ ok( scalar( grep { $_ == $tun } @stopped ), 'disconnect stops the forward' );
 
 done_testing();
 
-#,,.,,,.,,..,,.,.,..,,.,.,.,,,...,.,,,..,,.,.,..,,...,..,,...,.,.,,..,.,.,,,.,
-#24SN4KQEQW5RPQBVEGNU334SJHYK2D2MZ5VUANW4D5T2DKPHJGSJKWDMKGJISKVUWL4CUHVW7WEDM
-#\\\|4PT3MSK5YO2VU5UZRWKVY35HIKKJTW6XSVJGHLJL5H7JH4AFOAA \ / AMOS7 \ YOURUM ::
-#\[7]ZDWUDCUZJIOJNW736RLCBHLH2V2A2U3Q2JNRO7XPHI2SFVI5U2BA 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,.,.,.,,,.,.,..,,,..,,.,,,,,,..,,..,,...,...,.,.,.,,,.,,,,,,,.,,,
+#GJFH26XID5VYFB2FWJXUVU5SVNPCGOSY3HNUMXVPI7EB3CFQX2IL7A43LRL3UD44LFL4YCQUBIGCG
+#\\\|YQRK7ZQFLGO6DVHT23KIURSNVHIOJMZBGILMWM46D2HLM6PDYIR \ / AMOS7 \ YOURUM ::
+#\[7]U6P34MXZYIWKS4GKOTF65ITVBWXMPI6N5N3XN2WLYOHEEIE4BKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

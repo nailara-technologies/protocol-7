@@ -74,67 +74,91 @@ time [ `peer-host` ].
 use plain host names [ `a-z 0-9 -` ] : the held-off state file is named
 after the peer, and a record name with dots cannot be a link name.
 
-## 2. the host record, on the WSL host
+## 2. the one link record, on the WSL host
 
-input-router runs as the AMOS user after `root.drop_privs`, so the ssh
-config, the ssh key and the cube login key of the link are all THAT
-user's on the WSL host [ not the protocol-7 user's, which the external
-link of `LINK-ZENKI-AND-TRANSPORTS.md` uses ]. an ssh alias for the
-laptop in that user's `~/.ssh/config` -- `User` is the unix account the
-laptop's cube runs as, `external.authorize-link` writes the
-authorized_keys line for that account :
+one host pair = ONE link [ brief 114 ]. the external zenka's link
+supervisor dials the record [ role `link` ], input-router frames route
+over it as `external.<peer>.input-router.frame` and vnc-adapter commands
+as `external.<peer>.vnc-adapter.*` -- one ssh, one authentication, one
+authorization, one grant. the vnc picture itself never crosses the link :
+vnc-adapter opens its own ssh tunnel for it [ `ssh -L`, the alias of
+`vnc-adapter.connect` ].
+
+the external zenka runs as the protocol-7 user after `root.drop_privs`,
+so the ssh config, the ssh key, `known_hosts` and the cube login key of
+the link are all THAT user's on the WSL host [ not the AMOS user's ]. an
+ssh alias for the laptop in that user's `~/.ssh/config` -- `User` is the
+unix account the laptop's cube runs as, `external.authorize-link` writes
+the authorized_keys line for that account :
 
     Host laptop-one-ssh
         HostName <laptop address>
         User <unix user of the laptop cube>
 
-then, as the same user :
+then the record [ any user of the zenka group : it is written 0640,
+group = the zenka user's, so external and input-router both read it --
+only the ssh and cube keys must be the protocol-7 user's ] :
 
-    p7-host-edit add-link laptop-one laptop-one-ssh 42
+    ./bin/Protocol-7 host-edit add-link laptop-one laptop-one-ssh 42 wsl-link
 
 this writes `<var>/host-edit/hosts/laptop-one.p7` [ native, mode 0640,
 group = the zenka user's ] : transports `ssh-w`, ssh `laptop-one-ssh`,
 address `laptop-one-ssh:42` [ 42 = the laptop's cube port, the default ],
-role `input`. role `input` is read by input-router only. a record with
-role `link` is managed by the external zenka's link supervisor too
-[ add-link warns when it changes one ]. a re-run keeps the record's
-other fields. ssh runs with `BatchMode=yes` : the laptop's host key must
-already be in that user's `known_hosts`, the key must load without a
-prompt.
+roles `link input`, link_user `wsl-link` [ left out : the record keeps
+its own, else `external.cfg.link_user` ]. a re-run keeps the record's
+other fields and adds the roles. ssh runs with `BatchMode=yes` : the
+laptop's host key must already be in that user's `known_hosts`, the key
+must load without a prompt.
+
+vnc-adapter routes to `external.<alias>.vnc-adapter` : with an ssh alias
+that is not the record name, the WSL host's
+`/etc/protocol-7/host-config/vnc-adapter.cfg` names the route :
+
+    vnc-adapter.cfg.route.laptop-one-ssh = external.laptop-one.vnc-adapter
+
+an older record with role `input` only still works : input-router then
+opens its own link [ as the AMOS user ], vnc-adapter has none --
+`pair-check` reports it on the `vnc` line, re-run add-link.
 
 ## 3. the laptop lets the link in
 
 the WSL host's two public halves go to the laptop : the cube key of the
-AMOS user [ the b32 public half of its login key ] and its ssh key. on
-the laptop :
+protocol-7 user under the label [ the b32 public half of its login key ]
+and its ssh key. on the laptop :
 
     p7c external.authorize-link wsl-link <cube-b32> ssh-ed25519 <base64>
 
 it refuses until a narrow grant for the label exists, in
 `/etc/protocol-7/host-config/cube.cfg` on the laptop [ never the repo,
-the shape of the example in `cfg/zenki/cube/access.zenki` ] :
+the shape of the example in `cfg/zenki/cube/access.zenki` ]. the one
+grant covers both users of the link :
 
-    access.cmd.usr.wsl-link = link-upgrade input-router.frame
+    access.cmd.usr.wsl-link = link-upgrade input-router.frame vnc-adapter.share vnc-adapter.share-secret vnc-adapter.stop vnc-adapter.status
+
+the laptop's `vnc-adapter.cfg.control-peers` names the same label
+[ `wsl-link` : the caller the laptop's cube sees for a routed share ].
 
 the authorized_keys line it writes allows forwarding to
 `127.0.0.1:<cube port>` only. the laptop's cube must listen on tcp on
-its loopback at that port.
+its loopback at that port. the vnc tunnel is a forward to the vnc port,
+so it needs its own ssh access [ the link key's permitopen refuses it ].
 
 ## 4. check
 
     p7c input-router.pair-check
 
 one line per item : `overlay`, `names`, `initiator`, `grant` [ receiving
-side ], `edges`, `record` \ `link-user` \ `pin` [ initiator ], `link`
-[ the last link result, no probe ]. the first line sums up :
-`pair wsl-host - laptop-one : complete`.
+side ], `edges`, `record` \ `vnc` \ `link-user` \ `pin` [ initiator ],
+`link` [ the last link result, no probe -- `routed` : over
+`external.<peer>`, its state in `p7c external.list links` ]. the first
+line sums up : `pair wsl-host - laptop-one : complete`.
 
-the server pin `laptop-one_42` is taken on the first connect
-[ `~/.n/remote-keys/servers/` ]. a changed laptop key afterwards is a
-trust failure, never a new pin.
+the server pin `laptop-one_42` is taken on the first connect, in the
+protocol-7 user's `~/.n/remote-keys/servers/`. a changed laptop key
+afterwards is a trust failure, never a new pin.
 
-#,,.,,,,.,.,,,..,,,,.,.,,,,..,..,,,..,..,,...,..,,...,...,.,.,...,..,,,,.,,,.,
-#DXZUQSQNWOHNH7HI3X7BDHL5OYAUJHDK4VODTIUH64L2OQQ3H7KNMQAM3L5CEJB3PVVSG3HG4VHDU
-#\\\|K2Y5EACUNVRWEM6NY3XIF3VL6Y3FIANBSW7NLER3L3QHOYGDTC5 \ / AMOS7 \ YOURUM ::
-#\[7]ODEAKLGY7ML4JYUSSVYISQKEKN6VUXA6HVGZGXDAK6BM46IXJUBQ 7  DATA SIGNATURE ::
+#,,,.,,..,,..,.,.,.,.,..,,...,...,.,.,,..,,..,..,,...,...,...,..,,...,..,,,,,,
+#FDCLYPFGWDLH7NP5VTMVC4NG2TGZ3GSC5TR7MLZSP5KXUWBPXSVNSOBXDN4CBACA4X3I7NC2SJTOU
+#\\\|VC4RAGIVKIFNMBSQKH4FYJFCTM4MSTCEXPD6USF3WY642ZI2YWJ \ / AMOS7 \ YOURUM ::
+#\[7]IJ6VH4JI656K2FACSYFGFEJVJRRTB47AST4V2GEDLBIC3Z5REODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

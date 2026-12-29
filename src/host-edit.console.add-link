@@ -1,27 +1,31 @@
 ## [:< ##
 
 # name  = host-edit.console.add-link
-# descr = write a native input-router link record [ ssh-w ]
-# param = <name> <ssh-alias> [ cube-port ]
+# descr = write the one native pair link record [ ssh-w, roles link input ]
+# param = <name> <ssh-alias> [ cube-port [ link-user ] ]
 #
-# 'p7-host-edit add-link host-b host-b-ssh 42' on the host that starts
-# the link [ input-router.cfg.link-initiator ]. the record is
+# './bin/Protocol-7 host-edit add-link host-b host-b-ssh 42 host-a-link'
+# on the host that starts the link [ input-router.cfg.link-initiator ]
+# [ the external zenka dials it with the protocol-7 user's ssh and cube
+# keys, the record itself is group readable ]. the record is
 # host-edit.record.link_envelope, written native through
 # host-edit.record.write [ <var>/host-edit/hosts/<name>.p7, a legacy
 # json of that name is removed ].
 
 my $params = shift // '';
 $params =~ s{^\s+|\s+$}{}g;
-my ( $name, $alias, $cube_port, @rest ) = split( m|\s+|, $params );
+my ( $name, $alias, $cube_port, $link_user, @rest )
+    = split( m|\s+|, $params );
 
 if ( not defined $alias or @rest ) {
-    print "\n  usage : add-link <name> <ssh-alias> [ cube-port ]\n\n";
+    print "\n  usage : add-link <name> <ssh-alias> "
+        . "[ cube-port [ link-user ] ]\n\n";
     return FALSE;
 }
 
 my $existing = <[host-edit.record.read]>->($name);
 my ( $envelope, $why ) = <[host-edit.record.link_envelope]>->(
-    $name, $alias, $cube_port, $existing
+    $name, $alias, $cube_port, $existing, $link_user
 );
 if ( not defined $envelope ) {
     print "\n  << add-link : $why >>\n\n";
@@ -34,10 +38,11 @@ if ( not $written ) {
     return FALSE;
 }
 
-## role link : the external supervisor dials this record as well ##
-print "\n  << add-link : $name has role link : ssh, addresses "
-    . "and transports changed for the external link too >>\n"
-    if grep { $ARG eq qw| link | } @{ $envelope->{'fields'}{'roles'} };
+## one link per pair : the external supervisor dials it, input-router and ##
+## vnc-adapter route over it [ external.<name>.* ]                        ##
+print "\n  << add-link : no link_user in $name : the external "
+    . "link uses external.cfg.link_user, else it is refused >>\n"
+    if not length( $envelope->{'fields'}{'link_user'} // '' );
 
 printf "\n  %s : %s record %s, ssh %s, address %s, roles %s\n\n",
     $name, defined $existing ? 'updated' : 'new',
@@ -46,8 +51,8 @@ printf "\n  %s : %s record %s, ssh %s, address %s, roles %s\n\n",
     join( ' ', @{ $envelope->{'fields'}{'roles'} } );
 return TRUE;
 
-#,,.,,...,,,.,..,,,..,,,,,,,,,..,,..,,..,,.,,,..,,...,...,..,,,..,.,.,,,.,,..,
-#7AZVFMDCITAFMBRVKRGAFNOHJ4N535FOTBZDBZEFFUAKPD2ZYSPMQO7KXYI7NJMGG5EU4QABVULUI
-#\\\|CRDZEB6QSZNLTAADCZGYWW6I6WIK2LJR7RSDVPTTMHSGKFFCTES \ / AMOS7 \ YOURUM ::
-#\[7]TVECI7DLUSJA3W2FHGVMDBTSV6E4FSNR3ZXCJPVD6NI443TQHIAQ 7  DATA SIGNATURE ::
+#,,..,,.,,...,,,.,,..,..,,,..,.,.,.,.,,,.,,..,..,,...,...,,,.,..,,.,.,,..,..,,
+#MG3STZXDVCGKXEXZHHGW4PX4P4RCVA7KK7VMU4FGOO5FC2SVCSYBFPLF4L7JODYJCIZCL73H32Q3S
+#\\\|5UZIWEU2PWCY3BOHP3FSKCFSOAWZTI6PL4GQBW375ALHHFNDKDH \ / AMOS7 \ YOURUM ::
+#\[7]M4CUN4IJVBG3PB6FQTYUARWOPTB343M4EKMRGLCGQ4GPJOXZUWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

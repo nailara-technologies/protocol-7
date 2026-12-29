@@ -3,13 +3,24 @@
 # name = input-router.handler.reply
 # descr = apply ordered control replies from the controlled host
 
-my $info = shift          // {};
-my $sid  = $info->{'sid'} // -1;
-return FALSE if $sid ne ( <input-router.link.sid> // -2 );
+my $info   = shift          // {};
+my $sid    = $info->{'sid'} // -1;
+my $routed = ( <input-router.link.mode> // '' ) eq qw| routed |;
+## routed replies come back on the cube session, not a link session ##
+return FALSE if not $routed and $sid ne ( <input-router.link.sid> // -2 );
 
 my $session = <input-router.session> // return FALSE;
 if ( ( $info->{'cmd'} // '' ) !~ m{^TRUE$}i ) {
     $session->fence('control-reply-refused');
+    ## no 'status=' : the route itself refused                            ##
+    ## [ external link down, client not present, an access rule ] -- link ##
+    ## down + retry                                                       ##
+    my $text = $info->{'call_args'}{'args'} // '';
+    $text = '' if ref $text;
+    if ( $routed and $text !~ m{\bstatus=} ) {
+        <input-router.link.last-detail> = length $text ? $text : undef;
+        <[input-router.link.retry_down]>->( 'route-refused', FALSE );
+    }
     return FALSE;
 }
 
@@ -38,8 +49,8 @@ if ( ( $reply->{'status'} // '' ) eq 'held-off' ) {
 }
 return $accepted;
 
-#,,,,,...,..,,.,.,,.,,.,.,...,,,,,..,,.,,,.,.,..,,...,...,,.,,.,.,.,.,..,,...,
-#YOF7QNQZ6R5GFF63N6WXK5QPMOOYAZZ7Q64R6JGPMCR7HFN4UP5K4JFYCWEIKW4FNIQ7GDE5SBTIC
-#\\\|TZ347JMABV2GWBTZAYOYA2CH6BD5SUQMCIXL2WSCRISQFIBGFP5 \ / AMOS7 \ YOURUM ::
-#\[7]KCYFO7BO2F227WIY6GL65VVS75WZGPHEDBXJXMBD3UURJTMY4QDQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,...,,..,,.,,,..,.,,,..,,.,,,...,..,,...,...,,.,,.,,,..,,,.,,,,.,
+#NYCSLNHBWOSIBTC3GKFQOW6EP5H4ZXC5WKQXDLXJCDHVEN4T6EBCXRMXOHDB6XWXE344JRCTOP3CI
+#\\\|UUSAOBP2ZMLD6FAF65JB66QPH7HYYCO5Q37CWXE6GCHZ5LW6B7F \ / AMOS7 \ YOURUM ::
+#\[7]74FDZLQN5X7CM3ZAAXAMSCCO6ATEFQX5BMXRJLPN7UHOVCEOHYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

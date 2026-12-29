@@ -100,7 +100,8 @@ ok( !defined $env && $why =~ m|port|, 'cube port out of range refused' );
 ok( ref $env eq 'HASH', 'link envelope built' ) or diag $why;
 is_deeply( $env->{'fields'}{'transports'},
     ['ssh-w'], 'transports ssh-w only' );
-is_deeply( $env->{'fields'}{'roles'}, ['input'], 'role input' );
+is_deeply( $env->{'fields'}{'roles'},
+    [qw| link input |], 'roles link input : one link per pair' );
 is( $env->{'fields'}{'addresses'}[0],
     'host-b-ssh:4243', 'address carries the cube port' );
 
@@ -127,7 +128,7 @@ is( $env2->{'created'}, $read->{'created'}, 'created kept on update' );
 is( $env2->{'fields'}{'link_user'},
     'host-a-link', 'link_user kept on update' );
 is_deeply( $env2->{'fields'}{'roles'},
-    [qw| input fetch |], 'roles kept, input not doubled' );
+    [qw| link input fetch |], 'roles kept, link \\ input not doubled' );
 is( $env2->{'fields'}{'addresses'}[0],
     'host-b-ssh:42', 'default cube port 42' );
 
@@ -141,7 +142,7 @@ is( ( $code{'link.record.cube_port'}->( $list->[0]{'fields'} ) )[1],
 is_deeply( $list->[0]{'fields'}{'transports'},
     ['ssh-w'], 'list field read back' );
 is( $code{'link.records.list'}->('link')->@*,
-    0, 'role link does not match an input record' );
+    1, 'the same record is listed by role link [ external dials it ]' );
 
 sub write_json {
     my ( $name, $roles, $port ) = @ARG;
@@ -250,6 +251,8 @@ ok( $AMOS7::InputRouter::last->{'controller'},
 ( $env, $why )
     = $code{'host-edit.record.link_envelope'}
     ->( 'laptop-one', 'laptop-one-ssh', 4243, undef );
+## an older role 'input' only record : input-router keeps its own link ##
+$env->{'fields'}{'roles'} = ['input'];
 $code{'host-edit.record.write'}->( 'laptop-one', $env );
 
 my ( @ssh, @timers, @io, @sessions, @killed, @retry );
@@ -350,6 +353,11 @@ like(
     'pair-check : record'
 );
 like( $out, qr/^link-user : ok : wsl-link/m, 'pair-check : link user' );
+like(
+    $out,
+    qr/^vnc : missing : role link absent/m,
+    'pair-check : an input only record has no vnc route'
+);
 like(
     $out,
     qr/^pin : note : laptop-one_4243/m,
@@ -471,8 +479,8 @@ is( $data{'input-router'}{'link'}{'last-failure'},
 
 done_testing();
 
-#,,,,,,,.,,..,...,.,.,,..,..,,.,,,,.,,,,.,.,.,..,,...,...,..,,...,,,.,,..,,,,,
-#OEDMFJPQSBMGIBPV3RVEPLIB4IZQYSJDRFS2ATW3BB4SL5XRKWHM34DILIB4W4V4IEF7RSOZFK3CS
-#\\\|JZN4ASMF4LZHPXTW7KBOB2WW3QORZEGUBWAOYXYU5VZDAFI3XIR \ / AMOS7 \ YOURUM ::
-#\[7]KIA6PJA5RWKH2OJXDGUMTV3YPOZ5MQHX7XRFKPWKWEKRVVLNWECI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,...,,..,.,.,,.,,..,,,,.,...,,..,..,,...,..,,,..,,,.,..,,,..,..,,
+#43NDE3GJJ7RTWYXWHGQRUCAVFQAFTUPAJ62SGQ5WMZWRBHYHO57DAE4YZQDRAXVPWHL2DV5EITG7M
+#\\\|67FESEBDGQRYUQQZCFNVU35644IGSE3VFO6U5B6YWNUNJDQ5E7W \ / AMOS7 \ YOURUM ::
+#\[7]MC7RDGX3NALLWEQ2TXD7V5HMH4T4RAOKLRT5QV6SX26ZZPUEQODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

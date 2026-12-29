@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = input-router.handler.route-wait
+# descr = no probe reply over the routed pair in time : down, retry later
+
+my $timers = <input-router.timers> //= {};
+$timers->{'route-wait'}{'watcher'} = undef;
+return FALSE if ( <input-router.link.mode>  // '' ) ne qw| routed |;
+return FALSE if ( <input-router.link.state> // '' ) ne qw| connecting |;
+
+<[base.logs]>->(
+    1,
+    'input-router : no probe reply from %s over external',
+    <input-router.cfg.peer-host> // ''
+);
+return <[input-router.link.retry_down]>->( 'no-route-reply', FALSE );
+
+#,,.,,,..,,,,,,.,,.,,,,..,...,,.,,,,.,,..,,,.,..,,...,..,,...,,,.,...,.,,,...,
+#MOSLZV6RHDQEHTYLN7N7KBZMI5KOLLRCSK534ZM3Z6SQKM52ZHW5IQ3W7GTD3Q4TXAR6KDQPQDO5I
+#\\\|N7V43CWZKOCQRY73UCYVVM2Q3GMF4BFUWWCFB5X5M7LWOR6PPIY \ / AMOS7 \ YOURUM ::
+#\[7]U5QLV34MNQG5KG4MYJR6K4F3WGGNHNBJDC6JQMVFVBRLDSFXDGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -390,14 +390,23 @@
                                      v7-zenki.notify_online \
                                      channels.desktop-grant \
                                      channels.desktop-publish \
-                                     *.vnc-adapter.share-secret
+                                     *.vnc-adapter.share-secret \
+                                     external.*.vnc-adapter.stop \
+                                     external.*.vnc-adapter.share \
+                                     external.*.vnc-adapter.status \
+                                     external.*.vnc-adapter.share-secret
 
      access.cmd.usr.input-router  =  X-11.get_display channels.desktop-grant \
                                      channels.desktop-publish \
                                      cube.channels.desktop-grant \
+                                     external.*.input-router.frame \
                                      cube.channels.desktop-publish
-## peer-host user example [ host-b access.users, generic names only ] :    ##
+## peer-host user example [ host-b host-config cube.cfg, generic names ] : ##
+## ONE link per host pair carries input-router frames and vnc-adapter      ##
+## commands [ brief 114 ] :                                                ##
 ## access.cmd.usr.host-a-link = link-upgrade input-router.frame            ##
+##     vnc-adapter.share vnc-adapter.share-secret vnc-adapter.stop         ##
+##     vnc-adapter.status [ one line in the real file ]                    ##
 
            access.cmd.usr.whisper  =  v7-zenki.gone_child \
                                       v7-zenki.register_child \
@@ -782,8 +791,8 @@ access.cmd.usr.settings = channels.ack settings.sync channels.react \
 
 access.cmd.usr.channels = tts.speech-spec
 
-#,,,,,.,.,..,,.,,,..,,,.,,,.,,,..,,,,,.,.,,.,,.,.,...,.,.,,.,,,,.,,,,,.,.,...,
-#OYY5S45NM6VJJGHIN2NOT2MDXXEMFYYBBK2RYJB7KYP33JEYTNOAW7IOR6JEEJHIOZCEFQAAK2TAM
-#\\\|3GGWY3QLLGK4QW65AVVPSGVKLCZYCKTXDKCZMCUIRVP2TUDHIM3 \ / AMOS7 \ YOURUM ::
-#\[7]YFRFY2BHDA6SDGIMX3JZIW46FQ5T24QM6EPB2YJSUJJZBIIPJUAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,.,.,.,.,...,.,,,...,,,.,,,,,,..,.,.,...,...,,.,,,.,,,.,,...,,,.,
+#LRUOK3JLHY5LJWMESLH7XI2T64OWGDLPZPUE5OLB6K3WFCWTA3P4VTWVQREHDSWEMLRUIWAEALDDU
+#\\\|672B5TU7DTRSVIBYXCF7X4ERVPUPCHJZB7B5TLZMYKZLP5RKGSG \ / AMOS7 \ YOURUM ::
+#\[7]MOS53DGEXQSQG24RL5BK2HLD2B32XOAJXXHGMBCZKL3BB27LZEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
