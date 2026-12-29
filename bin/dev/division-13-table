@@ -36,6 +36,7 @@ use AMOS7;                   ## colors ##
 use AMOS7::Assert::Truth;    ##  exports is_true()  ##
 
 use AMOS7::INLINE;
+use AMOS7::Console::Palette;    ##  console colour table  ##
 
 ## AMOS7::BitConv ##
 compile_inline_source( { qw| subroutine-name | => qw| bit_string_to_num | } );
@@ -60,10 +61,10 @@ $Z //= 1;  ##  base value demonstrating division by 13 entropy build-up .,  ##
 my $iteration       = 0;
 my $entropy_started = length($Z) >= 17 ? 0 : -7;
 
-our %C = (    ##  color table  ##
-    qw|  T  | => "\e[38;2;6;71;195m",
-    qw|  b  | => "\e[48;2;9;5;42m",
-    qw|  0  | => "\e[38;2;68;39;172m",
+our %C = (    ##  color table [ the shared console palette ]  ##
+    qw|  T  | => AMOS7::Console::Palette::sgr(qw| p7_fg_0004 |),
+    qw|  b  | => AMOS7::Console::Palette::sgr(qw| B02 |),
+    qw|  0  | => AMOS7::Console::Palette::sgr(qw| p7_fg_0000 |),
     qw|  B  | => "\e[1m",
     qw|  R  | => "\e[0m",
 );
@@ -165,8 +166,8 @@ sub display_result {
 
 ###[ 1 000000 ]
 ## graphical 5x7 pixel matrix payload, <0-4><oct> [pos]  <48> 0 background
-## color  <49> 1 monochrome or foreground color  <50> reset color [ to
-## monochrome ]  <51> reset alpha [ to opaque ]  <52> set add color  <53>
+## color  <49> 1 monochrome or foreground color  <50> reset color
+## [ to monochrome ]  <51> reset alpha [ to opaque ]  <52> set add color  <53>
 ## subtract color  54 .. 61 : color  62 .. 63 : alpha
 
 sub decoded_bits {
@@ -262,8 +263,8 @@ sub entropy_body {
     return $entropy_started = 5;
 }
 
-#,,,,,...,,,.,,,,,,,.,...,,..,...,...,,.,,,..,..,,...,...,...,.,,,.,,,.,,,,..,
-#4P6REBBU3R7IIOD3WTDVDNMK6FF5S6ESENV7QRYM6S2KRVPOYUOEMZNWEG26EYGK7ECAVF6AY4UQI
-#\\\|HICU65RQYNGJIXD63Y7UMX7MZRGAODPYRX2GDKPGPJRLGBOXKKJ \ / AMOS7 \ YOURUM ::
-#\[7]AKFDSJWHINX2FZR6TWESLUAEKZFKBOLIHMWVQVQ46S7K3L6TCMCA 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,,,,,,.,,,,,,,,,,,,,,,,,,..,,.,,,..,,...,...,...,,,.,,..,.,,,.,,,
+#EBJW3B245SUKSVXUOC4PLWYEYPO6YY5OXRKRA7445WYTWMTFTTENAY6XYSSRNBTKWBFB7UIYO3UAU
+#\\\|F4AN6JC42VYLQYY6TOZ2KV4FHMPIXOR5FY2UH2TCKFJQMMZG3AC \ / AMOS7 \ YOURUM ::
+#\[7]O6SC22YFJ6S5W34FDPCP4AGEP3IC35JISAOO2LATPR2BJPB3CCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
