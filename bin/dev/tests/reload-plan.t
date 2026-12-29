@@ -1,8 +1,8 @@
 #!/usr/bin/env perl
 
-## brief 120 : bin/dev/restart-plan, the pure parts -- the decision table, ##
-## a stopped zenka is never reloaded, central zenki are never applied, a   ##
-## range with only docs is nothing. no git, no p7c, no dep-graph           ##
+## brief 120 : bin/dev/reload-plan, the pure parts -- the decision table, a ##
+## stopped zenka is never reloaded, central zenki are never applied, a      ##
+## range with only docs is nothing. no git, no p7c, no dep-graph            ##
 
 use v5.32;
 use strict;
@@ -15,7 +15,7 @@ use FindBin               qw| $RealBin |;
 use Test::More;
 
 my $root = abs_path( catfile( $RealBin, qw| .. .. .. | ) );
-require( catfile( $root, qw| bin dev restart-plan | ) );
+require( catfile( $root, qw| bin dev reload-plan | ) );
 
 use constant TRUE  => 5;
 use constant FALSE => 0;
@@ -156,8 +156,8 @@ END
 
 done_testing();
 
-#,,.,,.,,,...,.,.,,..,.,,,.,,,...,,,,,.,,,...,..,,...,...,,.,,.,.,,,.,...,,,,,
-#Y46OBVXCOU7BJ3DDQKIGNOH7DRP4G4FZVNWYT5JFW5SZ3IEGT3LK5PL5O77MT5FKTGV5IRICUITZ2
-#\\\|QCFF53S3ZUG5NRMBFXX32HGA4CSPPBGWJX3QVFAQB3ECFD6IXOK \ / AMOS7 \ YOURUM ::
-#\[7]WGDYCJH4XYHVBRENCK7Y3OF3VBWRKUUIM3AKDBMPFV54QGUMICCA 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,,.,,..,,...,.,,,,,,,.,.,.,,,,.,,..,,...,...,,,.,..,,,.,,,..,.,.,
+#HGKDLGSJCCE6PS3MEYQUQKHHJDD34RXRRS3TZZPHODPKJXGSJXGGGOASHWLJLMASUKQABIANFN42Q
+#\\\|CPIHOQM545VXJBDWVKZW43TSINT7A4YTMJQ5HPYQ7BP5N7EIOPP \ / AMOS7 \ YOURUM ::
+#\[7]FNGLQZSUZD3COJJRNAXXLHJ77SEOUQKVT6TNUAVVWDLP3J6E7QCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

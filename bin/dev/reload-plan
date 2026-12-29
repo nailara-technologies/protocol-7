@@ -5,12 +5,12 @@ use strict;
 use English;
 use warnings;
 
-###                ###
-##  restart-plan    ##
-###                ###
+###               ###
+##  reload-plan    ##
+###               ###
 
 ## which running zenki load the changed code, and what each needs
-## [ brief 120, data/md/design/COMMIT-MANAGER.md "restart-plan" ] :
+## [ brief 120, data/md/design/COMMIT-MANAGER.md "reload-plan" ] :
 ##
 ##   running, src change only                     -> <zenka>.reload
 ##   running, zenka.v7 \ start.cfg \ init_code \
@@ -24,7 +24,7 @@ use warnings;
 ##   other cfg \ bin \ mcp server \ sign agent \
 ##   pm modules                                   -> named, who restarts what
 ##
-## restart-plan [ <range> | :staged: ] [ -apply ] [ -assume-idle ]
+## reload-plan [ <range> | :staged: ] [ -apply ] [ -assume-idle ]
 ##
 ## the default range is HEAD~1..HEAD. the zenka lookup is  bin/dev/dep-graph
 ## -affected-zenki [ the logic lives there ]. the running view is cube's 'list
@@ -32,7 +32,7 @@ use warnings;
 ## sessions' [ and only when a zenka is affected ].  -apply runs the reloads \
 ## restarts of running, idle, non-central zenki, one at a time, and waits for
 ## each to answer again. a zenka is idle only when its probe in
-## cfg/zenki/sourcecode/restart-plan.busy says so ; without a probe it is
+## cfg/zenki/sourcecode/reload-plan.busy says so ; without a probe it is
 ## listed for Taeki, unless -assume-idle
 
 use FindBin;
@@ -227,7 +227,7 @@ sub summary_line {
     }
     my @parts = map {"$count{$ARG} $ARG"}
         grep { $count{$ARG} } qw| restart reload config stopped central |;
-    return sprintf ':: restart-plan %s : %d file%s -> %d zenk%s%s',
+    return sprintf ':: reload-plan %s : %d file%s -> %d zenk%s%s',
         $label, $n_files, $n_files == 1 ? '' : 's',
         scalar @{$rows}, @{$rows} == 1 ? 'a' : 'i',
         @parts ? ' : ' . join( ' - ', @parts ) : ' : nothing to do';
@@ -267,7 +267,7 @@ sub parse_affected {
     ];
 }
 
-## restart-plan.busy : '<zenka> = <command> :: <busy regex>' lines ##
+## reload-plan.busy : '<zenka> = <command> :: <busy regex>' lines ##
 sub parse_busy_cfg {
     my $text = shift // '';
     my %probe;
@@ -281,7 +281,7 @@ sub parse_busy_cfg {
 
 ##[ git + p7c helpers ]#######################################################
 
-sub plan_fail { say STDERR "restart-plan : $ARG[0]"; exit 1 }
+sub plan_fail { say STDERR "reload-plan : $ARG[0]"; exit 1 }
 
 sub run_out {    ## list-form command, stdout + rc ##
     open( my $fh, '-|', @ARG ) or return ( '', -1 );
@@ -327,7 +327,7 @@ sub slurp {
 sub apply_rows {
     my ( $rows, $assume_idle ) = @ARG;
     my $probes
-        = parse_busy_cfg( slurp('cfg/zenki/sourcecode/restart-plan.busy')
+        = parse_busy_cfg( slurp('cfg/zenki/sourcecode/reload-plan.busy')
             // '' );
     my @todo = grep {
         $ARG->{'class'} eq qw| running | and $ARG->{'action'} ne qw| nothing |
@@ -369,13 +369,13 @@ sub apply_rows {
 ##[ main -- not run when the test script loads the pure parts ]###############
 
 sub main {
-    chdir $root_path or die "restart-plan : chdir $root_path : $OS_ERROR\n";
+    chdir $root_path or die "reload-plan : chdir $root_path : $OS_ERROR\n";
     my ( $apply, $assume_idle, $range ) = ( FALSE, FALSE, undef );
     while ( defined( my $arg = shift @ARGV ) ) {
         if    ( $arg eq qw| -apply | )       { $apply       = TRUE }
         elsif ( $arg eq qw| -assume-idle | ) { $assume_idle = TRUE }
         elsif ( $arg =~ m{^-(?:options|h|help)$} ) {
-            say 'restart-plan [ <range> | :staged: '
+            say 'reload-plan [ <range> | :staged: '
                 . '] [ -apply ] [ -assume-idle ]';
             return 0;
         } elsif ( $arg =~ m|^-| ) {
@@ -412,8 +412,8 @@ exit main() if not caller;
 
 1;
 
-#,,..,,,.,,,,,,,,,..,,,..,,,,,,..,,,.,..,,..,,..,,...,...,..,,.,,,..,,,.,,..,,
-#L36NED7XTNMGFFFP4V66KCQRG4YNPRLD626VDR4HEYJEFC7GDCM2UY67TCQFXOLDBY7LSEN2PPPLW
-#\\\|IUXNWZO5XSNOED2QUCV4HZHR6M2FAO5EVMLCRBONN6URVXQKSYA \ / AMOS7 \ YOURUM ::
-#\[7]TMAZP4COTJ6L2SXPYVEZEDXUTLTXDWBALUY47XUCTVQT44MR4UCQ 7  DATA SIGNATURE ::
+#,,,,,,..,,..,.,.,..,,,,,,..,,,,.,,,.,,,,,,..,..,,...,...,.,,,,,,,...,,,,,,..,
+#COYZQTAULNUSEKYUKY5AXAMUVSQ3NJP4N4I2FI2FZ3Z4GECDHPM6LTZGV2PYG2MY4YF7SKDQOQGWE
+#\\\|EH3QGJ6TDWYXIDPL56IBDO4UBFV5KHBQYHD2EZS7MXPRLXUBXBC \ / AMOS7 \ YOURUM ::
+#\[7]N2RPODN76CNUTMN7XAD7HR7PVY3U4SUDR2V43Q4STGPGBFWHPWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

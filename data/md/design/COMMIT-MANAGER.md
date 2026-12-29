@@ -116,10 +116,10 @@ input from the staged change : a changed file's `<[call]>` set [ before vs
 after, from the diff ] feeds its own sub ; an added \ deleted \ renamed module
 feeds that sub ; a `zenka.v7` change names its zenka directly.
 
-## restart-plan : what the running zenki need [ brief 120 ]
+## reload-plan : what the running zenki need [ brief 120 ]
 
-`bin/dev/restart-plan [ <range> | :staged: ] [ -apply ] [ -assume-idle ]` --
-`p7-sourcecode restart-plan`. on top of affected-zenki, nothing parallel :
+`bin/dev/reload-plan [ <range> | :staged: ] [ -apply ] [ -assume-idle ]` --
+`p7-sourcecode reload-plan`. on top of affected-zenki, nothing parallel :
 changed `src/<name>` -> the lookup, `cfg/zenki/<z>/*` -> `<z>` directly,
 cube `list sessions` -> running or not. per zenka one line :
 
@@ -134,7 +134,7 @@ cube `list sessions` -> running or not. per zenka one line :
   -> named lines
 
 `-apply` acts on running, non-central zenki one at a time : a busy probe from
-`cfg/zenki/sourcecode/restart-plan.busy` first [ none -> listed for Taeki,
+`cfg/zenki/sourcecode/reload-plan.busy` first [ none -> listed for Taeki,
 unless `-assume-idle` ], then the command, then `v7-zenki.notify_online` for
 a reload [ the restart waits itself with `:wait-up:` ]. the first failure
 stops the run.
@@ -188,8 +188,8 @@ amend, and a new commit can never skip its version. the hook accepts `AMEND`,
 - `bin/admin/vc_commit` -- message length \ harmony gate
 - `bin/dev/git-hooks/pre-commit` -- permissions, version files, signature check
 
-#,,..,,..,,,.,.,,,...,...,.,.,,.,,.,,,.,.,,,.,..,,...,...,..,,.,.,...,..,,.,,,
-#JQXAUQEJJ7ZDOYPW4HJJQEXWJNDLZX5RUGDVKQWO7XCZN5X3TDUSS34F4LU6PTZFPNVVY2SOZC3FU
-#\\\|2TZ6A4DGHXW7M3TW6UUGXQ6HESAXTJ4OFBPUEEMFEZK3SSZN2LM \ / AMOS7 \ YOURUM ::
-#\[7]ZN3QDJJIFG7NBOW7LQSYL7VGPNJ5NX5CUYFIZAV23QY4ABCK76BY 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,.,,.,,,,.,,...,,.,,...,,,.,.,,,..,,...,...,.,.,.,.,,..,,,,,.,.,
+#MTQKBETW6JSLXBMKP5VIMJ5SIDCJCZRONYVYKM42MLDHAXJIIFYLTVKLFN5NGOHSGEEYJWYBXUAPM
+#\\\|EJTYXXWCORZYMLD76BTWEARDMQPZDLYY5AVMHK3G2JPURMBT6XP \ / AMOS7 \ YOURUM ::
+#\[7]GR3V5TQPSN5CKG56IRIRBX4LBH6U6ESECPXWYFJ2KZJ5M2WSK6CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

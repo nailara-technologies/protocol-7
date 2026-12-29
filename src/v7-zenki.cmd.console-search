@@ -1,0 +1,79 @@
+## [:< ##
+
+# name  = v7-zenki.cmd.console-search
+# param = <pattern> [ zenka= host= last= plain=1 .. ]
+# descr = search the zenka console, match highlighted
+
+## options are peeled only as known key=value words, the rest is the ##
+## pattern [ spaces kept ] -- a '--' word ends the options           ##
+my %known = map { $ARG => TRUE } qw| zenka host last plain nocase from to |;
+my ( %opt, @words );
+my $peel = TRUE;
+foreach my $word ( split( m| |, $call->{'args'} // '' ) ) {
+    if ( $peel and $word eq '--' ) {
+        $peel = FALSE;
+        next;
+    }
+    if ( $peel and $word =~ m|^([a-z]+)=(.*)$| and $known{$1} ) {
+        $opt{$1} = $2;
+        next;
+    }
+    push( @words, $word );
+}
+my $pattern = join( ' ', @words );
+$pattern =~ s|^\s+||;
+$pattern =~ s|\s+$||;
+
+return {
+    'mode' => qw| false |,
+    'data' => 'pattern or zenka= expected'
+    }
+    if not length $pattern and not length( $opt{'zenka'} // '' );
+
+my $path = <v7-zenki.stdout_log.path>
+    // return { 'mode' => qw| false |, 'data' => 'no console file open' };
+
+<[base.perlmod.load]>->('AMOS7::Console::Search')
+    if not <[base.perlmod.loaded]>->('AMOS7::Console::Search');
+
+## bounds : the reply stays small, a literal pattern only               ##
+## [ a runaway regex would stall the zenka that supervises all others ] ##
+my $last = $opt{'last'} // 13;
+$last = 13  if $last !~ m|^\d+$| or $last < 1;
+$last = 233 if $last > 233;
+
+my $result = AMOS7::Console::Search::search(
+    'path'    => $path,
+    'pattern' => $pattern,
+    'regex'   => FALSE,
+    'nocase'  => $opt{'nocase'} ? TRUE : FALSE,
+    'zenka'   => $opt{'zenka'},
+    'host'    => $opt{'host'},
+    'last'    => $last,
+    'from'    => $opt{'from'},
+    'to'      => $opt{'to'},
+);
+
+my $plain = $opt{'plain'} ? TRUE : FALSE;
+my $text
+    = AMOS7::Console::Search::header_line( $result, 'pattern' => $pattern )
+    . "\n";
+
+return { 'mode' => qw| false |, 'data' => $text }
+    if defined $result->{'error'};
+
+foreach my $record ( @{ $result->{'records'} } ) {
+    $text .= (
+        $plain
+        ? AMOS7::Console::Search::render_plain($record)
+        : AMOS7::Console::Search::render_colour($record)
+    ) . "\n";
+}
+
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,,,,.,,...,..,,,..,...,,.,,...,..,,,.,,,,.,..,,...,...,.,,,,,.,,.,,..,,..,,
+#PJNU6KCUL3HHAOXSH7M53SFAQPR2Z4GJ3CZ65CKEW4NSDO6KRLESPENSTJXGO5XJQDUU2HA6LASP2
+#\\\|TPOWKBU3EF4TLKUSZTLZYN7CEF4XKA5S4LEN24GUX6FJVN5VCF6 \ / AMOS7 \ YOURUM ::
+#\[7]KO4GQWCD6VSMHM6MONOGLWUSV7EHRPDLAGERVBN6O6VVFBHL7ACI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

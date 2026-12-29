@@ -1,9 +1,9 @@
 ## [:< ##
 
-# name  = sourcecode.console.restart-plan
+# name  = sourcecode.console.reload-plan
 # descr = which running zenki load the changed code and what each needs
 #         [ reload, restart, nothing, central ]. a thin front of
-#         bin/dev/restart-plan [ the logic lives there ], next to
+#         bin/dev/reload-plan [ the logic lives there ], next to
 #         affected-zenki -- brief 120, data/md/design/COMMIT-MANAGER.md
 
 my %C = %AMOS7::C;
@@ -11,7 +11,7 @@ my %C = %AMOS7::C;
 my @args = grep {length} split m|\s+|, shift // '';
 
 my $work_tree = <sourcecode.path>->{'work_tree'};
-my $plan_bin  = catfile( $work_tree, qw| bin dev restart-plan | );
+my $plan_bin  = catfile( $work_tree, qw| bin dev reload-plan | );
 
 open( my $plan_fh, '-|', $plan_bin, @args )
     or return <[base.logs]>->(
@@ -26,13 +26,13 @@ while ( my $line = <$plan_fh> ) {
         index( $line, qw| :: |, 0 ) == 0 ? $C{'0'} : $C{'T'}, $line, $C{'R'};
 }
 close $plan_fh
-    or <[base.logs]>->( 0, ': restart-plan failed' );
+    or <[base.logs]>->( 0, ': reload-plan failed' );
 say sprintf qw| %s%s:%s |, $C{'b'}, $C{'0'}, $C{'R'};
 
 return;
 
-#,,,.,..,,.,,,.,,,,,,,...,...,..,,.,,,...,,..,..,,...,...,,.,,,,.,...,..,,,,.,
-#GI36QQIAWS2RWVLQLTBTOLUMLNO4PWB5VS3UPVSGRC2HRSOROO5CA47G2ZOX6JH2D5KRKWOWFQTLS
-#\\\|OZRX2UYSCVZQRXMEUBUTMG25XJVSPTT6XD4UP4F65QY3RJDRHD6 \ / AMOS7 \ YOURUM ::
-#\[7]N6UETSOBKVLNFRDM5Y4L26IO4DNG2OWVQ7LPNOOQWPYHV5RYG6DY 7  DATA SIGNATURE ::
+#,,,,,...,...,,,,,.,.,,,,,,,,,...,...,,.,,...,..,,...,...,.,.,,.,,...,,..,..,,
+#IXGYM5ALUXEMT64BEGPEBIV5MKY3IIRATYYZTWEDLG43I2AJK3LSJY4ROC3T6XWO5ZTUCJR7VQ72A
+#\\\|LMXH3YHXQG7I6P5DA7GLKIFHAFNDUED2XPK3NUK2X5M7C5QWAM3 \ / AMOS7 \ YOURUM ::
+#\[7]NBVVDZV7MPF3GBHYULRB4B6MD4B2QDBYCFLL5PH35ORVWYFG46AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

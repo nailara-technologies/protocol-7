@@ -1,0 +1,124 @@
+#!/usr/bin/env perl
+
+## console-search : search the combined zenka console in a terminal     ##
+## [ /dev/shm/.7/STDOUT/<cube-id> ] with AMOS7::Console::Search         ##
+##                                                                      ##
+## usage : console-search [ -options ] <pattern> [ <pattern words> .. ] ##
+
+use v5.32.0;
+use utf8;
+use strict;
+use warnings;
+use English;
+
+use Cwd                   qw| abs_path |;
+use File::Spec::Functions qw| catdir |;
+use FindBin               qw| $RealBin |;
+
+BEGIN {
+    my $lib = catdir( abs_path( catdir( $RealBin, '..' ) ),
+        qw| data lib-path pm | );
+    unshift @INC, $lib if -d $lib;
+}
+
+use AMOS7::Console::Search ();
+
+binmode( STDOUT, ':encoding(UTF-8)' );
+binmode( STDERR, ':encoding(UTF-8)' );
+
+sub usage {
+    print STDERR <<~'EOT';
+    :
+    : usage : console-search [ -options ] <pattern>
+    :
+    :   -options        this text
+    :   -zenka <glob>   only lines of matching zenka names
+    :   -host <glob>    only lines of matching host names
+    :   -last <n>       newest n matching lines [ 13 ]
+    :   -budget <bytes> bytes scanned from the end [ 1048576 ]
+    :   -from <pos>     scan no further back than this byte position
+    :   -to <pos>       scan back from this byte position
+    :   -re             the pattern is a perl regex [ literal otherwise ]
+    :   -i              ignore case
+    :   -plain          plain records, no escape codes
+    :   -id <cube-id>   console of this cube id [ the newest otherwise ]
+    :   -file <path>    a console file at another path
+    :
+    EOT
+    exit(1);
+}
+
+my %opt = ( last => 13 );
+my @words;
+while (@ARGV) {
+    my $arg = shift(@ARGV);
+    if    ( $arg =~ m{^-(options|h|help)$} ) { usage() }
+    elsif ( $arg =~ m{^-(zenka|host|last|budget|from|to|id|file)$} ) {
+        usage() if not @ARGV;
+        $opt{$1} = shift(@ARGV);
+    } elsif ( $arg eq '-re' ) {
+        $opt{'regex'} = 1;
+    } elsif ( $arg eq '-i' ) {
+        $opt{'nocase'} = 1;
+    } elsif ( $arg eq '-plain' ) {
+        $opt{'plain'} = 1;
+    } elsif ( $arg eq '--' ) {
+        push( @words, @ARGV );
+        last;
+    } else {
+        push( @words, $arg );
+    }
+}
+my $pattern = join( ' ', @words );
+usage() if not length $pattern and not defined $opt{'zenka'};
+
+my $path = $opt{'file'};
+if ( not defined $path ) {
+    my @ids = AMOS7::Console::Search::console_ids();
+    my $id  = $opt{'id'} // $ids[0];
+    if ( not defined $id ) {
+        say STDERR ': no console file in ',
+            AMOS7::Console::Search::console_dir();
+        exit(2);
+    }
+    say STDERR ": several consoles, newest used [ $id ] : -id to choose"
+        if @ids > 1 and not defined $opt{'id'};
+    $path = AMOS7::Console::Search::console_path($id) // do {
+        say STDERR ": not a cube id : $id";
+        exit(2);
+    };
+}
+
+my $result = AMOS7::Console::Search::search(
+    path    => $path,
+    pattern => $pattern,
+    regex   => $opt{'regex'},
+    nocase  => $opt{'nocase'},
+    zenka   => $opt{'zenka'},
+    host    => $opt{'host'},
+    last    => $opt{'last'},
+    budget  => $opt{'budget'},
+    from    => $opt{'from'},
+    to      => $opt{'to'},
+);
+
+if ( defined $result->{'error'} ) {
+    say STDERR AMOS7::Console::Search::header_line($result), " [ $path ]";
+    say STDERR ': the console is group readable for the admin user only'
+        if $result->{'error'} =~ m|denied|i;
+    exit(2);
+}
+
+say AMOS7::Console::Search::header_line( $result, pattern => $pattern );
+foreach my $record ( @{ $result->{'records'} } ) {
+    say $opt{'plain'}
+        ? AMOS7::Console::Search::render_plain($record)
+        : AMOS7::Console::Search::render_colour($record);
+}
+exit( $result->{'matches'} ? 0 : 1 );
+
+#,,,,,,..,,,.,,.,,.,.,,,.,..,,,..,.,.,,,,,.,,,..,,...,...,,,,,.,.,,.,,.,,,.,,,
+#U2BPUXPTMWJVYMBIL2LNRODRXP5Z6SSZTZM5HB3J5CZSHDRPDTOHIDSYU72IDBTL6IYPWEO677GTG
+#\\\|EWZ6QDAPPXTXXVIIDH4MJORMH6ZBHH4Y7TCT7TOVRRTA6PFWRRW \ / AMOS7 \ YOURUM ::
+#\[7]JLFFYJ4SN7J74Z7TGN6GNEVMIRE6ULO24453BVQS2P6RQ45EAWAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
