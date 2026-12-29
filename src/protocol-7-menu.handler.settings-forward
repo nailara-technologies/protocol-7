@@ -1,8 +1,8 @@
 ## [:< ##
 
 # name  = protocol-7-menu.handler.settings-forward
-# descr = reply of v7-zenki.get-instance-ids settings : forward the
-#         changed display value only while the settings zenka runs
+# descr = reply of v7-zenki.notify_online settings : forward the
+#         changed display values only while the settings zenka runs
 # route-send = settings.get
 
 ## reply handlers get the reply text in call_args args, never in data ##
@@ -10,6 +10,8 @@
 my $reply  = shift              // {};
 my $params = $reply->{'params'} // {};
 my $ids    = $reply->{'data'}   // $reply->{'call_args'}{'args'} // '';
+## any reply ends the wait : the next hue change asks again ##
+delete <protocol-7-menu.style.forward-inflight>;
 if ( ( $reply->{'cmd'} // '' ) ne qw| TRUE | ) {
     <[base.logs]>->(
         2,    ': settings not running [ %s ] : %s stays local',
@@ -49,8 +51,8 @@ if ( not <protocol-7-menu.style.settings-active> ) {
 my $sent = <[protocol-7-menu.hue-pending]>->(qw| flush |);
 return $sent ? TRUE : FALSE;
 
-#,,,.,..,,,..,.,.,..,,,.,,...,,,.,,.,,,,.,,..,..,,...,.,.,,.,,,..,,,.,,,.,...,
-#DUAA6Z6SJCW6K7TIMZNXABZY645YGKXNFUMVIF4ZSBCXF52PX2OYJSYJQFIWM6PBRV4J3PUDLMJ3I
-#\\\|Z47SULPH3XZSXUW4OAWQ6PBQNPYVQL4N3BH7FHD7EO6WCOFITSB \ / AMOS7 \ YOURUM ::
-#\[7]6K4ZJQIZBXTGLLAYNEMHMM3YR5UCSITSCUPMFUOAXIWHNWBLAWCA 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,.,,,...,,,.,..,,,..,,.,,,,,,,,,,..,,...,...,...,.,.,...,..,,.,,,
+#3KDXUKMMUVON37P2Q7N4UWHGIGZ6YWG56SNJ5TM2U7M5T4ETVKCQ4TNOFEECLOG3LW4ZCZ3B2VZEG
+#\\\|PIMZWFF6KYF65HZ6GZ6OS32FZTTIEFW3WL5ZXPFUYFLB6RM63B5 \ / AMOS7 \ YOURUM ::
+#\[7]BVKZQWGLTKK5PNHR5D3RQVICWXIUFCO6RWSRA23MCPAFJ7UYQMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -140,7 +140,8 @@ if ( defined $env_override_key ) {
 ## no session_id. a user typing 'v7-zenki.start_once <on-demand>' takes the ##
 ## same path [ 'v7-zenki.start' is the deliberate start ].  a routed        ##
 ## notify_online :start: \ start_once :wait-up: arrives as 'routed'         ##
-## [ no session_id : the hold \ pressure gates stay as they were ].         ##
+## [ no session_id : the pressure gate stays as it was ]. a work start      ##
+## [ session or routed, any zenka ] never ends a hold [ brief 113 ]         ##
 ## on-demand = in <v7-zenki.ondemand_zenki> or start.on-demand set          ##
 ## [ a zenka added later before the list is rebuilt ]                       ##
 my $start_cfg      = $zenka_config->{'start'};
@@ -157,6 +158,12 @@ my $ondemand_start
         and $ondemand_zenka ) ? TRUE : FALSE;
 my $ondemand_gate
     = ( $ondemand_start and defined $call->{'session_id'} ) ? TRUE : FALSE;
+my $work_start
+    = (     $once
+        and not $recursion
+        and ( defined $call->{'session_id'} or $call->{'routed'} ) )
+    ? TRUE
+    : FALSE;
 
 ## a timed hold that ran out ends here, its manually stopped mark with it ##
 ## [ terminate :hold: sets both ] : for the zenka and for its deps below  ##
@@ -173,18 +180,19 @@ my $expire_hold = sub {
     return TRUE;
 };
 
-## an on-demand start is never a deliberate one : implicit, so a zenka on   ##
-## the manually stopped list stays down and keeps its mark. checked before  ##
-## the start-once reply : a zenka still shutting down after a terminate     ##
-## would answer 'already running' and the caller waited on its end 'blocked ##
-## :' = a deliberate refusal : cube's ondemand reply handler passes the     ##
-## reason on to the waiting callers                                         ##
-if ($ondemand_start) {
-    $start_mode = qw| implicit | if not defined $call->{'mode'};
+## an on-demand start is a real start [ a work call needs the zenka ] : it ##
+## starts a zenka stopped by a plain terminate and clears that mark [ the  ##
+## appliance meaning : v7-zenki only brings nothing back on its own,       ##
+## implicit restarts stay refused below ]. was : implicit, refused after   ##
+## every plain terminate [ 9331d83231 .. brief 113 ]. a hold refuses every ##
+## on-demand start until it expires or 'v7-zenki.start'. 'blocked :' = a   ##
+## deliberate refusal : cube's ondemand reply handler passes the reason on ##
+## to the waiting callers                                                  ##
+if ($work_start) {
     $expire_hold->($zenka_name);
     if ( exists( ( <v7-zenki.zenka.hold> // {} )->{$zenka_name} ) ) {
         <[base.logs]>->(
-            1, ": zenka '%s' on hold : on-demand start refused", $zenka_name
+            1, ": zenka '%s' on hold : work start refused", $zenka_name
         );
         return {
             'mode' => qw| false |,
@@ -192,19 +200,27 @@ if ($ondemand_start) {
                 sprintf( "blocked : zenka '%s' is on hold", $zenka_name )
         };
     }
-    if ( exists <v7-zenki.zenka.manually_stopped>->{$zenka_name} ) {
-        <[base.logs]>->(
-            1, ": zenka '%s' stopped by hand : on-demand start refused",
-            $zenka_name
-        );
-        return {
-            'mode' => qw| false |,
-            'data' => sprintf(
-                "blocked : zenka '%s' was stopped by hand "
-                    . "[ 'v7-zenki.start %s' starts it again ]",
-                $zenka_name, $zenka_name
-            )
-        };
+}
+
+## a work call while the last instance still shuts down after a terminate : ##
+## the stopping instance is no answer to it [ it would wait on its end ] -- ##
+## only live instances and queued start jobs count as already running and   ##
+## for max_concurrency [ by name, and by name[sub] ]                        ##
+my $start_key
+    = defined $zenka_subname ? $zenka_name . "[$zenka_subname]" : $zenka_name;
+my ( $stopping_name, $stopping_key ) = ( 0, 0 );
+if ($ondemand_start) {
+    foreach my $iid (<[v7-zenki.instance_ids]>) {
+        my $inst = <v7-zenki.zenka.instance>->{$iid};
+        next if ref $inst ne qw| HASH | or not $inst->{'stopping'};
+        next if ( $inst->{'zenka_name'} // '' ) ne $zenka_name;
+        next
+            if ( $inst->{'status'} // '' ) eq qw| error |
+            and not $inst->{'restart_pending'};
+        $stopping_name++;
+        $stopping_key++
+            if not defined $zenka_subname
+            or ( $inst->{'subname'} // '' ) eq $zenka_subname;
     }
 }
 
@@ -214,10 +230,7 @@ return {
         $zenka_name )
     }
     if $once
-    and ( defined $zenka_subname
-    and <[v7-zenki.start_count]>->( $zenka_name . "[$zenka_subname]" )
-    or not defined $zenka_subname
-    and <[v7-zenki.start_count]>->($zenka_name) );
+    and <[v7-zenki.start_count]>->($start_key) > $stopping_key;
 
 ## an on-demand zenka without max_concurrency runs once per name [ a bare  ##
 ## start beside bare instances, name[sub] beside name[sub] ] : a           ##
@@ -272,7 +285,7 @@ if (    $ondemand_zenka
 
 ## check max concurrency [ with exception for concurrent handover ] ##
 if ( exists $zenka_config->{'max_concurrency'}
-    and <[v7-zenki.start_count]>->($zenka_name)
+    and <[v7-zenki.start_count]>->($zenka_name) - $stopping_name
     >= $zenka_config->{'max_concurrency'} ) {
     ## allow one expansion slot for concurrent handover mode
     my $at_exact_limit
@@ -314,12 +327,16 @@ if ( defined $zenka_subname
         }
         if <[v7-zenki.start_count]>
         ->( sprintf( '%s[%s]', $zenka_name, $zenka_subname ) )
-        >= $zenka_config->{'max_subname_concurrency'};
+        - $stopping_key >= $zenka_config->{'max_subname_concurrency'};
 }
 
-## terminate :hold: gates only the on-demand path                         ##
-## [ same test as the gate flag below ] ; any other start is a deliberate ##
-## one and ends the hold                                                  ##
+## terminate :hold: refuses every work start [ session or routed ] and an ##
+## implicit start whose mark still stands                                 ##
+## [ heartbeat restart, resolve cascade ] without ending it : a restart   ##
+## that ate the hold left only the plain mark, the next work call cleared ##
+## it. a dependency start of a deliberate parent                          ##
+## [ its mark cleared in the parent's loop ] and any other start          ##
+## [ 'v7-zenki.start', internal start_once ] end the hold                 ##
 my $hold = ( <v7-zenki.zenka.hold> // {} )->{$zenka_name};
 if (    defined $hold
     and $hold->{'until'}
@@ -332,9 +349,12 @@ if (    defined $hold
     <[base.logs]>->( 1, ": zenka '%s' : hold expired", $zenka_name );
 }
 if ( defined $hold ) {
-    if ( $once and not $recursion and defined $call->{'session_id'} ) {
+    if (   $work_start
+        or $start_mode eq qw| implicit |
+        and exists <v7-zenki.zenka.manually_stopped>->{$zenka_name} ) {
         <[base.logs]>->(
-            1, ": zenka '%s' on hold : on-demand start refused", $zenka_name
+            1,           ": zenka '%s' on hold : %s start refused",
+            $zenka_name, $work_start ? 'work' : 'implicit'
         );
         return {
             'mode' => qw| false |,
@@ -346,14 +366,15 @@ if ( defined $hold ) {
     <[base.logs]>->( 1, ": zenka '%s' : hold ended by a start", $zenka_name );
 }
 
-## 'blocked :' = a deliberate refusal : cube's ondemand reply handler ##
-## passes the reason on to the waiting callers                        ##
+## the appliance meaning : v7-zenki's own starts                           ##
+## [ implicit : heartbeat restart, dependency cascade ] never bring back a ##
+## zenka stopped by hand. 'blocked :' = a deliberate refusal               ##
 if ( $start_mode eq qw| implicit |
     and exists <v7-zenki.zenka.manually_stopped>->{$zenka_name} ) {
     <[base.logs]>->(
-        1, ": zenka '%s' stopped by hand : on-demand start refused",
+        1, ": zenka '%s' stopped by hand : implicit start refused",
         $zenka_name
-    ) if $ondemand_start;
+    );
     return {
         'mode' => qw| false |,
         'data' => sprintf(
@@ -416,6 +437,20 @@ foreach my $dep_name (@dependencies) {
         if $dep_name =~ m|^([\w-]+):([\w-]+)$|
         and exists $code{"v7-zenki.callback.object.$1"};
 
+    ## a dependency on hold refuses a work start before its mark is touched ##
+    ## : the cascade below would end the hold                               ##
+    $expire_hold->($dep_name) if $work_start;
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf(
+            "blocked : dependency '%s' of zenka '%s' is "
+                . "on hold [ 'v7-zenki.start %s' ends the hold ]",
+            $dep_name, $zenka_name, $dep_name
+        )
+        }
+        if $work_start
+        and exists( ( <v7-zenki.zenka.hold> // {} )->{$dep_name} );
+
     delete <v7-zenki.zenka.manually_stopped>->{$dep_name}
         and <[base.logs]>->(
         1, ': %s-zenka .: reset manually stopped status', $dep_name
@@ -423,23 +458,9 @@ foreach my $dep_name (@dependencies) {
         if exists <v7-zenki.zenka.manually_stopped>->{$dep_name}
         and $start_mode eq qw| manual |;  ## <-- forced dependency start-up .,
 
-    ## an on-demand start would wait for it forever : refuse with the ##
-    ## reason                                                         ##
-    $expire_hold->($dep_name) if $ondemand_start;
-    return {
-        'mode' => qw| false |,
-        'data' => sprintf(
-            "blocked : dependency '%s' of zenka '%s' was stopped "
-                . "by hand [ 'v7-zenki.start %s' starts it again ]",
-            $dep_name, $zenka_name, $dep_name
-        )
-        }
-        if $ondemand_start
-        and exists <v7-zenki.zenka.manually_stopped>->{$dep_name};
-
     next
         if exists <v7-zenki.zenka.manually_stopped>->{$dep_name}
-        ;    # .. or skipped.
+        ;                                 # .. or skipped.
 
     if ( !<[zenka.is_enabled]>->($dep_name) ) {
         <[base.logs]>->( ":. zenka enabled by dependency [ %s ]", $dep_name );
@@ -551,8 +572,8 @@ return {
     'data' => sprintf( "job queued [ID=%d]", $job_id )
     }
 
-#,,,,,.,,,...,,.,,...,...,...,.,.,.,.,,..,,,.,..,,...,...,...,,..,,,,,,.,,,,.,
-#KUKOWAMASH6XW3BSCHC52A7JB5Q326SKKLISJJ3N2QOOJP555K2GSJQ7U4X7Z4X4WLZYMM6S2KLFM
-#\\\|6P6DR5YBYKWAE2XYEWE4EQFSW4PGCVKDQGVBGXKGHS3IASLRY3O \ / AMOS7 \ YOURUM ::
-#\[7]UD5RXZLZAMG3WVDHFNQ7KAMQYKPAQ6LYXQ5AFFQURWVUKGVZAGAQ 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,...,,..,.,,,,,,,..,,,,.,..,,,,.,..,,...,..,,,,,,..,,...,...,.,.,
+#2E4T2ZFVR6RJPQPXVZCKWBUEU4NJ64AY65I4XENPVYWNSOEBS3G3QQ7PCL7PZETMKIUJWS6OANEWS
+#\\\|2RLRD4MD7T3KZ3E5BBKLGFH6YTNBC3QCIDIJ5Q652PFEUVXDUHY \ / AMOS7 \ YOURUM ::
+#\[7]XJAE4JDCLRR2BAJ4D6AQTLRHPDRK4JLKDVKQXOIP222V255KIODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

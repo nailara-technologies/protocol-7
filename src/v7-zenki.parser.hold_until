@@ -4,13 +4,17 @@
 # descr = when a terminate :hold: ends, for the hold list
 
 my $zenka_name = shift;
-my $until      = <v7-zenki.zenka.hold>->{$zenka_name}->{'until'} // 0;
+my $hold       = ( <v7-zenki.zenka.hold> // {} )->{$zenka_name};
+my $until      = ref $hold eq qw| HASH | ? $hold->{'until'} // 0 : 0;
 
 return 'until released' if not $until;
+## expiry is lazy [ the next start clears it ] : an expired one holds ##
+## nothing                                                            ##
+return 'expired [ no hold ]' if $until <= <[base.time]>;
 return sprintf '%d s', $until - <[base.time]>;
 
-#,,..,,..,...,,,,,..,,,.,,,..,,..,,.,,...,,,,,..,,...,..,,,..,.,,,,.,,...,.,,,
-#MH5FDJJ3PHV5C6KFDAWTMOJL7FNK75Q3JLV5CIJHKASYR26H4OKH7IJAO6K6NLFUOJCUVZVUFOXNK
-#\\\|EXPA7VLYHEJGAJI3F76HXEILY77VPIG5DNFHUNROCGVR55YBZOV \ / AMOS7 \ YOURUM ::
-#\[7]LR6F2YHKUUH2YCVD6H46K5QBSDHJQL4HBFE6S7PF7BRPOQRPBKBY 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,,..,.,,,..,,,..,,,,,..,,,..,,.,,..,,...,...,.,,,.,,,...,,.,,,,,,
+#EB7MQUUGL4VCGLROQR57F4OFRY24DPTTF5NUTBIGWDQ24E2OKCVLXHDLKZWOSYSYEWAIF7VPCCSFS
+#\\\|GEL3Y5C5IQKRBB3TLUA6G3GJTX4VHAZMDUH7EVGZUSQCTQY4IRP \ / AMOS7 \ YOURUM ::
+#\[7]IBIESFWFLGU6CC5TTODDZEPLYGK3UB4XS2HBRVS2DBP3D3V3EKDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

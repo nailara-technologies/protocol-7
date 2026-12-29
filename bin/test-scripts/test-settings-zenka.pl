@@ -539,7 +539,7 @@ ok( $reply->{'mode'} eq 'true'
     'hue-set keeps its own store'
 );
 ok( @menu_routes == 1
-        and $menu_routes[0]{'command'} eq 'v7-zenki.get-instance-ids'
+        and $menu_routes[0]{'command'} eq 'v7-zenki.notify_online'
         and $menu_routes[0]{'call_args'}{'args'} eq 'settings',
     'hue-set asks whether the settings zenka runs, never starts it'
 );
@@ -600,8 +600,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,.,,,,.,,.,,,.,,,,..,,.,,,..,,,,,,,,,,,.,..,,...,...,,,,,.,.,..,,..,,,,,,
-#AZX7JW77VYGXDBGRNRW2JAB2KCM7WZS22I6YKYQTPESYGPNAFXWZH36TDGKD36WL4DLQMI47764WY
-#\\\|IXHPRPRMVV7H5QXBCGJRB5VUSMLBMA4AAFWKMZZZ7LFH6EUDKUT \ / AMOS7 \ YOURUM ::
-#\[7]MWX5HXRXEEEU6UT5WDBCYPIV3JQ4PCPA7UFXSSOXMNIKJYT64YBA 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,.,,,,..,..,,..,,,..,,.,,,..,.,.,..,,...,...,...,.,.,,,,,.,.,...,
+#YZSX4MLWMMBS3S673NJGZFRNUR6BYPY2QW2N2T6UJ5OBSYYMUNIHZJPVTT6J2D6JQSFGU4A352N3G
+#\\\|VYNQLLVED5NBYRXWUD6HGTVUFTHMS4AOVRUMCQ4HP2N2T6U5SGW \ / AMOS7 \ YOURUM ::
+#\[7]24NSAFP2AFH57SLDD2GV57IQDBRM3B7KYMMBWUM43JOTE26DIADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

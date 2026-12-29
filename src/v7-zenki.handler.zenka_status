@@ -456,7 +456,47 @@ foreach my $name_or_id (@check_keys) {
             <v7-zenki.zenka.notify_offline>->{$name_or_id}->@*;
         delete <v7-zenki.zenka.notify_offline>->{$name_or_id};
     }
-    if ( exists <v7-zenki.zenka.notify_online>->{$name_or_id} ) {
+    ## a stopping instance ending [ shutdown, error, offline ] answers no   ##
+    ## name waiter while another instance or a start job of that name is on ##
+    ## its way : the waiters belong to that one                             ##
+    ## [ a work call during the shutdown queued it, brief 113 ] -- they     ##
+    ## failed with 'instance terminated' while the new instance was         ##
+    ## starting                                                             ##
+    my $successor = 0;
+    if (    exists <v7-zenki.zenka.notify_online>->{$name_or_id}
+        and $name_or_id !~ m|^\d+$|
+        and $instance->{'stopping'}
+        and $status ne qw| online |
+        and $status ne qw| extbin | ) {
+        my ( $base_name, $want_sn )
+            = $name_or_id =~ m|^(.+?)(?:\[([^\]]+)\])?$|;
+        $successor = grep {
+            my $other = <v7-zenki.zenka.instance>->{$ARG};
+            $ARG ne $instance_id
+                and ref $other eq qw| HASH |
+                and not $other->{'stopping'}
+                and ( $other->{'zenka_name'} // '' ) eq $base_name
+                and ( not defined $want_sn
+                or ( $other->{'subname'} // '' ) eq $want_sn )
+        } <[v7-zenki.instance_ids]>;
+        foreach my $queue_name (qw| depending queued |) {
+            foreach my $job_id (
+                ( <jobqueue.joblist>->{$queue_name}->{'by_timestamp'} // [] )
+                ->@* ) {
+                my $job = <jobqueue.joblist.by_id>->{$job_id};
+                next if ref $job ne qw| HASH |;
+                next if ( $job->{'name'} // '' ) ne 'zenka.start';
+                ( my $job_key = $job->{'callback_params'} // '' )
+                    =~ s{\s.*}{}s;
+                $successor++
+                    if $job_key eq $name_or_id
+                    or not defined $want_sn
+                    and $job_key =~ m|^\Q$base_name\E(?:\[[^\]]+\])?$|;
+            }
+        }
+    }
+    if ( exists <v7-zenki.zenka.notify_online>->{$name_or_id}
+        and not $successor ) {
         if ( $status eq qw| shutdown | ) {
             map {
                 <[base.callback.cmd_reply]>->(
@@ -703,8 +743,8 @@ if ( $old_status ne qw| online | and $status eq qw| online | ) { # LLL extbin?
 
 <[jobqueue.check_dependencies]>;
 
-#,,..,.,,,,,,,...,,,,,.,.,,.,,,,,,..,,...,,.,,..,,...,..,,,,,,,.,,.,,,,,.,,,.,
-#S2UCSN7OLN6SWR6HSLSWJVYVC7KO5Y7LW2TKIVSKABRVMGFO2YL4O5JFOLAE2CLNS3B53I5NGNE3Q
-#\\\|TSUJI2DWYZOIEUDTKAFVOH4VXQPRCIAGD2DSNW6JFA6Y7EWBKPD \ / AMOS7 \ YOURUM ::
-#\[7]4NWRQBE222CGZYEBSUECIUPCIW6RVM5KZDB76CNAM2WOL3H2NICA 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,.,,,.,.,.,,,,,,,.,.,.,.,...,,.,,..,,...,...,,..,..,,.,,,,..,,,,,
+#UXZJ4CO6QX6XN3GTQW7XNTOLZAK75VQ5NWBZIXYZXGOAR36L5HRIFLDPKQSMVDIMDLKDCJE5UGPSC
+#\\\|2NDQSEGY2RNVAQM7RPVVJ4PDJZ5EZ44ELLSQ33ARSWCANDWV6HC \ / AMOS7 \ YOURUM ::
+#\[7]IAD3QQECQAZIZY5VPSFWLAH2NLRNFEXRG2ANW3CAA2MNVQ2P56CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,15 +1,27 @@
 ## [:< ##
 
-# name = v7-zenki.parser.manually_stopped_tstamp
+# name  = v7-zenki.parser.manually_stopped_tstamp
+# descr = when a zenka was stopped by hand and which mark it carries :
+#         stopped by hand [ info : a work call starts it again ] or on hold
 
 my $zenka_name = shift;
 
-return
-    <[base.parser.timestamp]>
+my $stamp = <[base.parser.timestamp]>
     ->( <v7-zenki.zenka.manually_stopped>->{$zenka_name} );
 
-#,,,.,,..,..,,,,,,...,,,,,,..,,,,,...,..,,.,.,..,,...,.,.,..,,...,..,,..,,.,,,
-#JDIFMSYDP2PLHBY2ZH3ISCHJWAWDTYCCWJ4Z3MFLYYCT63ZAAO7OKBFQOOJKOXKGGRGPALRYIJD4I
-#\\\|76M7T7UQHN4X3DMIZ7YUOUI3KNNG5SGP6UH6KQJPBL3GIJSCNR6 \ / AMOS7 \ YOURUM ::
-#\[7]HBLRER45WPDGCU5UVYXTSA5OJMNQC7DXTE5N5H7ILBLIPJKG5GDI 7  DATA SIGNATURE ::
+## a hold sets both marks : the hold is the one that counts ##
+my $hold = ( <v7-zenki.zenka.hold> // {} )->{$zenka_name};
+if ( ref $hold eq qw| HASH | ) {
+    my $until = $hold->{'until'} // 0;
+    return sprintf '%s : on hold until released', $stamp if not $until;
+    return sprintf '%s : on hold for %d s', $stamp, $until - <[base.time]>
+        if $until > <[base.time]>;
+}
+return sprintf "%s : stopped by hand [ 'v7-zenki.clear-manual %s' clears ]",
+    $stamp, $zenka_name;
+
+#,,,,,...,,.,,...,..,,..,,.,,,,.,,,.,,...,.,.,..,,...,...,...,...,,,.,,.,,,,,,
+#A74TQQLLGNZGQCM4PQIQ5EJI2PRPISRQVGGK7EOLJQKZ2AGAPEJVDEYRAELWGGLHKGUMFFLRF7NLM
+#\\\|UL752DB4IX3L2VULKPYSOVBSRU34S33IJ2XDAJIDPTDFEJ5RW7G \ / AMOS7 \ YOURUM ::
+#\[7]NQZB3ALHPHQP2CTYI65BZECYTDPRC652NUEF2R5XRZW3PKWRQ2BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

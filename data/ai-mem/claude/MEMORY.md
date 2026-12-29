@@ -226,3 +226,10 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 #\\\|NHMG4LYCAXPPNEZ4HSB6V2LTJUPIGJ73IXFPIJSDPWJSF43GQM2 \ / AMOS7 \ YOURUM ::
 #\[7]PPBVG3F5HCY3NLJ4SIPQ743KX2PGG4P5L6FOFERYNNABZW34UUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [combined-console-stdout](reference-combined-console-stdout.md) — all zenki console output in /dev/shm/.7/STDOUT/<cube-id> : first stop when a new zenka fails
+
+#,,,,,.,.,.,,,,,.,..,,,,.,,,,,,..,,..,,,,,.,,,..,,...,...,..,,,.,,,,,,,,.,...,
+#7MMLVVFNJPCO2S2NVOXFHN4FISOJBDHTJYV44424XPOBKOOBJ5CQKQO7O6MUERVHITZJYHPKJSXRM
+#\\\|R3XDY447XTKVKGQWKMDFIHN7UNBP7FI62YBX45CXQO3NFEFX2BN \ / AMOS7 \ YOURUM ::
+#\[7]I5LIQMHPO35V53J4TQFPLEMDVKCCEHLXPCAQRYR5U2RY53LBR2DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

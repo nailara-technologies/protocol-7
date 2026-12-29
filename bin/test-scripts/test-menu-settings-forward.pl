@@ -10,7 +10,7 @@ use FindBin qw| $RealBin |;
 use Cwd     qw| abs_path |;
 
 ## protocol-7-menu -> settings forward, the whole chain on real modules :   ##
-## hue-set -> get-instance-ids reply in the shape process_reply hands it -> ##
+## hue-set -> notify_online reply in the shape process_reply hands it ->    ##
 ## settings-forward -> the cube alias rewrite cut from base.handler.command ##
 ## with the aliases of cfg/zenki/cube/command_aliases -> settings.requester ##
 ## -> settings.cmd.set. sessions, file io and the wire are stubs            ##
@@ -174,6 +174,17 @@ my $reply = $code{'protocol-7-menu.cmd.hue-set'}->();
 ok( $reply->{'mode'} eq 'true' and @menu_routes == 1,
     'hue-set saves and asks for the settings instance'
 );
+ok( $menu_routes[0]{'command'} eq 'v7-zenki.notify_online'
+        and $menu_routes[0]{'call_args'}{'args'} eq 'settings',
+    '  :.. read while present : notify_online settings, '
+        . 'no :start: [ a stopping instance is no presence ]'
+);
+$call = { 'args' => 'hue 78', 'session_id' => 1 };
+$code{'protocol-7-menu.cmd.hue-set'}->();
+ok( @menu_routes == 1,
+    '  :.. a second change while the wait is open adds no waiter' );
+$call = { 'args' => 'hue 77', 'session_id' => 1 };
+$code{'protocol-7-menu.cmd.hue-set'}->();
 
 ##  2 the instance reply as process_reply delivers it  ##
 my $route = shift @menu_routes;
@@ -181,13 +192,15 @@ $data{'protocol-7-menu'}{'style'}{'settings-active'} = TRUE;
 $code{ $route->{'reply'}{'handler'} }->(
     {   'sid'       => 7,
         'cmd'       => 'TRUE',
-        'call_args' => { 'args' => '3390554' },
+        'call_args' => { 'args' => "zenka 'settings' already online., [7]" },
         'params'    => $route->{'reply'}{'params'}
     }
 );
 ok( @menu_routes == 1 and $menu_routes[0]{'command'} eq 'settings.set',
     'the instance reply in call_args forwards settings.set'
 );
+ok( !exists $data{'protocol-7-menu'}{'style'}{'forward-inflight'},
+    '  :.. the reply ends the wait' );
 
 ##  3 the cube alias rewrite for the menu zenka session  ##
 my $set_call = shift @menu_routes;
@@ -305,8 +318,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,.,,..,,..,,,,,,,.,,..,,.,,,,.,,,,,,,.,,..,,...,...,...,,,.,...,.,,,,..,
-#I23WY6LVRKWQANONUNPVHGCSYYG4MQGV3YBNIIPUKRXWJN5BGWMEVSRDJ5TESXTWI6QA3IYTNFTQC
-#\\\|TNJJWERRYHD2PWPA2AZPDGQ32IDCBIZR4MTV47Y7MYUCUVD23WO \ / AMOS7 \ YOURUM ::
-#\[7]NWRXDYBS5GHFWWGAI6ZG35ULKCJRAGRKL465CK3Y7PA3D7EICCAQ 7  DATA SIGNATURE ::
+#,,,.,,..,...,,,,,..,,,..,..,,,,,,...,,,,,...,..,,...,...,.,,,,,.,,.,,,..,..,,
+#G5SFJOTQTSQKXNWABHH4LETR5ZD4XBOS6BTYFZ7PZIT5VEVUFNIUCW3W5NIWH22CKRGX4GU3YXASO
+#\\\|YVU3Z25MG3I5RSGHE4MZJEPNDFZR5TMKXXMWVKW2DDCLUEGTQ7V \ / AMOS7 \ YOURUM ::
+#\[7]S3LGXTWYMBIDPJRSHA4LY7HJKV4N2QO5COBDI2D7ABKY5QEVSIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

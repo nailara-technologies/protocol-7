@@ -72,6 +72,11 @@ if ( $query_param =~ <regex.base.iid> and my $id = $query_param ) {  # inst.id
 }
 
 foreach my $id (@instances) {    # zenka name [ +subname ]
+    ## an instance shutting down after a terminate is no presence : a   ##
+    ## reader told 'already online' sent its read into the shutdown and ##
+    ## woke the zenka again on demand [ brief 113 ] -- it waits for the ##
+    ## next start instead                                               ##
+    next if <v7-zenki.zenka.instance>->{$id}->{'stopping'};
     my $cube_sid = <v7-zenki.zenka.instance>->{$id}->{'cube_sid'};
     my $prog_pid = <v7-zenki.zenka.instance>->{$id}->{'process'}->{'id'};
     if (<v7-zenki.zenka.instance>->{$id}->{'zenka_name'} eq $query_param
@@ -108,8 +113,9 @@ if ($do_start) {
     <[base.logs]>->(
         2, ': notify_online :start: : ensuring %s is started', $query_copy
     );
-    ## routed from another zenka : on-demand for the manually stopped check ##
-    ## [ the session_id itself stays out : hold \ pressure gates ]          ##
+    ## routed from another zenka : a work start                          ##
+    ## [ starts a zenka stopped by a plain terminate, refused on hold ]. ##
+    ## the session_id itself stays out [ pressure gate ]                 ##
     my $start_reply = <[zenka.cmd.start_once]>->(
         {   'args'   => $query_copy,
             'routed' => defined $call->{'session_id'} ? TRUE : FALSE
@@ -131,8 +137,8 @@ if ($do_start) {
 
 return { 'mode' => qw| deferred | }
 
-#,,,,,,,,,.,,,.,.,.,.,..,,.,.,.,.,..,,,.,,...,..,,...,...,,,,,,.,,.,,,...,.,,,
-#4DNIIZBTTBMIWMP55FM43HBMGAOW5UF3LE7UXWFVMG4RQARHYK4J4ZHTQXUVDYGKFFPTW4IEX3YCC
-#\\\|AQLSXUJVDULIGUVG6FXCVA2PECGAEAIVXFIALJZ6CXCSZQEMWT3 \ / AMOS7 \ YOURUM ::
-#\[7]PSUFK6NO7NB3G4GE47A22FTMCJTMGGERG7UGLS2FMTCKKOXCYWAY 7  DATA SIGNATURE ::
+#,,.,,...,,..,...,,,.,,,.,..,,.,.,..,,...,.,,,..,,...,...,...,..,,.,.,...,,,,,
+#RXZMX2NIYDTNTBFYV6CHEXHFTVGTB3KJV6PAMAYET47IMDXSGCBFUERRH4T674M6KF7OWGZZYFZ3U
+#\\\|7ZTMFQ2JFE5OTUTMI7PIE5FYJWQUQZYXRARUGAPEV56EHL7ZMZM \ / AMOS7 \ YOURUM ::
+#\[7]ZIF2JNB7JB4BHGJRSBYELHBJTQ3QVQB6MBMRDMX73JYSUJIRCGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

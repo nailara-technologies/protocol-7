@@ -9,10 +9,11 @@ use warnings;
 use bytes;
 
 ## on-demand start \ manually stopped list \ single instance :              ##
-## - an on-demand start of a zenka stopped by hand is refused               ##
-## [ 'blocked : .. stopped by hand' ], the mark stays until                 ##
-## 'v7-zenki.start' clears it ; an expired timed hold clears it too         ##
-## - a manually stopped dependency refuses the on-demand start              ##
+## - brief 113 : an on-demand start [ a work call ] of a zenka stopped by a ##
+## plain terminate starts it and clears the mark, an implicit start         ##
+## [ heartbeat restart ] stays refused, a hold refuses every start but a    ##
+## deliberate one and is not ended by refused ones                          ##
+## - a dependency on hold refuses the on-demand start                       ##
 ## - 'v7-zenki.start' of an on-demand zenka without max_concurrency that is ##
 ## online, starting or queued answers 'already running' ; a stopping        ##
 ## instance, another subname, a handover, max_concurrency > 1 pass          ##
@@ -153,9 +154,11 @@ sub reset_state {
         = { 'start' => { 'on-demand' => 1 }, 'max_concurrency' => 3 };
     $cfg->{'single'} = { 'max_concurrency' => 1 };
     $cfg->{'plain'}  = {};    ## not on-demand, no max : unchanged ##
-    $cfg->{'dep-z'}  = {};
-    $cfg->{'late'}   = { 'start' => { 'on-demand' => 'yes' } };
-    $cfg->{'subs'}   = {
+    $cfg->{'od-one'}
+        = { 'start' => { 'on-demand' => 1 }, 'max_concurrency' => 1 };
+    $cfg->{'dep-z'} = {};
+    $cfg->{'late'}  = { 'start' => { 'on-demand' => 'yes' } };
+    $cfg->{'subs'}  = {
         'start'                   => { 'on-demand' => 1 },
         'max_subname_concurrency' => 2
     };
@@ -167,6 +170,7 @@ sub reset_state {
         5 => { 'name' => 'dep-z' },
         6 => { 'name' => 'late' },
         7 => { 'name' => 'subs' },
+        8 => { 'name' => 'od-one' },
     };
     $data{'v7-zenki'}{'zenka'}{'instance'}         = \%insts;
     $data{'v7-zenki'}{'zenka'}{'manually_stopped'} = {};
@@ -196,10 +200,18 @@ say ':: manually stopped \ on-demand';
 reset_state();
 $stopped->()->{'settings'} = 7;
 my $reply = ondemand('settings');
+ok( $reply->{'mode'} eq 'true' && @jobs == 1,
+    'work call after a plain terminate : on-demand start starts' );
+ok( !exists $stopped->()->{'settings'}, '  :.. and clears the mark' );
+
+reset_state();
+$stopped->()->{'settings'} = 7;
+$reply = $code{'zenka.cmd.start'}
+    ->( { 'args' => 'settings', 'mode' => 'implicit' } );
 ok( $reply->{'mode'} eq 'false'
         && $reply->{'data'}
         =~ m{^blocked : zenka 'settings' was stopped by hand},
-    'on-demand start of a stopped zenka : refused, blocked reason'
+    'heartbeat restart [ implicit ] after a plain terminate : refused'
 );
 ok( $reply->{'data'} =~ m{'v7-zenki.start settings'},
     '  :.. the reply names v7-zenki.start'
@@ -207,6 +219,31 @@ ok( $reply->{'data'} =~ m{'v7-zenki.start settings'},
 ok( exists $stopped->()->{'settings'}, '  :.. the mark stays' );
 ok( !@jobs,                            '  :.. no start job queued' );
 ok( $reply->{'data'} !~ m{ ; }, '  :.. no semicolon separator in the reply' );
+
+reset_state();
+$stopped->()->{'settings'}                     = 7;
+$data{'v7-zenki'}{'zenka'}{'hold'}{'settings'} = { 'at' => 1, 'until' => 0 };
+$reply                                         = $code{'zenka.cmd.start'}
+    ->( { 'args' => 'settings', 'mode' => 'implicit' } );
+ok( $reply->{'mode'} eq 'false' && $reply->{'data'} =~ m{on hold},
+    'implicit restart during a hold : refused as on hold'
+);
+ok( exists $data{'v7-zenki'}{'zenka'}{'hold'}{'settings'},
+    '  :.. the hold stays' );
+$reply = ondemand('settings');
+ok( $reply->{'mode'} eq 'false' && $reply->{'data'} =~ m{on hold} && !@jobs,
+    '  :.. a work call after it : still refused' );
+$reply = $code{'zenka.cmd.notify_online'}->(
+    { 'args' => ':start: settings', 'reply_id' => 6, 'session_id' => 11 } );
+ok( $reply->{'mode'} eq 'false' && $reply->{'data'} =~ m{on hold},
+    '  :.. a routed notify_online :start: : refused'
+);
+$reply = by_hand('settings');
+ok( $reply->{'mode'} eq 'true'
+        && !exists $data{'v7-zenki'}{'zenka'}{'hold'}{'settings'}
+        && !exists $stopped->()->{'settings'},
+    '  :.. v7-zenki.start ends the hold and the mark'
+);
 
 $reply = $code{'zenka.cmd.start_once'}->( { 'args' => 'settings' } );
 ok( $reply->{'mode'} eq 'true' && @jobs == 1,
@@ -246,12 +283,24 @@ reset_state();
 $stopped->()->{'dep-z'} = 7;
 $deps                   = 'dep-z';
 $reply                  = ondemand('settings');
-ok( $reply->{'mode'} eq 'false'
-        && $reply->{'data'}
-        =~ m{^blocked : dependency 'dep-z' .*stopped by hand},
-    'a dependency stopped by hand : on-demand start refused'
+ok( $reply->{'mode'} eq 'true' && !exists $stopped->()->{'dep-z'},
+    'a dependency stopped by plain terminate : work call starts, mark gone'
 );
-ok( exists $stopped->()->{'dep-z'}, '  :.. the dependency keeps its mark' );
+
+reset_state();
+$stopped->()->{'dep-z'}                     = 7;
+$data{'v7-zenki'}{'zenka'}{'hold'}{'dep-z'} = { 'at' => 1, 'until' => 0 };
+$deps                                       = 'dep-z';
+$reply                                      = ondemand('settings');
+ok( $reply->{'mode'} eq 'false'
+        && $reply->{'data'} =~ m{^blocked : dependency 'dep-z' .*on hold},
+    'a dependency on hold : on-demand start refused'
+);
+ok( exists $stopped->()->{'dep-z'}
+        && exists $data{'v7-zenki'}{'zenka'}{'hold'}{'dep-z'}
+        && !@jobs,
+    '  :.. the dependency keeps hold and mark, nothing queued'
+);
 
 say ':: single instance';
 
@@ -384,8 +433,9 @@ ok( $reply->{'mode'} eq 'false' && $reply->{'data'} =~ m{already running},
 $stopped->()->{'late'} = 7;
 %insts                 = ();
 $reply                 = ondemand('late');
-ok( $reply->{'mode'} eq 'false' && $reply->{'data'} =~ m{stopped by hand},
-    '  :.. and its on-demand start honours the mark' );
+ok( $reply->{'mode'} eq 'true' && !exists $stopped->()->{'late'},
+    '  :.. and its on-demand start is a work start'
+);
 
 reset_state();
 $insts{9}
@@ -401,10 +451,11 @@ $stopped->()->{'settings'} = 7;
 $insts{9}
     = { 'zenka_name' => 'settings', 'status' => 'online', 'stopping' => 1 };
 $reply = ondemand('settings');
-ok( $reply->{'mode'} eq 'false'
-        && $reply->{'data'} =~ m{^blocked : .*stopped by hand},
-    'on-demand while the stopped zenka shuts '
-        . 'down : blocked, not start-once TRUE'
+ok( $reply->{'mode'} eq 'true'
+        && $reply->{'data'} =~ m{job queued}
+        && !exists $stopped->()->{'settings'},
+    'work call while the stopped zenka shuts down '
+        . ': a new start is queued, not start-once TRUE'
 );
 
 reset_state();
@@ -419,17 +470,50 @@ ok( $reply->{'mode'} eq 'true'
     'a dependency whose timed hold ran out : mark gone, on-demand start works'
 );
 
+reset_state();
+$insts{9}
+    = { 'zenka_name' => 'od-one', 'status' => 'online', 'stopping' => 1 };
+$reply = ondemand('od-one');
+ok( $reply->{'mode'} eq 'true' && @jobs == 1,
+    'work call while a max_concurrency 1 zenka shuts down : start queued' );
+
+reset_state();
+$data{'v7-zenki'}{'zenka'}{'hold'}{'plain'} = { 'at' => 1, 'until' => 0 };
+$stopped->()->{'plain'}                     = 7;
+$reply                                      = $code{'zenka.cmd.notify_online'}
+    ->( { 'args' => ':start: plain', 'reply_id' => 6, 'session_id' => 11 } );
+ok( $reply->{'mode'} eq 'false'
+        && $reply->{'data'} =~ m{on hold}
+        && exists $data{'v7-zenki'}{'zenka'}{'hold'}{'plain'},
+    'routed :start: of a held zenka that '
+        . 'is not on-demand : refused, hold kept'
+);
+
+reset_state();
+$data{'v7-zenki'}{'zenka'}{'hold'}{'dep-z'} = { 'at' => 1, 'until' => 0 };
+$stopped->()->{'dep-z'}                     = 7;
+$deps                                       = 'dep-z';
+$reply                                      = $code{'zenka.cmd.start_once'}
+    ->( { 'args' => 'plain', 'session_id' => 11, 'reply_id' => 3 } );
+ok( $reply->{'mode'} eq 'false'
+        && $reply->{'data'} =~ m{dependency 'dep-z' .*on hold}
+        && exists $data{'v7-zenki'}{'zenka'}{'hold'}{'dep-z'},
+    'session start of a parent that is not '
+        . 'on-demand, held dependency : refused'
+);
+
 say ':: waiters on a refused start';
 
 reset_state();
-$stopped->()->{'settings'} = 7;
+$stopped->()->{'settings'}                     = 7;
+$data{'v7-zenki'}{'zenka'}{'hold'}{'settings'} = { 'at' => 1, 'until' => 0 };
 $reply = $code{'zenka.cmd.start_once'}->(
     {   'args'       => ':wait-down: settings',
         'session_id' => 11,
         'reply_id'   => 5
     }
 );
-ok( $reply->{'mode'} eq 'false' && $reply->{'data'} =~ m{stopped by hand},
+ok( $reply->{'mode'} eq 'false' && $reply->{'data'} =~ m{on hold},
     'start_once :wait-down: refused : answers the refusal'
 );
 ok( !exists $data{'v7-zenki'}{'zenka'}{'notify_offline'}{'settings'},
@@ -476,10 +560,9 @@ $reply = $code{'zenka.cmd.notify_online'}->(
         'session_id' => 11
     }
 );
-ok( $reply->{'mode'} eq 'false'
-        && $reply->{'data'} =~ m{stopped by hand}
-        && exists $stopped->()->{'settings'},
-    'routed notify_online :start: of a stopped zenka : refused, mark kept'
+ok( $reply->{'mode'} eq 'deferred' && !exists $stopped->()->{'settings'},
+    'routed notify_online :start: of a '
+        . 'stopped zenka : a work start, mark cleared'
 );
 
 reset_state();
@@ -490,8 +573,18 @@ $reply = $code{'zenka.cmd.start_once'}->(
         'session_id' => 11
     }
 );
-ok( $reply->{'mode'} eq 'false' && $reply->{'data'} =~ m{stopped by hand},
-    'routed start_once :wait-up: of a stopped zenka : refused'
+ok( $reply->{'mode'} eq 'deferred',
+    'routed start_once :wait-up: of a stopped zenka : starts, waits' );
+
+reset_state();
+$stopped->()->{'settings'} = 7;
+$reply = $code{'zenka.cmd.notify_online'}
+    ->( { 'args' => 'settings', 'reply_id' => 6, 'session_id' => 11 } );
+ok( $reply->{'mode'} eq 'deferred'
+        && !@jobs
+        && exists $stopped->()->{'settings'},
+    'read call [ notify_online without :start: ] after '
+        . 'a plain terminate : waits, never starts, mark kept'
 );
 
 reset_state();
@@ -500,6 +593,32 @@ $reply = $code{'zenka.cmd.notify_online'}
     ->( { 'args' => ':start: settings', 'reply_id' => 6 } );
 ok( $reply->{'mode'} eq 'deferred' && !exists $stopped->()->{'settings'},
     'internal notify_online :start: [ no session ] : manual, starts'
+);
+
+reset_state();
+$insts{9} = {
+    'zenka_name' => 'settings',
+    'status'     => 'online',
+    'cube_sid'   => 4,
+    'stopping'   => 1
+};
+$reply = $code{'zenka.cmd.notify_online'}
+    ->( { 'args' => 'settings', 'reply_id' => 6, 'session_id' => 11 } );
+ok( $reply->{'mode'} eq 'deferred'
+        && !@jobs
+        && $data{'v7-zenki'}{'zenka'}{'notify_online'}{'settings'},
+    'menu case : settings terminated and still stopping, the '
+        . 'menu read waits [ no already online, nothing started ]'
+);
+$insts{9} = {
+    'zenka_name' => 'settings',
+    'status'     => 'online',
+    'cube_sid'   => 5
+};
+$reply = $code{'zenka.cmd.notify_online'}
+    ->( { 'args' => 'settings', 'reply_id' => 7, 'session_id' => 11 } );
+ok( $reply->{'mode'} eq 'true' && $reply->{'data'} =~ m{already online},
+    '  :.. settings back by a work call : the menu read sees it online'
 );
 
 say ':: cube ondemand_startup reply';
@@ -541,8 +660,8 @@ say '';
 say sprintf ':: %d tests, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,,..,,,.,,,,,,.,,,..,,.,,,..,,,.,,,,,.,.,..,,...,..,,...,,..,.,.,..,,...,
-#ABW64RDW3OGBSOPYSWSXUKQSIX6UK6DKUDZPQD46ISEO7J7ZMMOTEFBGX43XEF564ECCYBKYJQ4ZG
-#\\\|K5A3T565V2IHUPLICGRVKAIOX4KNBD7KRXQEIGLJPALPWEVTEUA \ / AMOS7 \ YOURUM ::
-#\[7]74KD234YZ5PIP7CGJNYINWGEACWBEO676V7G62RF62S7S4YEUQAQ 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,..,,.,,,,.,,.,,,,,,,..,,.,.,,,,,..,,...,...,...,,..,,..,..,,.,.,
+#Q25UVDIVDXRSVXPNYTQ6DSZDBQGNRJMPBC6THRBFOKJZ7BYALC6IV4PTYDQ3WWD2ACTLN57SDQ2GK
+#\\\|3VQCNQP46UKVIW5LEEKB2AQGH4OYJ2JCTFU65RTJAJKX4KMXTDA \ / AMOS7 \ YOURUM ::
+#\[7]B5RU3IUWJKMSCZ6DQ7SCGEKW7RS6QFXDF62RS7MV5AIWUFLCRUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
