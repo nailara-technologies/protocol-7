@@ -1,0 +1,111 @@
+## [:< ##
+
+# name  = ref-search.cmd.crop-groups
+# descr = group normalized crop circles by design
+
+my $params = shift             // {};
+my $args   = $params->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+my $limit = length $args ? $args : 0.5;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : ref-search.crop-groups [ <distance> ] [ default 0.5 ]'
+    }
+    if $limit !~ m|\A\d+(?:\.\d+)?\z| or $limit <= 0;
+
+## read the design descriptors of every normalized formation ##
+my $normal_dir = <ref-search.crop_circle_pool> . qw| /normal |;
+my @formations;
+if ( opendir my $dh, $normal_dir ) {
+    foreach my $entry ( sort readdir $dh ) {
+        next if $entry !~ m|\A[A-Z2-7]{77}\z|;
+        next
+            if not open my $fh, '<:encoding(UTF-8)',
+            "$normal_dir/$entry/normal.p7";
+        my $text = do { local $RS = undef; <$fh> };
+        close $fh;
+        my $pairs = <[format.inline-nested.decode]>->($text);
+        next if ref $pairs ne qw| ARRAY |;
+        my %record = map { $ARG->[0] => $ARG->[1] // '' } @{$pairs};
+        my @radial = split m|\s+|, $record{'design-radial'} // '';
+        next if not @radial or ( $record{'status'} // '' ) eq qw| failed |;
+        push @formations,
+            {
+            'sum'        => $entry,
+            'radial'     => \@radial,
+            'rings'      => $record{'design-rings'}      || 0,
+            'arms'       => $record{'design-arms'}       || 0,
+            'symmetry'   => $record{'design-symmetry'}   || 1,
+            'handedness' => $record{'design-handedness'} || qw| none |
+            };
+    }
+    closedir $dh;
+}
+
+## descriptor distance : radial profile L1 plus structural differences ##
+my $distance = sub {
+    my ( $one, $two ) = @ARG;
+    my $sum = 0;
+    my $count
+        = @{ $one->{'radial'} } > @{ $two->{'radial'} }
+        ? scalar @{ $one->{'radial'} }
+        : scalar @{ $two->{'radial'} };
+    $sum
+        += abs(
+        ( $one->{'radial'}[$ARG] // 0 ) - ( $two->{'radial'}[$ARG] // 0 ) )
+        foreach 0 .. $count - 1;
+    $sum += 0.25 * abs( $one->{'rings'} - $two->{'rings'} );
+    my $arms = abs( $one->{'arms'} - $two->{'arms'} );
+    $sum += 0.1 * ( $arms > 4 ? 4 : $arms );
+    $sum += 0.3 if $one->{'symmetry'} != $two->{'symmetry'};
+    $sum += 0.3
+        if $one->{'handedness'} ne $two->{'handedness'}
+        and $one->{'handedness'} ne qw| none |
+        and $two->{'handedness'} ne qw| none |;
+    return $sum;
+};
+
+## single linkage grouping [ union find ] ##
+my @parent = 0 .. $#formations;
+my $root   = sub {
+    my $index = shift;
+    $index = $parent[$index] while $parent[$index] != $index;
+    return $index;
+};
+foreach my $first ( 0 .. $#formations ) {
+    foreach my $second ( $first + 1 .. $#formations ) {
+        next
+            if $distance->( $formations[$first], $formations[$second] )
+            > $limit;
+        my ( $x, $y ) = ( $root->($first), $root->($second) );
+        $parent[$y] = $x if $x != $y;
+    }
+}
+my %members;
+push @{ $members{ $root->($ARG) } }, $ARG foreach 0 .. $#formations;
+my @groups = sort { @{$b} <=> @{$a} or $a->[0] <=> $b->[0] }
+    grep { @{$ARG} > 1 } values %members;
+my $singles = grep { @{$ARG} == 1 } values %members;
+
+my @lines = sprintf 'formations : %d : groups : %d '
+    . ': singles : %d : distance %s',
+    scalar @formations, scalar @groups, $singles, $limit;
+my $number = 0;
+foreach my $group (@groups) {
+    my $first = $formations[ $group->[0] ];
+    push @lines,
+        sprintf 'group %d : members %d : rings '
+        . '%d : arms %d : symmetry %d : %s',
+        ++$number, scalar @{$group},
+        @{$first}{qw| rings arms symmetry handedness |};
+    push @lines, '  ' . $formations[$ARG]{'sum'} foreach @{$group};
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+0;
+
+#,,,,,,..,,.,,,,,,,.,,,,.,,,,,..,,,,,,...,..,,..,,...,...,,,.,..,,.,,,,,.,..,,
+#AQOEAHDSYTDVSF5RCDNMEJU4NVZUSN6ITXXDUHDT4TCVYAS2RT2IEOYNDN5L4FSRYSOC4WLXSGLLU
+#\\\|P7XUOBR5GMPTUXWVIBYWR4ZFMQ3GFJ254FVFJU54HFBWKJLHXM4 \ / AMOS7 \ YOURUM ::
+#\[7]PI6TE3MSCMNHYCLI66EYAFYSZKNHMUMKTP4UYKS3GN4PLTGGDAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

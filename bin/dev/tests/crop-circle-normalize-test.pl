@@ -406,7 +406,17 @@ def spiral_fixture(extra_rotation, polish, name):
         cv2.line(mask, (round(450 + 25 * math.cos(spoke)), round(450 + 25 * math.sin(spoke))),
                  (round(450 + 350 * math.cos(spoke)), round(450 + 350 * math.sin(spoke))),
                  255, 7, cv2.LINE_AA)
-    marks = {}
+    marks = {'tips': []}
+    for index in range(9):
+        spot = 2 * math.pi + 0.35 + index * 0.55
+        spot_reach = 18 + 18 * spot
+        base = np.asarray([450 + spot_reach * math.cos(spot),
+                           450 + spot_reach * math.sin(spot)])
+        tip = base + (base - 450) / spot_reach * 24
+        if polish:
+            cv2.line(mask, tuple(np.rint(base).astype(int)),
+                     tuple(np.rint(tip).astype(int)), 255, 5)
+        marks['tips'].append(tuple(np.rint(tip).astype(int)))
     if polish:
         gap = 4 * math.pi + math.radians(210)
         gap_reach = 18 + 18 * gap
@@ -414,17 +424,6 @@ def spiral_fixture(extra_rotation, polish, name):
                      round(450 + gap_reach * math.sin(gap)))
         cv2.circle(mask, gap_point, 22, 0, -1)
         marks['gap'] = gap_point
-        tips = []
-        for index in range(9):
-            spot = 2 * math.pi + 0.35 + index * 0.55
-            spot_reach = 18 + 18 * spot
-            base = np.asarray([450 + spot_reach * math.cos(spot),
-                               450 + spot_reach * math.sin(spot)])
-            tip = base + (base - 450) / spot_reach * 24
-            cv2.line(mask, tuple(np.rint(base).astype(int)), tuple(np.rint(tip).astype(int)),
-                     255, 5)
-            tips.append(tuple(np.rint(tip).astype(int)))
-        marks['tips'] = tips
         cv2.line(mask, (247, 542), (247, 592), 255, 3)
     trams = np.zeros((900, 900), np.uint8)
     for tram_x in (105, 760):
@@ -453,22 +452,30 @@ def spiral_fixture(extra_rotation, polish, name):
         x, y = np.rint(matrix.dot([moved[0], moved[1], 1.0])).astype(int)
         window = drawing[max(0, y - size):y + size + 1, max(0, x - size):x + size + 1]
         return bool((window == 0).any())
+    marks['tips_inked'] = [inked(tip, 3) for tip in marks['tips']]
     if polish:
         marks['gap_inked'] = int(inked(marks['gap'], 3))
-        marks['tips_inked'] = sum(int(inked(tip, 3)) for tip in marks['tips'])
         marks['stub_inked'] = sum(int(inked((247, y), 2)) for y in range(546, 590, 4))
     return outcome, marks
 
 
 polish_result, polish_marks = spiral_fixture(0, True, 'polish')
 print('polish_gap_inked=%d' % polish_marks['gap_inked'])
-print('polish_tips_inked=%d' % polish_marks['tips_inked'])
+clean_result, clean_marks = spiral_fixture(0, False, 'turn0')
+# a tip counts only where the clean spiral has no line of its own [ spokes ]
+print('polish_tips_left=%d' % sum(int(one and not two) for one, two in
+                                  zip(polish_marks['tips_inked'], clean_marks['tips_inked'])))
 print('polish_stub_inked=%d' % polish_marks['stub_inked'])
 print('polish_spurs=%d' % polish_result['spurs_removed'])
 print('polish_gaps=%d' % polish_result['gaps_bridged'])
 print('polish_stubs=%d' % polish_result['stubs_removed'])
-designs = [spiral_fixture(turn, False, 'turn%d' % turn)[0]['descriptor']
-           for turn in (0, 77, 163)]
+designs = [clean_result['descriptor']] + [
+    spiral_fixture(turn, False, 'turn%d' % turn)[0]['descriptor'] for turn in (77, 163)]
+for name, one in (('turn0', designs[0]), ('turn77', designs[1]), ('turn163', designs[2]),
+                  ('polish', polish_result['descriptor']), ('rings', result['descriptor'])):
+    print('design_%s=%s|%d|%d|%d|%s' % (name, ' '.join('%.4f' % value for value in one['radial']),
+                                       one['rings'], one['arms'], one['symmetry'],
+                                       one['handedness']))
 radial_l1 = max(float(np.abs(np.asarray(one['radial']) - np.asarray(two['radial'])).sum())
                 for one in designs for two in designs)
 print('rotation_radial_l1=%.6f' % radial_l1)
@@ -546,10 +553,10 @@ ok( $python{'unit_stubs'} == 1 && $python{'unit_stub_left'} == 0,
 ok( $python{'polish_gap_inked'} == 1 && $python{'polish_gaps'} >= 1,
     'the gap in the outer left arc of the synthetic spiral is bridged'
 );
-ok( $python{'polish_tips_inked'} <= 2,
-    'at most two of nine synthetic spur tips keep ink' );
+ok( $python{'polish_tips_left'} == 0,
+    'no synthetic spur tip keeps ink beyond the lines of the clean spiral' );
 ok( $python{'polish_stub_inked'} == 0,
-    'the tramline stub inside the synthetic formation is gone' );
+    'the thin stub stays out of the drawing [ the boundary pass drops it ]' );
 ok( $python{'rotation_rings_same'} == 1
         && $python{'rotation_symmetry_same'} == 1
         && $python{'rotation_handedness_same'} == 1
@@ -593,6 +600,52 @@ foreach my $key ( sort keys %designs ) {
     );
 }
 my $groups = $code{'ref-search.cmd.crop-groups'}->( { 'args' => '' } );
+
+## real python descriptors : the spiral in all variants groups, rings stay ##
+## apart                                                                   ##
+my $real_pool = "$scratch/real-groups";
+make_path("$real_pool/normal");
+my %real_keys = (
+    'turn0'   => 'F' x 77,
+    'turn77'  => 'G' x 77,
+    'turn163' => 'H' x 77,
+    'polish'  => 'J' x 77,
+    'rings'   => 'K' x 77
+);
+foreach my $name ( sort keys %real_keys ) {
+    my ( $radial, $rings, $arms, $symmetry, $handedness ) = split m{\|},
+        $python{"design_$name"} // '';
+    my $key = $real_keys{$name};
+    make_path("$real_pool/normal/$key");
+    $code{'file.write'}->(
+        "$real_pool/normal/$key/normal.p7",
+        $code{'base.format.inline-nested.encode'}->(
+            [   [ 'status',            'normalized' ],
+                [ 'design-radial',     $radial     // '' ],
+                [ 'design-rings',      $rings      // 0 ],
+                [ 'design-arms',       $arms       // 0 ],
+                [ 'design-symmetry',   $symmetry   // 1 ],
+                [ 'design-handedness', $handedness // 'none' ]
+            ]
+        )
+    );
+}
+{
+    local $data{'ref-search'}{'crop_circle_pool'} = $real_pool;
+    my $real = $code{'ref-search.cmd.crop-groups'}->( { 'args' => '' } );
+    my ($spiral_group)
+        = $real->{'data'} =~ m{(group 1 : .*?)(?:\ngroup |\z)}s;
+    $spiral_group //= '';
+    ok( scalar(
+            grep { index( $spiral_group, $real_keys{$ARG} ) >= 0 }
+                qw| turn0 turn77 turn163 polish |
+            ) == 4
+            && index( $spiral_group, $real_keys{'rings'} ) < 0,
+        'real descriptors : rotated and polished '
+            . 'spirals group, the ring formation stays apart'
+    );
+    print $real->{'data'} if index( $spiral_group, $real_keys{'polish'} ) < 0;
+}
 ok( $groups->{'mode'} eq 'size'
         && $groups->{'data'} =~ m|formations : 4 : groups : 1 : singles : 1 |
         && $groups->{'data'} =~ m|group 1 : members 3 : rings 2 : arms 6|
@@ -609,8 +662,8 @@ ok( $code{'ref-search.cmd.crop-groups'}->( { 'args' => 'x' } )->{'mode'} eq
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,,..,,,,,,.,,,..,...,.,.,,,.,.,.,.,.,..,,...,...,,.,,,..,..,,.,.,...,
-#MNDFBG24EYBJ7FNNMNS2EOQD5E2DS2MAJ5J5DFVVZCJPZUYIT5FZOGDMRNJXNL6DFNN34X3BPIAC4
-#\\\|EZX5UQEQRUMTGWGDP2VQNXKNQ7RP7FHAXUS4X2FAPYF6BMTXGA3 \ / AMOS7 \ YOURUM ::
-#\[7]LWJP6EVLW7UFSNZOVCUJ3KHD3WG7QONMIIUISZCILJ3KU6IROEAA 7  DATA SIGNATURE ::
+#,,,,,,.,,...,,,.,...,.,,,,,.,,..,...,,.,,,,,,..,,...,...,,,,,.,.,,,,,.,,,.,.,
+#PF7BD5EAR3FHQO2HVJUOYMWBDSZCPJNNU6UI2C3HQK4UEE3LMT4INA5W54US3A2C5KL3RSWY4RGEI
+#\\\|UP5MWOBDFJSWSRDMGF6ESQDFU4HAN4KXXLFAQ5XQ7F4N4337PU6 \ / AMOS7 \ YOURUM ::
+#\[7]UJF5QJQYHSA5VU7JOV6ZXYSKH4ANM66CGFBHQ4WXPDA7ZS6NGKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

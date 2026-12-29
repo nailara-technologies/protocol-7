@@ -447,7 +447,7 @@ def _crop_circle_enclose_ellipse(hull, ellipse):
     return (center, (axes[0] * grow, axes[1] * grow), angle)
 
 
-def _crop_circle_remove_tramlines(ink, hull=None):
+def _crop_circle_remove_tramlines(ink, hull=None, directions=None):
     height, width = ink.shape
     found = cv2.HoughLinesP(ink, 1, np.pi / 720.0, threshold=90,
                             minLineLength=int(min(height, width) * 0.45),
@@ -481,6 +481,8 @@ def _crop_circle_remove_tramlines(ink, hull=None):
         thickness = max(5, int(round(min(height, width) * 0.012)))
         cv2.line(cleaned, (round(x0), round(y0)), (round(x1), round(y1)), 0,
                  thickness, cv2.LINE_AA)
+        if directions is not None:
+            directions.append(delta / max(length, 1.0))
     return cleaned
 
 
@@ -500,7 +502,8 @@ def _crop_circle_boundary(image):
     level = max(3.0, ridge_median + 1.5 * 1.4826 * ridge_deviation)
     bright = (ridges > level).astype(np.uint8) * 255
     bright = cv2.morphologyEx(bright, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    bright = _crop_circle_remove_tramlines(bright)
+    tram_directions = []
+    bright = _crop_circle_remove_tramlines(bright, None, tram_directions)
     close_size = max(5, int(round(min(small.shape[:2]) / 55.0)) | 1)
     connected = cv2.morphologyEx(
         bright, cv2.MORPH_CLOSE,
@@ -512,7 +515,7 @@ def _crop_circle_boundary(image):
                 'mask': np.zeros((height, width), dtype=np.uint8),
                 'ellipse': ((width / 2.0, height / 2.0), (side, side), 0.0),
                 'fit_error': '', 'center': (width / 2.0, height / 2.0),
-                'crop_side': side * 1.08}
+                'crop_side': side * 1.08, 'tram_directions': tram_directions}
     eligible = []
     small_height, small_width = connected.shape
     for index in range(1, count):
@@ -530,7 +533,7 @@ def _crop_circle_boundary(image):
                 'mask': np.zeros((height, width), dtype=np.uint8),
                 'ellipse': ((width / 2.0, height / 2.0), (side, side), 0.0),
                 'fit_error': '', 'center': (width / 2.0, height / 2.0),
-                'crop_side': side * 1.08}
+                'crop_side': side * 1.08, 'tram_directions': tram_directions}
     largest = max(eligible, key=lambda index: stats[index, cv2.CC_STAT_AREA])
     reach = max(9, int(round(min(small.shape[:2]) * 0.02)) | 1)
     near = cv2.dilate((labels == largest).astype(np.uint8),
@@ -555,7 +558,8 @@ def _crop_circle_boundary(image):
     return {'boundary': 'fit', 'perspective': perspective,
             'hull': hull_original, 'mask': mask_original,
             'ellipse': ellipse, 'fit_error': fit_error,
-            'center': (center_x, center_y), 'crop_side': radius * 2.16}
+            'center': (center_x, center_y), 'crop_side': radius * 2.16,
+            'tram_directions': tram_directions}
 
 
 def _crop_circle_matrix(boundary):
@@ -593,6 +597,288 @@ def _crop_circle_skeleton(ink):
     return skeleton
 
 
+_CROP_CIRCLE_STEPS = ((-1, 0), (0, -1), (0, 1), (1, 0),
+                      (-1, -1), (-1, 1), (1, -1), (1, 1))
+
+
+def _crop_circle_thin(ink):
+    # connected one pixel centre lines [ zhang suen ], morphological fallback
+    if hasattr(cv2, 'ximgproc'):
+        return cv2.ximgproc.thinning(
+            (ink > 0).astype(np.uint8) * 255,
+            thinningType=cv2.ximgproc.THINNING_ZHANGSUEN)
+    return _crop_circle_skeleton(ink)
+
+
+def _crop_circle_topology(skeleton):
+    # neighbour count and crossing number per skeleton pixel
+    binary = (skeleton > 0).astype(np.uint8)
+    padded = np.pad(binary, 1)
+    height, width = binary.shape
+    ring = [padded[0:height, 1:width + 1], padded[0:height, 2:width + 2],
+            padded[1:height + 1, 2:width + 2], padded[2:height + 2, 2:width + 2],
+            padded[2:height + 2, 1:width + 1], padded[2:height + 2, 0:width],
+            padded[1:height + 1, 0:width], padded[0:height, 0:width]]
+    counts = np.zeros((height, width), dtype=np.int16)
+    crossings = np.zeros((height, width), dtype=np.int16)
+    for index in range(8):
+        counts += ring[index]
+        crossings += ((ring[index] == 0) & (ring[(index + 1) % 8] == 1))
+    counts[binary == 0] = 0
+    crossings[binary == 0] = 0
+    return binary, counts, crossings
+
+
+def _crop_circle_walk(binary, crossings, start, limit):
+    # follow a simple branch from an endpoint until a junction, an end or the limit
+    height, width = binary.shape
+    path = [start]
+    seen = {start}
+    while len(path) <= limit:
+        y, x = path[-1]
+        candidates = []
+        for dy, dx in _CROP_CIRCLE_STEPS:
+            ny, nx = y + dy, x + dx
+            if not (0 <= ny < height and 0 <= nx < width):
+                continue
+            if binary[ny, nx] and (ny, nx) not in seen:
+                candidates.append((ny, nx))
+        if not candidates:
+            return path, 'end'
+        # prefer pixels that move away from the previous one [ staircase corners ]
+        if len(path) > 1:
+            before = path[-2]
+            ahead = [pixel for pixel in candidates
+                     if abs(pixel[0] - before[0]) > 1 or abs(pixel[1] - before[1]) > 1]
+            candidates = ahead or candidates
+        step = candidates[0]
+        if crossings[step] >= 3:
+            return path, 'junction'
+        path.append(step)
+        seen.add(step)
+    return path, 'long'
+
+
+def _crop_circle_endpoints(binary, counts, crossings):
+    found = np.argwhere((binary > 0) & ((counts == 1) | ((crossings == 1)
+                                                         & (counts == 2))))
+    return [(int(y), int(x)) for y, x in found]
+
+
+def _crop_circle_prune(skeleton, limit):
+    # remove side branches shorter than limit, real line ends stay
+    removed = 0
+    for _ in range(3):
+        binary, counts, crossings = _crop_circle_topology(skeleton)
+        spurs = []
+        for start in _crop_circle_endpoints(binary, counts, crossings):
+            path, how = _crop_circle_walk(binary, crossings, start, limit)
+            if how == 'junction' and len(path) < limit:
+                spurs.append(path)
+        if not spurs:
+            break
+        for path in spurs:
+            for y, x in path:
+                skeleton[y, x] = 0
+        removed += len(spurs)
+    return skeleton, removed
+
+
+def _crop_circle_stubs(skeleton, diameter, tram_directions):
+    # isolated straight thin segments parallel to tramlines \ each other
+    binary, counts, crossings = _crop_circle_topology(skeleton)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
+    straight = []
+    for index in range(1, count):
+        area = int(stats[index, cv2.CC_STAT_AREA])
+        if area < max(8, diameter * 0.03):
+            continue
+        component = labels == index
+        if np.any(crossings[component] >= 3):
+            continue
+        points = np.column_stack(np.nonzero(component)[::-1]).astype(np.float32)
+        vx, vy, px, py = [float(value) for value in
+                          cv2.fitLine(points, cv2.DIST_L2, 0, 0.01, 0.01).reshape(-1)]
+        offsets = points - np.asarray([px, py], dtype=np.float32)
+        across = np.abs(offsets[:, 0] * vy - offsets[:, 1] * vx)
+        along = offsets[:, 0] * vx + offsets[:, 1] * vy
+        extent = float(along.max() - along.min())
+        if float(across.max()) > 2.5 or extent < diameter * 0.05:
+            continue
+        if area > extent * 1.6 + 4:
+            continue
+        straight.append((index, np.asarray([vx, vy])))
+    parallel = math.cos(math.radians(10.0))
+    removed = 0
+    for index, direction in straight:
+        hits = [abs(float(direction.dot(np.asarray(other, dtype=np.float64))))
+                >= parallel for other in tram_directions]
+        hits += [abs(float(direction.dot(other))) >= parallel
+                 for other_index, other in straight if other_index != index]
+        if any(hits):
+            skeleton[labels == index] = 0
+            removed += 1
+    return skeleton, removed
+
+
+def _crop_circle_bridge(skeleton, allowed, limit):
+    # join facing line ends within limit along their direction, never outside the hull
+    binary, counts, crossings = _crop_circle_topology(skeleton)
+    ends = []
+    for start in _crop_circle_endpoints(binary, counts, crossings):
+        path, _ = _crop_circle_walk(binary, crossings, start, 24)
+        if len(path) < 8:
+            continue
+        outward = np.asarray(start, dtype=np.float64) - np.asarray(path[-1])
+        norm = float(np.linalg.norm(outward))
+        if norm <= 0.0:
+            continue
+        ends.append((start, outward / norm, set(path)))
+    facing = math.cos(math.radians(40.0))
+    pairs = []
+    for first in range(len(ends)):
+        for second in range(first + 1, len(ends)):
+            a, a_dir, a_path = ends[first]
+            b, b_dir, b_path = ends[second]
+            if b in a_path or a in b_path:
+                continue
+            gap = np.asarray(b, dtype=np.float64) - np.asarray(a)
+            distance = float(np.linalg.norm(gap))
+            if distance < 2.0 or distance > limit:
+                continue
+            gap /= distance
+            if float(a_dir.dot(gap)) < facing or float(b_dir.dot(-gap)) < facing:
+                continue
+            pairs.append((distance, first, second))
+    used = set()
+    bridged = 0
+    for distance, first, second in sorted(pairs):
+        if first in used or second in used:
+            continue
+        (ay, ax), (by, bx) = ends[first][0], ends[second][0]
+        samples = np.linspace(0.0, 1.0, max(3, int(distance) + 1))
+        sample_y = np.rint(ay + (by - ay) * samples).astype(int)
+        sample_x = np.rint(ax + (bx - ax) * samples).astype(int)
+        if np.any(allowed[sample_y, sample_x] == 0):
+            continue
+        cv2.line(skeleton, (ax, ay), (bx, by), 255, 1)
+        used.update((first, second))
+        bridged += 1
+    return skeleton, bridged
+
+
+def _crop_circle_polish(skeleton, allowed, diameter, tram_directions):
+    # stub removal, gap bridging, then spur pruning [ a short arc piece beside a
+    # gap is joined before the pruning could take it for a spur ]
+    skeleton = skeleton.copy()
+    diameter = max(float(diameter), 64.0)
+    spur_limit = max(8, int(round(diameter * 0.05)))
+    skeleton, stubs = _crop_circle_stubs(skeleton, diameter, tram_directions)
+    skeleton, gaps = _crop_circle_bridge(skeleton, allowed,
+                                         max(12.0, diameter * 0.06))
+    skeleton, spurs = _crop_circle_prune(skeleton, spur_limit)
+    return skeleton, {'spurs': spurs, 'gaps': gaps, 'stubs': stubs}
+
+
+def _crop_circle_descriptor(skeleton, radius):
+    # rotation invariant : radial profile, rings, arm crossings, symmetry, handedness
+    empty = {'radial': [0.0] * 16, 'rings': 0, 'arms': 0, 'symmetry': 1,
+             'handedness': 'none', 'spiral': 0.0}
+    points = np.argwhere(skeleton > 0)
+    if radius <= 8.0 or len(points) < 16:
+        return empty
+    # origin = warp centre, radius = transformed hull reach [ an ink centroid
+    # origin and a percentile radius both moved with rotation on the fixtures ]
+    origin_y = 512.0
+    origin_x = 512.0
+    dy = points[:, 0].astype(np.float64) - origin_y
+    dx = points[:, 1].astype(np.float64) - origin_x
+    distance = np.sqrt(dx * dx + dy * dy) / radius
+    angle = np.mod(np.arctan2(dy, dx), 2.0 * math.pi)
+    inside = distance <= 1.05
+    dx, dy, distance, angle = dx[inside], dy[inside], distance[inside], angle[inside]
+    if len(distance) < 16:
+        return empty
+    edges = np.linspace(0.0, 1.05, 17)
+    counts, _ = np.histogram(distance, bins=edges)
+    area = np.maximum(edges[1:] ** 2 - edges[:-1] ** 2, 1e-6)
+    density = counts / area
+    radial = density / max(float(density.sum()), 1e-9)
+    fine_bins = 64
+    fine = np.minimum((distance / 1.05 * fine_bins).astype(int), fine_bins - 1)
+    sector = np.minimum((angle / (2.0 * math.pi) * 360).astype(int), 359)
+    occupancy = np.zeros((fine_bins, 360), dtype=bool)
+    occupancy[fine, sector] = True
+    coverage = occupancy.mean(axis=1)
+    ring_bins = coverage >= 0.6
+    rings = int(np.sum(ring_bins[1:] & ~ring_bins[:-1]) + int(ring_bins[0]))
+    crossings = []
+    for index in range(int(fine_bins * 0.3), int(fine_bins * 0.9)):
+        if ring_bins[index]:
+            continue
+        row = occupancy[index]
+        crossings.append(int(np.sum(row & ~np.roll(row, 1))))
+    arms = int(np.median(crossings)) if crossings else 0
+    annulus = (distance >= 0.25) & (distance <= 0.95) & ~ring_bins[fine]
+    # symmetry order : the 360 / n self rotation of the smoothed angular profile
+    # that correlates best [ largest n among near ties, divisors tie ], 1 when
+    # the best stays below 0.5 [ weak = unknown ]
+    symmetry = 1
+    if np.count_nonzero(annulus) >= 16:
+        profile = np.bincount(sector[annulus], minlength=360).astype(np.float64)
+        taps = np.arange(-12, 13)
+        kernel = np.exp(-taps * taps / 32.0)
+        kernel /= kernel.sum()
+        profile = np.convolve(np.concatenate([profile[-12:], profile, profile[:12]]),
+                              kernel, 'valid')
+        profile -= profile.mean()
+        energy = float((profile * profile).sum())
+        if energy > 0.0:
+            scores = {fold: float((profile * np.roll(profile, int(round(360.0 / fold))))
+                                  .sum()) / energy for fold in range(2, 13)}
+            best = max(scores.values())
+            if best >= 0.5:
+                symmetry = max(fold for fold, score in scores.items()
+                               if score >= best - 0.05)
+    strokes = cv2.GaussianBlur((skeleton > 0).astype(np.float32), (0, 0), 3.0)
+    gx = cv2.Sobel(strokes, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(strokes, cv2.CV_32F, 0, 1, ksize=3)
+    ys, xs = np.mgrid[0:1024, 0:1024].astype(np.float32)
+    ux, uy = xs - origin_x, ys - origin_y
+    norm = np.sqrt(ux * ux + uy * uy)
+    zone = (norm >= radius * 0.15) & (norm <= radius)
+    ux, uy = ux / np.maximum(norm, 1.0), uy / np.maximum(norm, 1.0)
+    along = ux * gx + uy * gy
+    across = ux * gy - uy * gx
+    # signed agreement of stroke slant against the radius : rings and spokes
+    # are neutral, a spiral leans one way
+    twist = (across * along)[zone]
+    weight = float(np.sum(np.abs(twist)))
+    spiral = float(np.sum(twist) / weight) if weight > 0 else 0.0
+    # image y points down : negative = outward travel turns clockwise on screen
+    handedness = 'none' if abs(spiral) < 0.1 else (
+        'clockwise' if spiral < 0 else 'counter-clockwise')
+    return {'radial': [round(float(value), 4) for value in radial],
+            'rings': rings, 'arms': arms, 'symmetry': symmetry,
+            'handedness': handedness, 'spiral': round(spiral, 4)}
+
+
+def _crop_circle_cells(lines, radius, grid=13):
+    # ink pixel count per cell of a grid over the formation square
+    if radius <= 8.0:
+        return []
+    low = int(max(0, round(512 - radius)))
+    high = int(min(1024, round(512 + radius)))
+    ink = (lines[low:high, low:high] == 0)
+    edges = np.linspace(0, high - low, grid + 1).astype(int)
+    cells = []
+    for row in range(grid):
+        for column in range(grid):
+            cells.append(int(np.count_nonzero(
+                ink[edges[row]:edges[row + 1], edges[column]:edges[column + 1]])))
+    return cells
+
+
 def _crop_circle_lines(matrix, boundary, source_shape):
     height, width = source_shape
     valid_source = np.full((height, width), 255, dtype=np.uint8)
@@ -600,7 +886,9 @@ def _crop_circle_lines(matrix, boundary, source_shape):
                            flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT,
                            borderValue=0)
     if boundary['hull'] is None:
-        return np.full((1024, 1024), 255, dtype=np.uint8)
+        return np.full((1024, 1024), 255, dtype=np.uint8), np.zeros(
+            (1024, 1024), dtype=np.uint8), {'spurs': 0, 'gaps': 0, 'stubs': 0,
+                                            'radius': 0.0}
     hull_source = np.zeros((height, width), dtype=np.uint8)
     cv2.fillConvexPoly(hull_source, np.rint(boundary['hull']).astype(np.int32), 255)
     margin = max(5, int(round(min(height, width) * 0.025)) | 1)
@@ -617,14 +905,26 @@ def _crop_circle_lines(matrix, boundary, source_shape):
     for index in range(1, count):
         keep[index] = stats[index, cv2.CC_STAT_AREA] >= 20
     ink = keep[labels] * 255
-    skeleton = _crop_circle_skeleton(ink)
+    skeleton = _crop_circle_thin(ink)
     transformed = cv2.transform(boundary['hull'], matrix).astype(np.int32)
-    skeleton = _crop_circle_remove_tramlines(skeleton, transformed)
+    output_trams = []
+    skeleton = _crop_circle_remove_tramlines(skeleton, transformed, output_trams)
+    skeleton = _crop_circle_thin(skeleton)
+    linear = np.asarray(matrix, dtype=np.float64)[:, :2]
+    for direction in boundary.get('tram_directions') or []:
+        mapped = linear.dot(np.asarray(direction, dtype=np.float64))
+        output_trams.append(mapped / max(float(np.linalg.norm(mapped)), 1e-9))
+    offsets = transformed.reshape(-1, 2).astype(np.float64) - 512.0
+    radius = float(np.sqrt((offsets ** 2).sum(axis=1)).max())
+    skeleton, stats = _crop_circle_polish(skeleton, allowed, radius * 2.0,
+                                          output_trams)
+    stats['radius'] = radius
     strokes = cv2.dilate(skeleton,
                          cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     lines = np.full((1024, 1024), 255, dtype=np.uint8)
     lines[(strokes > 0) & (valid > 0) & (allowed > 0)] = 0
-    return lines
+    skeleton[lines > 0] = 0
+    return lines, skeleton, stats
 
 
 def crop_circle_normalize(source_path, output_dir):
@@ -636,7 +936,9 @@ def crop_circle_normalize(source_path, output_dir):
     normal = cv2.warpAffine(image, matrix, (1024, 1024),
                             flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT,
                             borderValue=(0, 0, 0))
-    lines = _crop_circle_lines(matrix, boundary, image.shape[:2])
+    lines, skeleton, stats = _crop_circle_lines(matrix, boundary, image.shape[:2])
+    descriptor = _crop_circle_descriptor(skeleton, stats['radius'])
+    cells = _crop_circle_cells(lines, stats['radius'])
     os.makedirs(output_dir, exist_ok=True)
     if not cv2.imwrite(os.path.join(output_dir, 'normal.png'), normal):
         raise RuntimeError('cv2 could not write normal.png')
@@ -648,7 +950,9 @@ def crop_circle_normalize(source_path, output_dir):
             'center_y': float(ellipse[0][1]), 'axis_major': max(ellipse[1]),
             'axis_minor': min(ellipse[1]), 'angle': float(ellipse[2]),
             'line_coverage': float(np.mean(lines == 0) * 100.0),
-            'matrix': matrix.tolist()}
+            'matrix': matrix.tolist(), 'spurs_removed': int(stats['spurs']),
+            'gaps_bridged': int(stats['gaps']), 'stubs_removed': int(stats['stubs']),
+            'descriptor': descriptor, 'cells': cells}
 
 
 def extract_face_crops(image_path, crop_boxes, output_size):
@@ -2578,8 +2882,8 @@ PYTHON_END
 
 0;
 
-#,,..,,..,,,,,..,,...,,,,,,..,...,,.,,,,.,.,.,..,,...,...,.,.,..,,,.,,,,.,..,,
-#WGHSCS3RHG6OG4LWF3NHQ3FSIJSXMJCUULHJKHUACIC6SWVALJ2BBKNMQCXNP6XQVKKL2L5J2ISKW
-#\\\|WLY5SC6TUHETBNAHZNI6MICXWNRBQHTFDQIXX4XKVMLB67AUKWM \ / AMOS7 \ YOURUM ::
-#\[7]PO7GOFKYMSKEXNT3W2OJKESRBBHWOZ33KINYXGQYXDENNRIN4GBA 7  DATA SIGNATURE ::
+#,,..,.,.,.,.,,,,,,,,,,,.,.,,,.,.,,..,,,,,,.,,..,,...,...,,.,,...,.,,,.,,,.,,,
+#AWQTBWX2VBCIR35VZOCWMLTKF32DUPIMHI4H5HYPGM5ZHUMCFBULOZ7I6IWH5JGXOR5ZATMLG6ZS6
+#\\\|JJCSU6AOVBIOYWI2KLOGWAIBZL63LUWFDLVO3ERZE5SVDPZYQTB \ / AMOS7 \ YOURUM ::
+#\[7]WIYEGLLHMHH6LQLDSZSHZDMSWDCCQDJ4F6F5W6KCBVFQBDORFICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

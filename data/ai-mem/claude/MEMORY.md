@@ -218,3 +218,11 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 #\\\|ELMJPR36NXXDSJXX6FYUECGKRB5IE74BRTAW2AWEVGOWAPF46ZI \ / AMOS7 \ YOURUM ::
 #\[7]EWQYFD2DUKEHZMYL2D32CIF4JNA72E2ZYS5UMPQEHY2SFSYBXIDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [spectrum-style-extracted](reference-spectrum-style-extracted.md) — blacklight page style already in spectrum.css + spectrum skin : reuse for dashboards
+- [fix-the-sender-not-the-gate](feedback-fix-the-sender-not-the-gate.md) — a zenka woken against intent : fix the blind sender [ notify_online, when-present ], never gate shared on-demand
+
+#,,..,,.,,..,,,,.,,.,,.,,,..,,..,,...,...,.,,,..,,...,...,.,.,...,,,,,,.,,...,
+#ONAKEQWV3FT3XHOYKMJXYKS3XYW4W4VSVWUV4BFCM4ULFDGASCBNDOVL2QQK74KJOSF2L77ZZKUKI
+#\\\|NHMG4LYCAXPPNEZ4HSB6V2LTJUPIGJ73IXFPIJSDPWJSF43GQM2 \ / AMOS7 \ YOURUM ::
+#\[7]PPBVG3F5HCY3NLJ4SIPQ743KX2PGG4P5L6FOFERYNNABZW34UUDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

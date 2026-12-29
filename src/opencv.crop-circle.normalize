@@ -29,24 +29,68 @@ if ( not <[opencv.python.ensure]> ) {
 my $actual_sum = <[chk-sum.bmw.filesum]>->( 384, $source ) // '';
 $error = 'source checksum does not match pool key'
     if not length $error and $actual_sum ne $checksum;
+
+## harmonic observation : truth of the grid cell ink counts, never a filter ##
+my @cells
+    = ref $result->{'cells'} eq qw| ARRAY | ? @{ $result->{'cells'} } : ();
+## empty fields when the truth module is missing : never a fake zero ##
+my %harmonic = ( 'occupied' => '', 'true' => '', 'whole' => '' );
+if (@cells
+    and eval {
+        require AMOS7::Assert::Truth
+            if not defined &AMOS7::Assert::Truth::is_true;
+        1;
+    }
+) {
+    @harmonic{qw| occupied true |} = ( 0, 0 );
+    foreach my $count ( grep { $ARG > 0 } @cells ) {
+        $harmonic{'occupied'}++;
+        $harmonic{'true'}++ if scalar AMOS7::Assert::Truth::is_true($count);
+    }
+    $harmonic{'whole'}
+        = scalar AMOS7::Assert::Truth::is_true( join ' ', @cells )
+        ? qw| true |
+        : qw| false |;
+}
+my $design
+    = ref $result->{'descriptor'} eq qw| HASH |
+    ? $result->{'descriptor'}
+    : {};
+my $radial
+    = ref $design->{'radial'} eq qw| ARRAY | ? $design->{'radial'} : [];
+
 my $status
     = length $error                    ? 'failed'
     : $result->{'boundary'} eq 'guess' ? 'guessed'
     :                                    'normalized';
 my @pairs = (
-    [ 'format',          'protocol-7 crop circle normalization v1' ],
-    [ 'status',          $status ],
-    [ 'boundary',        $result->{'boundary'}      // 'guess' ],
-    [ 'center-x',        $result->{'center_x'}      // '' ],
-    [ 'center-y',        $result->{'center_y'}      // '' ],
-    [ 'ellipse-major',   $result->{'axis_major'}    // '' ],
-    [ 'ellipse-minor',   $result->{'axis_minor'}    // '' ],
-    [ 'ellipse-angle',   $result->{'angle'}         // '' ],
-    [ 'perspective',     $result->{'perspective'}   // 'none' ],
-    [ 'fit-error',       $result->{'fit_error'}     // '' ],
-    [ 'line-coverage',   $result->{'line_coverage'} // '' ],
-    [ 'source-checksum', $actual_sum || $checksum ],
-    [ 'error',           $error ]
+    [ 'format',            'protocol-7 crop circle normalization v2' ],
+    [ 'status',            $status ],
+    [ 'boundary',          $result->{'boundary'}      // 'guess' ],
+    [ 'center-x',          $result->{'center_x'}      // '' ],
+    [ 'center-y',          $result->{'center_y'}      // '' ],
+    [ 'ellipse-major',     $result->{'axis_major'}    // '' ],
+    [ 'ellipse-minor',     $result->{'axis_minor'}    // '' ],
+    [ 'ellipse-angle',     $result->{'angle'}         // '' ],
+    [ 'perspective',       $result->{'perspective'}   // 'none' ],
+    [ 'fit-error',         $result->{'fit_error'}     // '' ],
+    [ 'line-coverage',     $result->{'line_coverage'} // '' ],
+    [ 'spurs-removed',     $result->{'spurs_removed'} // '' ],
+    [ 'gaps-bridged',      $result->{'gaps_bridged'}  // '' ],
+    [ 'stubs-removed',     $result->{'stubs_removed'} // '' ],
+    [ 'design-radial',     join( ' ', @{$radial} ) ],
+    [ 'design-rings',      $design->{'rings'}      // '' ],
+    [ 'design-arms',       $design->{'arms'}       // '' ],
+    [ 'design-symmetry',   $design->{'symmetry'}   // '' ],
+    [ 'design-handedness', $design->{'handedness'} // '' ],
+    [ 'design-spiral',     $design->{'spiral'}     // '' ],
+    [ 'harmonic-grid',     @cells ? 13 : '' ],
+    [ 'harmonic-cells',    join( ' ', @cells ) ],
+    [ 'harmonic-occupied', $harmonic{'occupied'} ],
+    [ 'harmonic-true',     $harmonic{'true'} ],
+    [ 'harmonic-whole',    $harmonic{'whole'} ],
+    [ 'source-checksum',   $actual_sum || $checksum ],
+    [ 'error',             $error ]
 );
 <[file.write]>->( $record_path, <[format.inline-nested.encode]>->( \@pairs ) )
     or return {
@@ -61,16 +105,22 @@ if ( length $error ) {
 CORE::chmod( 0640, "$output/normal.png", "$output/lines.png" );
 return {
     'mode' => qw| size |,
-    'data' => sprintf
-        "%s : %s : axes %.3f %.3f : angle %.3f : lines %.3f%%\n",
-    $checksum, $status, @{$result}{qw| axis_major axis_minor angle |},
-    $result->{'line_coverage'}
+    'data' => sprintf "%s : %s : axes %.3f %.3f : angle %.3f : lines %.3f%% "
+        . ": spurs %d gaps %d stubs %d : harmonic %d of " . "%d\n",
+    $checksum,
+    $status,
+    @{$result}{qw| axis_major axis_minor angle |},
+    $result->{'line_coverage'},
+    map( { $result->{$ARG} // 0 }
+        qw| spurs_removed gaps_bridged stubs_removed | ),
+    map( { length $harmonic{$ARG} ? $harmonic{$ARG} : 0 }
+        qw| true occupied | )
 };
 
 0;
 
-#,,,.,,,.,,,,,.,.,.,.,,..,.,,,..,,,..,.,.,..,,..,,...,...,.,.,,,,,,..,,..,..,,
-#4RSUZC7I3WV4JVTIEQENCWWFFO7O6MUY2R5UKVLVFNUQWNRLX33Z27EXN6QGD6ZCUZQBRESJ3V7SI
-#\\\|3XDZZWQVGQ5A2JSDIYQKTA42EWVNABKJM3CKLGLHQWBW3EKAB3E \ / AMOS7 \ YOURUM ::
-#\[7]3K4NDDTSPYBE7QHPF5RACR25P2B6IWPECIZTG73NALMQHXO4QAAY 7  DATA SIGNATURE ::
+#,,..,,,.,,..,.,,,,..,,,,,..,,.,,,.,.,,.,,.,.,..,,...,...,...,..,,,,,,.,,,..,,
+#UDD2PQ276JYBZH4B723MJCTXLJTVYL4XUYEGAKS5GGZQWWBOEZKYDTU6RZLNXC5ISNRU6FLXROXJ2
+#\\\|KXTZKBMLI2PXPMW2KFCZP74WKG2E7M2IECTYD5IOLKX6EAENMP7 \ / AMOS7 \ YOURUM ::
+#\[7]U32YNRUQJWOGFSPV4VKJHJ6ZBGACP4OHDJUFJHGJ2TZSB7RLGEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
