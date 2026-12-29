@@ -880,9 +880,13 @@ $data{'usage'}{'pace'}{'records'}{'claude'} = {
     };
     my $over = $pace_req->( 75, 90 );
     ok( $over
-            =~ m{pace : window share used up, \d+ % over \[ the week : [\d.]+ % of the 7d per window left \]}
+            =~ m{pace : \d+ % over an even window share \[ a speed hint : [\d.]+ % of the 7d per window left \]}
             && $over !~ m{x0\.00},
         'pace : over the share says so, with what the week has left'
+    ) or say "# $over";
+    ok( $over
+            =~ m{capacity : the windows left take about [\d.]+ % of the 7d, the week has [\d.]+ % : (?:room|tight, keep the windows filled|the windows are the limit, keep them filled)},
+        'pace : the capacity of the windows left, against the week'
     ) or say "# $over";
 }
 my $slow = $pace_req->( 61.5, 24 );
@@ -915,8 +919,8 @@ ok( $plan !~ m|[{}]|, 'plan : no json' );
 say "\n# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,,,,,.,,,..,,,..,,.,,,.,,,..,,,.,,,.,..,,...,..,,,..,.,,,,,.,.,,,,,,,
-#4WPCF75TFBGNYD6TNLVAXZV67ORMPTQTRDTG5YLOTIE6ZL73M5HCXZJ3CPFI5MYA75VZI2HSWH66K
-#\\\|CCU5FI4PNQ66VENFMP24246LEN57CQ2JAYVURTTFVKRYVB24DC7 \ / AMOS7 \ YOURUM ::
-#\[7]PWFSAUUL4L5FW5FOGVBI7EHNHXDBSAEFO3P3N4D5POJQVJZNYWAY 7  DATA SIGNATURE ::
+#,,,.,...,..,,.,,,,..,..,,,,,,..,,..,,.,,,.,.,..,,...,.,.,...,...,,,.,...,,..,
+#VUD72QZ3TPT4LLHUM7GYTV4X25VEA7EQZXXPNPF3PFL2MX4RNN664UUESUTQNCVBHXKJGD3PZJ76Q
+#\\\|R2QCMKDVBDBU3U6B4ZGZKUFWZOLG6SRWBRFDHUF2Q7ULUGUHWLD \ / AMOS7 \ YOURUM ::
+#\[7]KTNVTKWSXQTU562BEUMZRVA7YUUVGOKNL77YHGU62FICLQMJMOBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

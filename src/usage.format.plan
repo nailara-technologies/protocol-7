@@ -185,9 +185,9 @@ foreach my $name ( $request->{'order'}->@* ) {
                     : $budget7 > 0  ? 100 * $spent7 / $budget7 - 100
                     :                 0;
                 push @lines,
-                      sprintf ' : pace : window share used up, %d %% over [ '
-                    . 'the week : %.1f %% of the 7d per window '
-                    . 'left ]',
+                      sprintf ' : pace : %d %% over an even window share [ a '
+                    . 'speed hint : %.1f %% of the 7d per '
+                    . 'window left ]',
                     $over, $rest / $n5h;
             } else {
                 my $rate5 = $spent5 / ( $elapsed / 3600 );
@@ -206,6 +206,23 @@ foreach my $name ( $request->{'order'}->@* ) {
                     : $ratio > 1.15
                     ? sprintf( 'room to speed up x%.2f', $ratio )
                     : 'on pace';
+            }
+            ## what the windows left can still take, in 7d percent : near   ##
+            ## the reset unused window capacity is lost, so the windows can ##
+            ## be the limit, not the week [ Taeki 2026-12-29 ]              ##
+            if ( defined $k and $k > 0 and not $week->{'derived'} ) {
+                my $later = $n5h > 1 ? $n5h - 1 : 0;
+                $later = $later - 1 + $tail / 18000
+                    if $later >= 1 and $tail > 0;
+                my $cap7 = ( $left5 + 100 * $later ) / $k;
+                push @lines,
+                    sprintf ' : capacity : the windows left take about %.1f '
+                    . '%% of the 7d, the week has %.1f %% : %s',
+                    $cap7, $rest,
+                    $cap7 < $rest
+                    ? 'the windows are the limit, keep them filled'
+                    : $cap7 < 1.5 * $rest ? 'tight, keep the windows filled'
+                    :                       'room';
             }
             ## how much of this window's share is spent, in 5h percent ##
             ## against the fixed budget in 5h percent                  ##
@@ -252,8 +269,8 @@ foreach my $name ( $request->{'order'}->@* ) {
 }
 return join "\n", @lines;
 
-#,,.,,..,,,,,,...,.,.,.,.,,,,,.,,,...,.,.,,,,,..,,...,...,...,,.,,,..,.,.,,,.,
-#BQFLBJPUCIHOKTJ5WDQZUNIHCFWZ5P6FG6W4WGEYEZSNYDKOPSUKRH4AOCLQV6YW6Q56XHZNCEUMQ
-#\\\|RKL7ANCC2FJGOPPE7WEWNDYK4FPEX5KS3NAQKW5KSCSB6ROGUMI \ / AMOS7 \ YOURUM ::
-#\[7]Y24CPD2PUG4IWE4UUQRUA2QP6URXA7FT77JN2URWJDYRCHRG7ODA 7  DATA SIGNATURE ::
+#,,,.,.,,,...,,.,,,..,...,.,,,...,..,,..,,.,.,..,,...,...,...,,.,,,,.,,..,.,,,
+#KL6IB7KUVDY2WT4JTKAQUDWYQ5PTPHLEB7HUISUKQMLIGCZAF57FKDUHQGEBNSRX65YQSSHTIBZSY
+#\\\|N5PGZ7RJVTLWX3WTIPCNUW7UYKTGYF3TSJLUOBDPUMP4UKBVIBE \ / AMOS7 \ YOURUM ::
+#\[7]ZKL3JAFX2WCQWXL3QBMKONTEUSLESOTG6C7FDIOX2X4TCHOCYIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

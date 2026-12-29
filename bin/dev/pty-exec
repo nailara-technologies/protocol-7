@@ -1,0 +1,97 @@
+#!/usr/bin/perl
+## [:< ##
+
+## pty-exec : run a command with a pseudo terminal as stdin + stdout + stderr
+## for tests of interactive paths
+## [ tty checks, usage colours, confirm prompts ]
+
+use v5.32.0;
+use strict;
+use warnings;
+use FindBin;
+BEGIN { unshift @INC, "$FindBin::Bin/../../data/lib-path/pm" }
+use AMOS7::PTY;
+
+my %opt   = ( 'timeout' => 13, 'max-bytes' => 1048576 );
+my $quiet = 0;
+my $eof;
+
+sub usage {
+    print <<'USAGE';
+usage : pty-exec [ -timeout s ] [ -input <text> ] [ -eof | -no-eof ] [ -max-bytes n ]
+                 [ -script ] [ -quiet ] -- <command> [ args ]
+
+  -timeout s     kill the child group after s seconds [ exit 124 ], default 13
+  -input text    text fed to the pty, '\n' \ '\t' \ '\e' escapes expanded
+  -eof \ -no-eof send ctrl-d after the input [ default on when -input is given ]
+  -max-bytes n   output byte cap, the child group is killed above it
+  -script        force the `script -q` fallback over IO::Pty
+  -quiet         no trailing status line on stderr
+  -options       this text
+USAGE
+    exit 0;
+}
+
+while ( @ARGV and $ARGV[0] ne '--' ) {
+    my $a = shift @ARGV;
+    if    ( $a =~ m{\A-(?:options|h|help)\z} ) { usage() }
+    elsif ( $a eq '-timeout' )   { $opt{'timeout'}   = shift @ARGV }
+    elsif ( $a eq '-max-bytes' ) { $opt{'max-bytes'} = shift @ARGV }
+    elsif ( $a eq '-input' )     { $opt{'input'}     = shift @ARGV }
+    elsif ( $a eq '-eof' )       { $eof              = 5 }
+    elsif ( $a eq '-no-eof' )    { $eof              = 0 }
+    elsif ( $a eq '-script' )    { $opt{'method'}    = 'script' }
+    elsif ( $a eq '-quiet' )     { $quiet            = 1 }
+    else                         { unshift @ARGV, $a; last }
+}
+shift @ARGV if @ARGV and $ARGV[0] eq '--';
+if ( !@ARGV ) {
+    print STDERR "pty-exec : no command given [ -options ]\n";
+    exit 255;
+}
+
+my $input = $opt{'input'};
+if ( defined $input ) {
+    my %esc = (
+        'n'  => "\n",
+        't'  => "\t",
+        'e'  => "\e",
+        'r'  => "\r",
+        '\\' => '\\'
+    );
+    $input =~ s|\\([ntre\\])|$esc{$1}|g;
+}
+
+my $r = AMOS7::PTY::run(
+    {   'command'   => [@ARGV],
+        'input'     => $input,
+        'eof'       => $eof,
+        'timeout'   => $opt{'timeout'},
+        'max_bytes' => $opt{'max-bytes'},
+        'method'    => $opt{'method'},
+    }
+);
+
+if ( $r->{'error'} ) {
+    print STDERR "pty-exec : $r->{'error'}\n";
+    exit( $r->{'exit'} // 255 );
+}
+binmode STDOUT;
+print $r->{'output'};
+
+if ( !$quiet ) {
+    my @flags;
+    push @flags, 'timed out'       if $r->{'timed_out'};
+    push @flags, 'output capped'   if $r->{'truncated'};
+    push @flags, 'script fallback' if $r->{'method'} eq 'script';
+    my $extra = @flags ? ' : ' . join( ' - ', @flags ) : '';
+    print STDERR "\n:: pty-exec : $r->{'method'} "
+        . ": exit $r->{'exit'}$extra ::\n";
+}
+exit $r->{'exit'};
+
+#,,..,,,,,,,.,,..,,,,,...,..,,.,,,,..,.,,,,,,,..,,...,..,,,..,...,,,,,,..,,.,,
+#X3B6RTBSXLB5ATGCOGPIOZ2XPFE75KRTNYWYU6P2MFCUW7QFRG43HUH4L7H6KX3V5O5G6QTCDFFWC
+#\\\|VJDIA7X7DKA2BVVOE4Y7Q5JNI34IDK76O4LVEQKVYECLYCVNQO6 \ / AMOS7 \ YOURUM ::
+#\[7]3CIHZYK64IHBECAM2DAHGCFZGGFZZGHUXUPJKJOSG5CMUO357IAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
