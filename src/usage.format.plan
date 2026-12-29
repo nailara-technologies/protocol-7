@@ -94,7 +94,12 @@ foreach my $name ( $request->{'order'}->@* ) {
         my $days = $secs / 86400;
         $rest = 0 if $rest < 0;
         push @lines, ' :';
-        push @lines, sprintf ' : 5h windows before the 7d reset : %d', $n5h;
+        ## a derived week is rolling : no reset of its own, the horizon is ##
+        ## the next 7 days                                                 ##
+        push @lines, sprintf ' : 5h windows %s : %d',
+            $week->{'derived'}
+            ? 'in the next 7 days'
+            : 'before the 7d reset', $n5h;
         push @lines, sprintf ' : share per 5h window : %.1f %% of the 7d',
             $rest / $n5h;
         push @lines, sprintf ' : share per day : %.1f %% of the 7d',
@@ -104,7 +109,9 @@ foreach my $name ( $request->{'order'}->@* ) {
         push @lines,
             sprintf ' : the last window is shortened to %s by the 7d reset',
             $hours->($tail)
-            if $tail > 0 and $n5h > 1;
+            if $tail > 0
+            and $n5h > 1
+            and not $week->{'derived'};
 
         ## pace in the running window : the 7d used since its start against ##
         ## the share spread over the hours it has left [ usage.pace.state ] ##
@@ -245,8 +252,8 @@ foreach my $name ( $request->{'order'}->@* ) {
 }
 return join "\n", @lines;
 
-#,,,.,.,,,...,..,,,,.,.,.,..,,,..,,,,,.,,,,,.,..,,...,...,...,...,.,,,,,,,,,.,
-#GAEPG2YWPU7FYA7I5TGB6WH7YJZ3HECG4ZIDGUDDW5FD5UH4W23LEH3WNBWYMWQMGYXQKVULHTUA6
-#\\\|AFY5UPAPZ3XM6DW5JJGLQBRZOKYIRPAQEXIIO4BBTKZR4B2QSVE \ / AMOS7 \ YOURUM ::
-#\[7]CIC3IECFPE23SVM7Y67BCWTS3U5L7WOKQUVJGAIYYLBB4MUPDADQ 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,...,.,.,.,.,,,,,.,,,...,.,.,,,,,..,,...,...,...,,.,,,..,.,.,,,.,
+#BQFLBJPUCIHOKTJ5WDQZUNIHCFWZ5P6FG6W4WGEYEZSNYDKOPSUKRH4AOCLQV6YW6Q56XHZNCEUMQ
+#\\\|RKL7ANCC2FJGOPPE7WEWNDYK4FPEX5KS3NAQKW5KSCSB6ROGUMI \ / AMOS7 \ YOURUM ::
+#\[7]Y24CPD2PUG4IWE4UUQRUA2QP6URXA7FT77JN2URWJDYRCHRG7ODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

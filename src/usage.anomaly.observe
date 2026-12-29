@@ -49,10 +49,18 @@ foreach my $row ( @{ $result->{'rows'} // [] } ) {
     my %base = ( 'provider' => $provider, 'window' => $window );
 
     if ( defined $prev and defined $prev->{'used'} ) {
-        my $fall   = $prev->{'used'} - $used;
-        my $pe     = $prev->{'epoch'};
-        my $moved  = defined $pe && defined $epoch ? $epoch - $pe : 0;
-        my $jumped = abs($moved) > $cfg->{'jump_min'} * $unit;
+        my $fall  = $prev->{'used'} - $used;
+        my $pe    = $prev->{'epoch'};
+        my $moved = defined $pe && defined $epoch ? $epoch - $pe : 0;
+        ## the tolerance grows with the window : 1 % of its length, at ##
+        ## least jump_min                                              ##
+        ## [ a month reset time recomputed by hours is no jump ]       ##
+        my %win_min = ( '5h' => 300, '7d' => 10080, 'mo' => 43200 );
+        my $tol_min = $cfg->{'jump_min'};
+        $tol_min = $win_min{$window} / 100
+            if defined $win_min{$window}
+            and $win_min{$window} / 100 > $tol_min;
+        my $jumped = abs($moved) > $tol_min * $unit;
         ## two minutes of api jitter before a reset time counts as passed ##
         my $passed = defined $pe && $pe <= $now + 2 * $unit;
         ## the normal turn : the old reset time passed, the new one is ##
@@ -130,8 +138,8 @@ foreach my $row ( @{ $result->{'rows'} // [] } ) {
 <[usage.anomaly.save]>;
 return $raised;
 
-#,,,,,...,..,,...,,..,..,,.,.,.,,,,,,,.,.,,,.,..,,...,...,..,,..,,,,.,,.,,,.,,
-#576RZE24DSFJIJGFC2QOYF3CJ3HKETHONYPZGNVDMTQHVHGMMS5GKDTCBFMQPYQTZGDEVZ3ODMZ7E
-#\\\|YXPYI7CJZCYCQ7KXBPQ2EFNQXEKAHXJYEG62U6FXIVEC7VQVN4L \ / AMOS7 \ YOURUM ::
-#\[7]UIDHJSWWPZV33X3QEOGJ4RF2AKBYHLX4SYY2IB4B3XOHHJX4OMBI 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,.,.,..,,,,,,,.,,,,.,...,..,,,,,,..,,...,...,.,.,,,,,..,,,,,,,..,
+#H2E3MXK6WMGKHJPWCM4JLCME3QQ3KJ6HLMSKMPFS7TJZBGY7E2KNQGRM3ODM4WWCDWVGDF3NSVHCG
+#\\\|YZZBOCHRVNL6G54AIQDF4IX6CQC3H6OJE4XAZY2Q6NQXDODHOTK \ / AMOS7 \ YOURUM ::
+#\[7]B72Y74CZDP4ETFQJMUOAVNZEIGZJKFQJMFMHZYSHQQM6SBOBPUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

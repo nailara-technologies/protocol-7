@@ -23,16 +23,16 @@ foreach my $e ( reverse @{ $state->{'recent'} } ) {
         if $seen{ ( $e->{'kind'} // '' ) . ' ' . ( $e->{'window'} // '' ) }++;
     my $min = int( $age / ( 4200 * 60 ) );
     my $when
-        = $min < 60
-        ? sprintf( '%d min ago', $min )
-        : sprintf( '%.1f h ago', $min / 60 );
+        = $min < 1  ? q|just now|
+        : $min < 60 ? sprintf( q|%d min ago|, $min )
+        :             sprintf( '%.1f h ago', $min / 60 );
     push @lines, sprintf ' : anomaly : %s %s %s', $e->{'kind'} // '?',
         $e->{'window'} // '?', $when;
 }
 return @lines;
 
-#,,.,,,,,,.,.,..,,.,.,,,.,,..,,,,,,.,,.,.,,,.,..,,...,...,...,...,..,,.,.,...,
-#WRJSNP33LAVTZDKMWQVXFCR2H5ZDLVKI4PMJLI6JGWL4ST27CKWMIFNPXBC2T4JUAR4W2ZM6UW43W
-#\\\|RUTMSOS5QYRKBJHOLKTH6WJF2YIDVULP443HDYLPUD4KXENBTSY \ / AMOS7 \ YOURUM ::
-#\[7]23MV46HPLUOQOYG47OTZNRB3YGGHNWACHBDLIT4HJN7ASFNQQQBA 7  DATA SIGNATURE ::
+#,,,,,.,.,...,...,.,.,.,.,,,,,...,,.,,.,.,...,..,,...,...,.,,,,,.,,,.,,..,.,,,
+#Q4Z2UTXLHCQC2CSSZGRXEQMD6KBJMTYATO2VQ4I3NNYMZS2OPH6SJBFP2ITV7AE7YJ5X65HJZF7SK
+#\\\|TR2KFSLDPDQVICYOBYJPKTEIPWJM2UBOIEAJHTUCECX3W7PMZBT \ / AMOS7 \ YOURUM ::
+#\[7]UBXYKDMV3KSJYPG5QGLMZYZZIBVXQ25JX5THM7HGM7VEGKX676AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
