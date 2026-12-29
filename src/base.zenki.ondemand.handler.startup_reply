@@ -97,32 +97,12 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
         );
         my $target_cmd_id = $route->{'target'}->{'cmd_id'};    ## numerical ##
 
-        ## an interactive read of the AMOS user started this zenka      ##
-        ## [ brief 116 ] : the TRUE \ FALSE \ SIZE reply carries a note ##
-        ## through the route's filter hook                              ##
-        ## [ base.handler.command.process_reply ]                       ##
-        $route->{'hook_data'} = {
-            'mode'    => qr{\A(?:TRUE|FALSE|SIZE)\z},
-            'data'    => { 'name' => $zenka_name },
-            'handler' => sub {
-                my $hook = shift;
-                my $args = $hook->{'args'};
-                my $note = sprintf "[ '%s' started for your read ]",
-                    $hook->{'data'}->{'name'};
-                if ( $hook->{'mode'} eq qw| SIZE | ) {    ## own line ##
-                    $args->$* //= '';
-                    $args->$* .= "\n"
-                        if length $args->$* and $args->$* !~ m|\n\z|;
-                    $args->$* .= "$note\n";
-                } else {
-                    $args->$*
-                        = defined $args->$* && length $args->$*
-                        ? sprintf( '%s %s', $args->$*, $note )
-                        : $note;
-                }
-            }
-            }
-            if $element->{'read_started'} and ref $route eq qw| HASH |;
+        ## an interactive read of the AMOS user started this zenka : logged ##
+        ## only, the reply stays exactly what the zenka answers             ##
+        ## [ protocol ]                                                     ##
+        <[base.logs]>->(
+            q|%s started for an interactive admin read|, $zenka_name
+        ) if $element->{q|read_started|};
 
         ### sending to arrived zenka ###
 
@@ -179,8 +159,8 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
     }
 }
 
-#,,..,...,,..,,.,,,.,,...,...,...,..,,,,.,.,.,..,,...,...,,,.,,..,...,,..,.,.,
-#HWLMUXNHLBWY5NW35SHTBGX4XQLSBJGDNBIN4XJESFNUK6RLOQOYRLNAM4TL263NMZNIWLPM3RGPC
-#\\\|H5FENXWBGBTMTM5WBEYLAIG6QFFMF4VCRVWLPYN6CKL53UBID57 \ / AMOS7 \ YOURUM ::
-#\[7]HWG6DXJSM464SBMAV6XH2EJHMDURJFPYE3Q526VR4TN7GM3UAGDA 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,..,.,,,..,,,..,.,.,,,,,..,,,..,..,,...,..,,,,,,,,,,.,.,..,,.,.,
+#DO7K5ZTU7S7P6NDXGNN6MT3V53JMAS3GUP4MHTZENWDTDXA56VOFNSFNWZ4AUF3QAWAOZFOK7G3UK
+#\\\|RXURUDVH2LGL4S6OH2TSP67CTLGE4ZVWLWFJWXP5WFZAQASGEDJ \ / AMOS7 \ YOURUM ::
+#\[7]U3PJCQNTBI56EYNUOZI6Z7HBBDX5TZHRQSH53UMYQCK4FLFOJ6CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

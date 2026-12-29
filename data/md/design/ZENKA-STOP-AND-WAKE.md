@@ -60,10 +60,9 @@ a person who types `:: settings.get x` wants the answer -- for that caller a rea
 - **scripts, cron, pipes** running as the same user send no marker : they stay readers. otherwise the blind sender
   problem returns through the side door.
 - **effect** : in the on-demand branch a declared read from such a session is queued and starts the zenka like work.
-  once the zenka is online and the call replayed, the TRUE \ FALSE reply gets ` [ '<name>' started for your read ]`
-  appended [ a filter hook on the reply route, `base.zenki.ondemand.handler.startup_reply`, applied by
-  `base.handler.command.process_reply` ]. a SIZE body [ `settings.get` ] gets the note as its own last line. STRM
-  replies carry no note. a read queued behind a start someone else already began gets no note.
+  the reply stays exactly what the zenka answers : a reply is protocol, never decorated. the start is logged
+  [ `<name> started for an interactive admin read`, base.zenki.ondemand.handler.startup_reply ]. a first version
+  appended a note to TRUE \ FALSE \ SIZE replies and broke every caller that parses them -- removed the same day.
 - **nshell limit** : the marker is per session, not per line -- nshell's own automatic sends on that session count as
   interactive too. none of nshell's modules [ auth.client net protocol io.unix ui ascii format.yaml editor nshell
   devmod ] sends a declared read today.
@@ -122,8 +121,8 @@ start path -- the history below is why.
 - **116** : an interactive call of the AMOS user turns a declared read into work, with a note in the reply. scripts
   stay readers, holds have no admin bypass.
 
-#,,,.,,,,,,,,,,..,.,,,.,.,..,,.,.,,,,,,..,,,.,..,,...,...,.,,,,.,,,.,,..,,,.,,
-#D63ST36CKGUR6BFKQ2Y7N26XGJHCZAZ4CIZALQKKEULW444WJPCICKKKLHQM3263F7O4PGO7DG27E
-#\\\|KY77TUN3RAPLNGCSSPPZPOSPO4ZFP4OTPWL6XZ7LJ7PFQXBNB3A \ / AMOS7 \ YOURUM ::
-#\[7]4VR7TQOTZDKOUBANQJG63PGFHTMLITUKOME2UOLNHFHTWFNXA2AI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,...,.,.,,,,,.,,,,,.,,,.,.,.,...,..,,...,...,,,.,.,.,..,,,..,,,.,
+#6RRTYDQTPSFJ3X7ZTRTXY23J55BT3I6YMWMNOROUD2ZBGALMNE6UVBMAB7BL2FWH4MRDXNRLIPLZ4
+#\\\|EV7AWNPIFS3U4KPCYMNBQV4P44BDD7MTKV3LV6ZCLVQEYBIUQFY \ / AMOS7 \ YOURUM ::
+#\[7]YMFMMA36R7I2VSVY5O6I2J6AJQ27ICYQU7HWCMTY4CGDWGGAMYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

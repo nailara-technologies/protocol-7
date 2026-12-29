@@ -3,8 +3,8 @@
 ## an interactive admin read counts as work [ brief 116 ] : a declared read ##
 ## from a session that set 'select-strm-mode interactive' and is a user     ##
 ## session of the AMOS user starts the stopped on-demand zenka, the reply   ##
-## carries a note. scripts [ no marker ], other users and zenka sessions    ##
-## [ forged marker ] stay readers. a hold is refused for all                ##
+## is logged, the reply untouched. scripts [ no marker ], other users and   ##
+## zenka sessions [ forged marker ] stay readers. a hold is refused for all ##
 
 use v5.32;
 use strict;
@@ -208,7 +208,7 @@ ok( entry('settings')->{'queue'}[0]{'read_started'},
 is( started(), 1, '  :.. start_once sent' );
 ok( entry('settings')->{'starting'}, '  :.. marked starting' );
 
-## the zenka comes up : replay + note ##
+## the zenka comes up : replay, the reply untouched ##
 $code{'base.zenki.ondemand.handler.startup_reply'}->(
     {   'cmd'       => 'TRUE',
         'call_args' => { 'args' => "zenka 'settings' is online [300]" },
@@ -219,29 +219,8 @@ $code{'base.zenki.ondemand.handler.startup_reply'}->(
 );
 like( $data{'session'}{300}{'buffer'}{'output'} // '',
     qr{^\(1\)get\n\z}, 'replayed to the arrived zenka' );
-my $hook = $routes{100}{'hook_data'};
-ok( ref $hook eq 'HASH', '  :.. route carries the note hook' );
-my $args = 'blue';
-$hook->{'handler'}
-    ->( { 'mode' => 'TRUE', 'args' => \$args, 'data' => $hook->{'data'} } );
-is( $args,
-    "blue [ 'settings' started for your read ]",
-    '  :.. note appended'
-);
-ok( 'TRUE'         =~ $hook->{'mode'}
-        && 'FALSE' =~ $hook->{'mode'}
-        && 'STRM'  !~ $hook->{'mode'},
-    '  :.. TRUE \ FALSE, never STRM'
-);
-unlike( $args, qr{ ; }, '  :.. no semicolon separator' );
-my $body = "colour = blue\n";
-$hook->{'handler'}
-    ->( { 'mode' => 'SIZE', 'args' => \$body, 'data' => $hook->{'data'} } );
-is( $body,
-    "colour = blue\n[ 'settings' started for your read ]\n",
-    '  :.. SIZE body [ settings.get ] : note on its own line'
-);
-ok( 'SIZE' =~ $hook->{'mode'}, '  :.. SIZE matched' );
+ok( !defined $routes{100}{q|hook_data|},
+    q|  :.. no reply hook : the reply stays exactly what the zenka answers| );
 
 ## a work call already started it : the read is queued, no note ##
 reset_state();
@@ -307,8 +286,8 @@ is( call( 103, 'get' ), $not_present, 'held zenka, script : not present' );
 
 done_testing();
 
-#,,..,..,,,..,.,,,.,.,,,,,.,,,,..,.,,,,,,,,,,,..,,...,...,,..,..,,...,.,.,,,.,
-#TYIBMEEI5P7VZ7Z6IQ7TGXVFYA4XRO3ZS6YCLSRIJYWGLC5HPAFXD2WVHVQ6243VMPLB4SUMLJK26
-#\\\|VXFOFO6NL5RDB5PM4ZFVCELF2MFTJ2SUPI46AG73WBYPDIKXPGN \ / AMOS7 \ YOURUM ::
-#\[7]JOBPPUBELQOXKLTZTYFEDP33WIUJZ7EH4RE77J2STQBZ3Q62DGDY 7  DATA SIGNATURE ::
+#,,,,,,..,,..,,..,,..,...,.,.,...,...,.,.,,,.,..,,...,...,.,,,,.,,,..,...,,,,,
+#AD3ZVLH2KCP5EXOVI6PF4E6V626VH2D6XNCJLSZYRSNPC7OE2NMMYSENGSEKU4LFRQR4PTWN7KRJQ
+#\\\|NWV6O7RO2QL73IRXDTNOWK7A2CFTILCLL7HINI63MAV57Z3J7GR \ / AMOS7 \ YOURUM ::
+#\[7]OVP4JCG5N623J5QDI7Z4VWABEWXEKEHS4UOYQEQN7U32UOJHZSDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
