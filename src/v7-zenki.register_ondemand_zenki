@@ -47,8 +47,75 @@ foreach my $zenka_name ( sort keys %{$zenka_config} ) {
     push @new_names, $zenka_name;
 }
 
+## declared call intents [ brief 115 ] : 'command.intent.read \ .essential' ##
+## of each on-demand zenka's start.cfg, command words without the prefix.   ##
+## <v7-zenki.intent> feeds 'list intents' [ undeclared zenki visible ], a   ##
+## changed declaration goes to cube again, also for known names             ##
+<v7-zenki.intent_at_cube> //= {};
+my $intent_sent = <v7-zenki.intent_at_cube>;
+my %intent_all;
+foreach my $zenka_name ( sort keys %{$zenka_config} ) {
+    my $cfg = $zenka_config->{$zenka_name};
+    next if ref($cfg) ne qw| HASH |;
+    next if not( $cfg->{'start'}->{'on-demand'} // FALSE );
+    my $intent_cfg
+        = ref $cfg->{'command'} eq qw| HASH |
+        ? $cfg->{'command'}->{'intent'}
+        : undef;
+    $intent_cfg = {} if ref $intent_cfg ne qw| HASH |;
+    my %entry = ( 'zenka_name' => $zenka_name );
+    foreach my $class (qw| read essential |) {
+        my $words = $intent_cfg->{$class} // '';
+        $words         = join( ' ', $words->@* ) if ref $words eq qw| ARRAY |;
+        $entry{$class} = join( ' ', grep {length} split m|\s+|, $words );
+    }
+    ## list columns : an on-demand zenka without any declaration is a gap ##
+    $entry{'list_read'} = length $entry{'read'} ? $entry{'read'} : '-';
+    $entry{'list_essential'}
+        = length $entry{'essential'} ? $entry{'essential'} : '-';
+    $entry{'declared'}
+        = ( length $entry{'read'} or length $entry{'essential'} )
+        ? qw| declared |
+        : 'UNDECLARED [ every command is work ]';
+    $intent_all{$zenka_name} = \%entry;
+}
+<v7-zenki.intent> = \%intent_all;
+
+## one 'cube.ondemand-zenka intent <name> <class> [words]' per change ##
+my $send_intents = sub {
+    foreach my $item (@ARG) {
+        my ( $zenka_name, $class, $words ) = $item->@*;
+        my $args = join ' ', grep {length} qw| intent |, $zenka_name,
+            $class, $words;
+        <[protocol-7.command.send.local]>->(
+            {   'command' => qw| cube.ondemand-zenka |,
+                'reply'   => {
+                    'handler' => qw| base.handler.warn_nak_reply |,
+                    'params'  => "cube.ondemand-zenka $args"
+                },
+                'call_args' => { 'args' => $args }
+            }
+        );
+        $intent_sent->{$zenka_name}->{$class} = $words;
+    }
+    return;
+};
+
+my @intent_send;
+foreach my $zenka_name ( sort keys %intent_all ) {
+    my $entry = $intent_all{$zenka_name};
+    my $sent  = $intent_sent->{$zenka_name} // {};
+    foreach my $class (qw| read essential |) {
+        next if ( $sent->{$class} // '' ) eq $entry->{$class};
+        ## nothing pushed yet and nothing declared : nothing to clear ##
+        next if not exists $sent->{$class} and not length $entry->{$class};
+        push @intent_send, [ $zenka_name, $class, $entry->{$class} ];
+    }
+}
+
 if ( not @new_names ) {
     <[base.log]>->( 1, ':. no new ondemand zenki to register ..' );
+    $send_intents->(@intent_send) if @intent_send;
     return 0;
 }
 
@@ -76,10 +143,13 @@ foreach my $zenka_name (@new_names) {
     $registered_ref->{$zenka_name} = TRUE;    ## mark as registered ##
 }
 
+## intents after the 'add' lines : cube handles them in order ##
+$send_intents->(@intent_send) if @intent_send;
+
 return 0;
 
-#,,,.,,,,,..,,..,,..,,,.,,...,,,.,.,,,...,,.,,..,,...,...,,..,.,.,,,.,,..,,.,,
-#C2OVNF7C6ECHRZLP62MEVYGHXSIQCSM5DF6CAJM4EVD3VYBAGEBIIBB5M3QSSM46CPMLTEO7G3FGQ
-#\\\|BLLH4YDX4STKMW6JSE2VY2LNEU72GHZM5TYHANENWVEBFKE4GSP \ / AMOS7 \ YOURUM ::
-#\[7]TVV7GAIX2DS2RFAWBJR5RJN7KEZTG5U5VU2MROEFOKBJSSO65MAY 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,,.,,,,,,.,.,,..,,,.,...,.,,,,,.,..,,...,...,,,,,..,,..,,...,..,,
+#336STVR5W37N5262SK5OLUFRG4HRG6QTOZLPJDDWTQ54TP6SYJU7RUWHSW3Z5EJLDGZBXYYBESYVC
+#\\\|4CQTHXVLGDS3UIYT6TBGEA3UPO36ILLKBRCOYMYZBEOFBMI3YVR \ / AMOS7 \ YOURUM ::
+#\[7]R5URUHCSAVQSQXDEFWSUCTS3HKMNQXXBW5SZTUJBHWFLCAVBZSDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

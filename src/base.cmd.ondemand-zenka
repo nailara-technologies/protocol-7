@@ -1,14 +1,58 @@
 ## [:< ##
 
 # name  = base.cmd.ondemand-zenka
-# param = <add|del> <name>
-# descr = register|remove ondemand zenki
+# param = <add|del|intent> <name> [read|essential words]
+# descr = register|remove ondemand zenki, call intents
 
 my $re = <regex.base>;
 
 ## Trim leading|trailing whitespace from arguments
 my $args = defined $call->{'args'} ? $call->{'args'} : '';
 $args =~ s{^\s+|\s+$}{}g;
+
+## declared call intent of a registered ondemand zenka [ brief 115 ] :    ##
+## command words without the zenka prefix, v7-zenki sends them from the   ##
+## target's start.cfg 'command.intent.read \ .essential'. no words clears ##
+## the list. a separate subcommand : 'add' stays as older cubes know it   ##
+if (
+    $args =~ m{^intent\s+($re->{'usr_str'})\s+(read|essential)(?:\s+(.*))?$} )
+{
+    my ( $zenka_name, $class, $words ) = ( $1, $2, $3 // '' );
+    my @words = grep {length} split m|\s+|, $words;
+    my $v_id;
+    foreach my $id ( keys <zenki.virtual>->%* ) {
+        my $entry = <zenki.virtual>->{$id};
+        next if ref $entry ne qw| HASH |;
+        next if ( $entry->{'type'} // '' ) ne qw| ondemand |;
+        next if ( $entry->{'name'} // '' ) ne $zenka_name;
+        $v_id = $id;
+        last;
+    }
+    return {
+        'mode' => qw| false |,
+        'data' => "no ondemand zenka registered ['$zenka_name']"
+        }
+        if not defined $v_id;
+    my $entry = <zenki.virtual>->{$v_id};
+    if (@words) {
+        $entry->{"intent_$class"} = { map { $ARG => TRUE } @words };
+    } else {
+        delete $entry->{"intent_$class"};
+    }
+    <[base.logs]>->(
+        2, "ondemand zenka '%s' : %s intent [ %s ]",
+        $zenka_name, $class, @words ? join( ' ', @words ) : 'none'
+    );
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf(
+            "%s intent of '%s' : %d word%s",
+            $class, $zenka_name,
+            scalar @words,
+            @words == 1 ? '' : 's'
+        )
+    };
+}
 
 return { 'mode' => qw| false |, 'data' => 'expected <add|del> <zenka_name>' }
     if !length($args)
@@ -79,8 +123,8 @@ if ( $cmd eq 'add' ) {
     };
 }
 
-#,,..,..,,,,.,..,,.,,,..,,...,,.,,,..,,,.,..,,..,,...,...,...,..,,,,.,.,,,.,,,
-#2XGJ3NLE2T7ZHJRKHIWDNLIDK3PDHXM746OSQXRVXNJOFJNV2M24GLX3MGAHB32KWCHFV7D5STS46
-#\\\|O272BQKD5LJHDURTASCUXGORVKQVCL3LVZTYSVJYYQRBWGLQOUU \ / AMOS7 \ YOURUM ::
-#\[7]YDE3V6C4YIMPHZB25CAVHVHYYKV2ZTFKRQZ4T5BMWD42HW7SBYCQ 7  DATA SIGNATURE ::
+#,,..,...,,,.,.,.,,..,...,,,.,.,,,,.,,,..,,.,,..,,...,...,.,,,.,.,,..,,.,,..,,
+#XLIYMR6ZIF2F6DMPRNYAY3UXPM7GARFCZVI4HERIA7VMUAZP2SM3Z3VENCY3DUTPV5ZOMGLNN6VEY
+#\\\|J3NM3DDMTEEDPKURPB573Z6W3PPBD7UP7L4YUOC2H5CAD3TOSQY \ / AMOS7 \ YOURUM ::
+#\[7]3VHFXE54WJK2LSEWXZLWD432ZD5X3L2EE7NA5XPLGKU2U2QAWQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

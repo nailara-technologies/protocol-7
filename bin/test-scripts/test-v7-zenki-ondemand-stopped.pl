@@ -136,6 +136,8 @@ compile_module( 'v7-zenki.zenka.cmd.start_once', $cmd_header );
 $code{'zenka.cmd.start_once'} = $code{'v7-zenki.zenka.cmd.start_once'};
 compile_module( 'v7-zenki.zenka.cmd.notify_online', $cmd_header );
 $code{'zenka.cmd.notify_online'} = $code{'v7-zenki.zenka.cmd.notify_online'};
+compile_module( 'v7-zenki.zenka.cmd.clear-manual', $cmd_header );
+$code{'zenka.cmd.clear-manual'} = $code{'v7-zenki.zenka.cmd.clear-manual'};
 compile_module( 'base.handler.ondemand_startup', '' );
 compile_module( 'v7-zenki.start_count',          '' );
 compile_module( 'v7-zenki.instance_count',       '' );
@@ -192,7 +194,11 @@ sub ondemand {
     return $code{'zenka.cmd.start_once'}
         ->( { 'args' => $_[0], 'session_id' => 11, 'reply_id' => 3 } );
 }
-sub by_hand { return $code{'zenka.cmd.start'}->( { 'args' => $_[0] } ) }
+## 'v7-zenki.start <name>' typed by a user : a session, no once ##
+sub by_hand {
+    return $code{'zenka.cmd.start'}
+        ->( { 'args' => $_[0], 'session_id' => 12 } );
+}
 my $stopped = sub { $data{'v7-zenki'}{'zenka'}{'manually_stopped'} };
 
 say ':: manually stopped \ on-demand';
@@ -301,6 +307,142 @@ ok( exists $stopped->()->{'dep-z'}
         && !@jobs,
     '  :.. the dependency keeps hold and mark, nothing queued'
 );
+
+say ':: holds end only by expiry or v7-zenki.start [ brief 115 ]';
+
+my $hold_on = sub {
+    my ( $name, $until ) = @ARG;
+    $stopped->()->{$name} = 7;
+    $data{'v7-zenki'}{'zenka'}{'hold'}{$name}
+        = { 'at' => 1, 'until' => $until // 0 };
+};
+my $is_held = sub { exists $data{'v7-zenki'}{'zenka'}{'hold'}{ $_[0] } };
+
+reset_state();
+$hold_on->('settings');
+$reply = ondemand('settings');
+ok( $reply->{'data'}
+        =~ m{^blocked : zenka 'settings' is on hold \[ until released \\ 'v7-zenki\.start settings' ends it \]$},
+    'hold refusal names the end : until released \ v7-zenki.start'
+);
+$reply = $code{'zenka.cmd.start_once'}->( { 'args' => 'settings' } );
+ok( $reply->{'mode'} eq 'false'
+        && $reply->{'data'} =~ m{on hold}
+        && $is_held->('settings')
+        && exists $stopped->()->{'settings'}
+        && !@jobs,
+    'internal start_once without session : refused, hold and mark stay'
+);
+$reply = $code{'zenka.cmd.start_once'}
+    ->( { 'args' => 'settings', 'recursion' => 1 } );
+ok( $reply->{'mode'} eq 'false' && $is_held->('settings') && !@jobs,
+    'dependency start [ recursion ] : refused, hold stays'
+);
+$reply = $code{'zenka.cmd.start'}->( { 'args' => 'settings' } );
+ok( $reply->{'mode'} eq 'false' && $is_held->('settings') && !@jobs,
+    'internal zenka.cmd.start without '
+        . 'session [ parent start_via_v7 ] : refused'
+);
+$reply = $code{'zenka.cmd.start'}
+    ->( { 'args' => 'settings', 'mode' => 'implicit', 'session_id' => 12 } );
+ok( $reply->{'mode'} eq 'false' && $is_held->('settings'),
+    'a start with a mode [ restart ] : refused even from a session'
+);
+
+## clear-manual : plain marks go, held zenki keep hold and mark ##
+$stopped->()->{'plain'} = 7;
+$reply = $code{'zenka.cmd.clear-manual'}->( { 'args' => '' } );
+ok( $reply->{'mode'} eq 'true'
+        && !exists $stopped->()->{'plain'}
+        && exists $stopped->()->{'settings'}
+        && $is_held->('settings'),
+    'clear-manual [ all ] : the plain mark '
+        . 'cleared, the hold and its mark stay'
+);
+ok( $reply->{'data'} =~ m{on hold, kept : settings}
+        && $reply->{'data'} !~ m{ ; },
+    '  :.. its reply names the kept hold'
+);
+$reply = $code{'zenka.cmd.clear-manual'}->( { 'args' => 'settings' } );
+ok( $is_held->('settings')
+        && exists $stopped->()->{'settings'}
+        && $reply->{'data'}
+        =~ m{cleared \[ 0 zenki \] : on hold, kept : settings},
+    'clear-manual settings : hold stays, said in the reply'
+);
+$reply = ondemand('settings');
+ok( $reply->{'mode'} eq 'false' && !@jobs,
+    '  :.. a work call after clear-manual : still refused' );
+
+$reply = by_hand('settings');
+ok( $reply->{'mode'} eq 'true'
+        && @jobs == 1
+        && !$is_held->('settings')
+        && !exists $stopped->()->{'settings'},
+    'v7-zenki.start [ session, no once ] : starts, hold and mark gone'
+);
+
+reset_state();
+$hold_on->( 'settings', time - 1 );
+$reply = $code{'zenka.cmd.clear-manual'}->( { 'args' => 'settings' } );
+ok( !$is_held->('settings')
+        && !exists $stopped->()->{'settings'}
+        && $reply->{'data'} !~ m{kept},
+    'clear-manual on an expired hold : cleared like a plain mark'
+);
+reset_state();
+$hold_on->( 'settings', time - 1 );
+$reply = $code{'zenka.cmd.start_once'}->( { 'args' => 'settings' } );
+ok( $reply->{'mode'} eq 'true' && !$is_held->('settings'),
+    'an expired hold : an internal start_once starts'
+);
+reset_state();
+$hold_on->( 'settings', time + 100 );
+$reply = ondemand('settings');
+ok( $reply->{'data'} =~ m{on hold \[ for \d+ s \\ },
+    'a timed hold : refusal says for how long'
+);
+
+## a held dependency refuses every start of its parent, also by hand ##
+reset_state();
+$deps = 'dep-z';
+$hold_on->('dep-z');
+$reply = by_hand('settings');
+ok( $reply->{'mode'} eq 'false'
+        && $reply->{'data'}
+        =~ m{^blocked : dependency 'dep-z' of zenka 'settings' is on hold}
+        && $is_held->('dep-z')
+        && exists $stopped->()->{'dep-z'}
+        && !@jobs,
+    'v7-zenki.start of a parent whose dependency is held : refused, hold kept'
+);
+$reply = $code{'zenka.cmd.start_once'}->( { 'args' => 'settings' } );
+ok( $reply->{'mode'} eq 'false' && $is_held->('dep-z') && !@jobs,
+    'internal start_once of that parent : refused too'
+);
+
+## a deeper held dependency : its blocked reply is the parent's answer ##
+reset_state();
+$code{'zenka.get_dependencies'} = sub {
+    return $_[0] eq 'settings' ? 'plain' : $_[0] eq 'plain' ? 'dep-z' : '';
+};
+$code{'zenka.is_enabled'} = sub { return $_[0] eq 'plain' ? FALSE : TRUE };
+$hold_on->('dep-z');
+$reply = by_hand('settings');
+ok( $reply->{'mode'} eq 'false'
+        && $reply->{'data'}
+        =~ m{dependency 'dep-z' of zenka 'plain' is on hold}
+        && $is_held->('dep-z'),
+    'a held dependency two levels down : refusal passed up'
+);
+$code{'zenka.get_dependencies'} = sub { return $deps };
+$code{'zenka.is_enabled'}       = sub { return TRUE };
+
+## caller downgrade : notify_online without :start: never starts ##
+reset_state();
+$reply = $code{'zenka.cmd.notify_online'}
+    ->( { 'args' => 'settings', 'reply_id' => 8, 'session_id' => 11 } );
+ok( !@jobs, 'notify_online without :start: [ a read ] : nothing started' );
 
 say ':: single instance';
 
@@ -660,8 +802,8 @@ say '';
 say sprintf ':: %d tests, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,..,,,.,.,,,..,,.,,,,.,,.,,,,,,,..,,.,.,,,,,..,,...,...,...,,..,,..,..,,.,.,
-#Q25UVDIVDXRSVXPNYTQ6DSZDBQGNRJMPBC6THRBFOKJZ7BYALC6IV4PTYDQ3WWD2ACTLN57SDQ2GK
-#\\\|3VQCNQP46UKVIW5LEEKB2AQGH4OYJ2JCTFU65RTJAJKX4KMXTDA \ / AMOS7 \ YOURUM ::
-#\[7]B5RU3IUWJKMSCZ6DQ7SCGEKW7RS6QFXDF62RS7MV5AIWUFLCRUCA 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,.,,,,,.,...,..,,,..,.,,,,,.,.,,,..,,...,...,,..,...,,,,,,,,,.,.,
+#3P2SNQ37TWANLLIZLPLGO3LOIJGO7Q6TLTRYE3MHQIKVZ5FVZVWCHNTXJCAUVPDCDPYF5SD5JSKGI
+#\\\|V2QE422L45KHPCEQZM2BIPWRHDUN53ZUMOJBZ7KYRCPNGC6TYEH \ / AMOS7 \ YOURUM ::
+#\[7]IE3DNOSWDW3OENQ7AAP45MU5YYT4GYXEETQLT6BGWNBW3OKIG4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

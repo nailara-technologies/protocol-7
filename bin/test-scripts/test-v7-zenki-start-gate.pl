@@ -330,7 +330,9 @@ ok( $r eq 'refused' && $reply->{'data'} =~ m|on hold| && $held->(),
 
 ( $r, $reply ) = try_start( 'v7-zenki.zenka.cmd.start_once',
     { 'args' => 'letsencr', 'session_id' => 77, 'recursion' => 1 } );
-ok( $started->() && !$held->(), 'as a dependency : starts, hold ended' );
+ok( $r eq 'refused' && $reply->{'data'} =~ m|on hold| && $held->(),
+    'as a dependency : refused, hold stays [ brief 115 ]'
+);
 
 $hold->(0);
 ( $r, $reply )
@@ -352,8 +354,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,..,...,,.,,..,,,..,,..,,,,,,,,,.,,,,,,,,.,,..,,...,..,,...,,..,..,,...,,..,
-#JHPJ73RTBRF6TWHTZEO2OG3YLMOGR5QHLNA3FU4V4GHKGFZK3WJ4WRKHEK7KXOD7PK3JD63ELPP6W
-#\\\|CV32SL35QGWWVTWV7GKWSHN4RJPD6SFVTEWXOER6RD456HZMEXR \ / AMOS7 \ YOURUM ::
-#\[7]5VZZL7UHSMO7CY6Q3KFCLBQGBNXCZTWW2TLJOWZTJ3ISQR3LGKCY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,.,,,,.,,,,.,,..,,..,...,.,,,,..,..,,...,...,..,,.,.,..,,..,,.,.,
+#66ZABGL63AJQ2POMCP26TVQBXDL435RI23RSKS5RBJIIR4APQMEU3M4UGYOH2PZB4MUFAE37JZAGW
+#\\\|6L64RXWZZ23ALWGWTDAPG537P2BL6UG6LYJDHYFW3DBZFRCNIG2 \ / AMOS7 \ YOURUM ::
+#\[7]KZGZW7P3GXYR2JGIH7PDOZU25LMB5IC2F3TKLQ34YRVEEFKWNCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

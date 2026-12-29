@@ -165,6 +165,29 @@ my $work_start
     ? TRUE
     : FALSE;
 
+## the one start that ends a hold [ brief 115 ] : 'v7-zenki.start <name>' ##
+## from a session -- not start_once, no dependency, no mode, no internal  ##
+## call. everything else is refused while the hold stands                 ##
+my $explicit_start
+    = (     not $once
+        and not $recursion
+        and not defined $call->{'mode'}
+        and defined $call->{'session_id'} ) ? TRUE : FALSE;
+
+## one refusal text for every hold gate ##
+my $hold_refusal = sub {
+    my $name  = shift;
+    my $hold  = ( <v7-zenki.zenka.hold> // {} )->{$name};
+    my $until = ref $hold eq qw| HASH | ? $hold->{'until'} // 0 : 0;
+    my $when
+        = $until
+        ? sprintf( 'for %d s', $until - <[base.time]> )
+        : 'until released';
+    return
+        sprintf "blocked : zenka '%s' is on hold [ %s "
+        . "\\ 'v7-zenki.start %s' ends it ]", $name, $when, $name;
+};
+
 ## a timed hold that ran out ends here, its manually stopped mark with it ##
 ## [ terminate :hold: sets both ] : for the zenka and for its deps below  ##
 my $expire_hold = sub {
@@ -196,8 +219,7 @@ if ($work_start) {
         );
         return {
             'mode' => qw| false |,
-            'data' =>
-                sprintf( "blocked : zenka '%s' is on hold", $zenka_name )
+            'data' => $hold_refusal->($zenka_name)
         };
     }
 }
@@ -330,13 +352,11 @@ if ( defined $zenka_subname
         - $stopping_key >= $zenka_config->{'max_subname_concurrency'};
 }
 
-## terminate :hold: refuses every work start [ session or routed ] and an ##
-## implicit start whose mark still stands                                 ##
-## [ heartbeat restart, resolve cascade ] without ending it : a restart   ##
-## that ate the hold left only the plain mark, the next work call cleared ##
-## it. a dependency start of a deliberate parent                          ##
-## [ its mark cleared in the parent's loop ] and any other start          ##
-## [ 'v7-zenki.start', internal start_once ] end the hold                 ##
+## a hold ends only by expiry or an explicit 'v7-zenki.start <name>'       ##
+## [ brief 115 ] : work starts, implicit restarts, internal start_once     ##
+## without session and dependency starts are all refused, the hold and its ##
+## mark stay. was : any start but a work \ implicit one ended it           ##
+## [ internal start_once, a deliberate parent's dependency start ]         ##
 my $hold = ( <v7-zenki.zenka.hold> // {} )->{$zenka_name};
 if (    defined $hold
     and $hold->{'until'}
@@ -349,21 +369,25 @@ if (    defined $hold
     <[base.logs]>->( 1, ": zenka '%s' : hold expired", $zenka_name );
 }
 if ( defined $hold ) {
-    if (   $work_start
-        or $start_mode eq qw| implicit |
-        and exists <v7-zenki.zenka.manually_stopped>->{$zenka_name} ) {
+    if ( not $explicit_start ) {
+        my $kind
+            = $work_start               ? qw| work |
+            : $recursion                ? qw| dependency |
+            : $start_mode eq 'implicit' ? qw| implicit |
+            :                             qw| internal |;
         <[base.logs]>->(
             1,           ": zenka '%s' on hold : %s start refused",
-            $zenka_name, $work_start ? 'work' : 'implicit'
+            $zenka_name, $kind
         );
         return {
             'mode' => qw| false |,
-            'data' =>
-                sprintf( "blocked : zenka '%s' is on hold", $zenka_name )
+            'data' => $hold_refusal->($zenka_name)
         };
     }
     delete <v7-zenki.zenka.hold>->{$zenka_name};
-    <[base.logs]>->( 1, ": zenka '%s' : hold ended by a start", $zenka_name );
+    <[base.logs]>->(
+        1, ": zenka '%s' : hold ended by 'v7-zenki.start'", $zenka_name
+    );
 }
 
 ## the appliance meaning : v7-zenki's own starts                           ##
@@ -426,6 +450,30 @@ my @dependencies
     = defined $a_dep_str
     ? split( m| +|, $a_dep_str )
     : ();
+## a dependency on hold refuses every start of its parent [ brief 115 ], ##
+## also 'v7-zenki.start parent' : all of them checked before any mark is ##
+## touched or any dependency started -- the loop below would clear the   ##
+## dependency's mark and its start end the hold                          ##
+foreach my $dep_name (@dependencies) {
+    next
+        if $dep_name =~ m|^([\w-]+):([\w-]+)$|
+        and exists $code{"v7-zenki.callback.object.$1"};
+    $expire_hold->($dep_name);
+    next if not exists( ( <v7-zenki.zenka.hold> // {} )->{$dep_name} );
+    <[base.logs]>->(
+        1,           ": zenka '%s' : dependency '%s' on hold, start refused",
+        $zenka_name, $dep_name
+    );
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf(
+            "blocked : dependency '%s' of zenka '%s' is "
+                . "on hold [ 'v7-zenki.start %s' ends the hold ]",
+            $dep_name, $zenka_name, $dep_name
+        )
+    };
+}
+
 foreach my $dep_name (@dependencies) {
     ## condition dependencies [ unix_group:httpsd, unix_user:root .. ] name ##
     ## a callback object, not a zenka : nothing to start here and nothing   ##
@@ -436,20 +484,6 @@ foreach my $dep_name (@dependencies) {
     next
         if $dep_name =~ m|^([\w-]+):([\w-]+)$|
         and exists $code{"v7-zenki.callback.object.$1"};
-
-    ## a dependency on hold refuses a work start before its mark is touched ##
-    ## : the cascade below would end the hold                               ##
-    $expire_hold->($dep_name) if $work_start;
-    return {
-        'mode' => qw| false |,
-        'data' => sprintf(
-            "blocked : dependency '%s' of zenka '%s' is "
-                . "on hold [ 'v7-zenki.start %s' ends the hold ]",
-            $dep_name, $zenka_name, $dep_name
-        )
-        }
-        if $work_start
-        and exists( ( <v7-zenki.zenka.hold> // {} )->{$dep_name} );
 
     delete <v7-zenki.zenka.manually_stopped>->{$dep_name}
         and <[base.logs]>->(
@@ -498,6 +532,13 @@ foreach my $dep_name (@dependencies) {
                 )
             };
         }
+
+        ## a deeper dependency on hold [ the list above is one level ] : ##
+        ## its 'blocked :' reply is the parent's answer, no start that   ##
+        ## waits in 'depending' forever                                  ##
+        return $reply
+            if ( $reply->{'mode'} // '' ) eq qw| false |
+            and ( $reply->{'data'} // '' ) =~ m|^blocked : |;
 
         <v7-zenki.zenka.auto_cleanup>->{$dep_name} = $LAST_PAREN_MATCH
             if $reply->{'data'} =~ m| id (\d+)$|;
@@ -572,8 +613,8 @@ return {
     'data' => sprintf( "job queued [ID=%d]", $job_id )
     }
 
-#,,..,.,,,,,,,...,,..,.,,,,,,,..,,,,.,..,,,,.,..,,...,..,,,,,,..,,...,...,.,.,
-#2E4T2ZFVR6RJPQPXVZCKWBUEU4NJ64AY65I4XENPVYWNSOEBS3G3QQ7PCL7PZETMKIUJWS6OANEWS
-#\\\|2RLRD4MD7T3KZ3E5BBKLGFH6YTNBC3QCIDIJ5Q652PFEUVXDUHY \ / AMOS7 \ YOURUM ::
-#\[7]XJAE4JDCLRR2BAJ4D6AQTLRHPDRK4JLKDVKQXOIP222V255KIODY 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,,.,,..,.,.,..,,.,,,,,,,,,,,,.,,..,,...,...,,..,..,,...,...,.,,,
+#JZVVPCJ2YWJ2M3SBNKYAVAAWJJYFBTOZTTTYYAT76F37AANRFKBU4VR4KWWLY3RD55OWXGRX23KAC
+#\\\|XKXJAW5VAC26LDSQ6RTMYEK2FWLSVNWO3W4E5NCQHCSLK44DXWP \ / AMOS7 \ YOURUM ::
+#\[7]SFRFB6GTQG5YDWAWEVNNETEVMT5QEXIK4FO44GP6RTRSQV6Z42BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -19,8 +19,9 @@
 <v7-zenki.zenka.notify_online>    //= {};
 <v7-zenki.zenka.manually_stopped> //= {};
 <v7-zenki.zenka.hold>             //= {};
+<v7-zenki.intent>                 //= {};    ## list intents ##
 
-<v7-zenki.cfg_data.start_setup> = [];    ##  <--  << RESETTING >>   ##
+<v7-zenki.cfg_data.start_setup> = [];        ##  <--  << RESETTING >>   ##
 
 ## drop the sys_deps scan cache on reinit [ rescanned lazily on next use ] ##
 <v7-zenki.sys_deps.scan> = undef if $ARG[0];
@@ -287,6 +288,22 @@ delete <list.users>;
     qw| filters | => { qw| until | => qw| v7-zenki.parser.hold_until | }
 };
 
+<list.intents> = {
+    qw| var |   => qw| data |,
+    qw| key |   => qw| v7-zenki.intent |,
+    qw| descr | => 'declared call intents of on-demand zenki [ start.cfg '
+        . 'command.intent.read \\ .essential, unlisted = '
+        . 'work, a read never starts the zenka ]',
+    qw| mask | => '<key>:zenka_name <key>:declared '
+        . '<key>:list_read <key>:list_essential',
+    qw| align | => {
+        qw| zenka_name |     => qw| left+1 |,
+        qw| declared |       => qw| left+1 |,
+        qw| list_read |      => qw| left+1 |,
+        qw| list_essential | => qw| left |
+    }
+};
+
 <list.dependency> = {
     qw| var |      => qw| data |,
     qw| key |      => qw| dependency.object |,
@@ -336,8 +353,8 @@ delete <list.users>;
 
 return 0;    ## successful init ##
 
-#,,,.,.,,,.,,,.,.,...,...,..,,,,.,,,,,,,.,,.,,..,,...,...,,.,,.,.,,,.,..,,.,.,
-#CBQYK7M6EN3BUUM2RD2D47CGRGQ5NYGEPIIQJ3Y2FLMLW7QHM5DBO4K2FATUCMM2WXFT77OLV3I3O
-#\\\|7D5INM3VTZNNHFAZMLTX3AQOKB4MDGGY2ESW6AOC423BSXBBLBO \ / AMOS7 \ YOURUM ::
-#\[7]TZGX2OGXHI4T6UUZGC2NEQLTLBL2CVGQ5S5U5TJ65QEWCL7LCICA 7  DATA SIGNATURE ::
+#,,,,,,..,,..,...,,..,,,.,.,,,.,,,,,.,.,.,..,,..,,...,...,...,.,,,,..,.,,,,..,
+#TGDGJIMWPT2AUX4Q7BBSA2RAQGPFMXV6B7236BXCPJA4H7VTVYX5BNWNXR25464ULR7HOBR7SJXKE
+#\\\|TIDXKN7OAK33AH62T25CUHLOGLVV4YXTCXBJLHERP2HEDIUGWMU \ / AMOS7 \ YOURUM ::
+#\[7]SGFPI4UQZ5PGQGETLZRW5CZMPOGJQTEFT7IO3XZXIZG474VLXYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

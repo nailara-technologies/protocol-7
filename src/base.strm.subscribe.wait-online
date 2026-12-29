@@ -33,9 +33,12 @@ if ( $elapsed < $backoff ) {
 $state->{'last_attempt'} = $now;
 $state->{'waiting_no'}   = TRUE;
 
-## ':start:' prefix : actively ensure the publisher is started ##
+## ':start:' prefix : actively ensure the publisher is started -- never for ##
+## a command the publisher declares a read [ brief 115 ]                    ##
 my $notify_args = $state->{'publisher'};
-$notify_args = join( ' ', ':start:', $notify_args ) if $state->{'start'};
+$notify_args = join( ' ', ':start:', $notify_args )
+    if $state->{'start'}
+    and not $state->{'read_call'};
 
 my $no_sent = <[protocol-7.route-send]>->(
     {   'command'   => qw| v7-zenki.notify_online |,
@@ -63,8 +66,8 @@ if ( $no_sent <= 0 ) {
 
 return TRUE;
 
-#,,,.,,.,,,.,,,,.,,,,,...,..,,.,,,,,,,..,,,.,,..,,...,...,...,,,.,,..,,,.,,,,,
-#QTXSXPTQHYYBIPNEGL7DAGT6VM5UZ26FY4BTNSD63PEBD2J3GEJAGV6LIVBLDMLRKHGG2JZ6674DS
-#\\\|LY435JG4VEAZV6REBPQV3WAECXLAL24JYST26JPXCWRYRGEUQOE \ / AMOS7 \ YOURUM ::
-#\[7]X2PEAJ72O6HPA6VUS62AICR5EDBWCAFJ4QGVL33UGFHNU6K2Z6DA 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,.,.,,..,,,.,.,.,,,.,,..,..,,,,,,..,,...,...,...,,.,,...,,..,.,,,
+#A353M4PZX4CI5P667MXRQ6QMNE2OTWVEK6D6MR3DPBDTND735LDM4BFZ5WNFDSDIIVO5I6NKFTXYU
+#\\\|LUDQ54EKPSTQ5VLGURKXHSH5YIBNTSOXNOZJHUDS5WRG5I55BRR \ / AMOS7 \ YOURUM ::
+#\[7]BIRVGBZNDZJC36XKTKF7AB7UCY5YUN2OTCVGZ53L626EESKQGADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

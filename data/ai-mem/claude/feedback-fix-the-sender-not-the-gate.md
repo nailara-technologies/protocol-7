@@ -16,9 +16,10 @@ the fitting tools already existed : v7-zenki.notify_online, when-present waits, 
 **How to apply:** when a zenka wakes \ acts against intent, find who sent what, and make THAT sender presence-aware
 [ notify_online \ when-present, no blind polling ]. never add a refusal to a shared path [ on-demand start, routing,
 log layer ] to stop one caller -- list every caller of the shared path first [ see [[security-fix-verify-both-code-paths-not-just-symptom]] ].
+confirmed approach [ Taeki 2026-12-29 ] : trace the regression to its commit and brief [ git blame / log -S ], read the original meaning of the mechanism, then consolidate with the updated requirements [ 113 -> 115 -> 116 : call intent declared by the target, caller may only downgrade, interactive admin reads = work, holds without quiet exits ] -- "this is what clears regressions from being an overhead to a lucky catch instead".
 
-#,,.,,.,,,,.,,,.,,..,,.,,,.,,,...,..,,..,,,,,,..,,...,...,,.,,..,,,..,.,,,,.,,
-#63BO5GX4UIGSUBYZTHAZI7LGDOL2TQBLOYXBLWGNCVK26GFOI7ZZW6YQ26N4IIVDT7NIZWKVUHCVQ
-#\\\|6VEW54V6FNHSL3CR2RT2BYHGCZEPIITKV46T5CECW7K37BMLYX3 \ / AMOS7 \ YOURUM ::
-#\[7]P7GV633KQEWRULTOZNUZZVSTTO4F4X2VDGCDUJXQK4HIB2CLGGCI 7  DATA SIGNATURE ::
+#,,..,...,,..,,,,,,,.,,.,,,..,,,,,...,..,,,,,,..,,...,...,..,,,,,,,..,..,,,..,
+#ZT5EOK7MAHB3JCRSHPJR2J2YJYQIOJRI5LXELCGCWGJJZR3B4CFPIFXVFQQM57N7KJ5BC76GLBHV6
+#\\\|5Y5QANO3VDW3EST5VMD3U5N2MA6OIU7HCKAKS5VKJ4GWTWAI7UJ \ / AMOS7 \ YOURUM ::
+#\[7]XODY6PDI3CYAW36K445JDFUXQR5QHCMCIP7IQZNAHZF3R2QZV6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

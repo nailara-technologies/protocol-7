@@ -15,10 +15,28 @@ return {
 
 my $cleared_count = 0;
 
+## a hold is no plain mark [ brief 115 ] : it ends only by expiry or an  ##
+## explicit 'v7-zenki.start <name>'. clear-manual clears the plain marks ##
+## and leaves held zenki with hold and mark, its reply names them        ##
+<v7-zenki.zenka.hold> //= {};
+my $hold_ref = <v7-zenki.zenka.hold>;
+foreach my $name ( keys $hold_ref->%* ) {
+    my $until
+        = ref $hold_ref->{$name} eq qw| HASH |
+        ? $hold_ref->{$name}->{'until'} // 0
+        : 0;
+    next if not $until or $until > <[base.time]>;
+    delete $hold_ref->{$name};    ## expired : the plain mark stays ##
+}
+my $held = sub { exists $hold_ref->{ $_[0] } };
+
+my @kept;
 if ( !length($clear_zenki) ) {
-    $cleared_count = scalar keys( <v7-zenki.zenka.manually_stopped>->%* );
-    <v7-zenki.zenka.manually_stopped> = {};
-    <v7-zenki.zenka.hold>             = {};
+    foreach my $name ( sort keys( <v7-zenki.zenka.manually_stopped>->%* ) ) {
+        if ( $held->($name) ) { push @kept, $name; next }
+        $cleared_count++
+            if delete <v7-zenki.zenka.manually_stopped>->{$name};
+    }
 } else {
     map {
         return {
@@ -29,23 +47,24 @@ if ( !length($clear_zenki) ) {
             if not exists <v7-zenki.zenka.manually_stopped>->{$ARG}
     } split m| +|, $clear_zenki;
 
-    delete <v7-zenki.zenka.hold>->{$ARG} foreach split m| +|, $clear_zenki;
-
-    map {
-        $cleared_count++ if delete <v7-zenki.zenka.manually_stopped>->{$ARG}
-        }
-        split m| +|, $clear_zenki;
+    foreach my $name ( split m| +|, $clear_zenki ) {
+        if ( $held->($name) ) { push @kept, $name; next }
+        $cleared_count++
+            if delete <v7-zenki.zenka.manually_stopped>->{$name};
+    }
 }
 
-my $s = $cleared_count > 1 ? qw| i | : qw| a |;
+my $s         = $cleared_count == 1 ? qw| a | : qw| i |;
+my $reply_str = "'manually stopped' status cleared [ $cleared_count zenk$s ]";
+$reply_str
+    .= sprintf " : on hold, kept : %s [ 'v7-zenki.start <name>' "
+    . 'ends a hold ]', join( ' ', @kept )
+    if @kept;
 
-return {
-    'mode' => qw| true |,
-    'data' => "'manually stopped' status cleared ( $cleared_count zenk$s )"
-    }
+return { 'mode' => qw| true |, 'data' => $reply_str };
 
-#,,.,,,..,.,,,,,,,,,,,,.,,..,,..,,.,.,..,,,..,..,,...,...,,,.,...,..,,,,,,,,.,
-#WLZIYW3YP747JI3OEBXUXVOVJ373MJ6BIJIUN67LVR4OXDEF3YJYJIFOVPK75RDSLGYLNS57RZBEU
-#\\\|XTM6OKLLBZWFR2F3RUBMCBMPRIBHWO63N5P2N5HAN73U6VU7UJ4 \ / AMOS7 \ YOURUM ::
-#\[7]3GVEKD75P56HWLCWAQBCDJYG2BV3RXHCDEEPMHOYZKSV5EOMMSAY 7  DATA SIGNATURE ::
+#,,..,,..,..,,,,.,.,.,,.,,,..,..,,,,,,,.,,.,,,..,,...,...,..,,,,,,,.,,.,.,,,.,
+#ALAJJO7QK3A5672WIANJHNS5CGLAOY2SE6B2M4GM65UDLSWLXOWCG5QZQM223CVAG3HNPR2YNDDBA
+#\\\|EDCPYHLPN7S6KSGUGCOUHSE5S2E473J7RR2DWTWE525KMBRSS7M \ / AMOS7 \ YOURUM ::
+#\[7]T3KTNFJHBLAM4U35GLOPI65PWNH3WK5KYXSHNTW2ATDAF2DVKSDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

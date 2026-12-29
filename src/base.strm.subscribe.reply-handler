@@ -32,13 +32,21 @@ if ( $reply_str =~ m|^client\b|i ) {
     return <[strm.subscribe.wait-online]>->($key);
 }
 
+if ( $reply_str =~ m|^not present \[ read call\b| ) {
+    ## the publisher declares this command a read [ brief 115 ] : cube does ##
+    ## not start it, and the wait never upgrades it -- no ':start:'         ##
+    $state->{'read_call'} = TRUE;
+    $state->{'backoff_n'} = 0;
+    return <[strm.subscribe.wait-online]>->($key);
+}
+
 ## definitive error [ permission, unknown slot, .. ] : record + stop ##
 $state->{'error'} = $reply_str;
 <[base.logs]>->( 0, 'strm.subscribe : %s refused [ %s ]', $key, $reply_str );
 return FALSE;
 
-#,,.,,.,.,,,.,,,,,,..,...,,..,,,.,,.,,,..,,..,.,.,...,...,..,,,..,.,,,.,,,,.,,
-#JNZDKQK2VBCTMUBK62WP7Q4NJOMOZ4BF7DC35UJXSTC3Q5IY75B5552LGVBLW6HPTKHQ6EFPHSVEQ
-#\\\|MQJX7YFJCB6R5YEUNE5V6MRKQ2KKOSVSNKFRUJN2XEXXPM7RUMC \ / AMOS7 \ YOURUM ::
-#\[7]UUJ2AFSRN5OSSXIRJOBBTIWQUWKYUF2X7ZNUMJUG3SXK42GZWQBA 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,,..,.,.,,..,,..,.,.,.,.,.,,,,,.,.,.,...,...,.,.,,..,,.,,..,,.,,,
+#RTXNU2QZPXGUG6CSZNXQR4IDOBPD22IZ5V2OGU4C6XTFO2S5X4H7V3SM4JK4ZLKLOTKLSPTJGVSGQ
+#\\\|TNA2OPNZAIOUPJ7XHGIWHQAWD4YI6IDBYHNKDACSCYEKUYMSQWP \ / AMOS7 \ YOURUM ::
+#\[7]M5NTDUQ7HV4D655VB4KKJYTDYNW2OCUB4II332IN452JGWRU4YDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

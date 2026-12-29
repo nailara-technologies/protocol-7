@@ -112,6 +112,25 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
             undef $target_user;
         }
 
+        ## declared read call [ brief 115 ] : the target lists the command ##
+        ## in 'command.intent.read' -> it never starts the zenka, the      ##
+        ## caller hears at once. no queue entry, no start_once, no         ##
+        ## watchdog. a deeper path or an unlisted word stays work          ##
+        my $intent_read = <zenki.virtual>->{$v_id}->{'intent_read'};
+        if (    ref $intent_read eq qw| HASH |
+            and $command_str !~ m|\.|
+            and $intent_read->{$command_str} ) {
+            $output->$*
+                .= sprintf(
+                "%sFALSE not present [ read call, '%s' is not running ]\n",
+                $cmd_id_str // '', $target_name );
+            <[base.logs]>->(
+                2, ": read call '%s.%s' : zenka not running, not started",
+                $target_name, $command_str
+            );
+            return 0;    ## command complete ##
+        }
+
         if ( not defined $target_user
             or exists $data{'user'}{$target_user}{'session'} ) {
             $target_command //= qw| v7-zenki.start_once |;
@@ -460,8 +479,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
 return undef;    ##  fell through : caller handles unknown-command  ##
 
-#,,.,,,.,,,.,,...,,,,,,..,,.,,,,,,..,,.,.,,,,,..,,...,...,,,,,,,.,.,.,,.,,..,,
-#HCLNDAARBTRINFFBQNDUAXKTEGNKFN25R7WPYWTSQ7WGJPOPXNJXPRVOR53QMGWIT2HABSHW3AGMY
-#\\\|IFE45BR32SJHCHQRELWRIEBVU7BXGPNSGTXKRN2DNZJCLWCRKEH \ / AMOS7 \ YOURUM ::
-#\[7]EFJ6VNAK45NAFPDR2QEBUOTGCTTZGBM2PE3OD53KXZBS73MPESBQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,.,.,..,,.,,,..,,,,,,,,,,,,,,.,,,..,,...,...,.,.,...,,,,,...,.,.,
+#SRWOFF2LTKFUOX3L25FFSUDZKWHCF7VQBG3N46HE5HKEQWWBDJHN44ZJIRTBGW5J2VMH2A2GBUKBE
+#\\\|5DJCPRTDU6BOJQ2WR3YN7CQORODSNUZXBORDSIDL724YGPCKUTT \ / AMOS7 \ YOURUM ::
+#\[7]TNVQOWIGKIYJYX4WAKMMFVY6A2EVVKWZCQSH7GCIVB6ISJNQOUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
