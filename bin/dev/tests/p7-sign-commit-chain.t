@@ -465,6 +465,34 @@ sub run_job {
         qr{gen\.dot}, '  :.. and not committed' );
 }
 
+##[ 5d : a rename's old name : a tracked file gone, given as unsigned ]#######
+
+{
+    my $tree = make_tree();
+    unlink catfile( $tree, qw| bin c_src tool.c | ) or die 'unlink';
+    my ( $rc, $out, $state ) = run_job(
+        $tree,
+        message  => $message,
+        paths    => [qw| src/example.one |],
+        unsigned => [qw| bin/c_src/tool.c |],
+        no_push  => 1
+    );
+    is( $state->{'status'}, 'committed',
+        'a deleted tracked file commits as unsigned' )
+        or diag $out;
+    is( git( $tree, qw| ls-files -- bin/c_src/tool.c | ),
+        '', '  :.. the deletion is in the commit' );
+    ( $rc, $out, $state ) = run_job(
+        make_tree(),
+        message  => $message,
+        paths    => [qw| src/example.one |],
+        unsigned => [qw| bin/never-there.c |],
+        no_push  => 1
+    );
+    isnt( $state->{'status'} // 'failed',
+        'committed', '  :.. a path never tracked is still refused' );
+}
+
 ##[ 6 : p7-sign-wait waits for the end of the whole chain ]###################
 
 {
@@ -517,8 +545,8 @@ sub run_job {
 
 done_testing();
 
-#,,.,,..,,...,..,,.,,,,,.,.,.,...,.,,,.,,,..,,..,,...,...,.,.,,,.,..,,...,,..,
-#W6C4NFFFKZNYIMCMP544XXYJE6O6ZDZHNMMDBUPO7ZKJRZCERP5AVFEYCIXKKAUALFV7YK5YB3LC6
-#\\\|EC3EH7RYLVABR6OUFDEQKHWGOLMRMLZ2IR5IA4L26DKYKDX5POK \ / AMOS7 \ YOURUM ::
-#\[7]54UXVBWJF4ZLCYKSMWHMYLQ4UAU65JK5I6ZYVGMALVBVFXJPUCDI 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,,.,.,.,,,,,,.,,,,.,,,.,..,,,..,..,,...,...,..,,,..,,,.,.,,,.,,,
+#C64ZLG4YQFOEKNABWM6M4ECAJVAWWUDGHKWDBPBGDW5G5EETBL3IKRJSOTWVMUCCVHIYLS44SUJLW
+#\\\|PMK7WGRGRYILTR6NI3G7IWLZDBWHFYLWIUOSHFFHZGFCW6EEM2L \ / AMOS7 \ YOURUM ::
+#\[7]Q46LLCNXFNMBMTSHLEOGFH7R5YKPBILJ63UUNFHFXD2TE5IXMOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

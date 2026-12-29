@@ -7111,6 +7111,24 @@ sub _p7_sign_state_path {
     return "$ROOT_PATH/data/state/$job.json";
 }
 
+## an unsigned path gone from the work tree but tracked : a deletion ##
+## [ a rename's old name ], the job stages it as such [ brief 119 ]  ##
+sub tracked_deletion {
+    my $path = shift;
+    return 0 if -e "$ROOT_PATH/$path";
+    my $pid = open( my $fh, '-|' );
+    return 0 if not defined $pid;
+    if ( not $pid ) {
+        open( STDERR, '>', '/dev/null' );
+        chdir $ROOT_PATH;
+        exec( qw| git ls-files --error-unmatch -- |, $path );
+        CORE::exit(1);
+    }
+    my $out = do { local $/; <$fh> };
+    close $fh;
+    return $CHILD_ERROR == 0 ? 1 : 0;
+}
+
 sub tool_p7_sign {
     my ( $id, $args ) = @ARG;
 
@@ -7137,7 +7155,8 @@ sub tool_p7_sign {
         return send_tool_result( $id, "not a repo-relative file : $path", 1 )
             if $path =~ m|^/|
             or $path =~ m|(?:^\|/)\.\.(?:/\|$)|
-            or not -f "$ROOT_PATH/$path";
+            or (not -f "$ROOT_PATH/$path"
+            and not tracked_deletion($path) );
     }
     if ( $message =~ m|\S| ) {
         my $pid = open( my $out_fh, '-|' );
@@ -7796,8 +7815,8 @@ sub log_msg {
     printf STDERR "[mcp-server-p7] %s\n", $msg;
 }
 
-#,,,,,,,.,.,,,,,.,,,,,,,,,...,,,,,,.,,..,,,,,,..,,...,...,.,.,,,.,.,.,..,,,,,,
-#YNMPGWX5MKURYJGQGTX2WI35N2HJLMKB4A5532RVZ5O6CPK3YVV7NEWBZQ72U5ZAYAKHG4UF3B7H2
-#\\\|TXYY47MC7G2G4IYT4MDZG7P7R5OZX7JNYKQBS6FIQOUZ2AUCOWZ \ / AMOS7 \ YOURUM ::
-#\[7]MEEE2AZ2CAMNZBVZ6ATUWITVAZJWWD4Q3JIQKNLC4E2VMH2P6KCY 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,.,.,,..,,,,,,.,,,,,,,..,.,,,...,..,,...,...,.,,,.,,,.,.,,.,,..,,
+#MG6OF6NWGOQVHR4ICQSL3RORX3UWFCHWOH2QWAN3FV7PAGQNS6D6WLWT4AMW7FIQ3QFK64CU4TKBC
+#\\\|NGVWJPTELHO7AYVMIC4HEH2ASV4MAN4Y4XSBUEGWAGCKYYFPJCS \ / AMOS7 \ YOURUM ::
+#\[7]BYVNBPWUWJCIAJJKDOVGKMOEKHWZC3FSUBB3U7ZMAYS57VV22MAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -111,13 +111,28 @@ my @bad_paths = map {
         : not( -f $ARG ) ? "'$ARG' is not a file"
         : ()
 } @paths;
-## unsigned paths : repo-relative files, never one the run also signs ##
+## unsigned paths : repo-relative files, never one the run also signs a    ##
+## tracked path gone from the work tree is a deletion                      ##
+## [ a rename's old name ] : staged as such, no signature check applies to ##
+## it                                                                      ##
+my %is_deletion = map {
+    my $path = $ARG;
+    (   not -e $path
+            and (
+            run_capture(
+                undef, qw| git ls-files --error-unmatch -- |, $path
+            )
+            )[1] == 0
+        )
+        ? ( $path => TRUE )
+        : ()
+} grep { length and not m{^/|(?:^|/)\.\.(?:/|$)} } @unsigned;
 my %signed_requested = map { $ARG => TRUE } @paths;
 push @bad_paths, map {
-          !length($ARG)            ? "an empty -unsigned path"
-        : m{^/|(?:^|/)\.\.(?:/|$)} ? "'$ARG' is not repo-relative"
-        : not( -f $ARG )           ? "'$ARG' is not a file"
-        : $signed_requested{$ARG}  ? "'$ARG' is both signed and -unsigned"
+          !length($ARG)                        ? "an empty -unsigned path"
+        : m{^/|(?:^|/)\.\.(?:/|$)}             ? "'$ARG' is not repo-relative"
+        : not( -f $ARG or $is_deletion{$ARG} ) ? "'$ARG' is not a file"
+        : $signed_requested{$ARG} ? "'$ARG' is both signed and -unsigned"
         : ()
 } @unsigned;
 
@@ -460,10 +475,13 @@ if ( defined $message_file ) {
 
     ## the pre-commit hook's signature rules on the unsigned paths, before ##
     ## the approval prompt : nothing is staged on a refusal                ##
-    if (@unsigned) {
-        my ( $dry_out, $dry_rc )
-            = run_capture( undef, 'bin/dev/git-hooks/pre-commit',
-            '-dry-check', ( map { ( '-signed', $ARG ) } @paths ), @unsigned );
+    my @unsigned_present = grep { not $is_deletion{$ARG} } @unsigned;
+    if (@unsigned_present) {
+        my ( $dry_out, $dry_rc ) = run_capture(
+            undef, 'bin/dev/git-hooks/pre-commit',
+            '-dry-check', ( map { ( '-signed', $ARG ) } @paths ),
+            @unsigned_present
+        );
         if ( $dry_rc != 0 ) {
             ## the hook names a file in its own formats                     ##
             ## [ '- <path>', ':: <path>' ] : every unsigned path its report ##
@@ -921,8 +939,8 @@ finish(
     qw| report | => $report
 );
 
-#,,,.,,..,.,,,,.,,,,.,,,.,.,,,,,.,,,.,...,...,..,,...,...,.,,,,,,,,,.,.,,,,,.,
-#4QE2TUICT6DPFBAITLI4AQ3O6NDTXR7M72OWEQPIG7QYDMGJMASPEA7TYUXJZOL42TS5OP27OUGQO
-#\\\|3SXRYLWBADLACHZI2SY5JQBUJ3BTEE5DNAQ3HPVINNXX7HQYWN6 \ / AMOS7 \ YOURUM ::
-#\[7]FG7PULQ5NNCSXFWDH5X5TOJLKOJR6BPVQJZTMFAGR6A7NFWYYYBY 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,,,,,..,,.,,,.,,,..,..,,,,.,..,,..,,...,...,.,.,,..,,.,,.,.,...,
+#EMZOTWG2WFHPL3V5DYMASAGW7V56XWPIJIQWUEPLZUT6VEEPJ5JDZFIRYB5LZP2NXDCN6DIIP6OVA
+#\\\|645GFXY2IHXDIJEG7U33XDNDRAP44TEZEF2CZEMYMXQVRKCRT22 \ / AMOS7 \ YOURUM ::
+#\[7]AYY3VDOZKYFP6AG6LWBEZ76MRCX4W7XUZBDCYJKLQP2VDIZ6REDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
