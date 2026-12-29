@@ -16,18 +16,22 @@ return FALSE
 
 if ( $reply->{'cmd'} eq qw| TRUE | ) {    # success =)
 
-    ## remove current line from queue ##
+    ## remove current line from queue [ and its bytes from the total : ##
+    ## without, the total only grew -- brief 108 ]                     ##
     ##
-    shift $b_ref->{'data'}->@*;
+    my $sent = shift $b_ref->{'data'}->@*;
+    $b_ref->{'size'} -= length( ( ref $sent ? $sent->$* : undef ) // '' );
+    $b_ref->{'size'} = 0                if $b_ref->{'size'} < 0;
+    delete $b_ref->{'notices'}->{$sent} if ref $sent;    ## widen line sent ##
     $b_ref->{'sent-lines'}++;
 
-    if ( scalar $b_ref->{'data'}->@* ) {    # more to send .,
+    if ( scalar $b_ref->{'data'}->@* ) {                 # more to send .,
 
         ## schedule sending next line using event management ##
         <[base.log.send-buffer.idle-callback-set]>->($name);
 
     } else {
-        $b_ref->{'waiting'} = FALSE;        ## mark done. ##
+        $b_ref->{'waiting'} = FALSE;                     ## mark done. ##
     }
     delete $b_ref->{'warned-reply'} if exists $b_ref->{'warned-reply'};
 
@@ -47,7 +51,10 @@ if ( $reply->{'cmd'} eq qw| TRUE | ) {    # success =)
         ## the log zenka answered and REFUSED this line : resending it can ##
         ## only fail again -- drop it [ pri 2026-10-25 : one crash-capture ##
         ## line resent 1.1M times, each refusal logged by p7-log ]         ##
-        shift $b_ref->{'data'}->@*;
+        my $refused = shift $b_ref->{'data'}->@*;
+        $b_ref->{'size'}
+            -= length( ( ref $refused ? $refused->$* : undef ) // '' );
+        $b_ref->{'size'}   = 0 if $b_ref->{'size'} < 0;
         $b_ref->{'paused'} = FALSE;
 
         $b_ref->{'warned-reply'} //= FALSE;
@@ -64,8 +71,8 @@ if ( $reply->{'cmd'} eq qw| TRUE | ) {    # success =)
 
 }
 
-#,,,.,,,,,.,.,,,,,...,,,.,,,,,,,.,..,,..,,,,,,..,,...,...,..,,,,,,.,,,,..,,,.,
-#L64AOPE7EWSKYTEHA2C4GMQ7T7E476ZLWR7RM4TEF22TCV4Y6MJGQMLTMWXEWAYOQZLIOZTRKEBLI
-#\\\|BRPHBOOMWGXPXGMV3J2QPQI34ZSLFV2NFGFAQXJR3Q5555RLPHS \ / AMOS7 \ YOURUM ::
-#\[7]XV3JJTL4E3NIABNOK2JGUFPHTP2OMLCPTOAOFUT4UFMTWB7V7SCQ 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,,,,,,,.,..,,,,,,,,.,.,.,...,.,.,..,,...,...,..,,,,,,.,,,.,.,,,,,
+#HMYHQFWSQFFZRXOB6Q2CUIKWQEFFKV2XKXIZW5CM4NAXVIOIJ6KO6ROUFBPHRJD7FXXNV4BO6ZDXQ
+#\\\|WBBCZ45FW2D7CXRYJUNAA56QOBJAZB4RBAUI4TAD6JKAG6UBKQE \ / AMOS7 \ YOURUM ::
+#\[7]FRBRRZNHEBTVW6L25NEJNX3QJAYAYNRRRL22DVV5OWU5DO6HOUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

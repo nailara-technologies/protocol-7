@@ -58,10 +58,83 @@ if ( $message_length > $b_ref->{'size-limit'} ) {
     return undef;
 }
 
-## checking size \ removing entries ##
-while ( $b_ref->{'size'} + $message_length > $b_ref->{'size-limit'}
-    and scalar $b_ref->{'data'}->@* ) {
-    $b_ref->{'size'} -= length( shift( $b_ref->{'data'}->@* )->$* // '' );
+## checking size : widen first, drop only past the cap, never silently [    ##
+## brief 108 : 'size' grew with every SENT line, the send replies never     ##
+## subtracted it -- past 3x the buffer size each new line trimmed the whole ##
+## queue, in-flight line included, and its reply then shifted the next one  ##
+## : bursts lost all but their last line ]                                  ##
+if ($b_ref->{'size'} + $message_length > $b_ref->{'size-limit'}
+    and ( not defined $b_ref->{'size-limit-max'}
+        or $b_ref->{'size-limit'} < $b_ref->{'size-limit-max'} )
+) {
+
+    ## recount : heals any drift of the running total [ only below the cap ##
+    ## : at the cap every line overflows, a walk each time costs ]         ##
+    my $queued = 0;
+    $queued += length( ( ref $ARG ? $ARG->$* : undef ) // '' )
+        for $b_ref->{'data'}->@*;
+    $b_ref->{'size'} = $queued;
+}
+if ( $b_ref->{'size'} + $message_length > $b_ref->{'size-limit'} ) {
+    my $factor = <base.log.send-buffer.widen_max_factor> // 8;
+    $b_ref->{'size-limit-max'} //= $b_ref->{'size-limit'} * $factor;
+
+    ## a flood : widen + a loud marker line in the log itself ##
+    if ( $b_ref->{'size-limit'} < $b_ref->{'size-limit-max'} ) {
+        my $limit = $b_ref->{'size-limit'} * 2;
+        $limit = $b_ref->{'size-limit-max'}
+            if $limit > $b_ref->{'size-limit-max'};
+        $b_ref->{'size-limit'} = $limit;
+        my ($stamp) = $new_entry_sref->$* =~ m|^(\S+)|;
+        my $widened = sprintf
+            '%s 0 send-buffer %s : flood, widened to %u bytes [ cap %u ]',
+            $stamp // 0, $name, $limit, $b_ref->{'size-limit-max'};
+        my $notice = \$widened;
+        push $b_ref->{'data'}->@*, $notice;
+        $b_ref->{'size'} += length $widened;
+        $b_ref->{'notices'}->{$notice} = TRUE;    ## never trimmed below ##
+    }
+}
+if ( $b_ref->{'size'} + $message_length > $b_ref->{'size-limit'} ) {
+
+    ## past the cap : drop the oldest UNSENT lines -- the line in flight ##
+    ## stays [ its reply shifts it ] and one marker line in front of the ##
+    ## rest counts what was dropped                                      ##
+    my $front  = $b_ref->{'waiting'} ? 1 : 0;
+    my $data   = $b_ref->{'data'};
+    my $marker = $b_ref->{'drop-marker'};
+    if (   not defined $marker
+        or not( @$data > $front and $data->[$front] == $marker ) ) {
+        $marker = $b_ref->{'drop-marker'} = \( my $text = '' );
+        @{$b_ref}{qw| dropped-lines dropped-bytes dropped-stamp |}
+            = ( 0, 0, undef );
+    } else {
+        splice( @$data, $front, 1 );    ## re-inserted below, updated ##
+        $b_ref->{'size'} -= length $marker->$*;
+    }
+    my $index = $front;
+    while ( $b_ref->{'size'} + $message_length > $b_ref->{'size-limit'}
+        and @$data > $index ) {
+        if ( $b_ref->{'notices'}->{ $data->[$index] } ) {    ## widen line ##
+            $index++;
+            next;
+        }
+        my $dropped = splice( @$data, $index, 1 );
+        my $line    = ( ref $dropped ? $dropped->$* : undef ) // '';
+        $b_ref->{'size'} -= length $line;
+        $b_ref->{'dropped-lines'}++;
+        $b_ref->{'dropped-bytes'} += length $line;
+        $b_ref->{'dropped-stamp'} //= ( $line =~ m|^(\S+)| )[0];
+        $b_ref->{'dropped-total'}++;
+    }
+    $marker->$*
+        = sprintf
+        '%s 0 send-buffer %s : %u lines dropped [ %u bytes ] : lost, '
+        . 'not in the log file and long out of the zenka ram buffer',
+        $b_ref->{'dropped-stamp'} // 0, $name,
+        $b_ref->{'dropped-lines'}, $b_ref->{'dropped-bytes'};
+    splice( @$data, $front, 0, $marker );
+    $b_ref->{'size'} += length $marker->$*;
 }
 
 push $b_ref->{'data'}->@*, $new_entry_sref;    ##  adding entry to queue  ##
@@ -78,8 +151,8 @@ $b_ref->{'lines-added'}++;                        ## triggering sending ##
 
 return TRUE;
 
-#,,,,,...,,..,,,.,,..,,,.,,,,,,,.,,,,,,..,,,,,..,,...,...,,..,,..,.,.,,.,,,.,,
-#NIDE2MAZ5QZ7FZJY67LSO54MUKO7LISUGROJ7VWPNG2FCOPAGXBEKHUFTBJRWPFN7WKXVSSSDAQNM
-#\\\|7QPIPUNXVIFX5XL4QVONGULO23AIRKVGO5R7TPGKLK4J7LEGZYS \ / AMOS7 \ YOURUM ::
-#\[7]ZJNB77N54JCAXHG6YTFEHXUM6QI63BHWVJUGKOCEDEBXAOEGLCDY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,,,,,,,,...,.,,,.,.,,.,,...,,.,,..,,...,...,..,,,.,,,,,,,..,.,.,
+#GAKHU7VGKJCHJHKWL5SIQ37ZOQLYPWRZNGGLXZLCBH3MB4GWS4YQMJ5EQQ5MWPMZXM5PPQNRNJPVO
+#\\\|AEC635ZJKPUDJZFJYYO4CC5BJUXARPACAP6RUTETPXFJFNNFCFK \ / AMOS7 \ YOURUM ::
+#\[7]O77ZEFSUWLJASH7JZ5SSNWU4JQNGDZP2X32A2WV3KHD4HDHL3EBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -140,8 +140,12 @@ if ( $b_ref->{'paused'} and not $b_ref->{'n.o.-asking'} ) {
         <[base.logs]>->(
             0, 'endlines not allowed in%s log-msg string <{C1}>', $buffer_name
         );
-        ### skip not valid entry and remove from queue ###
-        shift $b_ref->{'data'}->@*;    ## remove offending entry line ##
+        ## escaped in place, sent as one line : removing it here and then ##
+        ## sending it anyway let its reply shift the NEXT line            ##
+        ## [ lost, brief 108 ]                                            ##
+        my $before = length $line_sref->$*;
+        $line_sref->$* =~ s|\n|\\n|g;
+        $b_ref->{'size'} += length( $line_sref->$* ) - $before;
     }
 
     my @send_line;    ##  composing log message parameters  ##
@@ -189,12 +193,20 @@ if ( $b_ref->{'paused'} and not $b_ref->{'n.o.-asking'} ) {
         );
         ### skip not valid entry and remove from queue ###
         ##
-        shift $b_ref->{'data'}->@*;    ## remove malformed entry ##
+        ## remove malformed entry ##
+        my $skipped = shift $b_ref->{'data'}->@*;
+        $b_ref->{'size'}
+            -= length( ( ref $skipped ? $skipped->$* : undef ) // '' );
+        $b_ref->{'size'} = 0 if $b_ref->{'size'} < 0;
+
+        ## the next queued line : no new line may come to trigger it ##
+        <[base.log.send-buffer.idle-callback-set]>->($name)
+            if $b_ref->{'data'}->@*;
     }
 }
 
-#,,..,,,,,,..,..,,...,.,.,...,...,,..,...,.,,,..,,...,...,..,,.,,,.,,,...,,.,,
-#AQUHX5MBZE55US4CBAK2QKCRTIDNHBRYPMNHFNEMAEMAAC4RPI65IHKIWRC3ATBJ7D6ITZIHJCADI
-#\\\|ZXWI73P3LM3RTE3WH6CJGSFB4NV3O2FGRVWHYJ5KRU6WVBBYLTE \ / AMOS7 \ YOURUM ::
-#\[7]W4ME7G3DVJDOAISCA26H7SISDLGDWOAET57IDP2GR5I75WSTLOAA 7  DATA SIGNATURE ::
+#,,,,,...,.,.,...,,..,...,,,,,,.,,,,,,,,.,...,..,,...,...,,,.,,,.,...,,.,,,,,,
+#XG4X4PDJJ4R5OBDKSNNVS7T4KM6SUAJIYM7GVCJQJEWB6IJ2PFGSFEV5TBSIYJLBHWKUG5ZCFGKI2
+#\\\|YCQFOOQJ27YABC44ZN76WLZESYWNLLRXUL6YOL6OBZYZGO57OSY \ / AMOS7 \ YOURUM ::
+#\[7]VCAP5OBXTEJ546KGTMAR6SQ77JB544GDG7CPTI7ILETGAYLLBWDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
