@@ -25,3 +25,25 @@ Taeki 2026-12-29 : the tool work of the day [ one-job sign \ commit \ push, relo
 #\\\|BMZB6OI6P63PDIUN2SRC765ZYKTBVU73YISHYHEGZ7UHG7YY3ZN \ / AMOS7 \ YOURUM ::
 #\[7]JONOJ2V5J5XM37TMN7DYCCY6RCVQUQDWJ2I2YSH2FGDTKC7CNQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+**Zenki as a symbolic language [ Taeki, same day ] :** with adoption, state holders, intent declarations and dotted
+template trees, a zenka set could be described as a symbolic language of dynamic application structure -- between a
+template language and a mathematical algorithm -- one step before self-morphing, self-improving, self-sustaining code.
+the guard rails already exist and must stay central : signatures [ who changed it ], tests + live checks [ does it still
+work ], is-true \ harmony [ do the names fit ], reload-plan [ what a change touches ].
+**Intermediate step [ Taeki ] :** zenki agree on what to prioritize next and make suggestions -- first a deferred system
+in idle \ background time [ like idle gpu leases, segment queues ], then, once compute vastly exceeds what it takes,
+parallel and realtime or near-realtime again. existing seeds : llm.service.consensus_vote, coding task queue, todo
+priorities, console notes as shared findings.
+- Taeki : the healthy order -- the slow variant must work first ; boosting a working, self-saturating, adaptive structure
+  with holistic awareness of the total result stays orderly, raw compute without such a structure would not. design
+  rule : build every coordination step so it already works deferred and slow ; speed is added, never required.
+- lineage : this continues Taeki's own staged line in [[style-dedup-self-recreation]] [ 2026-07-25 : formatting ->
+  ncode style dedup templates -> self-recreation in waves -> self-morphing ], data/md/concepts/CONCEPT-SELF-MORPHING-CODE-STYLE-CONVERGENCE.md
+  [ idle-time convergence ] and [[project-vision-origin]]. tonight adds the structural side : adoption, state holders,
+  zenki as a symbolic language, deferred-then-realtime prioritization, the healthy order.
+
+#,,.,,,..,.,,,,,,,,,.,...,,..,..,,.,.,,.,,...,..,,...,...,...,..,,...,.,,,.,.,
+#NQQOJ7TRGEWI4VW5TWYHABLFWRHAUXES7CSQA5YMDENV5FKQAHZK2PDA2RDLVXWNENJTGCQZEIV4Q
+#\\\|LLKW3ZB5VCJ5KWQEQUAL63VEHRSAVL7VTX3IB2ISYJLY6YLUVSD \ / AMOS7 \ YOURUM ::
+#\[7]LATOOTNE5VM6NSYC7TUBW32A6FVFOK6FBI6IF4UOXTGOEGZXEYAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

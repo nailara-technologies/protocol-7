@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = base.cmd.filter-buffer
+# descr = filter buffer lines by time range, level and pattern
+# param = <name> [range] [level] [:<n>:] [pattern]
+
+my $args = $call->{'args'};
+return { 'mode' => qw| false |, 'data' => 'buffer name required' }
+    if not defined $args or not length $args;
+
+my ( $buffer, $rest ) = split( m|\s+|, $args, 2 );
+$rest //= '';
+
+my $buf_entry = $data{'buffer'}{$buffer};
+return { 'mode' => qw| false |, 'data' => 'no such buffer' }
+    if ref $buf_entry ne qw| HASH |
+    or ref $buf_entry->{'data'} ne qw| ARRAY |;
+
+<[base.perlmod.load]>->('AMOS7::Console::Buffer')
+    if not <[base.perlmod.loaded]>->('AMOS7::Console::Buffer');
+
+my $opt = AMOS7::Console::Buffer::parse_args($rest);
+return { 'mode' => qw| false |, 'data' => $opt->{'error'} }
+    if defined $opt->{'error'};
+
+my $regex_filter;
+if ( length $opt->{'pattern'} ) {
+    my $regex_err;
+    ( $regex_filter, $regex_err )
+        = <[base.eval.comp_regex]>->( $opt->{'pattern'} );
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf( 'invalid pattern [ %s ]', $regex_err->$* )
+        }
+        if not defined $regex_filter;
+}
+
+my $overrun = $buf_entry->{'overrun'}{'count'} // 0;
+my $result  = AMOS7::Console::Buffer::select_lines(
+    $buf_entry->{'data'},
+    %{$opt},
+    'pattern_re' => $regex_filter,
+    'overrun'    => $overrun
+);
+return { 'mode' => qw| false |, 'data' => $result->{'error'} }
+    if defined $result->{'error'};
+
+my $text = '';
+$text
+    = sprintf ": buffer '%s' : requested range starts before "
+    . "oldest kept line [ overrun %d ]\n", $buffer, $overrun
+    if $result->{'before_oldest'};
+$text .= join( '', map {"$ARG\n"} @{ $result->{'lines'} } );
+
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,..,,.,,,..,.,,,,,.,.,,,.,,,...,,..,,.,,.,.,..,,...,...,.,.,.,.,...,...,.,.,
+#LXGRBZ4HO7VSHLBNR26P2BMWB5PWGYQHP2ICVYLQDLWOV7AYCVSWIUEVNJTOPUB46KT6UFSRCQP3M
+#\\\|NSPY7XI2Y7AIB64KUJ6IW33KT5O6AQMSXRAIEO3TT4JPX3V4QBP \ / AMOS7 \ YOURUM ::
+#\[7]B534AW6J3DD4FAD4VUEBNX7XV5HVBAQNSMTDH4NF5JNMJLNMC2BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

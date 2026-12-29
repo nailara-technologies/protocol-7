@@ -10,6 +10,22 @@
 ##
 delete <access.cmd.regex.usr>;
 
+## harmless commands join usr '*' ; read-only inspection joins usr cube ##
+## state-altering commands have no shared list and stay zenka-specific  ##
+my $usr_access    = <access.cmd.usr> //= {};
+my $base_cmd_list = <base.cmd_list.usr>  // '';
+my $read_cmd_list = <base.cmd_list.read> // '';
+foreach
+    my $tier ( [ qw| * |, $base_cmd_list ], [ qw| cube |, $read_cmd_list ] ) {
+    my ( $user, $commands ) = @{$tier};
+    next if not length $commands;
+    my %grant = map { $ARG => TRUE }
+        grep {length}
+        split( m|[ \t]+|,
+        join( ' ', $commands, $usr_access->{$user} // '' ) );
+    $usr_access->{$user} = join ' ', <[base.reverse-sort]>->( \%grant );
+}
+
 my $user_re = <regex.base.usr_str>;
 my $cmdp_re = <regex.base.cmdrp>;
 my $errors  = 0;
@@ -293,8 +309,8 @@ foreach my $user ( <[base.reverse-sort]>->($access_regex_log) ) {
 
 return $errors;
 
-#,,,.,...,,,.,.,.,,.,,.,.,.,,,.,.,,,.,,,.,,,.,..,,...,...,...,.,.,,,,,,,.,..,,
-#AZX2JV6SRPT3EHHRUZKZQHZPC7BHOU6AALQX2VPM2XQ4HOQEMBB7Y26WUJEWNCMS5FP4PLFDK544S
-#\\\|IATPDI4QUOAKKTAYQBXE6EIX5DICZDWSUQO7UBVJN2J2CFDO5YR \ / AMOS7 \ YOURUM ::
-#\[7]JG3TJDWCQSMGSQZWN4HGNB2NTJLIJAGNDIMX4MA4KVWMHKNSEECI 7  DATA SIGNATURE ::
+#,,..,,,.,...,.,,,,,,,.,,,..,,.,.,,.,,,.,,,,.,..,,...,...,,.,,,.,,,,,,,.,,,,,,
+#GR6MY4JXR5IYHXBCF4UMOKDTA26K5HZISOV6B3MQMG55I4QC2UCRKO2JIRNMU53N377OQXHNHJGKA
+#\\\|MNY7OPKFWWJOQ624OGPFJBDA6KWN6V74OUCQJUKEAIFVYRKBVNK \ / AMOS7 \ YOURUM ::
+#\[7]5POEZJ6K3LPTO3DOYLUG3LHHPVYNPKXXNGE5HG2W42L763Q3GSDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

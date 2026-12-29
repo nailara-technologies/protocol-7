@@ -2,7 +2,7 @@
 
 # name  = base.cmd.show-buffer
 # descr = return buffer content ['list buffers']
-# param = <name> [lines] [pattern]
+# param = <name> [lines] [pattern] or <name> :<n>:[pattern]
 
 my $param = $_[0];
 my $id    = $$param{'session_id'};
@@ -11,16 +11,24 @@ my $args  = $$param{'args'};
 return { 'mode' => qw| false |, 'data' => 'buffer name required' }
     if not defined $args or not length $args;
 
-## <name> is the leading token ; anything after it is [lines] and/or       ##
-## [pattern] -- a numeric leading token of up to 5 digits is taken as      ##
-## [lines] [tail count], since no real buffer runs past ~99999 lines ; a   ##
-## longer digit run is more likely a pattern [ pid, hash, timestamp ] than ##
-## a line count, so it falls through to [pattern]                          ##
+## <name> is the leading token. ':<n>:' takes the last n matching lines.   ##
+## otherwise a numeric token of up to 5 digits is [lines] [ tail count ] ; ##
+## a longer digit run falls through to [pattern] [ pid, hash, timestamp ]  ##
 my ( $buffer, $rest ) = split( m|\s+|, $args, 2 );
 $rest //= '';
 
 my ( $lines, $pattern );
-if ( $rest =~ m|^(\d{1,5})(?:\s+(.*))?$|s ) {
+my $last_matches = FALSE;
+if ( $rest =~ m|^:\d+:| ) {
+    <[base.perlmod.load]>->('AMOS7::Console::Buffer')
+        if not <[base.perlmod.loaded]>->('AMOS7::Console::Buffer');
+    my $parse_err;
+    ( $lines, $pattern, $parse_err )
+        = AMOS7::Console::Buffer::parse_match_limit($rest);
+    return { 'mode' => qw| false |, 'data' => $parse_err }
+        if defined $parse_err;
+    $last_matches = TRUE;
+} elsif ( $rest =~ m|^(\d{1,5})(?:\s+(.*))?$|s ) {
     $lines   = $1;
     $pattern = $2;
 } elsif ( length $rest ) {
@@ -42,20 +50,31 @@ return { 'mode' => qw| false |, 'data' => 'no such buffer' }
 
 my @buf_lines = @{ $buf_entry->{'data'} };
 
-## tail [lines] first, then filter within that window ##
-if ( defined $lines and $lines < @buf_lines ) {
+## the old form tails first, then filters within that window               ##
+if ( not $last_matches and defined $lines and $lines < @buf_lines ) {
     @buf_lines = @buf_lines[ -$lines .. -1 ];
 }
 
+my $regex_filter;
 if ( defined $pattern and length $pattern ) {
-    my ( $regex_filter, $regex_err ) = <[base.eval.comp_regex]>->($pattern);
+    my $regex_err;
+    ( $regex_filter, $regex_err ) = <[base.eval.comp_regex]>->($pattern);
 
     return {
         'mode' => qw| false |,
         'data' => sprintf( 'invalid pattern [ %s ]', $regex_err->$* )
         }
         if not defined $regex_filter;
+}
 
+if ($last_matches) {
+    my $result = AMOS7::Console::Buffer::select_lines(
+        \@buf_lines,
+        'last'       => $lines,
+        'pattern_re' => $regex_filter
+    );
+    @buf_lines = @{ $result->{'lines'} };
+} elsif ( defined $regex_filter ) {
     @buf_lines = grep { $ARG =~ $regex_filter } @buf_lines;
 }
 
@@ -64,8 +83,8 @@ return {
     'data' => join( '', map {"$ARG\n"} @buf_lines )
 };
 
-#,,.,,...,,..,...,,..,,,,,,..,.,.,,.,,..,,,,.,..,,...,...,.,,,,,.,,.,,,,.,.,.,
-#4GY4YTR57T2CBU7L5BC3GIMXSPDXRGWWA4TSJRUHLRZSJY7VIM6NSM2BX7KA4KCNMVFUCWKP56ZEA
-#\\\|7OV6KVCT25S75ESFVJNFUFGY2JVJY3XZW5R637ZUCUKM4K525HN \ / AMOS7 \ YOURUM ::
-#\[7]KXZ4VTXE7ZJUATM7BKLFCYK7X2TMQY55LILVONLNDPJLRWEM5ODQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,.,.,,,,,.,.,.,,,,..,.,.,.,,,.,,,..,,...,..,,,.,,,,.,.,.,,.,,,,.,
+#7URPYEHGMSBZHHDWGHPJV2MCX5D6CKFIP5CI2VM7X34XQDTWRYTUB266IDCB67SGY2LUCM2SIOCII
+#\\\|O7J6VM6WAOTYCKNFBRZLQDHBE6DELRPVDITFWEQXSIPSAL2DNBP \ / AMOS7 \ YOURUM ::
+#\[7]REYFV4COFAYSV2TZN575JNCX2W7WMFRRBFVBEFR5DR6DFWPTRKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

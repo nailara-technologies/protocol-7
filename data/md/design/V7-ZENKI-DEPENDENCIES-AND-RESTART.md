@@ -240,7 +240,7 @@ need nothing -- they were restarted and waited.
 ## part B : backend-restart [ FEQ ]
 
 `v7-zenki.backend-restart [ :keep-zenki: ] [ :deadline=<s>: ] [ reason ]`
--- name pending its harmony check [ FEQ ]. opt-in, new. **teardown keeps
+-- `backend-restart` passes is-true + harmony [ 2026-12-29 ]. `:keep-zenki:` failed [ 202 ] : the flag is `:adopt-zenki:` [ Taeki, passes ]. opt-in, new. **teardown keeps
 its behaviour** : exit 0 -> systemd restart, `:no-restart:` -> exit 76.
 
 ### why execve
@@ -418,6 +418,25 @@ so the zenki stay children of the same process : the new image can
   still read
 - different from B4 : B4 restarts the same set, B5 keeps the processes
 
+### adoption as a common concept [ Taeki 2026-12-29 ]
+
+`:adopt-zenki:` is meant to become common : the same parameter on other commands [ teardown, backend-restart, later
+roaming hand-offs ] and later a parallel `v7-zenki.adopt-zenki` command. so B4 builds it as one shared piece, not a
+backend-restart detail :
+
+- one adoption record [ the presence list : name, subname, start args, `:env:` overrides, stamp ] in a native format,
+  written and read by one pair of subs any command can call
+- one parameter parser for `:adopt-zenki:` [ later depths as a value, e.g. `:adopt-zenki=live:` for B5, checked when due ]
+- depths of one verb : from the record [ cold, B4 ], live processes [ B5 ], across hosts [ roaming ]
+- Taeki : two distinctions under the one term -- a new instance under the same name [ backend-restart, every zenka
+  restarted from the record ] and a live zenka with its state preserved. a restarting zenka can save + restore its own
+  state too [ likely the default later ], so the cold case moves toward the live one over time : the term stays loose
+  on purpose and covers all of them. the record keeps room for a per-zenka state reference [ empty until zenki save
+  state ]
+- Taeki, far end : a zenka's whole %data mounted in a holder more persistent than the zenka process itself, the
+  zenka re-attaching to it transparently on start [ state outlives the code that uses it ; cf. the shared sub-branches
+  of %data idea in CLAUDE.md, n7fs holders ]. adoption then means re-attach, no save \ restore step at all
+
 ## staged plan
 
 | stage | content | depends on |
@@ -480,6 +499,10 @@ display ; `backend-restart` under systemd [ `systemctl show -p MainPID
 
 ## open questions
 
+proposed defaults for B1 \ B2 [ claude 2026-12-29, Taeki to confirm ] : 6 moved [ one code path, behaviour-neutral ] .:.
+8 restored to the start-up copy .:. 9 replayed [ a zenka comes back as it was ] .:. 10 kept for the next manual start,
+with a warning [ warn, never refuse ] .:. 11 from base.interval \ cfg in the run
+
 1. exit code 69 for unavailable, or a protocol-7 number of its own
    [ harmony check ]
 2. reason before cube auth : stderr pipe, log buffer, or exit code only
@@ -517,8 +540,8 @@ display ; `backend-restart` under systemd [ `systemctl show -p MainPID
   `cfg/zenki/mpv/start.cfg`, `data/lib-path/systemd/system/Protocol-7.service`
 - `bin/test-scripts/test-v7-zenki-optional-dependencies.pl`
 
-#,,,,,...,...,,.,,,,,,...,,,.,,,.,..,,.,,,,..,..,,...,...,,,,,.,.,,.,,.,.,...,
-#YBH3E2F7HJQHK6Q4LQTPWGGTI4AM57WIS737PI74RXRXAM3E7GY3UMUJDFYRX6SITLQYGGGZWNWG2
-#\\\|V6DDPPGVSQKJTEXO45EVKT5VBGUWPSY3LRVNUEQKWIBM6BN7OS5 \ / AMOS7 \ YOURUM ::
-#\[7]42KAPJBSS5T4V3L2VM2KG7QXH6T5VLTBJH6E4BA4R53ISXK45EDI 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,.,.,...,,..,.,.,,.,,.,,,,.,,,.,,..,,...,...,..,,,..,,,,,,,,,..,,
+#LSW3JIGPEUAEIO3ITD4PC5VETOVN7FHEQC4MWIJSAO4IBJIB7RMVHPW3CI3YCQA5VCC6EVM34WGZE
+#\\\|YS2GAXHEQTGU7CRAI4TKV7PJYIZA5R5ULMBU4OQAB4UWXK2BN2J \ / AMOS7 \ YOURUM ::
+#\[7]BQRR2PKINYNGGOOBKBQGMOCBIN6X7OPFMKZICTUZTL46WICY4YDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
