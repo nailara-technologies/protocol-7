@@ -11,13 +11,24 @@ my @exclude
     = ref $configured eq qw| ARRAY |
     ? $configured->@*
     : split( m|\s+|, $configured // '' );
-return FALSE if not length $path or not @exclude;
+return FALSE if not length $path;
 
 my $work_tree = <sourcecode.path.work_tree> // <system.root_path> // '';
 my $root_path = <system.root_path> // '';
 $path =~ s|^\Q$work_tree\E/|| if length $work_tree;
 $path =~ s|^\Q$root_path\E/|| if length $root_path;
 $path =~ s|^\./||;
+
+## unsigned test fixtures [ brief 117 ] : listed in their bmw384 manifest ##
+## bin/dev/tests/data/<dir>.bmw, a listing only -- the pre-commit hook    ##
+## compares the checksum and refuses a changed fixture                    ##
+if ( index( $path, qw| bin/dev/tests/data/ | ) == 0 ) {
+    require AMOS7::TestFixture;
+    return TRUE
+        if AMOS7::TestFixture::fixture_listed( $path,
+        length $work_tree ? $work_tree : $root_path ) == TRUE;
+}
+return FALSE if not @exclude;
 
 foreach my $excluded (@exclude) {
     next if not defined $excluded or not length $excluded;
@@ -29,8 +40,8 @@ foreach my $excluded (@exclude) {
 }
 return FALSE;
 
-#,,..,,,.,,,,,..,,.,.,.,,,.,.,,,,,,,.,.,,,.,,,..,,...,...,.,,,,,.,..,,,,,,.,.,
-#WIBRWQLNAMPEV6HEQBYSAXUS3AURCCDXFL7GWFVYR67DW6SA5BP4CPPG7NBCBFG3UFAG3X4CTMAYS
-#\\\|NVE55ZJC74XAB7MTRN356SCLHMU3MDK6IA4A7W7L5MJXY2VLTQI \ / AMOS7 \ YOURUM ::
-#\[7]FTOOZWKOCNXP7PMCH5GXRROF25BOTU7V4UFYONZIBZZ4NANLNMCA 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,.,,,,,,,.,.,.,.,,,,,...,.,.,,,,,..,,...,...,...,.,.,.,,,,..,.,,,
+#JRPQ4J3LVPPFIHRVGX2T3HVESKRQQYPK5ZNIVRS6Q56CWPDU4GSV3DRREFKSOLLH2V2C2JQPYQSBI
+#\\\|WA3HCKD2YLHKQVRR57U3RD7IXPCVIXZNJV234UJD4LRJNPUHVOY \ / AMOS7 \ YOURUM ::
+#\[7]4CLVVTQVRNPGVMBYWCHHVVSZLUXGAS34X3KHTSPRFR4I4ACCXKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

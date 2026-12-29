@@ -330,6 +330,83 @@ unless ($skip_signature_check) {
         close $sps_fh;
     }
 
+    ## unsigned test fixtures [ brief 117 ] : a staged file below          ##
+    ## bin/dev/tests/data/<dir>/ listed in the staged, signed manifest     ##
+    ## bin/dev/tests/data/<dir>.bmw with the staged bytes' checksum skips  ##
+    ## both passes, the manifest joins pass 2. a changed fixture, or one   ##
+    ## whose manifest is unstaged \ unsigned, is refused. an unlisted file ##
+    ## goes through both passes as before                                  ##
+    my ( %fixture_exempt, %fixture_manifests, @fixture_refused );
+    if ( grep {m|^bin/dev/tests/data/[^/]+/|} @staged_files ) {
+        local @INC = (
+            File::Spec->catdir( $root_path, qw| data lib-path pm | ), @INC
+        );
+        require AMOS7::TestFixture;
+        my $index_blob = sub {
+            my $path = shift;
+            open(
+                my $fh,
+                '-|:raw',
+                "git -C "
+                    . shell_quote($root_path)
+                    . " cat-file blob "
+                    . shell_quote(":$path")
+                    . " 2>/dev/null"
+            ) or return undef;
+            my $bytes = do { local $/; <$fh> };
+            close $fh or return undef;
+            return $bytes;
+        };
+        my %manifest_text;
+        for my $file (@staged_files) {
+            my $where = AMOS7::TestFixture::fixture_manifest_for($file);
+            next if not defined $where;
+            my $manifest = $where->[0];
+            my $bytes    = $index_blob->($file);
+            next if not defined $bytes;    ## a deletion
+            $manifest_text{$manifest} //= $index_blob->($manifest) // '';
+            my $text  = $manifest_text{$manifest};
+            my $state = AMOS7::TestFixture::fixture_state( $file,
+                length $text ? $text : undef, $bytes );
+
+            if ( $state eq 'match' ) {
+                if ( AMOS7::TestFixture::manifest_signed($text) ) {
+                    $fixture_exempt{$file}        = 1;
+                    $fixture_manifests{$manifest} = 1;
+                } else {
+                    push @fixture_refused, "$file : $manifest unsigned";
+                }
+            } elsif ( $state eq 'changed' ) {
+                push @fixture_refused,
+                    "$file : checksum differs from $manifest";
+            } elsif (
+                AMOS7::TestFixture::fixture_listed( $file, $root_path ) ) {
+                ## listed in the work tree only : the signer skips it, pass ##
+                ## 2 would drop it from the corpus without a word           ##
+                push @fixture_refused, "$file : $manifest not staged";
+            }
+        }
+    }
+    if (@fixture_refused) {
+        print STDERR "${fg}::\n";
+        print STDERR "${fg}:: $bl${rd}test fixtures not "
+            . "covered by their manifest$rst\n";
+        print STDERR "${fg}::\n";
+        print STDERR "${fg}::   - $bl$_$rst\n" for @fixture_refused;
+        print STDERR "${fg}::\n";
+        print STDERR "${fg}:: ${ng}suggestion${rst}${fg} : "
+            . "${bl}bin/bmw-manifest "
+            . "bin/dev/tests/data/<dir>$rst$fg, sign the .bmw "
+            . "and stage it\n";
+        print STDERR "${fg}::\n$rst";
+        exit 1 unless $allow_unsigned;
+    }
+    @staged_files = grep { not $fixture_exempt{$_} } @staged_files;
+    for my $manifest ( sort keys %fixture_manifests ) {
+        push @staged_files, $manifest
+            if not grep { $_ eq $manifest } @staged_files;
+    }
+
     ## pass 1: check staged files for missing signatures [ presence check ] ##
     my @unsigned_files;
     for my $file (@staged_files) {
@@ -492,8 +569,8 @@ sub shell_quote {
     return "'$str'";
 }
 
-#,,,.,,,,,,,.,.,,,,..,.,,,..,,...,..,,,.,,,.,,..,,...,..,,.,.,.,,,..,,.,.,.,.,
-#WOEJ4J5IFZFOUABSZOZSMRESNNNUDU47PKCZWHGH2SA27LTLORKH5QUK6UX6TUI67JHU5DKKFBBSW
-#\\\|R6DTN6EFK2JR7ABIH2OUKAOIF2EY3VPBKPNLHD2KU5EOVTGZA7P \ / AMOS7 \ YOURUM ::
-#\[7]GQAKPGEBAZMHYD7FE5QDQI6ALHENYWFZZI3QR6HEAW45P4IDVUCA 7  DATA SIGNATURE ::
+#,,,.,,..,,,.,.,,,.,,,,.,,,,,,,.,,.,,,.,.,...,..,,...,...,,.,,,,,,...,,,.,...,
+#PEODTURKTS4ANRYA36AAZS27Z5KO4FGSTWJXEFMKZWHPS7DYF3MQMUENJEFMBIAQ5HGBNJGNYF542
+#\\\|37ZMEWA3PLGHZLD2HAZHG3X54VXS5N6ROYC3UOW6AYFEZ24C3RI \ / AMOS7 \ YOURUM ::
+#\[7]4PTCPH3LA5AIBHVN4WIXKLNHLCPWX4BXGHROCOFCBX6OD35KOEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
