@@ -440,6 +440,31 @@ sub run_job {
         $bytes, 'the agent call gets the title as utf-8 octets' );
 }
 
+##[ 5c : a generated file git ignores is dropped and named, not forced ]######
+
+{
+    my $tree = make_tree();
+    put_file( catfile( $tree, '.gitignore' ), "gen.dot\n" );
+    git( $tree, qw| config core.hooksPath /dev/null | );
+    git( $tree, qw| add .gitignore | );
+    git( $tree, qw| commit -qm ignore | );
+    git( $tree, qw| config core.hooksPath bin/dev/git-hooks | );
+    put_file( catfile( $tree, 'gen.dot' ), "digraph {}\n" );
+    my ( $rc, $out, $state ) = run_job(
+        $tree,
+        message => $message,
+        paths   => [qw| src/example.one |],
+        extra   => 'gen.dot',
+        no_push => 1
+    );
+    is( $state->{'status'}, 'committed',
+        'an ignored rewritten file does not refuse the commit' )
+        or diag $out;
+    is( $state->{'ignored'}, 'gen.dot', '  :.. it is named in the state' );
+    unlike( git( $tree, qw| diff-tree --no-commit-id --name-only -r HEAD | ),
+        qr{gen\.dot}, '  :.. and not committed' );
+}
+
 ##[ 6 : p7-sign-wait waits for the end of the whole chain ]###################
 
 {
@@ -492,8 +517,8 @@ sub run_job {
 
 done_testing();
 
-#,,,.,,,.,,,,,,..,..,,.,,,..,,..,,,,.,.,,,,.,,..,,...,...,...,..,,..,,,,.,.,.,
-#FTX2R5FMC3NQJLH3L6LG5RLOBIV2MICGVVMDXGWOHPSWM5B2SD7KUW6RMDLEIELCZRXHHQKDEFIR4
-#\\\|UYXDHLTQQHZ2QXPB3LMOGKSXNUHK6SMZU4NN2DZCLUBUXDVPGBI \ / AMOS7 \ YOURUM ::
-#\[7]NT67MZTDXPPG66SZVO4ILS64KDEHPJQB3W4PI2GJWXTIM4KNAQAI 7  DATA SIGNATURE ::
+#,,.,,..,,...,..,,.,,,,,.,.,.,...,.,,,.,,,..,,..,,...,...,.,.,,,.,..,,...,,..,
+#W6C4NFFFKZNYIMCMP544XXYJE6O6ZDZHNMMDBUPO7ZKJRZCERP5AVFEYCIXKKAUALFV7YK5YB3LC6
+#\\\|EC3EH7RYLVABR6OUFDEQKHWGOLMRMLZ2IR5IA4L26DKYKDX5POK \ / AMOS7 \ YOURUM ::
+#\[7]54UXVBWJF4ZLCYKSMWHMYLQ4UAU65JK5I6ZYVGMALVBVFXJPUCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

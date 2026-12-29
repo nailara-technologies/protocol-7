@@ -116,6 +116,29 @@ input from the staged change : a changed file's `<[call]>` set [ before vs
 after, from the diff ] feeds its own sub ; an added \ deleted \ renamed module
 feeds that sub ; a `zenka.v7` change names its zenka directly.
 
+## restart-plan : what the running zenki need [ brief 120 ]
+
+`bin/dev/restart-plan [ <range> | :staged: ] [ -apply ] [ -assume-idle ]` --
+`p7-sourcecode restart-plan`. on top of affected-zenki, nothing parallel :
+changed `src/<name>` -> the lookup, `cfg/zenki/<z>/*` -> `<z>` directly,
+cube `list sessions` -> running or not. per zenka one line :
+
+- running, src only -> `<z>.reload` [ bare : source + plugins + init, the
+  2026-10-31 rule -- `reload source` alone keeps the old swapped names ]
+- running, own cfg only [ not a start file ] -> `<z>.reload config`
+- running, `zenka.v7` \ `start.cfg` \ `subroutines.load-early` \ a reached
+  `*.init_code` -> `v7-zenki.restart :wait-up: <z>`
+- stopped -> nothing, never a reload [ it would start the zenka ]
+- cube, v7-zenki -> `central`, never applied
+- p7c.c \ p-7-r.c, scripts, mcp server, sign agent, pm modules, shared cfg
+  -> named lines
+
+`-apply` acts on running, non-central zenki one at a time : a busy probe from
+`cfg/zenki/sourcecode/restart-plan.busy` first [ none -> listed for Taeki,
+unless `-assume-idle` ], then the command, then `v7-zenki.notify_online` for
+a reload [ the restart waits itself with `:wait-up:` ]. the first failure
+stops the run.
+
 ## operation types
 
 the type decides the version number kind -- chosen at PREPARE, stored with the
@@ -165,8 +188,8 @@ amend, and a new commit can never skip its version. the hook accepts `AMEND`,
 - `bin/admin/vc_commit` -- message length \ harmony gate
 - `bin/dev/git-hooks/pre-commit` -- permissions, version files, signature check
 
-#,,,,,..,,..,,.,.,.,.,,.,,,,.,,..,.,.,.,.,...,..,,...,...,..,,...,.,.,,.,,.,,,
-#I7OIO7W6CESGO4WTT4YQVLQLWIE5HEDDIGAZ45JWGKWKWMMHTCWQNQ2EOUNZTAFE5KPRELLDSFJIA
-#\\\|WRJVTUYL5LOXHCWUSUKSUBST5J4UZJ5C2LGIS53ZJPR6YADP54I \ / AMOS7 \ YOURUM ::
-#\[7]IUFDDDOOLRF2DE3NFJU4OEHT5JGG3T2ASOFPKWERLTA4VOEKUMBI 7  DATA SIGNATURE ::
+#,,..,,..,,,.,.,,,...,...,.,.,,.,,.,,,.,.,,,.,..,,...,...,..,,.,.,...,..,,.,,,
+#JQXAUQEJJ7ZDOYPW4HJJQEXWJNDLZX5RUGDVKQWO7XCZN5X3TDUSS34F4LU6PTZFPNVVY2SOZC3FU
+#\\\|2TZ6A4DGHXW7M3TW6UUGXQ6HESAXTJ4OFBPUEEMFEZK3SSZN2LM \ / AMOS7 \ YOURUM ::
+#\[7]ZN3QDJJIFG7NBOW7LQSYL7VGPNJ5NX5CUYFIZAV23QY4ABCK76BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,419 @@
+#!/usr/bin/perl
+use v5.32.0;
+use utf8;
+use strict;
+use English;
+use warnings;
+
+###                ###
+##  restart-plan    ##
+###                ###
+
+## which running zenki load the changed code, and what each needs
+## [ brief 120, data/md/design/COMMIT-MANAGER.md "restart-plan" ] :
+##
+##   running, src change only                     -> <zenka>.reload
+##   running, zenka.v7 \ start.cfg \ init_code \
+##            subroutines.load-early changed      -> restart
+##   stopped                                      -> nothing [ it loads the
+##                                                   new code at its next
+##                                                   start, NEVER a reload ]
+##   cube, v7-zenki                               -> central, never applied
+##   bin/c_src/p7c.c \ p-7-r.c                    -> installed at the next
+##                                                   v7-zenki start
+##   other cfg \ bin \ mcp server \ sign agent \
+##   pm modules                                   -> named, who restarts what
+##
+## restart-plan [ <range> | :staged: ] [ -apply ] [ -assume-idle ]
+##
+## the default range is HEAD~1..HEAD. the zenka lookup is  bin/dev/dep-graph
+## -affected-zenki [ the logic lives there ]. the running view is cube's 'list
+## sessions'. without -apply the only command sent is that read-only 'list
+## sessions' [ and only when a zenka is affected ].  -apply runs the reloads \
+## restarts of running, idle, non-central zenki, one at a time, and waits for
+## each to answer again. a zenka is idle only when its probe in
+## cfg/zenki/sourcecode/restart-plan.busy says so ; without a probe it is
+## listed for Taeki, unless -assume-idle
+
+use FindBin;
+use Cwd ();
+
+use constant TRUE  => 5;    ##  TRUE.  ##
+use constant FALSE => 0;    ##  false  ##
+
+my $root_path = Cwd::abs_path("$FindBin::RealBin/../..");
+
+my %central = map { $ARG => TRUE } qw| cube v7-zenki |;
+
+## zenka cfg files whose change needs a restart [ read at start only ] ##
+my %restart_cfg
+    = map { $ARG => TRUE } qw| zenka.v7 start.cfg subroutines.load-early |;
+
+##[ pure parts -- no git, no p7c : the test script loads these ]##############
+
+sub is_restart_sub {    ## a changed sub that only a start runs again ##
+    my $name = shift // '';
+    return $name =~ m{(?:^|\.)init_code$} ? TRUE : FALSE;
+}
+
+## a changed path -> one class hash. kinds :
+##   sub      src/<name>                  [ name ]
+##   zcfg     cfg/zenki/<z>/<file>        [ zenka, file, restart TRUE\FALSE ]
+##   binary   bin/c_src/p7c.c \ p-7-r.c
+##   note     everything named, never acted on [ text ]
+##   none     docs \ scratch \ data       [ nothing to do ]
+sub classify_path {
+    my $path = shift // '';
+    if ( $path =~ m|^src/([^/]+)$| ) {
+        return { qw| kind | => qw| sub |, qw| name | => $1 };
+    }
+    if ( $path =~ m|^cfg/zenki/([^/]+)/(.+)$| ) {
+        my ( $zenka, $file ) = ( $1, $2 );
+        return {
+            qw| kind |    => qw| zcfg |,
+            qw| zenka |   => $zenka,
+            qw| file |    => $file,
+            qw| restart | => $restart_cfg{$file} ? TRUE : FALSE,
+        };
+    }
+    if ( $path =~ m{^bin/c_src/(p7c|p-7-r)\.c$} ) {
+        return {
+            qw| kind | => qw| binary |,
+            qw| text | => $1 eq qw| p7c |
+            ? 'p7c binary : installed at the next v7-zenki start'
+            : 'p-7-r binary : installed at the next v7-zenki start',
+        };
+    }
+    if ( $path =~ m|^bin/mcp-server-p7| ) {
+        return {
+            qw| kind | => qw| note |,
+            qw| text | => "mcp server : $path [ the mcp client restarts it ]",
+        };
+    }
+    if ( $path =~ m|^bin/p7-sign-agent| ) {
+        return {
+            qw| kind | => qw| note |,
+            qw| text | => "sign agent : $path [ Taeki restarts the agent ]",
+        };
+    }
+    if ( $path eq qw| bin/Protocol-7 | ) {
+        return {
+            qw| kind | => qw| note |,
+            qw| text | => 'loader : bin/Protocol-7 [ each zenka at its '
+                . 'next start, a reload does not reread it ]',
+        };
+    }
+    if ( $path =~ m|^data/lib-path/pm/.+\.pm$| ) {
+        return {
+            qw| kind | => qw| note |,
+            qw| text | => "perl module : $path [ loaded at start, zenki "
+                . 'using it need a restart to see it ]',
+        };
+    }
+    if ( $path =~ m|^bin/| ) {
+        return {
+            qw| kind | => qw| note |,
+            qw| text | => "script : $path [ its next run ]",
+        };
+    }
+    ## the version file changes with every commit, no zenka rereads it ##
+    return { qw| kind | => qw| none | }
+        if $path eq qw| cfg/protocol-7.src-ver |;
+    if ( $path =~ m|^cfg/| ) {
+        return {
+            qw| kind | => qw| note |,
+            qw| text | => "cfg : $path [ shared cfg, read by the zenki using "
+                . 'it at start or reload config ]',
+        };
+    }
+    return { qw| kind | => qw| none | };
+}
+
+## changed paths -> the lookup input and the named lines ##
+sub collect {
+    my @paths = @ARG;
+    my ( %subs, %restart_subs, %zcfg, @notes, %seen_note );
+    foreach my $path (@paths) {
+        my $class = classify_path($path);
+        my $kind  = $class->{'kind'};
+        if ( $kind eq qw| sub | ) {
+            $subs{ $class->{'name'} }         = TRUE;
+            $restart_subs{ $class->{'name'} } = TRUE
+                if is_restart_sub( $class->{'name'} );
+        } elsif ( $kind eq qw| zcfg | ) {
+            my $entry = $zcfg{ $class->{'zenka'} } //= {};
+            $entry->{ $class->{'file'} } = $class->{'restart'};
+        } elsif ( $kind eq qw| binary | or $kind eq qw| note | ) {
+            push @notes, $class->{'text'}
+                if not $seen_note{ $class->{'text'} }++;
+        }
+    }
+    return {
+        qw| subs |         => [ sort keys %subs ],
+        qw| restart_subs | => [ sort keys %restart_subs ],
+        qw| zcfg |         => \%zcfg,
+        qw| notes |        => \@notes,
+    };
+}
+
+## one zenka -> its class and action. input :
+##   running   TRUE \ FALSE
+##   restart   TRUE : a start-only file or sub changed
+##   changed   TRUE : anything reaches it [ src or its own cfg ]
+## class : central stopped running. action : restart reload config nothing
+sub decide {
+    my ( $zenka, $running, $restart, $cfg_only ) = @ARG;
+    return { qw| class | => qw| central |, qw| action | => qw| nothing | }
+        if $central{$zenka};
+    return { qw| class | => qw| stopped |, qw| action | => qw| nothing | }
+        if not $running;
+    return { qw| class | => qw| running |, qw| action | => qw| restart | }
+        if $restart;
+    return { qw| class | => qw| running |, qw| action | => qw| config | }
+        if $cfg_only;
+    return { qw| class | => qw| running |, qw| action | => qw| reload | };
+}
+
+## the action as a command line, undef for none ##
+sub action_command {
+    my ( $zenka, $action ) = @ARG;
+    return "$zenka.reload"                     if $action eq qw| reload |;
+    return "$zenka.reload config"              if $action eq qw| config |;
+    return "v7-zenki.restart :wait-up: $zenka" if $action eq qw| restart |;
+    return undef;
+}
+
+## the plan : affected sets + running set + collected input -> rows ##
+sub build_plan {
+    my ( $input, $affected, $affected_restart, $running ) = @ARG;
+    my %zenki = map { $ARG => TRUE } @{$affected}, keys %{ $input->{'zcfg'} };
+    my %by_src     = map { $ARG => TRUE } @{$affected};
+    my %by_restart = map { $ARG => TRUE } @{$affected_restart};
+    my @rows;
+    foreach my $zenka ( sort keys %zenki ) {
+        my $cfg   = $input->{'zcfg'}->{$zenka} // {};
+        my @files = sort keys %{$cfg};
+        my $restart
+            = ( $by_restart{$zenka} or grep { $cfg->{$ARG} } @files )
+            ? TRUE
+            : FALSE;
+        my $cfg_only = ( not $by_src{$zenka} and @files ) ? TRUE : FALSE;
+        my $decision
+            = decide( $zenka, $running->{$zenka}, $restart, $cfg_only );
+        my @why;
+        push @why, 'src'       if $by_src{$zenka};
+        push @why, 'start sub' if $by_restart{$zenka};
+        push @why, map {"cfg $ARG"} @files;
+        push @rows,
+            {
+            qw| zenka |  => $zenka,
+            qw| class |  => $decision->{'class'},
+            qw| action | => $decision->{'action'},
+            qw| why |    => join( ' + ', @why ),
+            };
+    }
+    return \@rows;
+}
+
+sub summary_line {
+    my ( $label, $n_files, $rows ) = @ARG;
+    my %count;
+    foreach my $row ( @{$rows} ) {
+        my $key
+            = $row->{'class'} eq qw| running |
+            ? $row->{'action'}
+            : $row->{'class'};
+        $count{$key}++;
+    }
+    my @parts = map {"$count{$ARG} $ARG"}
+        grep { $count{$ARG} } qw| restart reload config stopped central |;
+    return sprintf ':: restart-plan %s : %d file%s -> %d zenk%s%s',
+        $label, $n_files, $n_files == 1 ? '' : 's',
+        scalar @{$rows}, @{$rows} == 1 ? 'a' : 'i',
+        @parts ? ' : ' . join( ' - ', @parts ) : ' : nothing to do';
+}
+
+sub row_line {
+    my $row = shift;
+    my $what
+        = $row->{'class'} eq qw| central | ? 'Taeki [ never applied ]'
+        : $row->{'class'} eq qw| stopped | ? 'loads it at its next start'
+        :   action_command( $row->{'zenka'}, $row->{'action'} );
+    return sprintf ':. %-16s %-8s %-8s %-36s %s', $row->{'zenka'},
+        $row->{'class'}, $row->{'action'}, $what, $row->{'why'};
+}
+
+## 'list sessions' text -> running zenka names [ client sessions ] ##
+sub parse_sessions {
+    my $text = shift // '';
+    my %running;
+    foreach my $line ( split m|\n|, $text ) {
+        my @col = split ' ', $line;
+        next if @col < 5 or $col[0] !~ m|^\d+$|;
+        next if $col[3] ne qw| client |;
+        ( my $name = $col[4] ) =~ s|\[.*\]$||;
+        $running{$name} = TRUE if $name =~ m|^[a-z0-9][a-z0-9_.-]*$|i;
+    }
+    return \%running;
+}
+
+## dep-graph -affected-zenki output -> names ##
+sub parse_affected {
+    my $text = shift // '';
+    return [
+        map { m|^(\S+)| ? ($1) : () }
+            grep { length and not m|^::| } split m|\n|,
+        $text
+    ];
+}
+
+## restart-plan.busy : '<zenka> = <command> :: <busy regex>' lines ##
+sub parse_busy_cfg {
+    my $text = shift // '';
+    my %probe;
+    foreach my $line ( split m|\n|, $text ) {
+        next if $line =~ m{^\s*(?:#|$)};
+        next if $line !~ m|^\s*(\S+)\s*=\s*(.+?)\s+::\s+(.+?)\s*$|;
+        $probe{$1} = { qw| command | => $2, qw| busy | => $3 };
+    }
+    return \%probe;
+}
+
+##[ git + p7c helpers ]#######################################################
+
+sub plan_fail { say STDERR "restart-plan : $ARG[0]"; exit 1 }
+
+sub run_out {    ## list-form command, stdout + rc ##
+    open( my $fh, '-|', @ARG ) or return ( '', -1 );
+    local $INPUT_RECORD_SEPARATOR;
+    my $out = <$fh> // '';
+    close $fh;
+    return ( $out, $CHILD_ERROR );
+}
+
+sub changed_paths {    ## a range or :staged: -> paths [ no renames ] ##
+    my $range = shift;
+    my @diff
+        = $range eq qw| :staged: |
+        ? qw| diff --cached --name-only --no-renames |
+        : ( qw| diff --name-only --no-renames |, $range );
+    my ( $out, $rc ) = run_out( qw| git -c color.ui=false |, @diff );
+    plan_fail("git diff $range failed") if $rc != 0;
+    return grep {length} split m|\n|, $out;
+}
+
+sub affected_zenki {    ## the read-only reverse lookup, ~45 s ##
+    my @names = @ARG;
+    return [] if not @names;
+    my ( $out, $rc ) = run_out( qw| bin/dev/dep-graph |,
+        '-affected-zenki=' . join( ',', @names ) );
+    plan_fail("dep-graph -affected-zenki failed :\n$out") if $rc != 0;
+    return parse_affected($out);
+}
+
+sub p7c { return run_out( qw| p7c |, @ARG ) }
+
+sub slurp {
+    my $path = shift;
+    open( my $fh, '<:encoding(UTF-8)', $path ) or return undef;
+    local $INPUT_RECORD_SEPARATOR;
+    my $content = <$fh>;
+    close $fh;
+    return $content;
+}
+
+##[ -apply ]##################################################################
+
+sub apply_rows {
+    my ( $rows, $assume_idle ) = @ARG;
+    my $probes
+        = parse_busy_cfg( slurp('cfg/zenki/sourcecode/restart-plan.busy')
+            // '' );
+    my @todo = grep {
+        $ARG->{'class'} eq qw| running | and $ARG->{'action'} ne qw| nothing |
+    } @{$rows};
+    say ':: apply : nothing to run' if not @todo;
+    foreach my $row (@todo) {
+        my $zenka = $row->{'zenka'};
+        my $probe = $probes->{$zenka};
+        if ( not $probe and not $assume_idle ) {
+            say ":. $zenka : not touched [ no busy probe, for Taeki ]";
+            next;
+        }
+        if ($probe) {
+            my ( $out, $rc ) = p7c( split ' ', $probe->{'command'} );
+            if ( $rc != 0 or $out =~ m|$probe->{'busy'}| ) {
+                say ":. $zenka : busy, not touched [ for Taeki ]";
+                next;
+            }
+        }
+        my $command = action_command( $zenka, $row->{'action'} );
+        my ( $out, $rc ) = p7c( split ' ', $command );
+        if ( $rc != 0 ) {
+            say ":. $zenka : $command failed [ rc $rc ] : stopped here";
+            return FALSE;
+        }
+        ## a reload answers when done : the presence check after it answers ##
+        ## at once while online, else when it is up again                   ##
+        ( $out, $rc ) = p7c( qw| v7-zenki.notify_online |, $zenka )
+            if $row->{'action'} ne qw| restart |;
+        if ( $rc != 0 ) {
+            say ":. $zenka : no answer after $command : stopped here";
+            return FALSE;
+        }
+        say ":. $zenka : $command done, answers again";
+    }
+    return TRUE;
+}
+
+##[ main -- not run when the test script loads the pure parts ]###############
+
+sub main {
+    chdir $root_path or die "restart-plan : chdir $root_path : $OS_ERROR\n";
+    my ( $apply, $assume_idle, $range ) = ( FALSE, FALSE, undef );
+    while ( defined( my $arg = shift @ARGV ) ) {
+        if    ( $arg eq qw| -apply | )       { $apply       = TRUE }
+        elsif ( $arg eq qw| -assume-idle | ) { $assume_idle = TRUE }
+        elsif ( $arg =~ m{^-(?:options|h|help)$} ) {
+            say 'restart-plan [ <range> | :staged: '
+                . '] [ -apply ] [ -assume-idle ]';
+            return 0;
+        } elsif ( $arg =~ m|^-| ) {
+            plan_fail("unknown option $arg");
+        } else {
+            $range = $arg;
+        }
+    }
+    $range //= qw| HEAD~1..HEAD |;
+
+    my @paths            = changed_paths($range);
+    my $input            = collect(@paths);
+    my $affected         = affected_zenki( @{ $input->{'subs'} } );
+    my $affected_restart = affected_zenki( @{ $input->{'restart_subs'} } );
+
+    my $running   = {};
+    my $any_zenka = @{$affected} || keys %{ $input->{'zcfg'} };
+    if ($any_zenka) {
+        my ( $out, $rc ) = p7c( qw| list |, qw| sessions | );
+        plan_fail('p7c list sessions failed : the running view is unknown')
+            if $rc != 0;
+        $running = parse_sessions($out);
+    }
+
+    my $rows = build_plan( $input, $affected, $affected_restart, $running );
+    say summary_line( $range, scalar @paths, $rows );
+    say row_line($ARG) for @{$rows};
+    say ":. $ARG" for @{ $input->{'notes'} };
+    return 0 if not $apply;
+    return apply_rows( $rows, $assume_idle ) ? 0 : 1;
+}
+
+exit main() if not caller;
+
+1;
+
+#,,..,,,.,,,,,,,,,..,,,..,,,,,,..,,,.,..,,..,,..,,...,...,..,,.,,,..,,,.,,..,,
+#L36NED7XTNMGFFFP4V66KCQRG4YNPRLD626VDR4HEYJEFC7GDCM2UY67TCQFXOLDBY7LSEN2PPPLW
+#\\\|IUXNWZO5XSNOED2QUCV4HZHR6M2FAO5EVMLCRBONN6URVXQKSYA \ / AMOS7 \ YOURUM ::
+#\[7]TMAZP4COTJ6L2SXPYVEZEDXUTLTXDWBALUY47XUCTVQT44MR4UCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

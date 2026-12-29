@@ -309,6 +309,21 @@ sub commit_chain {
     my @commit_paths = grep { not $seen{$ARG}++ } @paths,
         sort( keys $signed_href->%* ),
         @unsigned;
+    ## a generated file the plan rewrote but git ignores [ untracked ] is ##
+    ## no part of the commit : dropped and named, never forced in         ##
+    my @ignored;
+    @commit_paths = grep {
+        my $path = $ARG;
+        my ( undef, $ign_rc )
+            = run_capture( undef, qw| git check-ignore -q -- |, $path );
+        my ( undef, $trk_rc )
+            = run_capture( undef,
+            qw| git ls-files --error-unmatch -- |, $path );
+        my $drop = $ign_rc == 0 && $trk_rc != 0;
+        push @ignored, $path if $drop;
+        not $drop;
+    } @commit_paths;
+    state_write( qw| ignored | => join q| |, @ignored ) if @ignored;
     my $unstage = sub {
         run_capture( undef, qw| git reset -q -- |, @commit_paths );
     };
@@ -906,8 +921,8 @@ finish(
     qw| report | => $report
 );
 
-#,,..,,..,,,.,,,,,,.,,,,.,.,,,,..,.,.,..,,...,..,,...,...,,.,,,.,,,.,,,.,,..,,
-#2MDTB5HPEVFKFLO56XHNYCL7FC6SXQ7CT4ETW3H72MBQHYYFHJC5YCW5JF5ZOYCW5R5QWGLAEU6UM
-#\\\|4OE2JRW3D5FR2CVEFKQWIHXWCGN6BXI4BX5RK4NDGR6HK4GBHUX \ / AMOS7 \ YOURUM ::
-#\[7]CCKM77TCXK42QAWIGUOVRVVI6KBDPMDPCF2TLWA5AQLNSRNKVUCA 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,.,,,,.,,,.,.,,,,,.,,,.,...,...,..,,...,...,.,,,,,,,,,.,.,,,,,.,
+#4QE2TUICT6DPFBAITLI4AQ3O6NDTXR7M72OWEQPIG7QYDMGJMASPEA7TYUXJZOL42TS5OP27OUGQO
+#\\\|3SXRYLWBADLACHZI2SY5JQBUJ3BTEE5DNAQ3HPVINNXX7HQYWN6 \ / AMOS7 \ YOURUM ::
+#\[7]FG7PULQ5NNCSXFWDH5X5TOJLKOJR6BPVQJZTMFAGR6A7NFWYYYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
