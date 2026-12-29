@@ -1,0 +1,411 @@
+/* spectrum-forms.css — form controls for the spectrum component vocabulary
+ * requires spectrum.css and its palette custom properties. provides scoped text,
+ * choice, switch, range and button controls, form rows with hints and states,
+ * visible keyboard focus, and a blacklight sphere for the focused row.
+ */
+
+.spectrum-form {
+    /* form-local hues : saturated, dark, no whitish grey */
+    --f-text: #6d93f2;
+    --f-label: #5d88ff;
+    --f-hint: #4560c0;
+    --f-field: #04051a;
+    --f-deep-a: #1532a8;
+    --f-deep-b: #4a1f9a;
+    --f-knob: #3a5fd6;
+    --f-knob-edge: #4c70e2;
+    color: var(--f-text);
+}
+
+.spectrum-form .section {
+    position: relative;
+}
+
+.spectrum-form .form-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 200px minmax(220px, 1fr) 84px;
+    gap: 8px 18px;
+    align-items: start;
+    padding: 14px 12px 14px 26px;
+    margin: 0 -12px;
+    border-bottom: 1px solid rgba(80,128,255,0.12);
+}
+
+.spectrum-form .form-row:last-of-type {
+    border-bottom: 0;
+}
+
+.spectrum-form .form-row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 25px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--edge-active) 0%, var(--glow-fusion) 45%, var(--bg-deep) 100%);
+    box-shadow: 0 0 9px var(--glow-fusion), 0 0 20px var(--glow-violet);
+    opacity: 0;
+    transform: scale(0.45);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none;
+}
+
+.spectrum-form .form-row:focus-within::before {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.spectrum-form .form-label {
+    display: block;
+    padding-top: 8px;
+    color: var(--f-label);
+    font-weight: 600;
+}
+
+.spectrum-form .form-control {
+    min-width: 0;
+}
+
+.spectrum-form .form-hint {
+    grid-column: 2 / -1;
+    color: var(--f-hint);
+    font-size: 0.82em;
+    line-height: 1.45;
+}
+
+.spectrum-form .form-state {
+    justify-self: end;
+    width: auto;
+    align-self: center;
+    white-space: nowrap;
+}
+
+.spectrum-form .flag.dontsay {
+    background: rgba(224,96,96,0.15);
+    color: #e08080;
+    border: 1px solid rgba(224,96,96,0.4);
+}
+
+.spectrum-form :is(
+    input[type='text'],
+    input[type='email'],
+    input[type='password'],
+    input[type='search'],
+    input[type='url'],
+    input[type='number'],
+    textarea,
+    select
+) {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid rgba(80,128,255,0.3);
+    border-radius: 9px;
+    background: var(--f-field);
+    color: var(--f-text);
+    font: inherit;
+    line-height: 1.4;
+    color-scheme: dark;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.spectrum-form textarea {
+    min-height: 96px;
+    resize: vertical;
+}
+
+.spectrum-form select {
+    cursor: pointer;
+}
+
+.spectrum-form select option {
+    background: var(--f-field);
+    color: var(--f-text);
+}
+
+.spectrum-form ::placeholder {
+    color: var(--f-hint);
+    opacity: 1;
+}
+
+.spectrum-form :is(input, textarea, select):hover:not(:disabled) {
+    border-color: var(--edge-secondary);
+}
+
+.spectrum-form :is(input, textarea, select):disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.spectrum-form .choice-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    padding: 5px 0 0;
+}
+
+.spectrum-form fieldset.choice-list {
+    margin: 0;
+    border: 0;
+}
+
+.spectrum-form .choice-list legend {
+    padding: 0;
+}
+
+.spectrum-form .choice {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--f-text);
+    cursor: pointer;
+}
+
+.spectrum-form :is(input[type='checkbox'], input[type='radio']) {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1px solid var(--edge-secondary);
+    background: var(--f-field);
+    color: var(--accent-cutout);
+    cursor: pointer;
+}
+
+.spectrum-form input[type='checkbox'] {
+    border-radius: 4px;
+}
+
+.spectrum-form input[type='radio'] {
+    border-radius: 50%;
+}
+
+.spectrum-form input[type='checkbox']:checked {
+    background: linear-gradient(135deg, var(--f-deep-a), var(--f-deep-b));
+    box-shadow: inset 0 0 0 3px var(--bg-deep), 0 0 6px rgba(64,96,255,0.45);
+}
+
+.spectrum-form input[type='radio']:checked {
+    background: var(--f-knob);
+    box-shadow: inset 0 0 0 4px var(--bg-deep), 0 0 6px rgba(64,96,255,0.45);
+}
+
+.spectrum-form :is(input[type='checkbox'], input[type='radio']):disabled,
+.spectrum-form .choice:has(:disabled) {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.spectrum-form input[type='checkbox'].switch {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    border-radius: 12px;
+    background: var(--f-field);
+    box-shadow: inset 0 0 8px var(--bg-void);
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.spectrum-form input[type='checkbox'].switch::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #2a3a8a;
+    box-shadow: 0 0 4px rgba(64,96,255,0.4);
+    transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.spectrum-form input[type='checkbox'].switch:checked {
+    background: linear-gradient(90deg, var(--f-deep-a), var(--f-deep-b));
+    border-color: var(--f-deep-b);
+    box-shadow: 0 0 8px rgba(110,50,200,0.45);
+}
+
+.spectrum-form input[type='checkbox'].switch:checked::before {
+    transform: translateX(18px);
+    background: var(--f-knob);
+}
+
+.spectrum-form input[type='range'] {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    height: 22px;
+    margin: 8px 0 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.spectrum-form input[type='range']::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, var(--f-deep-b), var(--f-deep-a));
+    box-shadow: 0 0 7px rgba(64,128,255,0.3);
+}
+
+.spectrum-form input[type='range']::-moz-range-track {
+    height: 5px;
+    border: 0;
+    border-radius: 5px;
+    background: linear-gradient(90deg, var(--f-deep-b), var(--f-deep-a));
+    box-shadow: 0 0 7px rgba(64,128,255,0.3);
+}
+
+.spectrum-form input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -5.5px;
+    border: 2px solid var(--f-knob-edge);
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--f-knob), var(--f-deep-a));
+    box-shadow: 0 0 8px rgba(64,96,255,0.5), inset 0 0 4px var(--spectrum-near);
+    cursor: grab;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.spectrum-form input[type='range']::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--f-knob-edge);
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--f-knob), var(--f-deep-a));
+    box-shadow: 0 0 8px rgba(64,96,255,0.5), inset 0 0 4px var(--spectrum-near);
+    cursor: grab;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.spectrum-form input[type='range']:hover::-webkit-slider-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 18px var(--glow-blue), inset 0 0 4px var(--spectrum-near);
+}
+
+.spectrum-form input[type='range']:hover::-moz-range-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 18px var(--glow-blue), inset 0 0 4px var(--spectrum-near);
+}
+
+.spectrum-form input[type='range']:active::-webkit-slider-thumb,
+.spectrum-form input[type='range']:active::-moz-range-thumb {
+    cursor: grabbing;
+}
+
+.spectrum-form input[type='range']:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.spectrum-form .range-value {
+    display: inline-block;
+    min-width: 4ch;
+    margin-left: 10px;
+    color: var(--accent-cutout);
+    font-variant-numeric: tabular-nums;
+}
+
+.spectrum-form .button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 16px;
+}
+
+.spectrum-form button,
+.spectrum-form .button {
+    display: inline-block;
+    padding: 8px 17px;
+    border: 1px solid var(--edge-secondary);
+    border-radius: 15px;
+    background: var(--bg-layer);
+    color: var(--spectrum-near);
+    font: inherit;
+    line-height: 1.4;
+    text-decoration: none;
+    text-shadow: 0 0 5px var(--glow-blue);
+    box-shadow: 0 0 12px rgba(64,128,255,0.15);
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.spectrum-form button.primary,
+.spectrum-form .button.primary {
+    border-color: var(--glow-fusion);
+    background: linear-gradient(135deg, var(--f-deep-a), var(--f-deep-b));
+    color: var(--f-label);
+}
+
+.spectrum-form button.quiet,
+.spectrum-form .button.quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--f-text);
+    text-shadow: none;
+    box-shadow: none;
+}
+
+.spectrum-form :is(button, .button):hover:not(:disabled) {
+    border-color: var(--edge-active);
+    color: var(--edge-active);
+    box-shadow: 0 0 18px var(--glow-violet);
+    transform: translateY(-1px);
+}
+
+.spectrum-form :is(button, .button):active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: 0 0 7px var(--glow-blue);
+}
+
+.spectrum-form :is(button, .button):disabled,
+.spectrum-form .button.disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+    text-shadow: none;
+    box-shadow: none;
+}
+
+.spectrum-form :is(input, textarea, select, button, .button):focus-visible {
+    outline: 2px solid var(--edge-active);
+    outline-offset: 3px;
+}
+
+@media (max-width: 680px) {
+    .spectrum-form .form-row {
+        grid-template-columns: 1fr auto;
+        gap: 7px 12px;
+    }
+
+    .spectrum-form .form-label,
+    .spectrum-form .form-control,
+    .spectrum-form .form-hint {
+        grid-column: 1 / -1;
+    }
+
+    .spectrum-form .form-label {
+        padding-top: 0;
+    }
+
+    .spectrum-form .form-state {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spectrum-form *,
+    .spectrum-form *::before,
+    .spectrum-form *::after {
+        transition-duration: 0.01ms;
+    }
+}

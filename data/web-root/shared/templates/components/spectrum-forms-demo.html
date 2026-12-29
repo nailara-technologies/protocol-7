@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>Spectrum Form Settings</title>
+    <link rel="stylesheet" href="spectrum.css">
+    <link rel="stylesheet" href="spectrum-forms.css">
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg-void);
+            color: var(--text-secondary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.55;
+        }
+
+        .page {
+            width: min(960px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 38px 0 48px;
+        }
+
+        header { margin-bottom: 26px; }
+
+        h1 {
+            margin: 0 0 8px;
+            color: var(--edge-active);
+            font-size: 1.8em;
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-shadow: 0 0 18px var(--glow-blue), 0 0 32px var(--glow-violet);
+        }
+
+        header p { margin: 0; color: var(--text-secondary); }
+
+        h2 {
+            margin: 0 0 12px;
+            color: var(--title-hue);
+            font-size: 1.1em;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .intro {
+            padding: 12px 14px;
+            border-left: 2px solid var(--glow-fusion);
+            background: rgba(80,128,255,0.05);
+            color: var(--text-dim);
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <header>
+            <h1>Spectrum settings</h1>
+            <p>Dashboard preferences and connection defaults</p>
+        </header>
+
+        <form class="spectrum-form" action="#" method="get">
+            <section class="section" aria-labelledby="connection-title">
+                <h2 id="connection-title">Connection</h2>
+                <div class="form-row">
+                    <label class="form-label" for="node-name">Node name</label>
+                    <div class="form-control">
+                        <input type="text" id="node-name" name="node-name" value="cube-13" aria-describedby="node-name-hint">
+                    </div>
+                    <span class="form-state tag primary">ok</span>
+                    <small class="form-hint" id="node-name-hint">A short name shown in dashboards and status lists.</small>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label" for="node-alias">Node alias</label>
+                    <div class="form-control">
+                        <input type="text" id="node-alias" name="node-alias" placeholder="Choose an alias" aria-describedby="node-alias-hint">
+                    </div>
+                    <span class="form-state flag dontsay">missing</span>
+                    <small class="form-hint" id="node-alias-hint">An alias is required before this profile can be shared.</small>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label" for="profile">Profile</label>
+                    <div class="form-control">
+                        <select id="profile" name="profile" aria-describedby="profile-hint">
+                            <option>Balanced</option>
+                            <option>Low latency</option>
+                            <option>Low power</option>
+                        </select>
+                    </div>
+                    <span class="form-state tag secondary">check</span>
+                    <small class="form-hint" id="profile-hint">Review resource limits after changing the profile.</small>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label" for="worker-count">Worker count</label>
+                    <div class="form-control">
+                        <input type="number" id="worker-count" name="worker-count" min="1" max="64" value="13" aria-describedby="worker-count-hint">
+                    </div>
+                    <span class="form-state tag primary">ok</span>
+                    <small class="form-hint" id="worker-count-hint">Between 1 and 64 workers.</small>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label" for="settings-note">Settings note</label>
+                    <div class="form-control">
+                        <textarea id="settings-note" name="settings-note" aria-describedby="settings-note-hint">Nightly synchronization uses the balanced profile.</textarea>
+                    </div>
+                    <span class="form-state tag secondary">check</span>
+                    <small class="form-hint" id="settings-note-hint">Notes are stored with this local settings profile.</small>
+                </div>
+            </section>
+
+            <section class="section" aria-labelledby="display-title">
+                <h2 id="display-title">Display and behavior</h2>
+                <div class="form-row">
+                    <span class="form-label" id="updates-label">Updates</span>
+                    <div class="form-control">
+                        <label class="choice">
+                            <input type="checkbox" class="switch" name="updates" checked aria-labelledby="updates-label">
+                            <span>Apply compatible updates automatically</span>
+                        </label>
+                    </div>
+                    <span class="form-state tag primary">ok</span>
+                    <small class="form-hint">The switch keeps the dark spectrum active by default.</small>
+                </div>
+
+                <div class="form-row">
+                    <span class="form-label" id="features-label">Features</span>
+                    <fieldset class="form-control choice-list" aria-labelledby="features-label">
+                        <legend class="form-hint">Optional dashboard modules</legend>
+                        <label class="choice"><input type="checkbox" name="features" value="metrics" checked> Metrics</label>
+                        <label class="choice"><input type="checkbox" name="features" value="events"> Events</label>
+                    </fieldset>
+                </div>
+
+                <div class="form-row">
+                    <span class="form-label" id="density-label">Density</span>
+                    <fieldset class="form-control choice-list" aria-labelledby="density-label">
+                        <legend class="form-hint">Information spacing for dashboard panels</legend>
+                        <label class="choice"><input type="radio" name="density" value="compact"> Compact</label>
+                        <label class="choice"><input type="radio" name="density" value="comfortable" checked> Comfortable</label>
+                    </fieldset>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label" for="glow-level">Glow level</label>
+                    <div class="form-control">
+                        <input type="range" id="glow-level" name="glow-level" min="0" max="100" value="65" aria-describedby="glow-level-hint">
+                        <output class="range-value" id="glow-level-value" for="glow-level">65%</output>
+                    </div>
+                    <span class="form-state tag primary">ok</span>
+                    <small class="form-hint" id="glow-level-hint">Adjust the intensity of decorative spectrum effects.</small>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label" for="archive-token">Archive token</label>
+                    <div class="form-control">
+                        <input type="text" id="archive-token" value="Unavailable while offline" disabled>
+                    </div>
+                    <span class="form-state flag dontsay">error</span>
+                    <small class="form-hint">Reconnect before changing this protected field.</small>
+                </div>
+            </section>
+
+            <section class="section" aria-labelledby="actions-title">
+                <h2 id="actions-title">Actions</h2>
+                <p class="intro">Keyboard focus uses a bright outline while the sphere identifies the active row.</p>
+                <div class="button-row">
+                    <button type="submit" class="primary">Save settings</button>
+                    <button type="reset">Reset</button>
+                    <button type="button" class="quiet">Preview</button>
+                    <button type="button" disabled>Unavailable</button>
+                </div>
+            </section>
+        </form>
+    </main>
+
+    <script>
+        (function () {
+            var slider = document.getElementById('glow-level');
+            var value = document.getElementById('glow-level-value');
+            slider.addEventListener('input', function () {
+                value.value = slider.value + '%';
+            });
+        })();
+    </script>
+</body>
+</html>
