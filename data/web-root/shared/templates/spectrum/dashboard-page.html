@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>Dashboard title | Protocol-7</title>
+    <!-- copy this file with ../components/spectrum.css, spectrum-page.css and spectrum-chart.js kept at the same relative paths -->
+    <link rel="stylesheet" href="../components/spectrum.css">
+    <link rel="stylesheet" href="spectrum-page.css">
+</head>
+<body>
+    <div class="page wide">
+        <header class="page-header" id="pageHeader">
+            <div class="header-title">
+                <h1>.:[ Dashboard title ]:.</h1>
+                <div class="subtitle">One line describing the data</div>
+            </div>
+        </header>
+
+        <main class="content">
+            <div class="stat-row">
+                <div class="stat-tile"><div class="stat-label">Stat one</div><span class="stat-value" id="stat1">0</span><div class="stat-sub">Caption</div></div>
+                <div class="stat-tile"><div class="stat-label">Stat two</div><span class="stat-value" id="stat2">0</span><div class="stat-sub">Caption</div></div>
+                <div class="stat-tile"><div class="stat-label">Stat three</div><span class="stat-value" id="stat3">0</span><div class="stat-sub">Caption</div></div>
+                <div class="stat-tile"><div class="stat-label">Stat four</div><span class="stat-value" id="stat4">0</span><div class="stat-sub">Caption</div></div>
+            </div>
+
+            <div class="panel-grid">
+                <section class="section">
+                    <h2>Line panel</h2>
+                    <div class="chart-box"><canvas id="chartLine"></canvas></div>
+                </section>
+                <section class="section">
+                    <h2>Bar panel</h2>
+                    <div class="chart-box"><canvas id="chartBar"></canvas></div>
+                </section>
+            </div>
+
+            <section class="section">
+                <h2>Table panel</h2>
+                <table class="data">
+                    <thead><tr><th>Name</th><th class="num">Count</th><th class="num">Total</th></tr></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </section>
+        </main>
+
+        <footer class="page-footer">Protocol-7 | Spectrum page template</footer>
+    </div>
+
+    <script src="spectrum-chart.js"></script>
+    <script>
+        (function () {
+            var header = document.getElementById('pageHeader');
+            function onScroll() { header.classList.toggle('compact', window.scrollY > 40); }
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+
+            /* placeholder data : replace with the real rows */
+            var labels = ['one', 'two', 'three', 'four', 'five', 'six'];
+            var values = [120, 340, 210, 480, 390, 520];
+            ['stat1', 'stat2', 'stat3', 'stat4'].forEach(function (id, i) {
+                document.getElementById(id).textContent = (values[i] * 3).toLocaleString();
+            });
+            SpectrumChart.line(document.getElementById('chartLine'), { labels: labels, series: [{ name: 'Series', data: values }] });
+            SpectrumChart.bar(document.getElementById('chartBar'), { labels: labels, series: [{ name: 'Value', data: values }] });
+
+            var body = document.getElementById('tableBody');
+            labels.forEach(function (name, i) {
+                var tr = document.createElement('tr');
+                tr.innerHTML = '<td class="term"></td><td class="num">' + (i + 1) + '</td><td class="num">' + values[i].toLocaleString() + '</td>';
+                tr.firstChild.textContent = name;
+                body.appendChild(tr);
+            });
+        })();
+    </script>
+</body>
+</html>

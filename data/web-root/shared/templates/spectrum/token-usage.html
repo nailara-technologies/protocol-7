@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>Token Usage Dashboard | Protocol-7</title>
+    <!-- rebuilt on dashboard-page.html from the token usage analytics dashboard, chart.js replaced by spectrum-chart.js -->
+    <link rel="stylesheet" href="../components/spectrum.css">
+    <link rel="stylesheet" href="spectrum-page.css">
+</head>
+<body>
+    <div class="page wide">
+        <header class="page-header" id="pageHeader">
+            <div class="header-title">
+                <h1>.:[ Token Usage Dashboard ]:.</h1>
+                <div class="subtitle">Protocol-7 Token Efficiency Analysis</div>
+            </div>
+        </header>
+
+        <main class="content">
+            <div id="dataStatus" class="status-line"></div>
+
+            <div class="stat-row">
+                <div class="stat-tile"><div class="stat-label">Total Sessions</div><span class="stat-value" id="totalSessions">0</span><div class="stat-sub">Tracked operations</div></div>
+                <div class="stat-tile"><div class="stat-label">Total Tokens</div><span class="stat-value" id="totalTokens">0</span><div class="stat-sub">Cumulative usage</div></div>
+                <div class="stat-tile"><div class="stat-label">Average / Session</div><span class="stat-value" id="avgTokens">0</span><div class="stat-sub">Mean efficiency</div></div>
+                <div class="stat-tile"><div class="stat-label">Task Types</div><span class="stat-value" id="taskTypes">0</span><div class="stat-sub">Distinct operations</div></div>
+            </div>
+
+            <div class="panel-grid">
+                <section class="section span-all">
+                    <h2>Token Usage Over Time</h2>
+                    <div class="chart-box tall"><canvas id="timelineChart"></canvas></div>
+                </section>
+                <section class="section">
+                    <h2>Usage by Task Type</h2>
+                    <div class="chart-box"><canvas id="taskChart"></canvas></div>
+                </section>
+                <section class="section">
+                    <h2>Task Distribution</h2>
+                    <div class="chart-box"><canvas id="pieChart"></canvas></div>
+                </section>
+                <section class="section span-all">
+                    <h2>Task Statistics</h2>
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>Task Type</th>
+                                <th class="num">Count</th>
+                                <th class="num">Total Tokens</th>
+                                <th class="num">Avg Tokens</th>
+                                <th class="num">Min-Max</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody id="taskStatsBody"></tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+
+        <footer class="page-footer">
+            Generated: <span id="timestamp"></span><br>
+            Protocol-7 Workspace Transfer - Token Efficiency System
+        </footer>
+    </div>
+
+    <script src="spectrum-chart.js"></script>
+    <script>
+        (function () {
+            var header = document.getElementById('pageHeader');
+            function onScroll() { header.classList.toggle('compact', window.scrollY > 40); }
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+        })();
+
+        // ==================================================================
+        // data loading and processing
+        // ==================================================================
+
+        // this will be replaced by actual data from the token log
+        const TOKEN_DATA = /*TOKEN_DATA_PLACEHOLDER*/[];
+
+        function loadTokenData() {
+            if (TOKEN_DATA.length === 0) {
+                // sample data for demonstration
+                return generateSampleData();
+            }
+            return TOKEN_DATA;
+        }
+
+        function generateSampleData() {
+            const tasks = ['init', 'development', 'testing', 'documentation', 'optimization', 'debugging'];
+            const data = [];
+            const now = Date.now();
+
+            for (let i = 0; i < 50; i++) {
+                const task = tasks[Math.floor(Math.random() * tasks.length)];
+                const baseTokens = {
+                    'init': 2400,
+                    'development': 8500,
+                    'testing': 5000,
+                    'documentation': 3500,
+                    'optimization': 6000,
+                    'debugging': 7000
+                }[task];
+
+                const variance = baseTokens * 0.3;
+                const tokens = Math.floor(baseTokens + (Math.random() - 0.5) * variance);
+                const timestamp = new Date(now - (50 - i) * 24 * 60 * 60 * 1000);
+
+                data.push({
+                    timestamp: timestamp.toISOString(),
+                    task: task,
+                    tokens: tokens
+                });
+            }
+
+            return data;
+        }
+
+        function processData(data) {
+            const byTask = {};
+            let totalTokens = 0;
+
+            data.forEach(entry => {
+                if (!byTask[entry.task]) {
+                    byTask[entry.task] = { count: 0, tokens: [], total: 0 };
+                }
+
+                byTask[entry.task].count++;
+                byTask[entry.task].tokens.push(entry.tokens);
+                byTask[entry.task].total += entry.tokens;
+                totalTokens += entry.tokens;
+            });
+
+            return {
+                byTask,
+                totalTokens,
+                totalSessions: data.length,
+                avgTokens: Math.round(totalTokens / data.length)
+            };
+        }
+
+        function calculateTrend(tokens) {
+            if (tokens.length < 2) return 'stable';
+
+            const halfPoint = Math.floor(tokens.length / 2);
+            const firstHalf = tokens.slice(0, halfPoint);
+            const secondHalf = tokens.slice(halfPoint);
+
+            const firstAvg = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length;
+            const secondAvg = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length;
+
+            const change = ((secondAvg - firstAvg) / firstAvg) * 100;
+
+            if (change > 15) return 'up';
+            if (change < -15) return 'down';
+            return 'stable';
+        }
+
+        // ==================================================================
+        // charts
+        // ==================================================================
+
+        function createTimelineChart(data) {
+            const sortedData = [...data].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            const labels = sortedData.map(d => new Date(d.timestamp).toLocaleDateString());
+            const tokens = sortedData.map(d => d.tokens);
+
+            // moving average over 5 sessions
+            const movingAvg = [];
+            const window5 = 5;
+            for (let i = 0; i < tokens.length; i++) {
+                const start = Math.max(0, i - window5 + 1);
+                const subset = tokens.slice(start, i + 1);
+                movingAvg.push(subset.reduce((a, b) => a + b, 0) / subset.length);
+            }
+
+            SpectrumChart.line(document.getElementById('timelineChart'), {
+                labels: labels,
+                series: [
+                    { name: 'Token Usage', data: tokens },
+                    { name: 'Moving Average (5)', data: movingAvg, dashed: true }
+                ]
+            });
+        }
+
+        function createTaskChart(stats) {
+            const tasks = Object.keys(stats.byTask);
+            const avgTokens = tasks.map(task => Math.round(stats.byTask[task].total / stats.byTask[task].count));
+
+            SpectrumChart.bar(document.getElementById('taskChart'), {
+                labels: tasks,
+                series: [{ name: 'Avg Tokens per Task', data: avgTokens }]
+            });
+        }
+
+        function createPieChart(stats) {
+            const tasks = Object.keys(stats.byTask);
+            SpectrumChart.doughnut(document.getElementById('pieChart'), {
+                labels: tasks,
+                data: tasks.map(task => stats.byTask[task].total)
+            });
+        }
+
+        function updateMetrics(stats) {
+            document.getElementById('totalSessions').textContent = stats.totalSessions.toLocaleString();
+            document.getElementById('totalTokens').textContent = stats.totalTokens.toLocaleString();
+            document.getElementById('avgTokens').textContent = stats.avgTokens.toLocaleString();
+            document.getElementById('taskTypes').textContent = Object.keys(stats.byTask).length;
+        }
+
+        function updateTaskTable(stats) {
+            const tbody = document.getElementById('taskStatsBody');
+            tbody.innerHTML = '';
+
+            const tasks = Object.keys(stats.byTask).sort((a, b) => stats.byTask[b].total - stats.byTask[a].total);
+            const arrows = { up: '\u25B2', down: '\u25BC', stable: '\u25B6' };
+
+            tasks.forEach(task => {
+                const data = stats.byTask[task];
+                const avg = Math.round(data.total / data.count);
+                const min = Math.min(...data.tokens);
+                const max = Math.max(...data.tokens);
+                const trend = calculateTrend(data.tokens);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="term"></td>
+                    <td class="num">${data.count}</td>
+                    <td class="num">${data.total.toLocaleString()}</td>
+                    <td class="num">${avg.toLocaleString()}</td>
+                    <td class="num">${min.toLocaleString()} - ${max.toLocaleString()}</td>
+                    <td class="trend-${trend}">${arrows[trend]} ${trend}</td>
+                `;
+                row.firstElementChild.textContent = task;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateDataStatus(hasRealData) {
+            const statusDiv = document.getElementById('dataStatus');
+            if (hasRealData) {
+                statusDiv.textContent = 'Displaying real token tracking data from .token-stats.log';
+            } else {
+                statusDiv.innerHTML = 'No tracking data found - displaying sample data for demonstration<br>' +
+                    '<small>Start tracking with: <code>bin/track-tokens &lt;task&gt; &lt;tokens&gt;</code></small>';
+            }
+        }
+
+        // ==================================================================
+        // initialization
+        // ==================================================================
+
+        function initialize() {
+            const data = loadTokenData();
+            const hasRealData = TOKEN_DATA.length > 0;
+
+            updateDataStatus(hasRealData);
+
+            const stats = processData(data);
+
+            updateMetrics(stats);
+            createTimelineChart(data);
+            createTaskChart(stats);
+            createPieChart(stats);
+            updateTaskTable(stats);
+
+            document.getElementById('timestamp').textContent = new Date().toLocaleString();
+        }
+
+        document.addEventListener('DOMContentLoaded', initialize);
+    </script>
+</body>
+</html>

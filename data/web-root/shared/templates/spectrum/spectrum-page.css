@@ -1,0 +1,172 @@
+/* spectrum-page.css -- page chrome shared by the spectrum page templates
+ * requires ../components/spectrum.css [ palette + content components ]
+ * no colour values of its own : every hue comes from the palette custom properties
+ */
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg-void);
+    color: var(--text-secondary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-x: hidden;
+}
+
+/* faint grid, same as the skin */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(32,48,128,0.03) 40px, rgba(32,48,128,0.03) 41px),
+        repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(32,48,128,0.03) 40px, rgba(32,48,128,0.03) 41px);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.page { position: relative; z-index: 10; max-width: 1200px; margin: 0 auto; }
+.page.wide { max-width: 1600px; }
+
+/* sticky glass header, .compact is toggled by the inline scroll script */
+header.page-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    text-align: center;
+    padding: 24px 16px 14px;
+    background: var(--bg-layer);
+    border-bottom: 1px solid rgba(80,128,255,0.2);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: padding 0.25s ease;
+}
+header.page-header.compact { padding-top: 10px; padding-bottom: 10px; }
+
+.header-title {
+    max-height: 100px;
+    opacity: 1;
+    overflow: hidden;
+    transition: max-height 0.25s ease, opacity 0.2s ease, margin 0.25s ease;
+}
+header.page-header.compact .header-title { max-height: 0; opacity: 0; margin: 0; pointer-events: none; }
+
+header.page-header h1 {
+    margin: 0 0 6px;
+    font-size: 1.6em;
+    font-weight: 300;
+    letter-spacing: 3px;
+    color: var(--edge-active);
+    text-shadow: 0 0 20px var(--glow-blue), 0 0 40px var(--glow-violet);
+}
+header.page-header .subtitle { font-size: 0.9em; color: var(--text-secondary); letter-spacing: 1px; }
+header.page-header nav.quicknav { justify-content: center; margin-top: 10px; }
+
+main.content { padding: 26px 28px 40px; }
+
+main.content h2 {
+    margin: 0 0 12px;
+    color: var(--title-hue);
+    font-size: 1.1em;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px rgba(110,60,230,0.35);
+}
+
+footer.page-footer {
+    padding: 16px;
+    text-align: center;
+    border-top: 1px solid rgba(80,128,255,0.15);
+    color: var(--text-dim);
+    font-size: 0.85em;
+}
+
+/* sticky action bar at the bottom of a settings form */
+.action-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -28px;
+    padding: 12px 28px;
+    background: var(--bg-layer);
+    border-top: 1px solid rgba(80,128,255,0.2);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+.action-bar .action-note { margin-right: auto; color: var(--text-dim); font-size: 0.9em; }
+
+/* stat tiles */
+.stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+.stat-tile {
+    background: var(--bg-layer);
+    border: 1px solid rgba(80,128,255,0.15);
+    border-radius: 11px;
+    padding: 16px 20px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.stat-tile:hover { border-color: var(--edge-secondary); box-shadow: 0 0 16px rgba(64,128,255,0.18); }
+.stat-label { color: var(--spectrum-far); font-size: 0.78em; text-transform: uppercase; letter-spacing: 1px; }
+.stat-value {
+    display: block;
+    margin: 4px 0 2px;
+    color: var(--spectrum-near);
+    font-size: 2em;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 14px var(--glow-blue);
+}
+.stat-sub { color: var(--text-dim); font-size: 0.85em; }
+
+/* panels in a grid */
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; margin-bottom: 18px; }
+.panel-grid .section { margin-bottom: 0; }
+.panel-grid .span-all { grid-column: 1 / -1; }
+.chart-box { position: relative; height: 320px; }
+.chart-box.tall { height: 360px; }
+.chart-box canvas { display: block; width: 100%; height: 100%; }
+
+.status-line {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-left: 2px solid var(--glow-fusion);
+    background: rgba(80,128,255,0.05);
+    color: var(--text-dim);
+}
+
+/* data tables */
+table.data { width: 100%; border-collapse: collapse; }
+table.data th, table.data td {
+    text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(80,128,255,0.12); font-size: 0.92em;
+}
+table.data th { color: var(--edge-active); font-weight: 600; font-size: 0.85em; letter-spacing: 0.5px; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.data td.term { color: rgba(112, 156, 216, 0.85); font-weight: 600; text-shadow: 0 0 6px rgba(64, 128, 255, 0.3); }
+table.data tr:hover td { background: rgba(80,128,255,0.05); }
+.trend-up { color: var(--warn-amber); }
+.trend-down { color: var(--ok-green); }
+.trend-stable { color: var(--text-secondary); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-layer); }
+::-webkit-scrollbar-thumb { background: rgba(80,128,255,0.3); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(80,128,255,0.5); }
+
+@media (max-width: 680px) {
+    main.content { padding: 18px 14px 32px; }
+    .action-bar { margin: 0 -14px; padding: 10px 14px; }
+    .panel-grid { grid-template-columns: 1fr; }
+}

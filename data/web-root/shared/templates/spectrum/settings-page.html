@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>Page title | Protocol-7</title>
+    <!-- copy this file with ../components/ and spectrum-page.css kept at the same relative paths -->
+    <link rel="stylesheet" href="../components/spectrum.css">
+    <link rel="stylesheet" href="../components/spectrum-forms.css">
+    <link rel="stylesheet" href="spectrum-page.css">
+</head>
+<body>
+    <div class="page">
+        <header class="page-header" id="pageHeader">
+            <div class="header-title">
+                <h1>.:[ Page title ]:.</h1>
+                <div class="subtitle">One line describing the page</div>
+            </div>
+            <!-- quick-nav pills : one per section id below -->
+            <nav class="quicknav" aria-label="Sections">
+                <a href="#section-one">Section one</a>
+                <a href="#section-two">Section two</a>
+                <a href="#section-three">Section three</a>
+            </nav>
+        </header>
+
+        <main class="content">
+            <form class="spectrum-form" action="#" method="post">
+
+                <section class="section" id="section-one" aria-labelledby="section-one-title">
+                    <h2 id="section-one-title">Section one</h2>
+
+                    <div class="form-row">
+                        <label class="form-label" for="field-text">Text field</label>
+                        <div class="form-control">
+                            <input type="text" id="field-text" name="field-text" value="Placeholder value" aria-describedby="field-text-hint">
+                        </div>
+                        <span class="form-state tag primary">ok</span>
+                        <small class="form-hint" id="field-text-hint">Hint text for this field.</small>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="field-empty">Required field</label>
+                        <div class="form-control">
+                            <input type="text" id="field-empty" name="field-empty" placeholder="Placeholder" aria-describedby="field-empty-hint">
+                        </div>
+                        <span class="form-state flag dontsay">missing</span>
+                        <small class="form-hint" id="field-empty-hint">Explains what is needed before saving.</small>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="field-select">Choice</label>
+                        <div class="form-control">
+                            <select id="field-select" name="field-select">
+                                <option>First option</option>
+                                <option>Second option</option>
+                                <option>Third option</option>
+                            </select>
+                        </div>
+                        <span class="form-state tag secondary">check</span>
+                        <small class="form-hint">Hint text for this choice.</small>
+                    </div>
+                </section>
+
+                <section class="section" id="section-two" aria-labelledby="section-two-title">
+                    <h2 id="section-two-title">Section two</h2>
+
+                    <div class="form-row">
+                        <span class="form-label" id="switch-label">Switch</span>
+                        <div class="form-control">
+                            <label class="choice">
+                                <input type="checkbox" class="switch" name="switch" checked aria-labelledby="switch-label">
+                                <span>Enable this behavior</span>
+                            </label>
+                        </div>
+                        <span class="form-state tag primary">ok</span>
+                    </div>
+
+                    <div class="form-row">
+                        <span class="form-label" id="radio-label">Mode</span>
+                        <fieldset class="form-control choice-list" aria-labelledby="radio-label">
+                            <legend class="form-hint">Pick one</legend>
+                            <label class="choice"><input type="radio" name="mode" value="a"> Mode A</label>
+                            <label class="choice"><input type="radio" name="mode" value="b" checked> Mode B</label>
+                        </fieldset>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="field-range">Level</label>
+                        <div class="form-control">
+                            <input type="range" id="field-range" name="field-range" min="0" max="100" value="50">
+                            <output class="range-value" id="field-range-value" for="field-range">50%</output>
+                        </div>
+                        <span class="form-state tag primary">ok</span>
+                    </div>
+                </section>
+
+                <section class="section" id="section-three" aria-labelledby="section-three-title">
+                    <h2 id="section-three-title">Section three</h2>
+
+                    <div class="form-row">
+                        <label class="form-label" for="field-notes">Notes</label>
+                        <div class="form-control">
+                            <textarea id="field-notes" name="field-notes">Placeholder note text.</textarea>
+                        </div>
+                        <small class="form-hint">Free text stored with these settings.</small>
+                    </div>
+                </section>
+
+                <!-- sticky action bar : primary first, quiet last -->
+                <div class="action-bar">
+                    <span class="action-note">Unsaved changes are kept until you leave this page.</span>
+                    <button type="submit" class="primary">Save</button>
+                    <button type="reset">Reset</button>
+                    <button type="button" class="quiet">Cancel</button>
+                </div>
+            </form>
+        </main>
+
+        <footer class="page-footer">Protocol-7 | Spectrum page template</footer>
+    </div>
+
+    <script>
+        (function () {
+            /* compact header on scroll, same rule as var/httpd/skins/spectrum.tmpl */
+            var header = document.getElementById('pageHeader');
+            function onScroll() { header.classList.toggle('compact', window.scrollY > 40); }
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+
+            /* live value next to a range input */
+            var slider = document.getElementById('field-range');
+            var value = document.getElementById('field-range-value');
+            slider.addEventListener('input', function () { value.value = slider.value + '%'; });
+        })();
+    </script>
+</body>
+</html>

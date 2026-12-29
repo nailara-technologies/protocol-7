@@ -12,6 +12,7 @@ use File::Path qw| make_path |;
 use File::Temp qw| tempdir |;
 use FindBin    qw| $Bin |;
 use constant { TRUE => 5, FALSE => 0 };
+use lib "$Bin/../../../data/lib-path/pm";
 
 my $root = abs_path("$Bin/../../..") or die 'cannot locate protocol-7 root';
 my ( %code, %data );
@@ -65,6 +66,7 @@ load_module($_) for qw|
     ref-search.crop-circle.handler.vision
     ref-search.cmd.crop-normalize
     ref-search.cmd.crop-circles
+    ref-search.cmd.crop-groups
     opencv.crop-circle.normalize
     opencv.cmd.crop-normalize
     |;
@@ -123,7 +125,19 @@ $code{'opencv.python.ensure'} = sub { return TRUE };
             'angle'         => 23,
             'perspective'   => 'ellipse',
             'fit_error'     => 0.04,
-            'line_coverage' => 8.5
+            'line_coverage' => 8.5,
+            'spurs_removed' => 4,
+            'gaps_bridged'  => 1,
+            'stubs_removed' => 1,
+            'descriptor'    => {
+                'radial'     => [ 0.25, 0.5, 0.25 ],
+                'rings'      => 2,
+                'arms'       => 6,
+                'symmetry'   => 6,
+                'handedness' => 'clockwise',
+                'spiral'     => -0.2
+            },
+            'cells' => [ (0) x 160, 13, 26, 27, 40, 52, 1000, 7, 8, 9 ]
         };
     }
 }
@@ -150,6 +164,31 @@ ok( $values{'status'} eq 'normalized'
         && $values{'source-checksum'} eq $sum,
     'the native record has boundary ellipse '
         . 'coverage and source checksum fields'
+);
+require AMOS7::Assert::Truth;
+my @stub_cells = ( 13, 26, 27, 40, 52, 1000, 7, 8, 9 );
+my $stub_true
+    = grep { scalar AMOS7::Assert::Truth::is_true($ARG) } @stub_cells;
+my $stub_whole
+    = scalar AMOS7::Assert::Truth::is_true( join ' ', (0) x 160, @stub_cells )
+    ? 'true'
+    : 'false';
+ok( $values{'design-radial'} eq '0.25 0.5 0.25'
+        && $values{'design-rings'} == 2
+        && $values{'design-arms'} == 6
+        && $values{'design-symmetry'} == 6
+        && $values{'design-handedness'} eq 'clockwise'
+        && $values{'spurs-removed'} == 4
+        && $values{'gaps-bridged'} == 1
+        && $values{'stubs-removed'} == 1,
+    'the native record stores the design descriptor and polish counts'
+);
+ok( $values{'harmonic-grid'} == 13
+        && $values{'harmonic-occupied'} == 9
+        && $values{'harmonic-true'} == $stub_true
+        && $values{'harmonic-whole'} eq $stub_whole
+        && $values{'status'} eq 'normalized',
+    'harmonic cell truth is stored as an observation, never a filter'
 );
 ok( -f "$scratch/normal/$sum/normal.png"
         && -f "$scratch/normal/$sum/lines.png",
@@ -320,6 +359,128 @@ corner_mask[-96:, -96:] = True
 invalid_corners = corner_mask & (valid_output == 0)
 corner_line_fraction = float(np.mean(spiral_lines[invalid_corners] == 0)) \
     if invalid_corners.any() else 1.0
+# slice 3 : polish on a hand made skeleton
+unit = np.zeros((1024, 1024), np.uint8)
+cv2.circle(unit, (512, 512), 400, 255, 1)
+cv2.ellipse(unit, (512, 512), (400, 400), 0, 100, 110, 0, 3)
+cv2.circle(unit, (512, 512), 250, 255, 1)
+cv2.ellipse(unit, (512, 512), (250, 250), 0, 200, 203, 0, 3)
+for angle in range(0, 360, 40):
+    tick = math.radians(angle)
+    cv2.line(unit, (round(512 + 400 * math.cos(tick)), round(512 + 400 * math.sin(tick))),
+             (round(512 + 425 * math.cos(tick + 0.03)),
+              round(512 + 425 * math.sin(tick + 0.03))), 255, 1)
+cv2.line(unit, (512, 620), (512, 700), 255, 1)
+unit = _crop_circle_thin(unit)
+unit_allowed = np.zeros_like(unit)
+cv2.circle(unit_allowed, (512, 512), 470, 255, -1)
+binary, counts, crossings = _crop_circle_topology(unit)
+print('unit_ends_before=%d' % len(_crop_circle_endpoints(binary, counts, crossings)))
+print('unit_junctions_before=%d' % int((crossings >= 3).sum()))
+polished, unit_stats = _crop_circle_polish(unit, unit_allowed, 900,
+                                           [np.asarray([0.0, 1.0])])
+binary, counts, crossings = _crop_circle_topology(polished)
+print('unit_ends_after=%d' % len(_crop_circle_endpoints(binary, counts, crossings)))
+print('unit_junctions_after=%d' % int((crossings >= 3).sum()))
+print('unit_spurs=%d' % unit_stats['spurs'])
+print('unit_gaps=%d' % unit_stats['gaps'])
+print('unit_stubs=%d' % unit_stats['stubs'])
+far = math.radians(105)
+far_point = (round(512 + 400 * math.cos(far)), round(512 + 400 * math.sin(far)))
+print('unit_far_gap_open=%d' % int(not polished[far_point[1] - 2:far_point[1] + 3,
+                                                 far_point[0] - 2:far_point[0] + 3].any()))
+print('unit_stub_left=%d' % int(np.count_nonzero(polished[625:696, 509:516])))
+
+
+# slice 3 : the gradient spiral with spurs, an outer left arc gap and a stub
+def spiral_fixture(extra_rotation, polish, name):
+    local = np.random.RandomState(13)
+    mask = np.zeros((900, 900), np.uint8)
+    turn = np.linspace(0.0, math.pi * 6.0, 1500)
+    reach = 18.0 + 18.0 * turn
+    points = np.rint(np.column_stack((450 + reach * np.cos(turn),
+                                      450 + reach * np.sin(turn)))).astype(np.int32)
+    cv2.polylines(mask, [points], False, 255, 11, cv2.LINE_AA)
+    for angle in range(0, 360, 60):
+        spoke = math.radians(angle)
+        cv2.line(mask, (round(450 + 25 * math.cos(spoke)), round(450 + 25 * math.sin(spoke))),
+                 (round(450 + 350 * math.cos(spoke)), round(450 + 350 * math.sin(spoke))),
+                 255, 7, cv2.LINE_AA)
+    marks = {}
+    if polish:
+        gap = 4 * math.pi + math.radians(210)
+        gap_reach = 18 + 18 * gap
+        gap_point = (round(450 + gap_reach * math.cos(gap)),
+                     round(450 + gap_reach * math.sin(gap)))
+        cv2.circle(mask, gap_point, 22, 0, -1)
+        marks['gap'] = gap_point
+        tips = []
+        for index in range(9):
+            spot = 2 * math.pi + 0.35 + index * 0.55
+            spot_reach = 18 + 18 * spot
+            base = np.asarray([450 + spot_reach * math.cos(spot),
+                               450 + spot_reach * math.sin(spot)])
+            tip = base + (base - 450) / spot_reach * 24
+            cv2.line(mask, tuple(np.rint(base).astype(int)), tuple(np.rint(tip).astype(int)),
+                     255, 5)
+            tips.append(tuple(np.rint(tip).astype(int)))
+        marks['tips'] = tips
+        cv2.line(mask, (247, 542), (247, 592), 255, 3)
+    trams = np.zeros((900, 900), np.uint8)
+    for tram_x in (105, 760):
+        cv2.line(trams, (tram_x, 0), (tram_x, 899), 255, 3)
+    field = local.normal(105, 12, (900, 900))
+    field += np.sin(np.arange(900)[:, np.newaxis] * 0.31) * 13
+    field += np.sin(np.arange(900)[np.newaxis, :] * 0.17) * 9
+    field += np.linspace(-55.0, 75.0, 900)[np.newaxis, :]
+    picture = cv2.cvtColor(field.clip(0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    picture[mask > 0] = (232, 232, 213)
+    picture[trams > 0] = (205, 205, 190)
+    squash = np.asarray([[1.0, 0.0, 0.0], [0.0, 0.43, 256.5], [0.0, 0.0, 1.0]])
+    rotate = np.vstack([cv2.getRotationMatrix2D(center, 31.0 + extra_rotation, 1.0),
+                        [0.0, 0.0, 1.0]])
+    forward = rotate.dot(squash)[:2]
+    picture = cv2.warpAffine(picture, forward.astype(np.float32), (900, 900))
+    shake = local.normal(0, 4, picture.shape).astype(np.int16)
+    picture = (picture.astype(np.int16) + shake).clip(0, 255).astype(np.uint8)
+    cv2.imwrite(out + '/' + name + '.png', picture)
+    outcome = crop_circle_normalize(out + '/' + name + '.png', out + '/' + name)
+    drawing = cv2.imread(out + '/' + name + '/lines.png', cv2.IMREAD_GRAYSCALE)
+    matrix = np.asarray(outcome['matrix'], dtype=np.float64)
+
+    def inked(point, size):
+        moved = forward.dot([point[0], point[1], 1.0])
+        x, y = np.rint(matrix.dot([moved[0], moved[1], 1.0])).astype(int)
+        window = drawing[max(0, y - size):y + size + 1, max(0, x - size):x + size + 1]
+        return bool((window == 0).any())
+    if polish:
+        marks['gap_inked'] = int(inked(marks['gap'], 3))
+        marks['tips_inked'] = sum(int(inked(tip, 3)) for tip in marks['tips'])
+        marks['stub_inked'] = sum(int(inked((247, y), 2)) for y in range(546, 590, 4))
+    return outcome, marks
+
+
+polish_result, polish_marks = spiral_fixture(0, True, 'polish')
+print('polish_gap_inked=%d' % polish_marks['gap_inked'])
+print('polish_tips_inked=%d' % polish_marks['tips_inked'])
+print('polish_stub_inked=%d' % polish_marks['stub_inked'])
+print('polish_spurs=%d' % polish_result['spurs_removed'])
+print('polish_gaps=%d' % polish_result['gaps_bridged'])
+print('polish_stubs=%d' % polish_result['stubs_removed'])
+designs = [spiral_fixture(turn, False, 'turn%d' % turn)[0]['descriptor']
+           for turn in (0, 77, 163)]
+radial_l1 = max(float(np.abs(np.asarray(one['radial']) - np.asarray(two['radial'])).sum())
+                for one in designs for two in designs)
+print('rotation_radial_l1=%.6f' % radial_l1)
+print('rotation_rings_same=%d' % int(len({one['rings'] for one in designs}) == 1))
+print('rotation_symmetry_same=%d' % int(len({one['symmetry'] for one in designs}) == 1))
+print('rotation_handedness_same=%d' % int(len({one['handedness'] for one in designs}) == 1))
+print('rotation_arms_spread=%d' % (max(one['arms'] for one in designs)
+                                   - min(one['arms'] for one in designs)))
+print('rotation_handedness=' + designs[0]['handedness'])
+print('rotation_designs=' + ' | '.join(
+    '%d %d %d %s %.3f' % (one['rings'], one['arms'], one['symmetry'],
+                          one['handedness'], one['spiral']) for one in designs))
 print('spiral_invalid_corners=%d' % int(invalid_corners.sum()))
 print('spiral_corner_lines=%.6f' % corner_line_fraction)
 print('spiral_coverage=%.6f' % spiral_coverage)
@@ -371,6 +532,34 @@ ok( $python{'spiral_recall'} >= 0.8,
     'at least eighty percent of spiral '
         . 'pixels are within four pixels of a line'
 );
+ok( $python{'unit_ends_after'} <= 2
+        && $python{'unit_junctions_after'} == 0
+        && $python{'unit_spurs'} >= 9,
+    'skeleton spurs are pruned and real line ends stay'
+);
+ok( $python{'unit_gaps'} == 1 && $python{'unit_far_gap_open'} == 1,
+    'a facing small gap is bridged and a wide gap stays open'
+);
+ok( $python{'unit_stubs'} == 1 && $python{'unit_stub_left'} == 0,
+    'an isolated straight stub parallel to the tramlines is removed'
+);
+ok( $python{'polish_gap_inked'} == 1 && $python{'polish_gaps'} >= 1,
+    'the gap in the outer left arc of the synthetic spiral is bridged'
+);
+ok( $python{'polish_tips_inked'} <= 2,
+    'at most two of nine synthetic spur tips keep ink' );
+ok( $python{'polish_stub_inked'} == 0,
+    'the tramline stub inside the synthetic formation is gone' );
+ok( $python{'rotation_rings_same'} == 1
+        && $python{'rotation_symmetry_same'} == 1
+        && $python{'rotation_handedness_same'} == 1
+        && $python{'rotation_arms_spread'} <= 1
+        && $python{'rotation_radial_l1'} < 0.15,
+    'the design descriptor is stable under rotation'
+);
+ok( $python{'rotation_handedness'} eq 'clockwise',
+    'the clockwise synthetic spiral reads as clockwise'
+);
 ok( $python{'blank_boundary'} eq 'guess',
     'a blank image falls back to the center with boundary guess' );
 my $status = $code{'ref-search.cmd.crop-circles'}->();
@@ -380,11 +569,48 @@ my $status_counts
 ok( $status_counts,
     'pool status counts normalized guessed and failed records' );
 
+## design groups : two near spirals join the stub record, a ring stays ##
+## single                                                              ##
+my %designs = (
+    'C' x 77 => [ '0.25 0.5 0.25',  2, 6, 6, 'clockwise' ],
+    'D' x 77 => [ '0.27 0.48 0.25', 2, 6, 6, 'clockwise' ],
+    'E' x 77 => [ '0.9 0.05 0.05',  5, 0, 1, 'none' ]
+);
+foreach my $key ( sort keys %designs ) {
+    make_path("$scratch/normal/$key");
+    my @design = @{ $designs{$key} };
+    $code{'file.write'}->(
+        "$scratch/normal/$key/normal.p7",
+        $code{'base.format.inline-nested.encode'}->(
+            [   [ 'status',            'normalized' ],
+                [ 'design-radial',     $design[0] ],
+                [ 'design-rings',      $design[1] ],
+                [ 'design-arms',       $design[2] ],
+                [ 'design-symmetry',   $design[3] ],
+                [ 'design-handedness', $design[4] ]
+            ]
+        )
+    );
+}
+my $groups = $code{'ref-search.cmd.crop-groups'}->( { 'args' => '' } );
+ok( $groups->{'mode'} eq 'size'
+        && $groups->{'data'} =~ m|formations : 4 : groups : 1 : singles : 1 |
+        && $groups->{'data'} =~ m|group 1 : members 3 : rings 2 : arms 6|
+        && index( $groups->{'data'}, '  ' . 'D' x 77 ) >= 0
+        && index( $groups->{'data'}, 'E' x 77 ) < 0,
+    'crop-groups lists similar designs as one group in native text'
+);
+print $groups->{'data'} if $groups->{'data'} !~ m|groups : 1 |;
+ok( $code{'ref-search.cmd.crop-groups'}->( { 'args' => 'x' } )->{'mode'} eq
+        'false',
+    'crop-groups refuses a non-numeric distance'
+);
+
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,.,..,,.,.,.,,,,,.,.,.,.,,,..,,,,,,,,.,,,.,..,,...,...,,,,,...,.,,,...,,.,,
-#GJVZYHMJSIXH77KYCANIDRFUYKC27XL5VCZO7HGD3IQFF5RFJ4HJWTCYXXB6BXILNOPNME3VEGZ6O
-#\\\|XFCMGMOJPPIWFE2QUOEVHWRM73GXQNR2XP3PJYU7AEQCRJTCKX3 \ / AMOS7 \ YOURUM ::
-#\[7]JMQ7FQFHILCUG7PZX44CGEO3KGH54XNHBK3IKCFBIH74NVI7IYDA 7  DATA SIGNATURE ::
+#,,.,,,..,,..,,,,,,.,,,..,...,.,.,,,.,.,.,.,.,..,,...,...,,.,,,..,..,,.,.,...,
+#MNDFBG24EYBJ7FNNMNS2EOQD5E2DS2MAJ5J5DFVVZCJPZUYIT5FZOGDMRNJXNL6DFNN34X3BPIAC4
+#\\\|EZX5UQEQRUMTGWGDP2VQNXKNQ7RP7FHAXUS4X2FAPYF6BMTXGA3 \ / AMOS7 \ YOURUM ::
+#\[7]LWJP6EVLW7UFSNZOVCUJ3KHD3WG7QONMIIUISZCILJ3KU6IROEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
