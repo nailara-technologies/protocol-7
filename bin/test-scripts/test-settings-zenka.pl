@@ -319,6 +319,24 @@ ok( $got->{'mode'} eq 'size'
         and $got->{'data'} eq "user = alice\ndisplay.hue = -40\n",
     'get returns native lines of the own record'
 );
+$call = { 'args' => 'ui.hue', 'session_id' => 1 };
+$got  = $code{'settings.cmd.get'}->();
+ok( $got->{'mode'} eq 'false'
+        && $got->{'data'}
+        =~ m{\Ano such key 'ui\.hue' \[ known : display\.hue },
+    'get of an unknown key answers false, never the bare user line'
+);
+$call = { 'args' => 'display.scale', 'session_id' => 1 };
+$got  = $code{'settings.cmd.get'}->();
+ok( $got->{'mode'} eq 'false'
+        && $got->{'data'} eq "no such key 'display.scale' "
+        . "[ not set for alice ]",
+    'get of a known but unset key names it as not set'
+);
+$call = { 'session_id' => 1 };
+$got  = $code{'settings.cmd.get'}->();
+ok( $got->{'mode'} eq 'size' && $got->{'data'} =~ m{\Auser = alice\n},
+    'get without a key keeps the full record shape' );
 $call = { 'session_id' => 1, 'command_id' => 7 };
 ok( $code{'settings.cmd.subscribe'}->()->{'mode'} eq 'deferred',
     'subscribe opens a deferred stream' );
@@ -600,8 +618,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,.,.,,,.,,,,..,..,,..,,,..,,.,,,..,.,.,..,,...,...,...,.,.,,,,,.,.,...,
-#YZSX4MLWMMBS3S673NJGZFRNUR6BYPY2QW2N2T6UJ5OBSYYMUNIHZJPVTT6J2D6JQSFGU4A352N3G
-#\\\|VYNQLLVED5NBYRXWUD6HGTVUFTHMS4AOVRUMCQ4HP2N2T6U5SGW \ / AMOS7 \ YOURUM ::
-#\[7]24NSAFP2AFH57SLDD2GV57IQDBRM3B7KYMMBWUM43JOTE26DIADQ 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,.,,,.,,,..,,,,.,,.,,,..,,..,.,.,..,,...,...,.,.,.,.,,..,,,,,,,,,
+#M62HPQ6KQJVHRHD574F2ZTRFI2ZLOMXPQ7GJZ6ZJV46N4INPE5OJDM6DSPW6QMKW64HTPGMXBYJUY
+#\\\|2NHMNETHQEOQNRPVDPYWUTWHMTMKYDC4E6I6EWLSSEKUFGYUTAI \ / AMOS7 \ YOURUM ::
+#\[7]NC5PSHBIZILXPZ7ZEMAHCMTVXVX6E4R3CCECQ5HMGP46LENLK2CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

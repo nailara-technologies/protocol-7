@@ -10,6 +10,20 @@ my $want   = $args =~ s{\A\s+|\s+\z}{}gr;
 my $record = <[settings.record]>->( qw| get |, $user )
     // return { 'mode' => qw| false |, 'data' => 'record not available' };
 
+## a key given answers that key or a clear refusal, never the bare user ##
+## line                                                                 ##
+if ( length $want and not exists $record->{$want} ) {
+    my $known = <[settings.keys]>->(qw| list |);
+    my $hint
+        = ( grep { $ARG eq $want } @{$known} )
+        ? "not set for $user"
+        : 'known : ' . join ' ', @{$known};
+    return {
+        'mode' => qw| false |,
+        'data' => "no such key '$want' [ $hint ]"
+    };
+}
+
 my $text = "user = $user\n";
 foreach my $key ( sort keys %{$record} ) {
     next if length $want and $key ne $want;
@@ -17,8 +31,8 @@ foreach my $key ( sort keys %{$record} ) {
 }
 return { 'mode' => qw| size |, 'data' => $text };
 
-#,,.,,...,.,.,.,.,,,.,,,,,,,,,..,,,.,,,..,,,.,..,,...,...,...,.,.,,..,,..,.,,,
-#CJU7IXVXX2OVVAJJFDVLCEZQ7VETQXI6WGPVG3O5L6ZS4LAJSNBJAVSEXGLMZCZK25P55V3YTASNM
-#\\\|E5LX3R2KXPLQKQUZILW6X5NA6J47DNIIERDSJ5DEQEVVMKKAZNE \ / AMOS7 \ YOURUM ::
-#\[7]GP33Q6ODRW4SJCMCZIPTGUZ2TAUCHXRAAR3WSS7GF6QBCGN4HMBI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,.,,,,,,.,.,.,.,.,.,,..,,.,,,,.,..,,...,...,...,,.,,,,.,,..,,,.,
+#54DBBMEW6ZW7FTWRHOUY6M5IPIZDBTYKOG3AOBJHCZ5ZWG4BZR72UHSE66MH6VDC4WP53UUY3ERYE
+#\\\|NTFIEDGT4I7OQWR4LQWYC6ETG3PND7LAWHI4LSMADRK5S2OMQEF \ / AMOS7 \ YOURUM ::
+#\[7]I2PKORADNDFJ5SGCGFROP5GDRHACHRHGRC6ULPV4BQFVATZ6KSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
