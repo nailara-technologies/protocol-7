@@ -107,21 +107,53 @@ my $hosts_dir = <[base.path.resolve_keywords]>->(qw| [VAR_P7]/hosts |);
 mkdir $hosts_dir, 0750
     if defined $hosts_dir and not -d $hosts_dir;
 
-## group = the zenka user's group, setgid : the external zenka's link  ##
-## supervisor reads hosts/ [ link.records.list ] -- best-effort, a dir ##
-## owned by another user stays as it is                                ##
-my $zenka_gid
-    = ( CORE::getpwnam( <system.amos-zenka-user> // qw| protocol-7 | ) )[3];
+## group = the zenka user's group, setgid : the external zenka's link      ##
+## supervisor reads hosts/ [ link.records.list ] -- a dir owned by another ##
+## user stays as it is  the record group has its own key : keys.init_code  ##
+## rewrites system.amos-zenka-user to the invoking user in this console [  ##
+## live 2026-12-30 : records and dirs went to group taeki, external lost   ##
+## them ]                                                                  ##
+my $zenka_user = <host-edit.cfg.record_group_user> // qw| protocol-7 |;
+my $zenka_gid  = ( CORE::getpwnam($zenka_user) )[3];
+
+if ( not defined $zenka_gid ) {
+    <[base.logs]>->(
+        0, '<< host-edit configured zenka user not found : %s >>',
+        $zenka_user
+    );
+    return FALSE;
+}
 foreach my $dir ( grep {defined} $data_dir, $hosts_dir ) {
-    next if not -d $dir or not -o $dir or not defined $zenka_gid;
-    chown -1, $zenka_gid, $dir;
-    chmod 02750, $dir;
+    next if not -d $dir or not -o $dir;
+    if ( not chown -1, $zenka_gid, $dir ) {
+        <[base.logs]>->(
+            0,    '<< host-edit path group failed [ %s ] : %s >>',
+            $dir, <[base.str.os_err]>
+        );
+        return FALSE;
+    }
+    if ( not chmod 02750, $dir ) {
+        <[base.logs]>->(
+            0,    '<< host-edit path mode failed [ %s ] : %s >>',
+            $dir, <[base.str.os_err]>
+        );
+        return FALSE;
+    }
+    my $actual_gid = ( CORE::stat($dir) )[5];
+    if ( not defined $actual_gid or $actual_gid != $zenka_gid ) {
+        <[base.logs]>->(
+            0,
+            '<< host-edit path group failed [ %s ] : group did not stick >>',
+            $dir
+        );
+        return FALSE;
+    }
 }
 
 return TRUE;
 
-#,,.,,...,,,.,...,,,.,,.,,..,,,.,,,..,,..,,,.,..,,...,...,.,,,,,.,,..,..,,,,.,
-#N7NK5M4OFFRWETJNCXAH2T5RAL4IANL2O62ARMG2HDQ6I5XVLOTXZBGNYHONM66IE4FMZASEIPQJ6
-#\\\|LKIAJXDCGJ7C4RNEFK5SRA7C3SOGE6SPIBTQCGCFWZM3Z4IXUAZ \ / AMOS7 \ YOURUM ::
-#\[7]VTPOQBRN37O37BCGOA3LXI7NYNCXCJOGRZZPU52QT32Z2KRTLCCQ 7  DATA SIGNATURE ::
+#,,..,..,,,,,,.,.,,,,,,,,,.,,,,..,,,,,.,.,...,..,,...,...,,.,,,,,,.,.,..,,...,
+#OSXZHPNDDO4WUQH3XLSPSGEV3YRV2S2AVSWG6C6CB2GCR2J7U5UCIBBV6VLKCMIHW7RMF4PTEUNBO
+#\\\|HVZ2YRXGMXQLN6E7IIPR5RVTDQKAVPELMKDO6JRXUCU2CCDGHHE \ / AMOS7 \ YOURUM ::
+#\[7]J7VJXFIHEIJ3QXCHQEZ2MH4D7PZ6LP2Z5H2N5QCUVKLL6H56RIBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

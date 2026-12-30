@@ -37,6 +37,34 @@ if ( not -d $hosts_dir ) {
         $hosts_dir, <[base.str.os_err]> );
 }
 
+my $data_dir = $hosts_dir;
+$data_dir =~ s|/[^/]+$||;
+
+## initialization is not the only group boundary : every write repairs the ##
+## record dirs and refuses an unsuccessful group change. foreign dirs stay ##
+## untouched [ the invoking console user cannot own another user's dir ]   ##
+## the record group has its own key : keys.init_code rewrites              ##
+## system.amos-zenka-user to the invoking user in this console [ live      ##
+## 2026-12-30 : records and dirs went to group taeki, external lost them ] ##
+my $zenka_user = <host-edit.cfg.record_group_user> // qw| protocol-7 |;
+my $zenka_gid  = ( CORE::getpwnam($zenka_user) )[3];
+return ( FALSE, sprintf 'configured zenka user not found : %s', $zenka_user )
+    if not defined $zenka_gid;
+
+foreach my $dir ( $data_dir, $hosts_dir ) {
+    next if not -o $dir;
+    return ( FALSE, sprintf 'cannot set group %s on %s : %s',
+        $zenka_user, $dir, <[base.str.os_err]> )
+        if not chown -1, $zenka_gid, $dir;
+    return ( FALSE, sprintf 'cannot set mode 02750 on %s : %s',
+        $dir, <[base.str.os_err]> )
+        if not chmod 02750, $dir;
+    my $actual_gid = ( CORE::stat($dir) )[5];
+    return ( FALSE, sprintf 'configured group %s did not stick on %s',
+        $zenka_user, $dir )
+        if not defined $actual_gid or $actual_gid != $zenka_gid;
+}
+
 my $record_text = <[host-edit.record.encode]>->($envelope)
     // return ( FALSE, 'cannot encode host record' );
 
@@ -57,16 +85,25 @@ if ( not close($fh) ) {
 }
 
 ## group first : chmod after chown, a chown may clear mode bits ##
-my $zenka_gid
-    = ( CORE::getpwnam( <system.amos-zenka-user> // qw| protocol-7 | ) )[3];
-chown -1, $zenka_gid, $tmp_path if defined $zenka_gid;
+if ( not chown -1, $zenka_gid, $tmp_path ) {
+    my $err = <[base.str.os_err]>;
+    unlink $tmp_path;
+    return ( FALSE, sprintf 'cannot set group %s on %s : %s',
+        $zenka_user, $tmp_path, $err );
+}
 
-chmod 0640, $tmp_path
-    or do {
+chmod 0640, $tmp_path or do {
     my $err = <[base.str.os_err]>;
     unlink $tmp_path;
     return ( FALSE, sprintf 'chmod failed : %s', $err );
-    };
+};
+
+my $actual_gid = ( CORE::stat($tmp_path) )[5];
+if ( not defined $actual_gid or $actual_gid != $zenka_gid ) {
+    unlink $tmp_path;
+    return ( FALSE, sprintf 'configured group %s did not stick on %s',
+        $zenka_user, $tmp_path );
+}
 
 if ( not rename $tmp_path, $resolved_path ) {
     my $err = <[base.str.os_err]>;
@@ -81,8 +118,8 @@ unlink $legacy_path if defined $legacy_path and -f $legacy_path;
 
 return ( TRUE, undef );
 
-#,,,.,,,.,,..,,.,,,..,...,,,,,,..,..,,,,,,,..,..,,...,..,,.,.,.,,,,,.,...,.,,,
-#PYT4T3Z243PER2LC5EPDGM6ZFQWDFTCZZOAYB36IF3QNSKG2MG4LBQZD5LTBYAYNCQJ3LP6TLNXW2
-#\\\|CLBHQBK4E7VTKYPJ6VV5E6PGBRWAP5OZ5ZUFANYRUCKCYW33T6T \ / AMOS7 \ YOURUM ::
-#\[7]GHT6A7TWUUAXEICJ3IWXHKWC2JV3ZQ7JEXOP33GJH22IGZMJ5CAQ 7  DATA SIGNATURE ::
+#,,..,...,..,,,..,.,.,,,,,...,,.,,..,,...,,.,,..,,...,..,,,,,,.,,,,,.,,.,,,.,,
+#AG7ERBK3OOCVWKEF3E7NARHZ4OYOZQJYYCCDK6OSMKJBWDC7GKN4ZK2WC7QWHB5J7QVJBNV7MBPEK
+#\\\|QXBNSIRMJTGXG4G6OQP5XGGF52SEFUFOV7YLYCDFKUV6HFMP5JN \ / AMOS7 \ YOURUM ::
+#\[7]MWVPDPZOX7KILHRII3AP5SIVJFT5MYFSHAI25RPFNO5WSZTNZGCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

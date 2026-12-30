@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = host-edit.console.migrate-native
+# descr = json host records to native [ dry run default, -apply writes ]
+# param = [ -apply ]
+#
+# the console face of host-edit.cmd.migrate-native : the records are
+# written as the invoking unix user through host-edit.record.write, which
+# keeps the record dirs \ files at the zenka user's group
+
+my $params = shift // '';
+$params =~ s{^\s+|\s+$}{}g;
+if ( length $params and $params ne qw| -apply | ) {
+    print "\n  usage : migrate-native [ -apply ]\n\n";
+    return FALSE;
+}
+
+my $reply = <[host-edit.cmd.migrate-native]>->( { 'args' => $params } );
+my $text  = ref $reply eq qw| HASH | ? $reply->{'data'} // '' : '';
+$text =~ s{\n?\z}{\n};
+print "\n$text\n";
+
+return ( ref $reply eq qw| HASH |
+        and ( $reply->{'mode'} // '' ) ne qw| false | )
+    ? TRUE
+    : FALSE;
+
+#,,.,,.,,,..,,.,,,,,.,,.,,.,.,,,.,,.,,,.,,.,,,..,,...,...,...,.,,,,,.,,,.,,.,,
+#6UYMVF6JXSXW4S25SB2B5UGD6FCFJ4DSRNLZXNMBNWFHVFA3KHZOTOOINC5D6LPHBIBAYCWXBPLCW
+#\\\|NE53U22DM5PV4GXWDEXDJXKQ4SISW3OZQTZVHWFTI2OQVY42RMH \ / AMOS7 \ YOURUM ::
+#\[7]P7FNUU5V6NOSWOUITTPGNLC7I4O3AT2S6JLVCGMXIZ3ZTBHRXQAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

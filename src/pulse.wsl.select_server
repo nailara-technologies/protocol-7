@@ -22,7 +22,18 @@ if ( $args->{'host_prefer'} ) {
         = qx|$ip_bin -4 route show default 2>/dev/null|
         =~ m|^default\s+via\s+([\d.]+)|m;
     $gateway //= $host_ip;
-    if ( defined $gateway ) {
+    ## a host server that did not answer is skipped for a while : nothing ##
+    ## listening on 4713 hangs the probe until its timeout on every call  ##
+    ## [ live 2026-12-30 : 2 s per tts selection, wslg answered in 9 ms ] ##
+    state %host_quiet;    ## server -> { until, rhythm state } ##
+    my $quiet
+        = defined $gateway
+        ? $host_quiet{ sprintf qw| tcp:%s:4713 |, $gateway }
+        : undef;
+    if ( defined $quiet and time < $quiet->{'until'} ) {
+        $host_server = sprintf qw| tcp:%s:4713 |, $gateway;
+        $host_probed = TRUE;
+    } elsif ( defined $gateway ) {
         $host_server = sprintf qw| tcp:%s:4713 |, $gateway;
         my $host_info;
         {
@@ -31,8 +42,17 @@ if ( $args->{'host_prefer'} ) {
                 ->( $timeout, [qw| pactl info |] );
         }
         $host_probed = TRUE;
-        return { 'server' => $host_server, 'host' => TRUE }
-            if defined $host_info and length $host_info;
+        if ( defined $host_info and length $host_info ) {
+            delete $host_quiet{$host_server};
+            return { 'server' => $host_server, 'host' => TRUE };
+        }
+        my $entry = $host_quiet{$host_server} //= { 'rhythm' => {} };
+        my $delay = <[base.interval.next]>->(
+            {   'type'  => qw| pulse-host-quiet |,
+                'state' => $entry->{'rhythm'}
+            }
+        ) // 780;
+        $entry->{'until'} = time + $delay;
     }
 }
 
@@ -74,8 +94,8 @@ return {
     'host_server' => $host_server
 };
 
-#,,.,,,,.,..,,.,.,,.,,,.,,.,,,,.,,.,.,.,.,,.,,..,,...,...,..,,.,,,...,,..,.,,,
-#VZVZ4UHJ5QIQK55GRVSP75PN2JX3I74FEB6NGGJYRHRVVIPDPEQE6RCWLZIJEKNB42A7HKTJ5SISQ
-#\\\|OPP5AVCMYHPEOXC2RCQLFVBN4RPVJFWQ45YLJ4VPD62ZREUSCF6 \ / AMOS7 \ YOURUM ::
-#\[7]FBWYF4X4M3BJ7AJH7V4TANH5VQT6TOYGI5JJ6USCDX2P7QOV3OBQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,.,,,,,,,...,...,...,,..,..,,,..,..,,...,...,.,.,...,.,,,,,,,,,.,
+#IIYVT2NSLXKTJOZXIBRMEIDEVTY2N66ENDZ3NDQFY2NMDNGS3N4VS23U2B2SHGZDCK6ZZX7NPZA42
+#\\\|T2PQVNXAR5JPWGYV22SI4PGPZNRMMNAFBV6LS656P3THFBJFTQM \ / AMOS7 \ YOURUM ::
+#\[7]UHOTIXN72EQJHG3FHPW4LSCGKRD4AF3RDPVAXNW5HUVKPBBF52CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

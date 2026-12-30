@@ -26,7 +26,14 @@ return undef if not length $var_p7;
 my $hosts_dir = join( qw| / |, $var_p7, qw| host-edit hosts | );
 return \@found if not -d $hosts_dir;
 
-opendir( my $dir_h, $hosts_dir ) or return undef;
+opendir( my $dir_h, $hosts_dir ) or do {
+    my $list_error = <[base.str.os_err]>;
+    <[base.logs]>->(
+        0,          '<< link records : cannot open %s : %s >>',
+        $hosts_dir, $list_error
+    );
+    return undef;
+};
 my @files = sort { $a cmp $b } readdir($dir_h);
 closedir($dir_h);
 
@@ -93,8 +100,8 @@ foreach my $file (@files) {
 
 return \@found;
 
-#,,..,,,.,,.,,.,,,,,,,,..,...,,,.,,..,,.,,.,,,..,,...,...,..,,...,,,,,,.,,.,,,
-#OLCAEIEOYCTSD7T6XAD5OVDJH3DE7YHFYMTY7WO6LVW7QZOCNQRHFB2QI5JE5SVLMRT2L2M7V3IWW
-#\\\|RJPY2CKK3WXDHK6DW4XQBBZ6KNDTBUTMUBOHNOKGKXHBGF6EKWX \ / AMOS7 \ YOURUM ::
-#\[7]HBIQ43BHC6YAQXRK65NBTOBMIZTUPAT2KVPBHDPYE37DBVJPJCDQ 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,,..,,.,,,,.,,..,,..,.,.,.,,,,,,,..,,...,...,.,,,,..,,..,,.,,..,,
+#4KZRIV6XGOOKYU2CMV7M655LEA6MYUXNOVY4Z554L2MB5VSOI64BRJORKNIELF3TG4JVQIUZ6T4YC
+#\\\|Y5RMGIQ7WDP222XHLHI7L75LDQDGNI3PRLOLTMYMTUYUU2XTQSS \ / AMOS7 \ YOURUM ::
+#\[7]IHPITTFZPYY7J46H66RFGGXJNMUB3XOYO2B2BUKRW6TVVVE5DUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

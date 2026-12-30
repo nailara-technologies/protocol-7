@@ -15,12 +15,13 @@ plugins.load = plugin.host-edit.registry plugin.host-edit.actions
 [load_plugins:<plugins.load>]
 
 ## console commands come from form.* [ start, show-form, browse,
-## test-secret-roundtrip ] -- 'p7-host-edit commands' lists them [ the
-## p7-<zenka> link is installed on this zenka's v7-zenki start ; until
-## then : 'bin/Protocol-7 host-edit <cmd>' ].  same deliberately narrow
-## access list as user-edit : this console's only reason to be reachable
-## is char-add, the no-tty form driver
-access.cmd.usr.cube  =  commands heart working verify-instance char-add validate
+## test-secret-roundtrip ] and host-edit.cmd.* [ migrate-native ] --
+## 'p7-host-edit commands' lists them [ the p7-<zenka> link is installed
+## on this zenka's v7-zenki start ; until then : 'bin/Protocol-7
+## host-edit <cmd>' ].  the access list admits the no-tty form driver,
+## validation and legacy-record migration
+access.cmd.usr.cube  =  commands heart working verify-instance char-add validate \
+                        migrate-native
 
 modules.load  =  auth.client net protocol io.unix ui terminal editor \
                                  crypt.C25519 ascii.frame format.yaml \
@@ -44,6 +45,10 @@ modules.load  =  auth.client net protocol io.unix ui terminal editor \
 ## invocation by the parser                                              ##
 system.auth-user = <host-edit.auth_name>
 
+## the service user whose group reads the host records [ external ] -- not ##
+## system.amos-zenka-user, which keys.init_code rewrites in this console   ##
+host-edit.cfg.record_group_user = protocol-7
+
 [base.net.connect:'unix']
 
 ## authenticates as Unix user above, not via cube session id --   ##
@@ -60,8 +65,8 @@ system.auth-user = <host-edit.auth_name>
 ## per-command, not per-zenka, because 'commands' and 'describe' must print ##
 ## and exit                                                                 ##
 
-#,,,,,..,,,,.,,,,,.,,,.,.,,..,,.,,.,.,,..,...,..,,...,...,..,,,..,.,,,.,.,,,,,
-#YFYEBXXO727EUOJT2RXXFQESZT5HV3GBNLWI3UJPJO5KB7QODGE55RUFIHDPRIT6D6JUSNTGQM57M
-#\\\|KGJAUDY3FZO2DTW6BDJ3PZXFIQWINTUHGTRAJU4PG2OVBITRS62 \ / AMOS7 \ YOURUM ::
-#\[7]BPEODLT4Z432TSCDGBD27EM56CFIRCACRHBFVK3L3MV5G54ZQKBI 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,.,,,..,,.,,,.,.,.,,,,..,..,,,,.,..,,...,...,.,,,,..,.,.,,,.,..,,
+#GNMOG2UL4OH4KQDUMDKYKRSA6LODAGMT7E2RFZCMSH3FLZDKHENDBP3ACSJKT5DHYKHQF4ABAHZZM
+#\\\|OFJZ7CWXA2V2BFSRHMIR3P6JHDNTZHKGGKBETMJHBTPSBFGJIKT \ / AMOS7 \ YOURUM ::
+#\[7]XYUUXWPR62UPPGBSAVBS4E6DI27TQDY3IEQZQRTXHEN2LYCJA6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
