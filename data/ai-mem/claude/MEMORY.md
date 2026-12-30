@@ -5,6 +5,12 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
+- [remote-root-ssh-restart-authorized](feedback-remote-root-ssh-restart-authorized.md) — NEVER ASK : deploy our updates to the servers, pull + restart + teardown with live websites included ; root@ ssh to all
+- [refusal-is-no-rule](feedback-refusal-is-no-rule.md) — MEMORY.md is signed + committed with its notes ; a refused step is fixed, never made a rule
+- [oracle-pattern-engine](project-2026-12-30-oracle-pattern-engine.md) — idea : pattern engine + model as intuition [ context = magnet ] + harmonic visualizer
+- [workbench-zenka](project-2026-12-30-workbench-zenka.md) — decided : workbench zenka manages the scratchpad [ lifecycle, ownership, backup + sync ], later desktop sessions
+- [config-ownership-epoch-reinstall](project-2026-12-30-config-ownership-epoch-reinstall.md) — design : key ownership, profiles, time as validator, epoch reinstall + overlay, local change comments
+- [handover-2026-12-30-night](project-2026-12-30-handover-night.md) — NEWEST : kimi 129 to review, grab 33r4poxalwxiwnq, open list + console notes
 - [amiga-layers-depth-upgrade](project-2026-12-27-amiga-layers-depth-upgrade.md) — vision : Amiga sprite \ BOB \ collision layering as layered 3D in-place network ui, alpha = 5th sub-bit
 - [kitten-relight-renders](project-2026-12-27-kitten-relight-renders.md) — NEWEST : kitten style transfer, 24 steps cfg 6, template kitten.relight-goa, batch dry-run ready
 - [create-litter-growth-ui](project-2026-12-27-create-litter-growth-ui.md) — create litter : kittens grow in stages, attributes defined at pauses, then depart into the network as agents
@@ -91,7 +97,6 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [sign-amend-before-commit-drops-version](feedback-sign-amend-before-commit-drops-version.md) — p7_sign op amend before the commit exists rewinds the version, hook refuses : use op new + ..
 - [warn-dont-restrict-user-choices](feedback-warn-dont-restrict-user-choices.md) — user-facing tools : support every reasonable usage form, WARN on weak choices, never refuse them [ ..
 - [inline-code-security-graceful](feedback-inline-code-security-graceful.md) — RCM \ NCW : inline C stays user-workable, security layers graceful + always functional, strict only for key holders
-- [remote-root-ssh-restart-authorized](feedback-remote-root-ssh-restart-authorized.md) — 2026-10-21 : root@ ssh to the four servers [ srv-U F V A : Host aliases in ~/.ssh/config, label = ..
 - [token-budget-pacing-early-week](feedback-token-budget-pacing-early-week.md) — pace token use from the START of the 7-day window ; delegate low-risk work, never leave a real defect ..
 - [infrastructure-improvements-early](feedback-infrastructure-improvements-early.md) — Taeki 2026-11-23 : workflow \ substrate improvements [ async runs, wake-ups, event paths ] pay off ..
 - [init-code-runs-before-drop-privs](feedback-init-code-runs-before-drop-privs.md) — init_code runs BEFORE root.drop_privs : $ENV{HOME} \ getpwuid resolve as the launching user ; use a ..
@@ -232,4 +237,16 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 #7MMLVVFNJPCO2S2NVOXFHN4FISOJBDHTJYV44424XPOBKOOBJ5CQKQO7O6MUERVHITZJYHPKJSXRM
 #\\\|R3XDY447XTKVKGQWKMDFIHN7UNBP7FI62YBX45CXQO3NFEFX2BN \ / AMOS7 \ YOURUM ::
 #\[7]I5LIQMHPO35V53J4TQFPLEMDVKCCEHLXPCAQRYR5U2RY53LBR2DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [replies-are-protocol](feedback-replies-are-protocol.md) — decorations are information when readers know them [ colours = log level ] : never an undeclared addition inside a reply value
+- [usage-bonus-until-jan-3](project-2026-12-29-usage-bonus-until-jan-3.md) — 2x usage bonus until 2027-01-03 : shown 7d percent left is worth more, pace with the larger budget
+- [durable-scratch-in-data-scratchpad](feedback-durable-scratch-in-data-scratchpad.md) — /tmp scratchpad dies on reboot : rules block = data/scratchpad/ready-tasks/rules.md, durable session files in data/scratchpad/claude/
+- [mcp-restart-kills-dispatched-runs](feedback-mcp-restart-kills-dispatched-runs.md) — a /mcp reconnect ends claude_dispatch runs silently : check open runs before asking for one, check their .out after
+- [use-window-tokens-before-reset](feedback-use-window-tokens-before-reset.md) — near the weekly reset unused 5h capacity is lost : fill the current window with parallel runs, 'share over' is no stop signal then
+- [dev-environment-for-models](project-2026-12-29-dev-environment-for-models.md) — direction : tools that remove repeated manual steps, generic + p7c-reachable for every model
+
+#,,.,,.,.,,.,,,.,,..,,,,,,,,,,.,.,,.,,,,,,.,.,..,,...,.,,,..,,,..,...,,,,,.,.,
+#62YDQAEZGU62RNV6JG55VHNCX5BWNADJ3RVMVUOO4MLIJFYCSHW4Y32GNKEGDWWMUVKDJP3SHDD7Y
+#\\\|KH3WEGKAPMUYRNSDSHBWPKI3A3PORF2DPYNPABNEQM6BPRE42Q3 \ / AMOS7 \ YOURUM ::
+#\[7]KMLVF2D4YUUC2NJJ5WRJDGKUSGACJI4LFLSEIERVMDKBEZNJAABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
