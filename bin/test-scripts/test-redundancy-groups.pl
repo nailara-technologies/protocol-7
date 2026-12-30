@@ -16,7 +16,8 @@ use AMOS7::N7FS                  qw| make_dirs |;
 use AMOS7::N7FS::Keys            qw| root_open |;
 use AMOS7::N7FS::RedundancyView  qw| redundancy_view |;
 use AMOS7::RedundancyMap::Groups qw| build_group_view group_rectangles
-    render_treemap format_group_table GROUP_WIDTH GROUP_HEIGHT GROUP_LEGEND |;
+    render_treemap format_group_table format_group_overview
+    overview_records GROUP_WIDTH GROUP_HEIGHT GROUP_LEGEND |;
 
 require "$FindBin::RealBin/fixtures/n7fs/helpers.pl";
 
@@ -269,6 +270,85 @@ ok( $large_rect->{'width'} * $large_rect->{'height'}
     );
 }
 
+## folders open level by level, a chain of single folders at once
+my $number = 0;
+my $file   = sub {
+    my ( $folder, $size, %more ) = @ARG;
+    return {
+        qw| id |      => sprintf( '%s%s', 'E' x 74, 'AA' . chr 65 + $number ),
+        qw| name |    => 'file-' . $number++,
+        qw| size |    => $size,
+        qw| folder |  => $folder,
+        qw| wanted |  => 2,
+        qw| present | => 2,
+        %more,
+    };
+};
+my @tree = (
+    $file->( qw| /top/only/one |,      10 ),
+    $file->( qw| /top/only/one/deep |, 20, qw| present 0 unchecked 2 | ),
+    $file->( qw| /top/only/two |,      40, qw| present 0 unchecked 1 | ),
+    $file->( qw| /top/only/onework |,  5 ),
+);
+my $level = build_group_view(
+    qw| pieces | => \@tree,
+    qw| by |     => qw| folder |
+);
+my %area = map { $ARG->{'name'} => $ARG } $level->{'records'}->@*;
+ok( join( ' ', sort keys %area ) eq
+        '/top/only/one/. /top/only/one/deep /top/only/onework /top/only/two',
+    'folder areas split until they show, a folder keeps its own files apart'
+) or say join ' ', sort keys %area;
+ok( $area{'/top/only/one/deep'}{'state'} eq qw| unchecked |
+        && $area{'/top/only/one/deep'}{'unchecked_bytes'} == 40
+        && $area{'/top/only/one/deep'}{'missing_bytes'} == 0,
+    'copies seen by an over-age check are unchecked, not missing'
+);
+ok( $area{'/top/only/two'}{'state'} eq qw| missing |
+        && $area{'/top/only/two'}{'unchecked_bytes'} == 40
+        && $area{'/top/only/two'}{'missing_bytes'} == 40,
+    'a copy no check ever saw stays missing beside an unchecked one'
+);
+my $inside = build_group_view(
+    qw| pieces | => \@tree,
+    qw| by |     => qw| folder |,
+    qw| open |   => qw| folder//top/only/one |
+);
+ok( $inside->{'kind'} eq qw| groups | && $inside->{'records'}->@* == 2,
+    'an opened folder shows its own level, not its name neighbours'
+);
+my $files = build_group_view(
+    qw| pieces | => \@tree,
+    qw| by |     => qw| folder |,
+    qw| open |   => qw| folder//top/only/one/. |
+);
+ok( $files->{'kind'} eq qw| pieces |
+        && $files->{'records'}->@* == 1
+        && build_group_view(
+        qw| pieces | => \@tree,
+        qw| by |     => qw| folder |,
+        qw| open |   => $files->{'records'}[0]{'path'}
+        )->{'kind'} eq qw| cells |,
+    'the files of a folder open to pieces and their cells'
+);
+my $many = overview_records(
+    [   map {
+            {
+                qw| name |       => "n$ARG",
+                    qw| path |   => "p$ARG",
+                    qw| extent | => $ARG,
+                    qw| pieces | => 1
+            }
+        } 1 .. 40
+    ]
+);
+ok( $many->@* == 25
+        && $many->[0]{'key'} eq qw| a |
+        && $many->[-1]{'name'} eq '16 more'
+        && $many->[-1]{'extent'} == 136
+        && format_group_overview($many)->@* == 26,
+    'the overview keeps the largest records and sums up the others'
+);
 my $table = format_group_table( $category->{'records'} );
 ok( $table->[0]        =~ m|copies wanted|
         && $table->[0] =~ m|copies present|
@@ -434,9 +514,11 @@ ok( $text !~ m|\e| && $text !~ m|\Q@{[GROUP_LEGEND]}\E|,
     = cli( ['vp'], 'redundancy', '-root-key', $root_file, '-groups' );
 ok( $rc == 0
         && $picture =~ m|^: \Q@{[GROUP_LEGEND]}\E$|m
-        && $picture =~ m|^: path\s+name\s+present bytes|m
-        && $picture =~ m|^: [-+.* ]{60}$|m,
-    'default group command prints the fixed picture and plain figures'
+        && $picture =~ m|^:\s+space\s+files\s+missing\s+unchecked|m
+        && $picture =~ m|^: a\s+21\.0 KB\s+2\s+10\.0 KB\s+-\s+-\s+double$|m
+        && $picture =~ m|^: holder one : checked \d{4}-\d\d-\d\d : 0 days|m
+        && $picture =~ m|^: [-+.*?ab ]{60}$|m,
+    'default group command prints checks, picture and largest areas'
 ) or say $picture;
 
 ( $rc, my $type_out )
@@ -529,8 +611,8 @@ ok( snap_equal(
 
 done();
 
-#,,,,,,,.,,.,,.,,,,,,,,,.,.,,,,,,,,..,,.,,.,,,..,,...,...,...,,,,,,.,,,..,,,,,
-#AAJ7ICZYVFJK4IUPWIFKHQADPZO6SNW4VI2N5FHT3INZ5QRQNQJEI4EWPHNJT5LN3QL3KSGC2M2VY
-#\\\|JEBY5KHHU5I6BLP7ROXCW6KCWMOIOIPBJ52JFHPZ6JPWGIFGMJJ \ / AMOS7 \ YOURUM ::
-#\[7]2LKYV74OHB7BCYW2BHIAN6DPCZB2TCZ7WBLFWRLK34QFBMRYDCBY 7  DATA SIGNATURE ::
+#,,,.,..,,...,.,,,,,,,,,.,,.,,..,,..,,,.,,,,.,..,,...,...,.,,,..,,,,,,..,,..,,
+#LKUK7U7LCXMWFAPMWGTUUHZNAMKX2EVL67TG6NQXXDKZ62AJF5V4EJURZ27UDYB3BEO74QWUIS2R2
+#\\\|RIOZ3NE64ABPHTMCP4FIOCOLZKUBWL6JGS6ZNI5SWEZLBRE7K2V \ / AMOS7 \ YOURUM ::
+#\[7]LILJXVOZDIKV6ERLJR7QUO5THBBHTE5U7WO3CJAPQHSHLLTALQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

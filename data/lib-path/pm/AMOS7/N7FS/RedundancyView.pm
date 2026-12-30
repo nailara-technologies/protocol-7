@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.J24DECI |;
+our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.QPMUISA |;
 
 @EXPORT_OK = qw| redundancy_view |;
 
@@ -142,7 +142,53 @@ sub _copies_local {
         $status->{$name}{'nodes'}         = {};
         $copies->{$ARG}{ $h->{'domain'} } = TRUE foreach keys %covered;
     }
-    return ( $registered, $copies, $status, \%checked );
+    my ( $checks, $lapsed )
+        = _lapsed_copies( \%opt, $registered, $status, \%checked );
+    return ( $registered, $copies, $status, \%checked, $checks, $lapsed );
+}
+
+## a check that is over age counts no copy, but its signed receipt and the ##
+## covered cache still say what the holder had : 'unchecked', not missing  ##
+sub _lapsed_copies {
+    my ( $opt, $registered, $status, $checked ) = @ARG;
+    my ( %checks, %lapsed );
+    foreach my $name ( sort keys %{$registered} ) {
+        my $h = $registered->{$name};
+        next if $h->{'role'} ne qw| durable |;
+        my $check = $checks{$name} = {
+            qw| domain | => $h->{'domain'},
+            qw| time |   => $checked->{$name} // 0,
+            qw| state |  => qw| fresh |,
+        };
+        next if defined $status->{$name}{'covered_set'};
+        $check->{'state'} = qw| void |;
+        next if $checked->{$name};
+        my $receipt
+            = AMOS7::N7FS::Placement::receipt_known( $opt->{'host_dir'},
+            $opt->{'root'}, $h->{'spec'} );
+        $check->{'state'} = qw| never |;
+        next if not defined $receipt;
+        $check->{'time'}  = _checked_time($receipt);
+        $check->{'state'} = qw| void |;
+        next
+            if ( $status->{$name}{'state'} // '' ) eq 'rolled back'
+            or not defined $receipt->{'covered'};
+        my $cache
+            = AMOS7::N7FS::Placement::_covered_cache_read( $opt->{'host_dir'},
+            $h->{'spec'}, $opt->{'root'}{'root_id'} );
+        next
+            if ref $cache ne qw| HASH |
+            or ( $cache->{'digest'} // '' ) ne $receipt->{'covered'};
+        ## a readable map drops what the holder no longer lists ##
+        my $nodes = $status->{$name}{'nodes'};
+        my $all   = ref $nodes ne qw| HASH | || !%{$nodes};
+        $check->{'state'} = qw| lapsed |;
+        $lapsed{$name} = {
+            map  { $ARG => TRUE }
+            grep { $all or exists $nodes->{$ARG} } @{ $cache->{'covered'} }
+        };
+    }
+    return ( \%checks, \%lapsed );
 }
 
 sub _entry_categories {
@@ -178,9 +224,9 @@ sub _place_map {
 }
 
 sub _index_pieces {
-    my ( $opt, $nodes, $members, $have, $definitions, $disk_root, $disk,
-        $host_dir )
-        = @ARG;
+    my ($opt,         $nodes,     $members, $have, $unsure,
+        $definitions, $disk_root, $disk,    $host_dir
+    ) = @ARG;
     require AMOS7::N7FS::Store;
     my @meta = AMOS7::N7FS::Store::meta_entries(
         %{$opt},
@@ -228,6 +274,8 @@ sub _index_pieces {
         } @categories;
         my %places = map { $ARG => TRUE }
             keys %{ $have->{ $categories[0] }{$address} // {} };
+        my @unchecked = sort grep { not $places{$ARG} }
+            keys %{ $unsure->{$address} // {} };
         push @pieces,
             {
             qw| id |      => $checksum,
@@ -238,14 +286,35 @@ sub _index_pieces {
             qw| size |    => exists $nodes->{$address}
             ? $nodes->{$address}{'size'}
             : $latest->{'size'} // 0,
-            qw| wanted |          => $wanted,
-            qw| present |         => scalar keys %places,
-            qw| categories |      => \@categories,
-            qw| category_wanted | => \%category_wanted,
-            qw| places |          => [ sort keys %places ],
+            qw| wanted |           => $wanted,
+            qw| present |          => scalar keys %places,
+            qw| categories |       => \@categories,
+            qw| category_wanted |  => \%category_wanted,
+            qw| places |           => [ sort keys %places ],
+            qw| unchecked |        => scalar @unchecked,
+            qw| places_unchecked | => \@unchecked,
             };
     }
     return \@pieces;
+}
+
+sub _category_counts {
+    my ( $nodes, $members, $have, $unsure, $copies ) = @ARG;
+    my %count = map { $ARG => 0 } qw| missing surplus balanced unchecked |;
+    foreach my $address ( keys %{$members} ) {
+        my $wanted  = exists $nodes->{$address} ? $copies : 0;
+        my $present = $have->{$address} // {};
+        my $count   = scalar keys %{$present};
+        my $lapsed  = scalar grep { not $present->{$ARG} }
+            keys %{ $unsure->{$address} // {} };
+        $count{
+              $count > $wanted            ? qw| surplus |
+            : $count == $wanted           ? qw| balanced |
+            : $count + $lapsed >= $wanted ? qw| unchecked |
+            :                               qw| missing |
+        }++;
+    }
+    return { qw| nodes | => scalar keys %{$members}, %count };
 }
 
 sub redundancy_view {
@@ -262,9 +331,16 @@ sub redundancy_view {
         qw| disk |      => $disk,
         qw| disk_root | => $disk_root,
     );
+    my $stage
+        = ref $opt{'stage'} eq qw| CODE | ? $opt{'stage'} : sub {return};
+    my $with_maps = $opt{'maps'} // TRUE;
+    $stage->('reading the disk state');
     my ( $id, $nodes, undef, $definitions )
         = AMOS7::N7FS::Placement::_disk_nodes(%read);
-    my ( $holders, undef, $status, $checked ) = _copies_local(%read);
+    $stage->('reading the holder records');
+    my ( $holders, undef, $status, $checked, $checks, $lapsed )
+        = _copies_local(%read);
+    $stage->('counting copies');
     my $filter
         = AMOS7::N7FS::Placement::run_filter(
         { qw| only_category | => $opt{'category'}, },
@@ -317,17 +393,32 @@ sub redundancy_view {
         }
     }
 
+    my %unsure;
+    foreach my $name ( sort keys %{$lapsed} ) {
+        my $domain = $holders->{$name}{'domain'};
+        $unsure{$ARG}{$domain} = TRUE
+            foreach grep { exists $nodes->{$ARG} } keys %{ $lapsed->{$name} };
+    }
+
     my %domains;
     push @{ $domains{ $holders->{$ARG}{'domain'} } }, $ARG
         foreach keys %{$holders};
+    $stage->('building the signed maps') if $with_maps;
     my @global_places
-        = map { _place_map( $root, \%actual, $domains{$ARG}, undef ) }
-        sort keys %domains;
+        = $with_maps
+        ? map { _place_map( $root, \%actual, $domains{$ARG}, undef ) }
+        sort keys %domains
+        : ();
     @global_places = ( _place_map( $root, \%actual, [], undef ) )
-        if not @global_places;
+        if $with_maps and not @global_places;
 
     my %categories;
     foreach my $category ( sort keys %members ) {
+        $categories{$category}
+            = _category_counts( $nodes, $members{$category},
+            $have{$category}, \%unsure,
+            $definitions->{$category}{'copies'} // 1 );
+        next if not $with_maps;
         my %place_maps = map {
             $ARG => _place_map( $root, \%actual, $domains{$ARG}, $category )
         } sort keys %domains;
@@ -350,22 +441,8 @@ sub redundancy_view {
             qw| key |    => $root->{'keys'},
             qw| pieces | => \@pieces,
         );
-        my ( $missing, $surplus, $balanced ) = ( 0, 0, 0 );
-        foreach my $address ( sort keys %{ $members{$category} } ) {
-            my $wanted
-                = exists $nodes->{$address}
-                ? $definitions->{$category}{'copies'} // 1
-                : 0;
-            my $count = scalar keys %{ $have{$category}{$address} // {} };
-            $missing++  if $count < $wanted;
-            $surplus++  if $count > $wanted;
-            $balanced++ if $count == $wanted;
-        }
         $categories{$category} = {
-            qw| nodes |         => scalar keys %{ $members{$category} },
-            qw| missing |       => $missing,
-            qw| surplus |       => $surplus,
-            qw| balanced |      => $balanced,
+            %{ $categories{$category} },
             qw| map |           => merge_maps(@places),
             qw| balance |       => balance( \@places, $should ),
             qw| place_maps |    => \%place_maps,
@@ -375,25 +452,29 @@ sub redundancy_view {
             },
         };
     }
+    $stage->('reading names and sizes') if $opt{'index'};
     my $pieces
         = $opt{'index'}
-        ? _index_pieces( \%opt, $nodes, \%members, \%have, $definitions,
-        $disk_root, $disk, $host_dir )
+        ? _index_pieces(
+        \%opt,        $nodes,     \%members, \%have, \%unsure,
+        $definitions, $disk_root, $disk,     $host_dir
+        )
         : [];
     return {
         qw| disk |       => $disk,
         qw| holders |    => $holders,
         qw| categories | => \%categories,
-        qw| map |        => merge_maps(@global_places),
-        qw| pieces |     => $pieces,
-        qw| places |     => [ sort keys %domains ],
+        qw| checks |     => $checks,
+        $with_maps ? ( qw| map | => merge_maps(@global_places) ) : (),
+        qw| pieces | => $pieces,
+        qw| places | => [ sort keys %domains ],
     };
 }
 
 1;
 
-#,,.,,.,,,...,...,,..,,..,,,,,..,,...,...,,..,..,,...,...,,,,,,..,...,,,,,,,.,
-#NJEROKDZPFDDJSWMUAFI3SY7W4MNWZ32VAH4J4KWLDVISVLZED2RVRV5JKSCYJSBZAY4MI4VRMPPU
-#\\\|R4KWNOBGIUOEWNLRRDDKAXF5GWUZPR7JFDQVH73FZMW3HA4TDWE \ / AMOS7 \ YOURUM ::
-#\[7]6BSA5NFDGSCN6V4N6AJSIDVFV2NFLVJUU2C5GH77RIFAORZM64CI 7  DATA SIGNATURE ::
+#,,..,.,.,...,,..,.,,,...,,.,,.,.,,..,,,,,,,.,..,,...,..,,...,,,.,...,,..,,.,,
+#5453QI34L6WGEIFEHF2ZBGU6CPMHZFVMG3LGP7OOYYNHA3LXEFM46K7DMTIUQ42UJ3KVNRIC3PVXM
+#\\\|UUZAWNEPTYQN7VWJVVAGITJVYS2AKTANJNHPZWL2RHCTEMNUYNI \ / AMOS7 \ YOURUM ::
+#\[7]7WLUBZMLLD3Q27Q3K5IEDVKGIT4P5JX3NNOKSERTEUDN7BSLZSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

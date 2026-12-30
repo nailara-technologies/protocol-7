@@ -112,6 +112,7 @@ of their section, never below the signature. handovers and finished work belong 
 - [use-window-tokens-before-reset](feedback-use-window-tokens-before-reset.md) — near the weekly reset unused 5h capacity is lost : fill the current window ..
 
 ## IN PROGRESS
+- [data-order-redundancy-first](project-2026-12-30-data-order-redundancy-first.md) — Taeki : redundancy first, then index + categories, then contextual n7fs trees
 - [oracle-pattern-engine](project-2026-12-30-oracle-pattern-engine.md) — idea : pattern engine + model as intuition [ context = magnet ] + harmonic visualizer
 - [workbench-zenka](project-2026-12-30-workbench-zenka.md) — decided : workbench zenka manages the scratchpad [ lifecycle, ownership, backup + sync ], later desktop sessions
 - [config-ownership-epoch-reinstall](project-2026-12-30-config-ownership-epoch-reinstall.md) — design : key ownership, profiles, time as validator, epoch reinstall + overlay, local change comments
@@ -159,8 +160,8 @@ of their section, never below the signature. handovers and finished work belong 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,...,,,,,..,,.,.,,,,,.,.,.,.,,,,,..,,.,.,..,,...,...,,.,,,..,.,.,,.,,...,
-#TBMPG2NV6HJ6T3JUSPL2XAQKNXQ6ADSQEE6NU6EQ5XAJ3C4VAF3GYKIXFEQCC4P4VTOGAND2DUHN4
-#\\\|VVNBAD3TY66UGHBW2FH6SMP66R3PTGUDQXUZDEIMFAO2HTRGZOK \ / AMOS7 \ YOURUM ::
-#\[7]4CEGTZ6OWOVBWRPISQMHX2F5ERAX2243FTZAUZYIPZYGRMZVLMAY 7  DATA SIGNATURE ::
+#,,,.,...,,..,,,.,,,,,,,.,,.,,,,.,,.,,..,,.,,,..,,...,..,,...,,,,,..,,..,,.,.,
+#3QEHY76D36Z4WN52QTWMEYDJ6FSAZOIH5XXJKC2X6O7I5KPUAO7P5FHZLCIPXSI3A5L5FDFG6AI6G
+#\\\|UNWQNG2SUIQDF2CWXKNM5XYA3CD7TCNLLQ2WP76JKMLEXTJFXGD \ / AMOS7 \ YOURUM ::
+#\[7]K243RWICCBCIAGOTXBHP4BL47GUE3QJOXXU3IR5XTN77VA6JJUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

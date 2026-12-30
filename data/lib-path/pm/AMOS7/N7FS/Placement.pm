@@ -18,7 +18,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.YFJ5NRY |;
+our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.IOWRHVA |;
 
 @EXPORT_OK = qw| holders_load holders_save holders_config holders_parse
     registry_path holder_add holder_remove receipt_write receipt_fresh
@@ -658,7 +658,9 @@ sub receipt_write {
     return $payload;
 }
 
-sub receipt_fresh {
+## the signed receipt of a holder at any age : it tells when a holder was ##
+## last checked, only a fresh one [ below ] counts copies                 ##
+sub receipt_known {
     my ( $host_dir, $root, $spec, $now ) = @_;
     my $root_id = $root->{'root_id'};
     my $bytes   = read_file( _receipt_path( $host_dir, $spec, $root_id ) );
@@ -681,6 +683,13 @@ sub receipt_fresh {
     return undef if $r->{'time'} !~ m|\A\d+\z|;
     $now = n7fs_now( $host_dir, $root_id, $now );
     return undef if $r->{'time'} > $now + $RECEIPT_SKEW;
+    return $r;
+}
+
+sub receipt_fresh {
+    my ( $host_dir, $root, $spec, $now ) = @_;
+    $now = n7fs_now( $host_dir, $root->{'root_id'}, $now );
+    my $r = receipt_known( $host_dir, $root, $spec, $now ) // return undef;
     return undef if $now - $r->{'time'} > $RECEIPT_AGE;
     return $r;
 }
@@ -1626,8 +1635,8 @@ sub holder_prune {
 
 1;
 
-#,,,.,.,,,,..,...,,,.,,..,.,.,,,,,,,.,,.,,,,,,..,,...,..,,...,,.,,..,,.,.,.,,,
-#JYSTG6GIRW5C7BTTFVLJISYHZZ6CEMCW5YKNNRJXAXYJZU66XFYGNBPX2VXERTUQKIZQW3O4JGLTA
-#\\\|7OZCPHGYPFTSGQZOWNWCSQ5EKUCCAAEKDWOLRYKIL4Z4QCSI64O \ / AMOS7 \ YOURUM ::
-#\[7]TGPV6TSTS5FS4OVSC3UCJW2S3MGO4535RCJC3RLJB3NIZXMRMWDQ 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,..,,.,,,,,.,...,,,.,,..,,,.,,..,..,,...,...,...,,,.,..,,...,,.,,
+#7MIBWX56W635AK5PLQ57XMULE55SKLMDAAQSYJBWMCUNPDIJLEAONPLB7VJ53OFQKLGDSUH4GCXWY
+#\\\|VHZOAJ3Y7Q6UZ26RIVXWFPNGAHFPRJMSZF67PYJD3F2DTOPP4S6 \ / AMOS7 \ YOURUM ::
+#\[7]PWW75ZQM4ISGYAMWTJ5JH55GDTBR4KL7GBNGFP7A2ROWLVUYJKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

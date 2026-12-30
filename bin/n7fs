@@ -208,7 +208,10 @@ use warnings;
 ##                 [ -map ] [ -places ]  terminal picture ; -places needs -map
 ##                 [ -groups ] [ -by category|type|place|folder ] [ -disk <d> ]
 ##                 [ -open <group path> ] [ -text ]  grouped space view ; reads
-##                 index names and sizes, never content ; -text omits picture
+##                 index names and sizes, never content ; the largest areas
+##                 with a picture, -text : every group with exact figures.
+##                 'unchecked' : the last holder-check is over age, its record
+##                 still lists the copy ; folders open level by level
 ##                 locally recorded copies as redundancy maps ; reads only
 ## n7fs place <disk> -root-key <key> [ -dry-run ] [ -no-check ]
 ##                 [ -only-category <a,b> ] [ -only-holder <a,b> ]
@@ -3170,6 +3173,30 @@ sub _redundancy_place_pictures {
     return;
 }
 
+## when each holder was last checked, before any figure that rests on it ##
+sub _redundancy_checks {
+    my $view = shift;
+    require AMOS7::NTIME;
+    my %text = (
+        qw| fresh |  => 'counted',
+        qw| lapsed | => 'over age, its copies show as unchecked',
+        qw| void |   => 'the check does not match, no copy counted',
+        qw| never |  => 'never checked, no copy counted',
+    );
+    foreach my $name ( sort keys $view->{'checks'}->%* ) {
+        my $check = $view->{'checks'}{$name};
+        my $when  = '';
+        if ( $check->{'time'} ) {
+            my $unix = AMOS7::NTIME::ntime_to_unix( $check->{'time'} );
+            my ( undef, undef, undef, $day, $month, $year ) = localtime $unix;
+            $when = sprintf 'checked %04d-%02d-%02d : %d days ago : ',
+                $year + 1900, $month + 1, $day, ( time - $unix ) / 86400;
+        }
+        say_line("holder $name : $when$text{ $check->{'state'} }");
+    }
+    return;
+}
+
 sub _redundancy_groups {
     my $view   = shift;
     my $groups = AMOS7::RedundancyMap::Groups::build_group_view(
@@ -3184,6 +3211,9 @@ sub _redundancy_groups {
         : "groups by $groups->{'by'}";
     say_line("$title : $groups->{'kind'}");
     if ( not $o{'text'} ) {
+        $groups->{'records'}
+            = AMOS7::RedundancyMap::Groups::overview_records(
+            $groups->{'records'} );
         if ( $groups->{'records'}->@* ) {
             say_line($ARG)
                 foreach AMOS7::RedundancyMap::Groups::render_treemap(
@@ -3193,10 +3223,16 @@ sub _redundancy_groups {
             say_line( AMOS7::RedundancyMap::Groups::GROUP_LEGEND() );
         }
     }
-    say_line($ARG)
-        foreach AMOS7::RedundancyMap::Groups::format_group_table(
-        $groups->{'records'} )->@*;
-    say_line( 'read only : owner action : n7fs reclaim '
+    my $table
+        = $o{'text'}
+        ? \&AMOS7::RedundancyMap::Groups::format_group_table
+        : \&AMOS7::RedundancyMap::Groups::format_group_overview;
+    say_line($ARG) foreach $table->( $groups->{'records'} )->@*;
+    say_line( "open one : -open '" . $groups->{'records'}[0]{'path'} . "'" )
+        if not $o{'text'}
+        and $groups->{'records'}->@*
+        and $groups->{'kind'} eq qw| groups |;
+    say_line( 'read only : to act : n7fs reclaim '
             . $view->{'disk'}
             . ' -dry-run | n7fs holder-prune '
             . 'HOLDER -root-key ROOT_KEY -dry-run' );
@@ -3226,27 +3262,41 @@ sub cmd_redundancy {
         qw| root |      => _seal_root(),
         qw| host_dir |  => host_dir(%common),
         qw| disk_root | => root_dir(%common),
-        $o{'groups'}           ? ( qw| index |    => TRUE )           : (),
+        $o{'groups'}
+        ? ( qw| index |    => TRUE,
+            qw| maps |     => FALSE,
+            qw| progress | => console_progress( 'index', 'nodes/s' )
+            )
+        : (),
+        console_is_tty() ? ( qw| stage | => sub { say STDERR ': ', shift } )
+        : (),
         defined $o{'disk'}     ? ( qw| disk |     => $o{'disk'} )     : (),
         defined $o{'category'} ? ( qw| category | => $o{'category'} ) : (),
     );
 
+    _redundancy_checks($view) if not $o{'text'};
     if ( $o{'groups'} ) {
         _redundancy_groups($view);
         return 0;
     }
-    my %total = map { $ARG => 0 } qw| nodes missing surplus balanced |;
+    my %total
+        = map { $ARG => 0 } qw| nodes missing surplus balanced unchecked |;
 
     foreach my $category ( sort keys $view->{'categories'}->%* ) {
         my $r = $view->{'categories'}{$category};
         $total{$ARG} += $r->{$ARG} foreach keys %total;
         say_line(
-            sprintf '%s : nodes %d : missing %d : surplus %d : balanced %d',
-            $category, @{$r}{qw| nodes missing surplus balanced |} );
+            sprintf '%s : nodes %d : missing %d : surplus %d : balanced %d%s',
+            $category,
+            @{$r}{qw| nodes missing surplus balanced |},
+            $r->{'unchecked'} ? " : unchecked $r->{'unchecked'}" : ''
+        );
     }
     say_line(
-        sprintf 'total : nodes %d : missing %d : surplus %d : balanced %d',
-        @total{qw| nodes missing surplus balanced |} );
+        sprintf 'total : nodes %d : missing %d : surplus %d : balanced %d%s',
+        @total{qw| nodes missing surplus balanced |},
+        $total{'unchecked'} ? " : unchecked $total{'unchecked'}" : ''
+    );
     if ( $o{'map'} ) {
         foreach my $category ( sort keys $view->{'categories'}->%* ) {
             my $record = $view->{'categories'}{$category};
@@ -3440,8 +3490,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,..,.,,,,..,.,,,...,,,,,.,.,.,,,,..,...,,,.,..,,...,...,,,,,,.,,,.,,,..,.,.,
-#TMOMFUQIO2VFMQTJXWXCYEVZO7NALXVWHB2MEAYDIAAWKQOPYOQA36Z5AJ7KLAXZ73FCGZY4GHMIU
-#\\\|YC7A5EE2LFDNDFCUADTCSWO7UXSCDF236IUR6WDC3EIXFDLZXK7 \ / AMOS7 \ YOURUM ::
-#\[7]B57HCMNSXTHC2MZDD3SVOK7XA4MMSQRFSU7Y7WRJLUAJRJRYXCBY 7  DATA SIGNATURE ::
+#,,,,,,..,,..,.,,,..,,,,,,,..,...,.,,,...,...,..,,...,...,,..,,..,..,,,..,,,.,
+#MXRQHOVTXZOUK6ZK2UHPDZKH7S2V5FAEAZ6TIFG6H35FZZUXTXKL4L2LOEJULHVMHAINARC6GWF6C
+#\\\|TGVIPKDJR77T2UFPBDI2XASG2OOG6D3QWOQX55DXPA2ECFIGXRS \ / AMOS7 \ YOURUM ::
+#\[7]RW4SS77ZPR5ZNSAIM4XHOM2ZFCULPGN4LS4IER4TAQ4T373AJWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

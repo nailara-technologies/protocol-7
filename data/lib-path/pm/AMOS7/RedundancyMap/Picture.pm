@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::RedundancyMap::Picture-VERSION.UXKTXRQ |;
+our $VERSION = qw| AMOS7::RedundancyMap::Picture-VERSION.HUTSRXQ |;
 
 @EXPORT_OK = qw| render_picture colour_table cell_colour grid_size LEGEND |;
 
@@ -37,6 +37,8 @@ my @COLOUR_TABLE = (
     { 'value' =>  4, 'rgb' => [ 240, 220, 32 ] },
 );
 my @EMPTY_COLOUR = ( 4, 8, 32 );
+## copies seen by an over-age check : neither the alarm nor the ok colour ##
+my @UNCHECKED_COLOUR = ( 226, 122, 18 );
 
 sub colour_table {
     return [
@@ -56,6 +58,9 @@ sub _empty {
 sub cell_colour {
     my ( $cell, $age ) = @ARG;
     return [@EMPTY_COLOUR] if _empty($cell);
+    return [@UNCHECKED_COLOUR]
+        if ref $cell eq qw| HASH |
+        and ( $cell->{'state'} // '' ) eq qw| unchecked |;
     my $value = ref $cell eq qw| HASH | ? $cell->{'count'} // 0 : $cell // 0;
     $value = -4 if $value < -4;
     $value =  4 if $value > 4;
@@ -163,8 +168,8 @@ sub render_picture {
 
 1;
 
-#,,,.,,..,.,,,...,...,.,,,,.,,,.,,..,,...,,,,,..,,...,...,...,.,,,,,,,,..,,..,
-#PJURPQQMEZIH7GQECHFQUHWAL3WQBACOZQFWD7GZHFMIXHY3TNNNRR4THXSQDRBJTUBGCQUCEFYVO
-#\\\|3WKES4TRORCOMWENALAZSJZR3NWNZNU35CHMRILHVFSM2DUSQFH \ / AMOS7 \ YOURUM ::
-#\[7]6RPSWHBRFRCXPOJLH5EAH2BST2S3O62QOV75OTWUWP7LUREQI6DY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,,.,,..,.,,,.,,,,.,,.,.,.,,,.,,,..,,...,...,,..,,.,,..,,...,.,,,
+#6TFSQVXKOU3I7BX7OG4LYCGQWEXEA2QPC2DAWMBDNOVWITRDCWS4RGXH2PMOSGAJP6OXR53GBTHKI
+#\\\|W5BC4PDEPPNOEJ3QD3C376AXAJCYLUACCZAEE4HL5GD7QGN6UDO \ / AMOS7 \ YOURUM ::
+#\[7]U226EXM73RUTO5DHLFJLQCN4AEPIXO5QT3S75THTNJTCZVHXZCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

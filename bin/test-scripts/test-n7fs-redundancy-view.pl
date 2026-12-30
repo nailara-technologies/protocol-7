@@ -155,6 +155,44 @@ ok( scalar(
     'balance records contain the missing and surplus regions'
 );
 
+{
+    ## every receipt is over age : what it lists is unchecked, not missing
+    local $AMOS7::N7FS::Placement::RECEIPT_AGE = -1;
+    my $old = redundancy_view(
+        qw| host_dir |  => $hdir,
+        qw| root |      => $root,
+        qw| disk_root | => $root_dir,
+        qw| index |     => 5,
+        qw| maps |      => 0,
+    );
+    my %count = map {
+        my $key = $ARG;
+        $key => $old->{'categories'}{'double'}{$key}
+            + $old->{'categories'}{'single'}{$key}
+    } qw| nodes missing unchecked balanced surplus |;
+    ok( $count{'nodes'} == 3
+            && $count{'missing'} == 1
+            && $count{'unchecked'} == 2
+            && $count{'balanced'} == 0,
+        'over-age checks report unchecked '
+            . 'nodes, the missing one stays missing'
+    );
+    ok( $old->{'checks'}{'one'}{'state'} eq 'lapsed'
+            && $old->{'checks'}{'one'}{'time'} > 0
+            && $view->{'checks'}{'one'}{'state'} eq 'fresh',
+        'the view names the state and time of each holder check'
+    );
+    my ($piece)
+        = grep { $ARG->{'folder'} =~ m|/surplus\z| } $old->{'pieces'}->@*;
+    ok( $piece->{'present'} == 0 && $piece->{'unchecked'} == 2,
+        'index pieces count unchecked places apart from present ones'
+    );
+    ok( !exists $old->{'map'}
+            && !exists $old->{'categories'}{'single'}{'map'},
+        'a view without maps leaves them out'
+    );
+}
+
 ( $rc, $out ) = cli( ['vp'], 'redundancy', '-root-key', $root_file );
 ok( $rc == 0
         && $out
@@ -194,8 +232,8 @@ ok( snap_equal(
 
 done();
 
-#,,,,,...,..,,,,.,...,,,,,.,.,...,..,,,.,,...,..,,...,...,,.,,..,,,..,,..,,..,
-#L7XISYRLLRWFNX5F6CABVUE4H7SGGPIKHETVAXSAPHQV5EJBJZJK52XT2G3IQEPJUG5XKMUBHPV6S
-#\\\|R3XILLHWIA4MBDNNKUREERMW4DUYCTJNY34UOT7PU4MEPKS3KSB \ / AMOS7 \ YOURUM ::
-#\[7]SOP2D77QX43UTBGJX4PXM3KLTJAWC7LFR73M76JTYQ25CFVQP6AY 7  DATA SIGNATURE ::
+#,,.,,,,.,...,.,,,.,,,..,,.,,,,,,,..,,,..,,..,..,,...,..,,.,,,,,.,,,,,,,.,,,.,
+#7SYC63732WNTWC52P3SRWDQTUMOTBFLCWIY5EZ6KUBMYAGJWS3F6BQ3QMPL5KR23IXXJUJDJLNFRC
+#\\\|3NFFQMTXB2NSRQFO4BLMO35ZQQ2QZXXLQ6HQZK6LJDHIUBULUKG \ / AMOS7 \ YOURUM ::
+#\[7]VOGFHYYS5B5HW6LLUFUPQXLIRS7BNSLBPVUC6E7LYCLRVS74PQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

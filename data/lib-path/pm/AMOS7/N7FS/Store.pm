@@ -34,7 +34,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION %CODEC |;
 
-our $VERSION = qw| AMOS7::N7FS::Store-VERSION.2OAUOKA |;
+our $VERSION = qw| AMOS7::N7FS::Store-VERSION.AJQLVZI |;
 
 @EXPORT_OK = qw|
     assimilate
@@ -565,9 +565,13 @@ sub meta_entries {
     my ( $id, $state ) = _checked_state(%opt);
     my $codec = codec( $state->{'store_format'} );
     my @entries;
+    my @nodes    = store_nodes( $id->{'path'}, $state->{'epochs'}->@* );
+    my $progress = $opt{'progress'};
+    my $done     = 0;
 
-    foreach my $node ( store_nodes( $id->{'path'}, $state->{'epochs'}->@* ) )
-    {
+    foreach my $node (@nodes) {
+        $progress->( $done, scalar @nodes, FALSE )
+            if ref $progress and $done++ % 256 == 0;
         my $read = $codec->{'read_node'}
             ->( $node->{'path'}, $node, { qw| id | => $id } );
         foreach my $meta ( $read->{'metas'}->@* ) {
@@ -589,6 +593,7 @@ sub meta_entries {
                 };
         }
     }
+    $progress->( scalar @nodes, scalar @nodes, TRUE ) if ref $progress;
     return @entries;
 }
 
@@ -1885,8 +1890,8 @@ sub _remove_source {
 
 1;
 
-#,,,,,,.,,,.,,,.,,,..,,..,.,,,..,,,,,,,,.,,.,,..,,...,...,,.,,..,,,,,,..,,,,,,
-#5BL3D3AKVDYSKTWQ4Y3TBSHHCZ6UUUXI5QMYOPT4ICVWD76HK3Q632DIOIVCJOV7Y2JSVBJARR2EO
-#\\\|GCVJAOJB5HNIQJE5HKRCGG25IOJENJYC2BDRIKVSELMNSEF63ST \ / AMOS7 \ YOURUM ::
-#\[7]IHJWDMCPJKCUQQDRZNT6N6VUQDL46SJJVUVTT5DWUF63XKOKBKBA 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,,,,...,...,..,,..,,,,.,.,.,.,,,..,,...,...,..,,.,,,...,,..,.,,,
+#BKRUP75UAMPTZXAADEXMAAEJCUZIFBU4BQYXTQ3JIHEWLPIAMTZQWFRNIXXWXJIYQLC354GO3BD6M
+#\\\|ZCSR4WFJQED4J7O4DIHUQCGACNVCPKOGSIH5PGLSXEVLZXIRYCR \ / AMOS7 \ YOURUM ::
+#\[7]5JUX6FMPK4ODLENJPUTVAI2KN5JOOGBP74Z762IPFYNHLQQQ3CCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
