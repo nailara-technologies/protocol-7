@@ -16,7 +16,8 @@ export SCRIPT_PATH=$0;
 export PROJ_DIR=`realpath $SCRIPT_PATH | sed 's|bin/dev/scripts/gource.sh$||'`
 
 export FONT=$PROJ_DIR/data/ttf/console/white-rabbit.flipped.ttf
-export BG_IMG=/data/pix/space/spacy_black.001.png
+## the space background [ restored 2026-12-30 from a laptop rescue backup ] ##
+export BG_IMG=$PROJ_DIR/data/gfx/backgrounds/blue-nebulae/GOUPCFILHWZEZ4RJBMM75BHLX6HKSUZCV24AKWMF3QOLS.png
 export FONTCOLOR="0647C3"
 
 export THREADS=`$PROJ_DIR/bin/cpu-threads`
@@ -57,8 +58,8 @@ gource \
 
 ls -lh $TARGET
 
-#,,,.,,,.,.,.,,,.,,..,.,.,,..,,,,,,..,,.,,,,.,..,,...,...,..,,..,,.,,,,..,...,
-#6KUZTSPCGL7DK4UGVVTZ4RTBBHMQCAQU3T4QVV7H7OYNABS4KEQXF47XHAKAS5UPNLQZP5FBPHTDU
-#\\\|LRQOFYBUZQ62RIGJ5O4K4EKJSIYPUEW3YVBQYHIBPRW7GKFRB3D \ / AMOS7 \ YOURUM ::
-#\[7]TS2L6PGQXPV2EVZSTB7WGXFSKW5YJQOIE7YJFNYWTU5MUPB7LEDI 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,,..,,.,,.,.,.,,,,..,.,.,...,..,,..,,...,...,.,.,,..,,,,,,..,,,,,
+#APWYPYHJZ2MFSUYBWEHUTVCM7S3X4ECUSQ2EEBG3M2LWNGUS6SSHV7USSUKMWG4BKWHDOAYB7N5G4
+#\\\|M6L2X4QXYNTQTXDXAYMGHYHZRK6FMDAWBOACYDIRPGW7KZFC34I \ / AMOS7 \ YOURUM ::
+#\[7]EZNYXZX27VAQQSWMNPI4JKMLNRIM6TSUHXRXRKGH2D2PJLU5RYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
