@@ -16,3 +16,14 @@ Taeki checks new names with `bin/is-true <name>` and `bin/harmony <name>` [ rc 0
 #\\\|PHWAIBUTMVOGOPJFQCRYEL6ARLA6P3TKXIRSZX67FLMECZFVALF \ / AMOS7 \ YOURUM ::
 #\[7]OZ4IFKKHT7ZFLRY3GR7MCVMPX4RH7DM74JCEDB2IYDUXI2LKP4DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+**Context first [ Taeki 2026-12-30 ] :** test a candidate in the form it is used in -- the full marker \ chain \ path, not
+the bare word. `:reason:` fails alone, `:reason:local:` passes ; direction matters [ `:local:reason:` fails ]. the oracle
+was used this way originally : added context is what produced the long recursive true chains [ asc-enc section, outliers
+~50 assertions in a chain ]. a bare-word fail is not a verdict on the chained form : FALSE here means "ambiguous, or too ambiguous for the referenced context" [ data/md/research/protocol7-comprehensive-research-feb2026.md, 1/13 ] -- an invitation to add context, not "wrong".
+
+#,,,,,..,,,.,,,.,,.,.,..,,.,,,,.,,..,,.,.,,..,..,,...,...,.,,,,..,..,,,..,,.,,
+#A6HS476YFL6HAPJ3DWYCY5ZDGRBXJ4HMOXUCBVFA4X22PMWVUT7N7K3AGTQPSWPRCBSDTMVBNTGGG
+#\\\|RE2UVSOC6YDJ5FYT4F3ZU2FKEAMFPLC4IIK4AWBO2MCN34RZGN4 \ / AMOS7 \ YOURUM ::
+#\[7]OLH7IR2FJBLJBKOQ6CQ4UQPXRDMV5VW7IGTTKAV2ZSRY5MVXSGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
