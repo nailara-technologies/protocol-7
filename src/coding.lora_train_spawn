@@ -33,7 +33,7 @@ if (<coding.lora_training_in_progress>) {
 ## this project's own root has no equivalent config key exposed to the   ##
 ## coding zenka today, hardcoded absolute path same as the lora_adapter  ##
 ## example default already committed in cfg/zenki/coding/zenka.v7        ##
-my $repo_root = <coding.cfg.repo_root> // '/data/projects/protocol-7';
+my $repo_root = <coding.cfg.repo_root> // <system.root_path>;
 my $venv_py   = <coding.cfg.lora_venv> // "$repo_root/.venv-lora/bin/python";
 my $train_py  = <coding.cfg.lora_train_script>
     // "$repo_root/data/control-vectors/train_lora.py";
@@ -239,8 +239,8 @@ if ( defined $chld_err ) {
 
 return { 'mode' => qw| deferred | };
 
-#,,.,,...,.,,,,..,,.,,..,,...,.,,,,,,,,,,,,..,..,,...,...,..,,...,.,,,.,,,,,.,
-#5HFCINQ5GFHYNPRBRVUFF4AIULSGSVMX3AWTUCJXABHHZHBGVCFZC3XLQZHOIC2AWDJEVC7JU6VRC
-#\\\|JZJUHZJ6G322FMQSKNRYPY45WW2UZCZDUMTNLC3XU5FJQESY3LO \ / AMOS7 \ YOURUM ::
-#\[7]D5IETWJ35ZLDV3MIHALTLPA2HSBQN23YJGEML6NL4XVBIIAGWUDY 7  DATA SIGNATURE ::
+#,,.,,.,,,...,,,,,.,.,,,,,,,,,.,.,..,,.,.,..,,..,,...,...,.,.,..,,...,,,.,,,,,
+#MZFAVC6HPJHDXBAFNM6ZBRMN7Y4APVAXMRQ56L6UD3MPFIMMD2J7SFH26IPC23UESMQPXVETEUKFE
+#\\\|DVKLAF6U43LMWYXAWB4QE6N6MDVBPBZ3IHRN5AB4QMV6JNIBRWQ \ / AMOS7 \ YOURUM ::
+#\[7]3N33DGZ5NVF6RCN2O5HEERH6JNGMXIV46XN7TE6W757HXCF2MCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

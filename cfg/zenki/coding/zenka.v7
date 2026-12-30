@@ -207,7 +207,7 @@ coding.jinja.enable = yes
 ## general.architecture = qwen35 [ confirmed from its own GGUF metadata ] -- ##
 ## the fix is architecture-scoped, not vanilla/distill-specific, and its     ##
 ## own built-in template is still the standard ChatML+<think> structure      ##
-coding.jinja.template_file = /data/projects/protocol-7/data/jinja/templates/qwen3.8-sharp.jinja
+coding.jinja.template_file = <system.root_path>/data/jinja/templates/qwen3.8-sharp.jinja
 
 ## architecture gate for the override above [ added 2026-09-20 ] : until now
 ## template_file was applied unconditionally to EVERY spawned model
@@ -325,7 +325,7 @@ coding.cfg.partial_offload_min_layers = 4
 ## model except the model id in the filename.  applies to BOTH backends    ##
 ## [ unlike -ngl : a control vector is backend-agnostic ]. all commented   ##
 ## out = unchanged behavior                                                ##
-# coding.cfg.control_vector = /data/projects/protocol-7/data/control-vectors/p7-idioms.OFSQC4I-QDBKEXY.mean.gguf  ## Qwen3.8 9B Heretic Uncensored ##
+# coding.cfg.control_vector = <system.root_path>/data/control-vectors/p7-idioms.OFSQC4I-QDBKEXY.mean.gguf  ## Qwen3.8 9B Heretic Uncensored ##
 # coding.cfg.control_vector_scale = 1.0
 # coding.cfg.control_vector_layer_start = 10
 # coding.cfg.control_vector_layer_end   = 31
@@ -339,7 +339,7 @@ coding.cfg.partial_offload_min_layers = 4
 ## model id stays in the filename. applies to BOTH backends             ##
 ## [ a load-time adapter is backend-agnostic ]. all commented out =     ##
 ## unchanged behavior                                                   ##
-# coding.cfg.lora_adapter = /data/projects/protocol-7/data/control-vectors/lora/p7-idioms-lora.OFSQC4I-QDBKEXY.gguf  ## Qwen3.8 9B Heretic Uncensored -- honest negative on `invoke`, see coding-lora-p7-idioms.md's 2026-09-10 validation section ##
+# coding.cfg.lora_adapter = <system.root_path>/data/control-vectors/lora/p7-idioms-lora.OFSQC4I-QDBKEXY.gguf  ## Qwen3.8 9B Heretic Uncensored -- honest negative on `invoke`, see coding-lora-p7-idioms.md's 2026-09-10 validation section ##
 # coding.cfg.lora_adapter_scale = 1.0
 
 ## idiom conformance gate [ see data/tasks/coding-idiom-gate-p7-idioms.md ] ##
@@ -359,8 +359,8 @@ coding.cfg.partial_offload_min_layers = 4
 ## [ a.b.c vs a.b.c.d ] -- hence idiom_gate_max_turns with an underscore    ##
 # coding.cfg.idiom_gate = scan
 # coding.cfg.idiom_gate_max_turns = 1
-# coding.cfg.idiom_rules = /data/projects/protocol-7/data/idioms/rules.yaml
-# coding.cfg.idiom_corpus_dir = /data/projects/protocol-7/data/idioms/corpus
+# coding.cfg.idiom_rules = <system.root_path>/data/idioms/rules.yaml
+# coding.cfg.idiom_corpus_dir = <system.root_path>/data/idioms/corpus
 
 ## catalog-retrieval harvesting                                             ##
 ## [ see data/tasks/coding-catalog-retrieval-phase2.md ]  records one jsonl ##
@@ -373,7 +373,7 @@ coding.cfg.partial_offload_min_layers = 4
 ## it changes no output and gates nothing.  commented out = unchanged       ##
 ## behavior, same discipline as the keys above                              ##
 coding.cfg.catalog_harvest = yes
-coding.cfg.catalog_corpus_dir = /data/projects/protocol-7/data/catalog-corpus
+coding.cfg.catalog_corpus_dir = <system.root_path>/data/catalog-corpus
 
 ## extra llama.cpp builds : a gpu model whose file name matches 'match'     ##
 ## [ regex, case-insensitive ] spawns with that build's binary and lib path ##
@@ -696,8 +696,8 @@ plugins.load = plugin.storage.inference plugin.storage.util.inference
 
 [zenka.loop]
 
-#,,,,,,.,,.,,,.,,,.,,,..,,.,,,,,.,,.,,...,...,.,.,...,..,,...,.,.,.,,,.,,,,,,,
-#KBJK4CM3CCS6NSE4XUYG2K3MGVJNCYVWFYMCYRXPUMY2NBJ7AWSOOFD2IQK2H6NHP3BDYUBTGKERE
-#\\\|A7RXBKL34V2JYULPU3RPM32D3SZWQZPSZG3CTBCWYX3KBDYMNUJ \ / AMOS7 \ YOURUM ::
-#\[7]2ZXBW32U6DQSSYODGAZIR22TK7TOHNO3PTOYKUQ3VX6EQ3EXMUCI 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,.,,,...,,..,.,.,..,,...,..,,,.,,.,.,...,..,,.,.,...,,.,,.,,,,,.,
+#5CEZLQL6BX4ZTVX7GSR45XK7D4CL5WTVK2MZD3BC3SC7RNYG6TFETVWOV4MOTU2ORJDLIPLFEXLXI
+#\\\|ANPNVDJP5GLELSO7CLO7MYYYSQ3JFCHMJFOBDP4IO34TREFOR47 \ / AMOS7 \ YOURUM ::
+#\[7]ZS7UTBEIA2GYFUHPA4ZXETUO4CMBBNXX6AAGRFV44J2GVOWMQYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

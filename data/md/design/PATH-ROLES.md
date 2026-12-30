@@ -152,8 +152,19 @@ by side :
 4. the owner moves the dev checkout to `/data/source/protocol-7`
 5. `/data/network/` mappings, protocol by protocol
 
-#,,,,,,,.,,,.,,,,,...,,,.,...,...,,..,,,,,.,.,..,,...,...,,..,.,,,.,.,,,,,,..,
-#VSEZFXGRCONB3WEDAXMGZ7ZID7OULTWIW7QMRUMC3YGJMMVXLMZFZJ7KBTWPKVDBSDPMRR3WKORJE
-#\\\|D6AEOKMPIH3TEBZFLK24RW3RSCYYD3LWPO5A2QXJNNM5OS3RROR \ / AMOS7 \ YOURUM ::
-#\[7]CXYKBTJK53BTB7EX5TO64EGMNKR5KREIJBKDH52HJKU3R22ZVKBI 7  DATA SIGNATURE ::
+[ Taeki 2026-12-30 ] on hosts that run the desktop [ azurum first ], the installed
+tree and the working copy stay SEPARATE : `/usr/local/protocol-7` runs the zenki,
+`/data/source/protocol-7` is where users and models edit. the installed tree pulls
+from the local working copy as a git remote -- deploy = commit, fast-forward,
+reload the changed zenki. this leads to optimized and partial deploy paths,
+test-based gates and instant full rollback [ the installed tree goes back one
+commit ]. a dev laptop may keep the link while it is the development machine.
+runtime spots switched to the root path 2026-12-30 : coding.lora_train_spawn,
+models.chat.expand_refs.read_file [ lexical check : no .. component, links followed -- deployments use symlinks ], web.assets.load_registry,
+coding + keys zenka.v7 ; remaining hardcoded spots are bin tests \ docs.
+
+#,,,,,..,,,,,,.,,,.,,,,,.,,.,,,,.,..,,,..,,.,,..,,...,...,,,.,,..,,,.,.,.,,,.,
+#37O3YDMW5DM6CMX5CWV3Z5SMU2C5DZWKWZE6IVWNKREBE4CVBQ3TPGJF4SUMO6PIJTUQP42UIPVTS
+#\\\|XSJ55XHQND23IH7V3VQICT3SIP3GQKGQXAQQCAECPNRR7RVK2VH \ / AMOS7 \ YOURUM ::
+#\[7]N4BCXPWHHOECBBBQLGEIG22XVOL6VA3Y3VMLEXWO6XDLIEW3C4BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

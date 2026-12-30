@@ -7,14 +7,15 @@
 
 my $path = shift // '';
 
-## security: restrict to project directory ##
-if ( $path =~ m{^/} && $path !~ m{^/data/projects/protocol-7} ) {
-    return "[ERROR: path outside project: $path]";
-}
-
-## resolve relative paths ##
-my $full_path = $path =~ m{^/} ? $path : "/data/projects/protocol-7/$path";
-
+## restrict to the root path, lexically : no '..' component, the path under ##
+## the root as written -- deployments link parts of the tree elsewhere      ##
+## [ data dirs on other disks ], so links are followed, never resolved here ##
+my $root = <system.root_path> =~ s|/+$||r;
+return "[ERROR: path outside project: $path]"
+    if grep { $ARG eq qw| .. | } split m|/+|, $path;
+my $full_path = $path =~ m{^/} ? $path : "$root/$path";
+return "[ERROR: path outside project: $path]"
+    if index( $full_path, "$root/" ) != 0;
 return "[ERROR: file not found: $path]" unless -f $full_path;
 return "[ERROR: cannot read: $path]"    unless -r $full_path;
 
@@ -27,8 +28,8 @@ return $content;
 
 0;
 
-#,,..,,.,,...,.,.,..,,..,,.,,,,..,,.,,..,,,.,,..,,...,..,,..,,,,.,...,...,.,.,
-#R2ZC43RULTYGSAJJ22ZNN3HRJNG3JI247HJHLU5PNZOM2UUE2O4DELTPE72KNZBI4MGQQWOISFSUQ
-#\\\|IOBLNITSYQDWZTQK4YRTHBYPHY7W62GEKVUU2CKSMQ5OIXA4I6Q \ / AMOS7 \ YOURUM ::
-#\[7]XIPVRY75RYRJ7DNENQ75DTOU7AADJIVHZJMRTTDNKYEE74JCDECA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,...,,.,,,,.,..,,.,,,,.,,,..,.,,,..,,...,...,,..,,..,,,.,,,,,,.,,
+#3QFZGES4HPOPOYVF5RYQ3HT6EMVPDG6L4E3PH5SUVQ2EUPN4KJTLLN6FYQSXDHQYWLZISMSGFUWVW
+#\\\|PBYANNSND7QBRZQ4UBSHUEGMQ7L5OMNKAHHGBZ6IXKLPUZITIT2 \ / AMOS7 \ YOURUM ::
+#\[7]BIATGTIDMSZQZX3NMVUJE634QQ4CLBIWQEMFCY2YHH2D3NE6JOCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
