@@ -126,8 +126,15 @@ my $status;
 my @results;
 my $num_val;
 my $bmw_checksum;
-eval { chomp( $bmw_checksum = qx| bmw -d -$option{l} $check_string | ); }
-    if $option{'B'} and defined $option{'l'};
+## list form : no shell sees the string [ ')' \ ';' \ '$' in it ] ##
+if ( $option{'B'} and defined $option{'l'} ) {
+    eval {
+        open( my $bmw_fh, '-|', qw| bmw -d |, "-$option{l}", $check_string )
+            or die;
+        chomp( $bmw_checksum = readline $bmw_fh // '' );
+        close $bmw_fh;
+    };
+}
 
 #################
 my $accuracy = 13;
@@ -335,8 +342,8 @@ sub display_result {
 
 sub int_exit { print $reset; exit(4) }
 
-#,,.,,,,,,...,,.,,,,.,,,.,.,,,.,,,,..,.,.,,.,,..,,...,...,,,,,,..,...,,,,,.,,,
-#OYR5IGOITGUT6UUXK4UKT7SYRPVXMMEZGENMC5US3AEZEF7LCGKY2MPYL2LNJ5FPR6JYVHYD6VTSA
-#\\\|5URZ3C7TX4F3LDEBKOBWZT6OV7NVL6S5GNOEMC36QZUN42YYR2Z \ / AMOS7 \ YOURUM ::
-#\[7]7UFPERVTGCCGNGYPAOVNY3RELN2OXPKYTJV7IUAWL4Z7MMO2YOBQ 7  DATA SIGNATURE ::
+#,,.,,,,,,...,,.,,.,,,.,.,,,,,...,,..,.,.,...,..,,...,...,...,,.,,,..,,,,,..,,
+#E4LT2RYOAA6SS2QRGZFCZQAT4JFUSPXY63AGMU2UVAPYJ7NBE46M27IF5U6NFZJPYXXNY2CMWSIQO
+#\\\|672GOBHQDO4RZRNXKNLM2UUHFIXKFOW7Z3LWGMKUOUHMJ7VT37G \ / AMOS7 \ YOURUM ::
+#\[7]3DUDR72BKCMFSJKVQMD6D447NCASWMVIJZO2NVJMQPGSIZ7MOQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
