@@ -91,6 +91,10 @@ use warnings;
 ##                 [ -category-rule <glob>=<name> ] [ first match wins ]
 ##                 [ -index <image-index.db> [ -index-base <dir> ] ]
 ##                 [ <path> .. ]   index + -remove needs -index-base
+##                 [ -skip <glob> ] [ -whole ]   directories a tool makes
+##                 again are left out and reported : cache directory tag,
+##                 python environments, node_modules, __pycache__, and each
+##                 name or path of -skip. -whole takes everything
 ##                 -prune removes empty dirs below named roots, never roots
 ## n7fs upgrade <disk> [ -epoch <n> ]     convert into the next epoch of
 ##                                         the window [ -epoch : tests ]
@@ -328,7 +332,7 @@ GetOptionsFromArray(
         method=s snapshot-cmd=s staging=s keep-staging=i shrink-limit=f
         hold=s no-hold for=s at=s status no-destructive accept-shrink
         offline max-bytes=s commit-bytes=s commit-age=s write=s scratch=s
-        map places groups by=s open=s text nc no-color |
+        map places groups by=s open=s text nc no-color skip=s@ whole |
 ) or usage(2);
 usage(0) if $o{'help'};
 console_configure(
@@ -1786,6 +1790,7 @@ sub _assimilate_options {
         qw| category |       => $category,
         qw| category_rules | => $o{'category-rule'} // [],
         qw| progress |       => console_progress( 'assimilate', 'files/s' ),
+        $o{'whole'} ? () : ( qw| leave_out | => $o{'skip'} // [] ),
     );
 }
 
@@ -1890,6 +1895,8 @@ sub cmd_snapshot_confirm {
 sub cmd_assimilate {
     fail('assimilate : -keep and -remove exclude each other')
         if $o{'keep'} and $o{'remove'};
+    fail('assimilate : -skip and -whole exclude each other')
+        if $o{'skip'} and $o{'whole'};
     fail('assimilate : -prune needs -remove')
         if $o{'prune'} and not $o{'remove'};
     fail('assimilate : no paths and no -index')
@@ -3490,8 +3497,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,,,,..,,..,.,,,..,,,,,,,..,...,.,,,...,...,..,,...,...,,..,,..,..,,,..,,,.,
-#MXRQHOVTXZOUK6ZK2UHPDZKH7S2V5FAEAZ6TIFG6H35FZZUXTXKL4L2LOEJULHVMHAINARC6GWF6C
-#\\\|TGVIPKDJR77T2UFPBDI2XASG2OOG6D3QWOQX55DXPA2ECFIGXRS \ / AMOS7 \ YOURUM ::
-#\[7]RW4SS77ZPR5ZNSAIM4XHOM2ZFCULPGN4LS4IER4TAQ4T373AJWAY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,,.,,,,,,..,..,,,..,...,...,,.,,..,,...,...,.,,,.,.,,,,,...,.,.,
+#YDAGLZBMAMPHCH6AVUHB35UVAZ37JI6PEKM6DLIROMPCSCIMJPYO2VC2GQO2XHXFS3OQZAAM74WK2
+#\\\|PVOM3SQ664QMTGMUANKBOG2WLKO3ZTALE73NGCN5EHJEADA2RAA \ / AMOS7 \ YOURUM ::
+#\[7]D5H6KI3W2QABALH7FYGLDLNRLMRJ3WKTN24UNENYRBVCI3U6TODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

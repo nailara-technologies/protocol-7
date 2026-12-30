@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Tree-VERSION.QJBSUOQ |;
+our $VERSION = qw| AMOS7::N7FS::Tree-VERSION.QV3EJIY |;
 
 @EXPORT_OK = qw| tree_create tree_records_verify tree_list tree_live_addresses
     tree_drop tree_restore manifest_open manifest_entry_read |;
@@ -242,6 +242,10 @@ sub _walk_manifest {
         }
         $entry{'t'} = qw| symlink |;
         $entry{'l'} = b32($target);
+    } elsif ( -d _ and defined $stats->{'left_out'}{$source} ) {
+        ## on purpose, so no error : the manifest names it and why ##
+        $entry{'t'}   = qw| skipped |;
+        $entry{'why'} = "left out : $stats->{'left_out'}{$source}";
     } elsif ( -d _ ) {
         my $dh;
         if ( not opendir( $dh, $source ) ) {
@@ -302,7 +306,11 @@ sub tree_create {
     my $tmp = sprintf qw| %s/manifest.%s |, $tmp_dir,
         b32( AMOS7::N7FS::random_bytes(5) );
     my @skipped;
-    my $stats  = { qw| errors | => 0, qw| xattr_errors | => 0 };
+    my $stats = {
+        qw| errors |       => 0,
+        qw| xattr_errors | => 0,
+        qw| left_out |     => $report->{'left_out'} // {}
+    };
     my $now    = ntime_now();
     my $newest = 0;
 
@@ -965,8 +973,8 @@ sub tree_restore {
 
 1;
 
-#,,,,,,,,,.,,,,..,,,.,.,,,.,.,,,,,.,.,,.,,...,..,,...,...,..,,,,,,,,.,,,.,,..,
-#ENKXBJVE3XDGTY2YMJJU2JFSJLVSV4FEFFUMOC2LJMABHID2EEQ2RAUETXZ7JYXQL2IOMJ5MPJ2FW
-#\\\|ALXZ53DI3IMIK6CGDOZ43G74JW3WM5ROLXLU73GBRW2WSPR2K2T \ / AMOS7 \ YOURUM ::
-#\[7]LORHFLWH7X2IXORJPEJPFE27WUEVP2LUF6VG4NVZOFNXVWVXAEAI 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,,,,,,.,.,.,...,...,.,,,.,,,,..,..,,...,...,...,,..,...,.,,,,.,,
+#FZI5DLFTG65MJPUPF2AAZFMBYPYSKRJW7O6HIQIRPHRBATPCRQQ5K2P7XS3A4MUMX42TLU3HDHNLW
+#\\\|O3OADA4MCGVLG55GWB6QMZT5UY7EFPHLVYJPVPAQD4S3EMSPCTH \ / AMOS7 \ YOURUM ::
+#\[7]ENMCBP5UYS72IM6FT5EOT4REI4FQQOBKYCAL66WHIJV2V2OIP2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

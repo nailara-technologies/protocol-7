@@ -34,7 +34,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION %CODEC |;
 
-our $VERSION = qw| AMOS7::N7FS::Store-VERSION.AJQLVZI |;
+our $VERSION = qw| AMOS7::N7FS::Store-VERSION.47GVSAY |;
 
 @EXPORT_OK = qw|
     assimilate
@@ -1092,15 +1092,60 @@ sub index_sources {
     return ( \@items, \@skipped );
 }
 
-## files and directories [ recursive, symlinks never followed ] -> items
+## why a directory is left out of an import, undef when it is not : caches ##
+## and environments that are made again by a tool, and what -skip names    ##
+my $CACHE_TAG = 'Signature: 8a477f597d28d172789f06886806bc55';
+my %MADE_AGAIN
+    = map { $ARG => 'made again by its tool' } qw| node_modules __pycache__ |;
+
+sub _leave_out_reason {
+    my ( $path, $globs ) = @ARG;
+    my ($name) = $path =~ m|([^/]+)\z|;
+    foreach my $glob ( @{$globs} ) {
+        my $re = join '', map {
+                  $ARG eq qw| * |
+                ? $glob =~ m|/|
+                    ? '.*'
+                    : '[^/]*'
+                : $ARG eq qw| ? | ? '[^/]'
+                : quotemeta $ARG
+        } split m|([*?])|, $glob;
+        return "-skip $glob"
+            if ( $glob =~ m|/| ? $path : $name // '' ) =~ m|\A$re\z|s;
+    }
+    return $MADE_AGAIN{$name} if defined $name and $MADE_AGAIN{$name};
+    my $tag = "$path/CACHEDIR.TAG";
+    if ( -f $tag and not -l $tag and open( my $fh, '<:raw', $tag ) ) {
+        my $read = read( $fh, my $start, length $CACHE_TAG ) // 0;
+        close $fh;
+        return 'cache directory tag'
+            if $read and $start eq $CACHE_TAG;
+    }
+    return 'python environment' if -f "$path/pyvenv.cfg";
+    return undef;
+}
+
+## files and directories [ recursive, symlinks never followed ] -> items. ##
+## with leave_out { globs, found } some directories below the named path  ##
+## are only noted, the named path itself is always walked                 ##
 sub _walk {
-    my ( $path, $items, $skipped ) = @ARG;
+    my ( $path, $items, $skipped, $leave_out, $below ) = @ARG;
     my @st = CORE::lstat $path;
     if ( not @st ) {
         push @{$skipped}, { qw| source | => $path, qw| why | => "$OS_ERROR" };
     } elsif ( -l _ ) {
         push @{$skipped}, { qw| source | => $path, qw| why | => 'symlink' };
     } elsif ( -d _ ) {
+        my $why
+            = $leave_out && $below
+            ? _leave_out_reason( $path, $leave_out->{'globs'} )
+            : undef;
+        if ( defined $why ) {
+            $leave_out->{'found'}{$path} = $why;
+            push @{$skipped},
+                { qw| source | => $path, qw| why | => "left out : $why" };
+            return;
+        }
         my @names;
         my $read = eval { @names = _list_dir($path); 1 };
         if ( not $read ) {
@@ -1110,7 +1155,8 @@ sub _walk {
                 qw| why |    => 'unreadable directory'
                 };
         } else {
-            _walk( "$path/$ARG", $items, $skipped ) for @names;
+            _walk( "$path/$ARG", $items, $skipped, $leave_out, TRUE )
+                for @names;
         }
     } elsif ( -f _ ) {
         push @{$items}, { qw| path | => $path };
@@ -1312,7 +1358,12 @@ sub assimilate {
         }
         push @skipped, @{$s};
     }
-    _walk( $ARG, \@items, \@skipped ) for ( $opt{'paths'} // [] )->@*;
+    my $leave_out
+        = defined $opt{'leave_out'}
+        ? { qw| globs | => $opt{'leave_out'}, qw| found | => {} }
+        : undef;
+    _walk( $ARG, \@items, \@skipped, $leave_out )
+        for ( $opt{'paths'} // [] )->@*;
     my @prune_roots;
     if ( $opt{'prune'} ) {
         foreach my $path ( ( $opt{'paths'} // [] )->@*, $index_base ) {
@@ -1369,8 +1420,9 @@ sub assimilate {
                 { %{$ARG}, qw| status | => qw| skipped | }
             } @skipped
         ],
-        qw| failed |  => 0,
-        qw| dry_run | => $opt{'dry_run'} ? TRUE : FALSE,
+        qw| failed |   => 0,
+        qw| dry_run |  => $opt{'dry_run'} ? TRUE                  : FALSE,
+        qw| left_out | => $leave_out      ? $leave_out->{'found'} : {},
     );
 
     my $visited = 0;
@@ -1890,8 +1942,8 @@ sub _remove_source {
 
 1;
 
-#,,,,,,,.,,,.,,,,,...,...,..,,..,,,,.,.,.,.,,,..,,...,...,..,,.,,,...,,..,.,,,
-#BKRUP75UAMPTZXAADEXMAAEJCUZIFBU4BQYXTQ3JIHEWLPIAMTZQWFRNIXXWXJIYQLC354GO3BD6M
-#\\\|ZCSR4WFJQED4J7O4DIHUQCGACNVCPKOGSIH5PGLSXEVLZXIRYCR \ / AMOS7 \ YOURUM ::
-#\[7]5JUX6FMPK4ODLENJPUTVAI2KN5JOOGBP74Z762IPFYNHLQQQ3CCI 7  DATA SIGNATURE ::
+#,,.,,...,..,,,..,...,,.,,,..,.,.,,.,,,.,,.,,,..,,...,...,.,.,...,,,,,,.,,...,
+#ZAEPAYFTRKZMUCGS2CIJTIO7YI3CSZRSCETNKBAD3NGKLJXPHKL7FEUKND27ZAOACNDCQ4J2UQN3O
+#\\\|VR3663S7ETOOA7SP772BGCCYAARTGL7WK6IZNDB44G4P4H25TEC \ / AMOS7 \ YOURUM ::
+#\[7]233CVC3BGT4ZJN7FVLNOWX4CRKJ6RF3TAZ6YVXHN3DPNGS55WIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
