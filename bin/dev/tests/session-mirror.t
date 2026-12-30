@@ -55,6 +55,8 @@ sub mirror {
 }
 my $id    = sub { sprintf '%08x-0000-0000-0000-000000000000', shift };
 my $start = qq|{"type":"user","entrypoint":"cli"}\n|;
+my $say   = sub {qq|{"type":"assistant","text":"$_[0]"}\n|};
+my $exit  = qq|{"type":"cost-state"}\n{"type":"bridge-session"}\n|;
 
 put( "$near/" . $id->(1) . '.jsonl',              "${start}one\n" );
 put( "$near/" . $id->(1) . '/tool-results/a.txt', "result\n" );
@@ -81,27 +83,46 @@ is( ( stat( "$far/" . $id->(1) . '.jsonl' ) )[2] & 07777,
 like( $out, qr|sent 0 : fetched 0 : same 2|, 'nothing left to do' );
 
 ## continued there, then here ##
-put( "$far/" . $id->(1) . '.jsonl', "${start}one\nfar\n" );
+my $one = "${start}one\n";
+put( "$far/" . $id->(1) . '.jsonl', $one . $say->('far') );
 ( $rc, $out ) = mirror();
 is( get( "$near/" . $id->(1) . '.jsonl' ),
-    "${start}one\nfar\n", 'continued there : fetched' );
-put( "$near/" . $id->(1) . '.jsonl', "${start}one\nfar\nnear\n" );
+    $one . $say->('far'),
+    'continued there : fetched'
+);
+put( "$near/" . $id->(1) . '.jsonl', $one . $say->('far') . $say->('near') );
 ( $rc, $out ) = mirror();
 is( get( "$far/" . $id->(1) . '.jsonl' ),
-    "${start}one\nfar\nnear\n", 'continued here : sent' );
+    $one . $say->('far') . $say->('near'),
+    'continued here : sent'
+);
+
+## only closed here after the copy, continued there ##
+put( "$near/" . $id->(1) . '.jsonl', $one . $exit x 9 );
+put( "$far/" . $id->(1) . '.jsonl',  $one . $say->('far') );
+( $rc, $out ) = mirror();
+is( $rc, 0, 'state written on exit is no message' ) or diag $out;
+is( get( "$near/" . $id->(1) . '.jsonl' ),
+    $one . $say->('far'),
+    'the side with more messages wins'
+);
+put( "$near/" . $id->(1) . '.jsonl', $one . $say->('far') . $exit );
+( $rc, $out ) = mirror();
+like( $out, qr|sent 0 : fetched 0 : same 2|, 'the same messages : same' );
 
 ## continued on both ##
-put( "$near/" . $id->(2) . '.jsonl', "${start}two\nnear, longer\n" );
-put( "$far/" . $id->(2) . '.jsonl',  "${start}two\nfar\n" );
+my $two = "${start}two\n";
+put( "$near/" . $id->(2) . '.jsonl', $two . $say->('near, longer') );
+put( "$far/" . $id->(2) . '.jsonl',  $two . $say->('far') );
 ( $rc, $out ) = mirror();
 is( $rc, 1, 'apart is an error' );
 like( $out, qr|apart   ${\$id->(2)}|, 'and named' );
 is( get( "$near/" . $id->(2) . '.jsonl' ),
-    "${start}two\nnear, longer\n",
+    $two . $say->('near, longer'),
     'here kept'
 );
-is( get( "$far/" . $id->(2) . '.jsonl' ), "${start}two\nfar\n",
-    'there kept' );
+is( get( "$far/" . $id->(2) . '.jsonl' ),
+    $two . $say->('far'), 'there kept' );
 
 ## open ones stay ##
 foreach my $side (qw| near far |) {
@@ -115,12 +136,26 @@ foreach my $side (qw| near far |) {
         if $side eq 'far';
     unlink $file;
 }
+## another version there : nothing may look missing and be overwritten ##
+{
+    my $before = get( "$far/" . $id->(1) . '.jsonl' );
+    unlink "$box/work/far/bin/session-mirror";
+    put( "$box/work/far/bin/session-mirror",
+              "#!/bin/sh\necho dir $far\necho session "
+            . $id->(1)
+            . " 1 2 0 new\n" );
+    chmod 0755, "$box/work/far/bin/session-mirror";
+    ( $rc, $out ) = mirror();
+    ok( $rc != 0 && $out =~ m|another version|,
+        'another version is refused' );
+    is( get( "$far/" . $id->(1) . '.jsonl' ), $before, 'and nothing sent' );
+}
 ( $rc, $out ) = mirror('extra');
 is( $rc, 2, 'a wrong call shows the usage' );
 done_testing();
 
-#,,,,,,.,,...,.,.,,..,..,,,..,,..,.,.,.,,,.,.,..,,...,...,,..,...,,..,,,,,,,,,
-#5XGVA7DBWLKXOPJHGOQFHRJDV75AKBMUZZV3XNJ4V3DG7CLWJU5PEBNRNZMBT2XZRRAUVDQAMXJX2
-#\\\|UU7TBFC76PICNRUJIMFG36BHTRLJDKAAKYSQWK32UAJVVHQPBM6 \ / AMOS7 \ YOURUM ::
-#\[7]X5NKA5NEI3BGVIKFLDRDWH4YKVTA5W4B5YXAZVFRXOH6MHQ3BKBY 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,..,,..,,,..,,..,,,.,,.,,.,.,,,,,..,,...,...,.,.,..,,,,.,,,.,,..,
+#MVHIO3RAJUMXAEVN2WJJOPQSO5NI3FSLBEMJHZYKNRJKIH2L4ND26RQPVL2MYQZJ24BLPHNCXZY7M
+#\\\|GCJP65OI6AHMDWFVNKGEPFNUCHZMY3UNR5VEJPJTOA2NXHL4BFK \ / AMOS7 \ YOURUM ::
+#\[7]X7ISILUAXOUUFLGCCLZAX3TPMM7ONOIEA6WQ7U6CXRXDCG67TABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

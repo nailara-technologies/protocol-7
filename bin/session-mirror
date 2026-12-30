@@ -8,9 +8,10 @@ use warnings;
 
 ## session-mirror : claude sessions of this project on two hosts, to go on ##
 ## with one on the other host.  transcripts only grow : when one copy is   ##
-## the start of the other, the longer one is newer and replaces it. copies ##
-## that went apart are reported and stay, so do sessions open on either    ##
-## side                                                                    ##
+## the start of the other, the longer one is newer and replaces it. what   ##
+## follows the last message is state of the client, written on exit too,   ##
+## and does not count. copies with messages of their own on both hosts are ##
+## reported and stay, so do sessions open on either side                   ##
 
 use FindBin    qw| $RealBin |;
 use File::Path qw| make_path |;
@@ -83,6 +84,18 @@ sub start_sum {
     return $digest->hexdigest;
 }
 
+## length up to the end of the last message ##
+sub talk_length {
+    my $id = shift;
+    open( my $fh, '<:raw', "$dir/$id.jsonl" ) or return 0;
+    my ( $at, $talk ) = ( 0, 0 );
+    while ( my $line = <$fh> ) {
+        $at += length $line;
+        $talk = $at if $line =~ m{"type":"(?:user|assistant)"};
+    }
+    return $talk;
+}
+
 ##[ ASKED BY THE OTHER HOST ]#################################################
 
 if ( ( $ARGV[0] // '' ) eq '-list' and @ARGV == 1 ) {
@@ -93,6 +106,13 @@ if ( ( $ARGV[0] // '' ) eq '-list' and @ARGV == 1 ) {
         join( ' ', 'session', $ARG, $found->{$ARG}->@{qw| size time open |} ),
         "\n"
         foreach sort keys $found->%*;
+    exit 0;
+}
+if ( ( $ARGV[0] // '' ) eq '-talk' and @ARGV > 1 ) {
+    foreach my $id ( @ARGV[ 1 .. $#ARGV ] ) {
+        $id =~ m|\A$ID_RE\z| or exit 2;
+        print "talk $id ", talk_length($id), "\n";
+    }
     exit 0;
 }
 if ( ( $ARGV[0] // '' ) eq '-sum' and @ARGV > 1 ) {
@@ -124,8 +144,11 @@ my $here = sessions();
 my ( %there, $there_dir );
 foreach my $line ( ask('-list') ) {
     $there_dir = $1 if $line =~ m|\Adir (/[\w./-]+)\z|;
-    $there{$1} = { 'size' => $2, 'time' => $3, 'open' => $4 }
-        if $line =~ m|\Asession ($ID_RE) (\d+) (\d+) ([01])\z|;
+    next if $line !~ m|\Asession |;
+    ## not understood must never look like 'not there' ##
+    $line =~ m|\Asession ($ID_RE) (\d+) (\d+) ([01])\z|
+        or die ": session-mirror : another version on $host, pull there\n";
+    $there{$1} = { 'size' => $2, 'time' => $3, 'open' => $4 };
 }
 die ": session-mirror : no session directory on $host\n"
     if not defined $there_dir;
@@ -154,10 +177,18 @@ foreach my $id ( sort keys %all ) {
 }
 
 if (@compare) {
-    my %length = map {
-        my ( $h, $t ) = ( $here->{$ARG}{'size'}, $there{$ARG}{'size'} );
-        $ARG => $h < $t ? $h : $t
-    } @compare;
+    my %talk_there = map { m|\Atalk ($ID_RE) (\d+)\z| ? ( $1 => $2 ) : () }
+        ask( '-talk', @compare );
+    my ( %talk_here, %length );
+    foreach my $id (@compare) {
+        die ": session-mirror : no length of $id from $host\n"
+            if not $talk_there{$id};
+        $talk_here{$id} = talk_length($id);
+        $length{$id}
+            = $talk_here{$id} < $talk_there{$id}
+            ? $talk_here{$id}
+            : $talk_there{$id};
+    }
     my %sum = map { m|\Asum ($ID_RE) (\w+)\z| ? ( $1 => $2 ) : () }
         ask( '-sum', map {"$ARG:$length{$ARG}"} @compare );
     foreach my $id (@compare) {
@@ -167,13 +198,11 @@ if (@compare) {
             printf ": apart   %s : continued on "
                 . "both hosts, nothing changed\n",
                 $id;
-        } elsif ( $here->{$id}{'size'} == $there{$id}{'size'} ) {
+        } elsif ( $talk_here{$id} == $talk_there{$id} ) {
             $count{'same'}++;
         } else {
             $to_do{$id}
-                = $here->{$id}{'size'} > $there{$id}{'size'}
-                ? 'sent'
-                : 'fetched';
+                = $talk_here{$id} > $talk_there{$id} ? 'sent' : 'fetched';
         }
     }
 }
@@ -206,8 +235,8 @@ printf ": %s%s\n", $try ? 'would be : ' : '', join ' : ',
     map {"$ARG $count{$ARG}"} qw| sent fetched same open apart |;
 exit( $count{'apart'} ? 1 : 0 );
 
-#,,.,,.,.,.,.,.,.,,,.,.,.,.,.,...,,,,,.,.,,.,,..,,...,...,,.,,,.,,,,,,,,,,,,,,
-#AQWMVEKAJNJI5KHN32MCDMKX5ODE4I6BZRJICNB2RFLBE6BUEX2I4T5BH7QCI6Z33BRDVM4ZHRHM6
-#\\\|F4DT6AQ5BQC755NNIXCAB7QKRJBV5S222GPY73UOSWKIVDIR6KU \ / AMOS7 \ YOURUM ::
-#\[7]HUVMHDWFE5APUMOI2JNVSKPUGPKHE5DAXFYODG5TJVGSNSKUPUCQ 7  DATA SIGNATURE ::
+#,,..,,,.,,..,.,,,,..,,..,,,.,.,.,...,..,,..,,..,,...,...,...,,..,...,..,,...,
+#BOVKJ5FROGZY6KC65AQ4TH5OQIYRBFXITEOJDVVE423ISA2NL3ZTKEPQRFFBJY6EJBPRKHHS5JCJE
+#\\\|45JSUJ4OL2YCYWISGWGBSJZUN5VGX5FUPIWTFMT5XGUO2PFFKEG \ / AMOS7 \ YOURUM ::
+#\[7]FY62CYBL6JZR5PCLLQZDQM4VIK3OLC3R5SLBDMVJ72MOAEH2MCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
