@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = workbench.init_code
+# descr = the workbench base dir [ <var>/workbench ], config defaults
+
+## the base dir only -- '<user>/<nnnnn>/' dirs are made at write time ##
+<[base.path-set-up.check-zenka-paths]>->( TRUE, 0750 );
+
+<workbench.data_dir> //= sprintf qw| %s/workbench |,
+    <system.path.zenka-dirs.var_P7> // qw| /var/protocol-7 |;
+
+<workbench.cfg.address_template> //= qw| AMOS7.%s.workbench.%05d |;
+<workbench.cfg.rollover>         //= 77777;
+<workbench.cfg.max_bytes>        //= 13631488;
+
+<[base.perlmod.load]>->('AMOS7::Assert::Truth')
+    if not <[base.perlmod.loaded]>->('AMOS7::Assert::Truth');
+
+0;
+
+#,,,.,,,,,,..,,.,,..,,..,,..,,.,,,,.,,.,.,...,..,,...,...,..,,...,...,..,,.,,,
+#F763MZWPA37E7E5N725XGG3GCXIJJ36WJQCBI6SUKLNNAIZSLRRJAUIEVMUIP5CI2R7NGIQKJTPLS
+#\\\|QE3JB4X5OEFVT66THHVE5HWEB2NDHUHJXZ6XECYDARXUIZOPHU3 \ / AMOS7 \ YOURUM ::
+#\[7]XWJLFPDWWAXFDR5KEUIVTZ7RQN7QXUSPYIGDNQU2AHE3LRM7OCCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

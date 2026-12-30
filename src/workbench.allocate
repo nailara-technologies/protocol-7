@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = workbench.allocate
+# descr = the lowest free true workbench number of a user, its dir made
+
+## single host for now : free = no dir yet here [ the backup lookup of ##
+## numbers known elsewhere is a later step, see the design ]           ##
+my $user     = shift // return undef;
+my $user_dir = sprintf qw| %s/%s |, <workbench.data_dir>, $user;
+
+foreach my $number ( 0 .. <workbench.cfg.rollover> - 1 ) {
+    next if not <[workbench.true_number]>->( $user, $number );
+    my $dir = sprintf qw| %s/%05d |, $user_dir, $number;
+    next if -e $dir;
+    make_path( $dir, { 'mode' => 0750 } );
+    return undef if not -d $dir;
+    return
+        <[workbench.address]>
+        ->( sprintf( <workbench.cfg.address_template>, $user, $number ) );
+}
+return undef;
+
+#,,.,,,..,..,,...,,..,,,.,.,,,.,.,,.,,,.,,,,,,..,,...,...,,,.,.,.,,,,,.,.,,,,,
+#X6VT6ZXMOPOKAJKLM62AD3EU2PO6ZDVO6HP5PKGDEPCEERBWOZ5CP77RGIKN7P2OA2AIE2HZRQ5G4
+#\\\|NPPHZYOZ34M7QL3Z4DRTTOPVV443FMNXTJ4BUIUOZTTFFW4GK44 \ / AMOS7 \ YOURUM ::
+#\[7]XUSE3VARKC4H36C7UCM7P2NIM3OVXNTPBN5A4IGRJ3B6Q3VQRAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

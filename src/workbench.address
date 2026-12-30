@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = workbench.address
+# descr = parse \ check a workbench address : { user, number, dir } or undef
+
+## 'AMOS7.<user>.workbench.<nnnnn>' -- user lowercase, number five digits  ##
+## below the rollover, and the filled template true                        ##
+## [ the same check as bin/is-true ] : only true addresses are ever handed ##
+## out, so a false one was never a workbench                               ##
+my $address = shift // return undef;
+my ( $user, $digits )
+    = $address =~ m|^AMOS7\.([a-z][a-z0-9-]{0,31})\.workbench\.(\d{5})$|
+    or return undef;
+my $number = int $digits;
+return undef if $number >= <workbench.cfg.rollover>;
+return undef if not <[workbench.true_number]>->( $user, $number );
+
+return {
+    'user'    => $user,
+    'number'  => $number,
+    'address' => sprintf( <workbench.cfg.address_template>, $user, $number ),
+    'dir'     =>
+        sprintf( qw| %s/%s/%05d |, <workbench.data_dir>, $user, $number ),
+};
+
+#,,..,,.,,,.,,,.,,..,,.,.,,..,.,,,..,,...,.,,,..,,...,.,.,,,.,,..,.,,,,,.,,.,,
+#TD6ZNKDT2AVZA2NPIBMTBQ5MVELDCQ65LUAMH73WXTDRTNG4YT5T4DS2K43EMNA3ZUP2KK42CD6JQ
+#\\\|Q2KHNC6NRQLRBYN4VM2UFPWPFHG2ZOBQNQH5KQPO2ZUZP6OL2DG \ / AMOS7 \ YOURUM ::
+#\[7]VNQLYU5QMJL3CTZ2A7JJFXCQPTZCNAJ47QYI5HEYGEOLOEG524CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

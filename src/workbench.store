@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = workbench.store
+# descr = write or append a body to an item of a workbench [ write \ append ]
+
+my ( $call, $mode ) = @ARG;
+my ( $address, $name, $inline ) = split m|\s+|,
+    ( $call->{'args'} // '' ) =~ s|^\s+||r, 3;
+my $bench = <[workbench.address]>->($address) // return {
+    'mode' => qw| false |,
+    'data' => 'no true workbench address'
+};
+my $item = <[workbench.item_name]>->($name) // return {
+    'mode' => qw| false |,
+    'data' => 'item name : <name> or <shelf>/<name>'
+};
+return {
+    'mode' => qw| false |,
+    'data' => 'no workbench there [ add first ]'
+    }
+    if not -d $bench->{'dir'};
+
+my $body = $call->{'data'}                // '';
+my $text = length $body ? $body : $inline // '';
+$text = "$inline\n$body" if length( $inline // '' ) and length $body;
+utf8::decode($text) if not utf8::is_utf8($text);
+$text .= "\n"       if length $text and $text !~ m|\n\z|;
+
+my $path = sprintf qw| %s/%s |, $bench->{'dir'}, $item;
+my $size = -e $path ? -s _ : 0;
+return { 'mode' => qw| false |, 'data' => 'workbench item size limit' }
+    if ( $mode eq qw| append | ? $size : 0 ) + length($text)
+    > <workbench.cfg.max_bytes>;
+
+my $shelf = $path =~ s|/[^/]+$||r;
+make_path( $shelf, { 'mode' => 0750 } ) if not -d $shelf;
+open( my $fh, $mode eq qw| append | ? '>>' : '>', $path )
+    or return { 'mode' => qw| false |, 'data' => "not writable : $OS_ERROR" };
+print {$fh} $text;
+close $fh;
+
+my $caller = <[workbench.caller]>->($call);
+<[base.logs]>->(
+    2, ': workbench %s %s %s [ caller %s ]',
+    $mode, $bench->{'address'}, $item, $caller
+);
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        ': %s : %s : %s : %d bytes',
+        $mode, $bench->{'address'}, $item, -s $path
+    )
+};
+
+#,,,,,...,.,.,,..,...,.,,,,.,,,,,,.,,,,,.,.,.,..,,...,...,...,,.,,..,,,.,,..,,
+#SVBPV6WKTRWB7QITQKTG3WRMFRG6J47FY7KQEOOEDH3SFWUUAQZPZN7WICXF63DI6NHKIBPOYV3S4
+#\\\|V3TXVG7QXXEOCRJDRINDEUXQKAOW3Q7RP54XNP7MJKSBIN5JJJZ \ / AMOS7 \ YOURUM ::
+#\[7]I2ZCQ3FMVO2TZ3FGI2LLCOCPTSSFUGW57NJUO6KDDZP36G6L2MBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

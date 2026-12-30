@@ -1,0 +1,40 @@
+.:[ workbench zenka ]:.
+
+## the shared working space of users and models                            ##
+## [ briefs, reports, scratch ] design : data/md/design/WORKBENCH-ZENKA.md ##
+
+[load_config_file:'shared-params']
+
+buffer.session.log_cmd  = p7-log.append
+buffer.session.max_size = 795648
+
+system.zenka.verbosity.buffer = 1
+
+## the address template : only numbers whose address is true are handed out ##
+workbench.cfg.address_template = AMOS7.%s.workbench.%05d
+workbench.cfg.rollover         = 77777
+workbench.cfg.max_bytes        = 13631488
+
+access.cmd.usr.cube = add write append read tree
+
+## devmod commands : only reachable while devmod is loaded on THIS zenka ##
+## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant      ##
+access.devcmd.usr.cube = devmod:*
+
+modules.load = auth.client net protocol io.unix ui workbench
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.amos-zenka-user>]
+
+[base.net.connect:'unix']
+
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,,.,..,,...,,..,,..,,..,.,.,.,,,.,,,.,,,,,,,..,,...,...,...,,,.,,.,,...,,,.,
+#67WA43JVVAF5DMN2BWKGXPC6RGT7FVID5PITTICIQONVYB2JE5AD64UXIQY35ENH4LH3YALNHY6JS
+#\\\|FXFVZY7PJFTS7H6HIBWDCUUJ4NMETIGO7FTPHBGGM3R4TX5NB3E \ / AMOS7 \ YOURUM ::
+#\[7]HRMIE7JTHZNU67TJMLDLJCWYJZDSCDYNYTZRR6HQCLDWKWPZU6CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

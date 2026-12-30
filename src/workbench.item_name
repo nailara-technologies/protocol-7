@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = workbench.item_name
+# descr = check an item name : '<name>' or '<shelf>/<name>', no dot start, no ..
+
+my $name = shift // return undef;
+return undef if length $name > 255;
+foreach my $part ( split m|/|, $name, -1 ) {
+    return undef
+        if not length $part
+        or $part =~ m|^\.|
+        or $part !~ m|^[\w.+-]+$|;
+}
+return undef if ( $name =~ tr|/|| ) > 1;
+return $name;
+
+#,,..,.,,,...,,,.,.,.,,..,...,...,,..,,..,,,.,..,,...,...,.,.,.,.,,,,,,,.,.,,,
+#Z6TJJODF6IBRHDWOVRF56UVLLKLYZNSHY7PTDJVAQ4AAUUG4XKOBTOXBNAQBE3GHP64JFPBVOHZHW
+#\\\|KUXDTP3GOKYFK7Q6L7GITANOYZ54VALKFFRLMANGBJQDVZESD76 \ / AMOS7 \ YOURUM ::
+#\[7]Z7Z3AZHD4DZ7KRLPBIBI7KSEL6SNN4VYRZM2CUPFSH2CDS6DK4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = workbench.true_number
+# descr = TRUE when the address template filled with user + number is true
+
+my ( $user, $number ) = @ARG;
+my $address = sprintf( <workbench.cfg.address_template>, $user, $number );
+
+return ( AMOS7::Assert::Truth::is_true( \$address, 0 ) // 0 ) == TRUE
+    ? TRUE
+    : FALSE;
+
+#,,,.,.,,,...,.,,,.,.,,,,,.,,,...,,..,,,.,,.,,..,,...,.,.,...,...,,,.,...,,,,,
+#MP6N4A7NQPPPGQJYHVLANL3W3FKFZMW2NZZJXVQTDISHFKTQAUN4E2B4NQYRNDGZ3DSVUG5KQ7QBG
+#\\\|4QH2KDAZBRNBRMRLA2PUDEUCHQBJPQHIMA5475HTJ22PFF73H36 \ / AMOS7 \ YOURUM ::
+#\[7]RX7QPCEPMC3AFWQ5D2C2ES5R3E6EB5O5JP3ZYF3L2QERWLHPGOCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

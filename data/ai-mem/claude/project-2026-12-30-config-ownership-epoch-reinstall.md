@@ -42,3 +42,22 @@ n7fs + checksum addressing [ CHECKSUM-NESTED-ADDRESSING-AND-EPOCH-VALIDITY.md ] 
 #\\\|HQICXYJRNPAS625SV4DKZOUH7ZKUPJHOUJWYO3ZIFDHYFGFX37Q \ / AMOS7 \ YOURUM ::
 #\[7]UBJFBSIW4GB54TLAIHAQX2WVRU5FY2MUEY7DD6QA7HZU7WTBNWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+**9. security as nested rings [ Taeki, same night ]** : best possible \ practical security per context, honest about
+each layer's limits -- layers exist in parallel anyway. multi-channel proof + risk-aware strategic disclosure [ video
+can read PINs \ handwriting now : GPT-6.3 Astra demos 2026-12 ]. cascade encryption [ categorically different
+families, independent keys ], movement through the network as a layer [ roaming, :adopt-zenki:, epoch reinstall,
+blind replicas ]. depth is a dimension : attacks must coordinate across independent rings at once -- only if the rings
+fail independently [ diversity, no shared library \ key ]. rings : categorically different like independent networks,
+nested. the core protects the agreement [ work arrives anonymized, uncorrelatable ], outer rings protect the
+participants' operation + privacy. 5 of 7 consensus [ TASK-CUBE-CONSENSUS-ARCHITECTURE.md ] = the compact,
+forensically self-expanding minimum keeping values + results true [ 5 = TRUE ].
+**10. low friction** : a functional structure with low friction self-stabilizes while losing mass [ dedup ] ; effort
+spent propping up integrity marks where it is not harmonic yet. comfort = low friction with the people around it
+[ cold-queue takes more GPU work on freezing nights, less on hot ones ; discomfort ends in a poweroff ].
+
+#,,,.,.,,,,..,,,,,,.,,,..,,..,.,,,..,,...,...,..,,...,...,.,,,.,,,.,,,.,,,...,
+#6DOGAPEWHSSZU6IA4EPQB2TTCNYGSP4736KJW5POGUINANNWVAPVE4DZRTHSFXUCGRVOXAX72EANQ
+#\\\|RIXK6LQFKA7M6Q7IHM5NQZZUD4B67YAO5SPDCBUELVQDLX2MH4U \ / AMOS7 \ YOURUM ::
+#\[7]6WU7IQRBKWQFWBDORPBKZDLZM7P5VCPFYVQQK4URUKQ6XAWOUYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

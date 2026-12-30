@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = workbench.cmd.add
+# param = [ <user> ]
+# descr = a new workbench : the next free true address
+
+my $caller = <[workbench.caller]>->($call);
+my $user   = ( $call->{'args'} // '' ) =~ s|^\s+||r =~ s|\s.*||sr;
+$user = $caller if not length $user;
+return { 'mode' => qw| false |, 'data' => 'a lowercase user name expected' }
+    if $user !~ m|^[a-z][a-z0-9-]{0,31}$|;
+
+my $bench = <[workbench.allocate]>->($user)
+    // return { 'mode' => qw| false |, 'data' => 'no free workbench number' };
+<[base.logs]>->(
+    1,                   ': workbench %s added [ caller %s ]',
+    $bench->{'address'}, $caller
+);
+
+return { 'mode' => qw| true |, 'data' => $bench->{'address'} };
+
+#,,,.,,..,...,,,.,,,,,.,,,,,.,,.,,.,.,,,,,,..,..,,...,..,,.,,,,,,,,..,..,,.,.,
+#MKEK6Q2H23XUP62UDPLWEHE336DWIJ3RR3AWY7PBMJHXD6566FWHF67ASZPLJR2NQANEKYIVJYU4O
+#\\\|BWRNWNF33TY7NEEGKIXNLDBO4LGLGYBND37TLNSULHD7V6X3ICF \ / AMOS7 \ YOURUM ::
+#\[7]JPZDVX6FJKI3UCDMSPKDYZBCXJLMQ4YIRWFGMI3QYZ6OWS4IEYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

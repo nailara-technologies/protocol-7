@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = workbench.cmd.read
+# param = <address> <name>
+# descr = read an item of a workbench
+
+my ( $address, $name ) = split m|\s+|, ( $call->{'args'} // '' ) =~ s|^\s+||r;
+my $bench = <[workbench.address]>->($address) // return {
+    'mode' => qw| false |,
+    'data' => 'no true workbench address'
+};
+my $item = <[workbench.item_name]>->($name) // return {
+    'mode' => qw| false |,
+    'data' => 'item name : <name> or <shelf>/<name>'
+};
+my $path = sprintf qw| %s/%s |, $bench->{'dir'}, $item;
+return { 'mode' => qw| false |, 'data' => 'no such item' } if not -f $path;
+
+open( my $fh, '<', $path )
+    or return { 'mode' => qw| false |, 'data' => "not readable : $OS_ERROR" };
+local $INPUT_RECORD_SEPARATOR = undef;
+my $text = <$fh>;
+close $fh;
+
+return { 'mode' => qw| true |, 'data' => $text };
+
+#,,,,,,,.,,,.,...,,,,,,..,..,,,..,...,.,.,,..,..,,...,...,,.,,...,...,,..,..,,
+#3PBTUQSAM4XEQIJO2CCJZ5GRET4AGD37DV4E6ZK42YGM656N3NKRNROTA7PTA25NVFYFJST3FEJI2
+#\\\|PX6F5NLGPIVXCZE36FTS2X47Z5KQM4NYDTPOT2UCQM5O2BHHV6Y \ / AMOS7 \ YOURUM ::
+#\[7]HAZKSYVSRYIICVZNOIDLSJMJID7MKCL45C2YD26XOS7Q5GSBZYDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

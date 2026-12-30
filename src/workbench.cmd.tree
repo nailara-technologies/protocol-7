@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = workbench.cmd.tree
+# param = [ <user> | <address> ]
+# descr = workbenches of a user, or items of one workbench
+
+my $arg = ( $call->{'args'} // '' ) =~ s|^\s+||r =~ s|\s.*||sr;
+$arg = <[workbench.caller]>->($call) if not length $arg;
+
+if ( my $bench = <[workbench.address]>->($arg) ) {
+    return { 'mode' => qw| false |, 'data' => 'no workbench there' }
+        if not -d $bench->{'dir'};
+    my @items;
+    foreach my $entry ( sort glob qw| | . $bench->{'dir'} . qw| /* | ) {
+        my $rel = substr $entry, length( $bench->{'dir'} ) + 1;
+        if ( -d $entry ) {
+            push @items, map { substr $ARG, length( $bench->{'dir'} ) + 1 }
+                sort glob "$entry/*";
+        } else {
+            push @items, $rel;
+        }
+    }
+    return {
+        'mode' => qw| true |,
+        'data' => join( "\n",
+            map { sprintf ': %s : %d', $ARG, -s "$bench->{'dir'}/$ARG" }
+                @items )
+            || ': empty'
+    };
+}
+
+return {
+    'mode' => qw| false |,
+    'data' => 'a user name or a true workbench address expected'
+    }
+    if $arg !~ m|^[a-z][a-z0-9-]{0,31}$|;
+my $user_dir = sprintf qw| %s/%s |, <workbench.data_dir>, $arg;
+my @benches  = map {
+    sprintf <workbench.cfg.address_template>, $arg, int( ( split m|/| )[-1] )
+    }
+    grep { -d and m|/\d{5}$| } sort glob "$user_dir/*";
+
+return { 'mode' => qw| true |, 'data' => join( "\n", @benches ) || ': none' };
+
+#,,,.,,..,,,.,,.,,,,.,,,.,.,,,,..,..,,...,.,.,..,,...,...,,,,,.,,,,,.,,..,,.,,
+#WMW5ARE566VM4BWBUG5LZSRFRZ6OWHA6WBBJT7YDBRC32HKTQFBBBPHBRBWPUPAXN55V7GRWABSDU
+#\\\|KIV5OREIJNY6QVIR7TNNZ5YQNBFSIWLTRSDBA5XCA7MDS5JDMNO \ / AMOS7 \ YOURUM ::
+#\[7]4I2XWSI4SUOIAW63FXCWCSJWHVES5KO7ZUWJ3JKEJKP3LIYFA6DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

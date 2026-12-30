@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = workbench.caller
+# descr = the caller of a command : session user, or the cube caller field
+
+## models running as the same unix user arrive as that user : the user part ##
+## of an address is a claim, the caller is recorded beside it               ##
+my $call   = shift // {};
+my $caller = <[base.session.user]>->( $call->{'session_id'} // '' );
+if ( $caller eq qw| cube | ) {
+    my $field = $call->{'cube_caller'};
+    my $name  = ref $field eq qw| HASH | ? $field->{'name'} // '' : '';
+    $caller = $name if $name =~ m|^[\w.-]{1,64}$|;
+}
+return length $caller ? $caller : qw| unknown |;
+
+#,,,,,.,,,,,.,..,,.,.,..,,.,,,,,,,,..,,,,,,.,,..,,...,.,.,,..,...,,.,,..,,.,,,
+#S6BNAZIHCJJUEWJYOIRJ4SVFBTA6T655POULWSDYVEI3VNTFFPJQSPMO2IAXPTF2N6IJVDJ2RIAAA
+#\\\|L5DSP773CL7GUMGH3LI3NWWRWQ3KY3SCSR7BJHQLQVWAL42RLCH \ / AMOS7 \ YOURUM ::
+#\[7]FSC3H5VXGKSNMUFMGKS74IHW4CZKN3HQSBPUAIZI2KKP54J5BUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,20 +9,19 @@ filter-buffer, 127b p7-log time maps, 128 host-edit group [ cause : keys.init_co
 host-edit.cfg.record_group_user ], pulse host probe skip [ level 2, shared-params minutes 13 ], tts devmod line,
 gource background [ blue-nebulae/GOUPCFIL.. ]. last commit 2151f12568.
 
-**running :** kimi 129 [ session_ea132f07-c76c-41c6-90f2-a03ec8e941c2 ] : audit 38 runtime writes into own
-<zenka>.cfg.*, clear <system.zenka.name>.cfg on reload [ all \ init ], tts zenka.v7 split. review + live test [ tts
-reload, devmod get : enable once, never loop, devmod-clear after ], report 129-report.md.
+**done since :** 129 d340c6f1e4 [ own cfg clear, tts split ], 130 c3378d0c36 [ per-file key ownership, config-keys-list, empty parents pruned ], deps 05da61ab5a [ a deletion goes as an unsigned sign path ].
 **grab :** mpv grab 33r4poxalwxiwnq [ kitten stream, select=1, count 80 ] ; vision paused. kittens visibly grown.
 
-**open :** command ladder [ 7 layers + reload guard, 127 sketch ], zenka.v7 base-command dedupe, console notes to read :
+**budget 2026-12-30 after reset :** claude 7d fresh, 2x until 2027-01-03 -> claude implements more itself ; kimi 37 % over its even share [ month 38.8 % left, 351 h ] -> lighter kimi dispatches, small briefs only.
+**open :** idea : zenka live viewer -- table-cam [ already a live view ] + stream-grab + detection, STRM subscription of averaged rects per detected zenka [ name, rect, ntime ], p7-view draws live layers [ [[floor-space-mapping]], [[amiga-layers-depth-upgrade]] ] ; workbench zenka design [ read bin/p7-backup jobs first ], pattern engine tool from the framing test, reasoning template for the oracle method, command ladder [ 7 layers + reload guard, 127 sketch ], zenka.v7 base-command dedupe, console notes to read :
 host-health-sound, tts-reload-cfg-3 [ 01:37 second probe cause unknown ], reload-drops-no-keys, bg-alpha-layers,
 elf-spirals ; console-note rejects dotted names ; console-search plain face with level ; V7 backend-restart B1 \ B2
 [ :adopt-zenki:, defaults proposed in the design ] ; remote hosts pull at session end.
 
 **Why:** next session starts here. **How to apply:** read 129 report first, then `p7c v7-zenki.console-notes`.
 
-#,,,,,,.,,,..,,,,,,,.,.,.,.,,,,.,,,..,,,.,...,..,,...,...,..,,..,,,.,,,,,,.,.,
-#7FPXSYKN24YDNJ55TSIUZ77WEBZUIP6ITRKACGEDSCFS2NYSNTP2MMKFNTQB3GG52PO4VVBYKT3YC
-#\\\|U6REMQ7LO7T6Y3OSXEM6FFXSEDEDRLJHXGKFAGKFL2KC5DVTGAB \ / AMOS7 \ YOURUM ::
-#\[7]HHMTL3Z7LBB5MMZ23HT5WUY7EJXLDGNGGIPBHWI6ZWK7RGCKVUDI 7  DATA SIGNATURE ::
+#,,..,,,,,.,,,...,.,.,,..,.,,,,..,,..,.,.,..,,..,,...,...,...,,,.,.,.,...,.,.,
+#JFLLHYIEH7FLAJTHQX6R66GXI345JP4HIWBKRXZNBOBUQLUWGSM6WACGVMVFSQ6MCFHLGA6JW7WUG
+#\\\|TCPNHWO3ZHUDEVSKYIWEOJDNKTDWO353GGB4PHMMJFNEBHMRNDS \ / AMOS7 \ YOURUM ::
+#\[7]CFXOP7CSRZGIHEVR4WYCU256RJNDLCBPZNEWMXM52E46UJVA2GBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
