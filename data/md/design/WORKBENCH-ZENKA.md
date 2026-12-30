@@ -141,11 +141,13 @@ overlay of what accumulated.
 collect only [ every workbench reaches the redundant n7fs holders ] or sync
 [ other hosts mirrored read-only, each host writes only its own ].
 
-model sessions [ transcripts ] could follow the same way, to continue a session
-on another host. a transcript is appended by its running client, so two hosts
-at once would split it : one host holds a session at a time, the hold passes on
-when it ends there. driving a running session from elsewhere needs no sync
-[ remote control, one writer ].
+model sessions : `bin/session-mirror <host>:<project path there>`, run as the
+user [ the transcripts are private to them, no zenka reads them ]. transcripts
+only grow, so no holder record is needed : when one copy is the start of the
+other, the longer one replaces it. copies continued on both hosts are reported
+and stay, a session open on either side is left alone. so a session is ended on
+one host, mirrored, and resumed on the other. driving a running session from
+elsewhere needs no copy [ remote control or tmux, one writer ].
 
 ## later
 
@@ -160,8 +162,8 @@ several numbered workbenches as screens [ amiga-like ].
    ignored, bmw-L13 imports stay tracked.
 3. archive \ rollover \ sync.
 
-#,,,,,,.,,.,.,,..,,.,,...,..,,...,.,.,,.,,,,.,..,,...,..,,...,,..,...,,.,,..,,
-#7LVGN3VGSB7XA66ED7A65TH4WKGWYBXZBTLRHR5ZTTTBFQHAHXUXPAGIGA33KMRU6T5YJEFFNGKYC
-#\\\|NZ2G4ZRCLMTZI4BEHU57EC2MMPDJGT6HFHCLRXMBLYRGZJ6WMKV \ / AMOS7 \ YOURUM ::
-#\[7]B4EK5KU6KY3GCNSJI2YMCWFIU4RZHHRNY4BYXWMARCW6J2F4NSAY 7  DATA SIGNATURE ::
+#,,,.,,..,,,,,...,..,,.,,,,.,,,,.,..,,,,.,,,,,..,,...,..,,..,,.,,,,..,,,,,..,,
+#AXWNHU7JXFZ5EYGHZ5HHOOH75SGW5BKI7FRJRQRTWNBZMHAFLF2Q4XT23ASOONIB6HDXPDF6ITWNY
+#\\\|CKAWDSRNU7747YPWOTG6SK5EKNHLUTFAMN4DP5G6ALZ2CHRDC52 \ / AMOS7 \ YOURUM ::
+#\[7]DSQQP5AFNSZBQLYRQFEOLIPFAIBSIWXS2EBR5GGXU3HTT2O5K2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

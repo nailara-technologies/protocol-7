@@ -1,0 +1,213 @@
+#!/usr/bin/env perl
+
+use v5.32.0;
+use utf8;
+use strict;
+use English;
+use warnings;
+
+## session-mirror : claude sessions of this project on two hosts, to go on ##
+## with one on the other host.  transcripts only grow : when one copy is   ##
+## the start of the other, the longer one is newer and replaces it. copies ##
+## that went apart are reported and stay, so do sessions open on either    ##
+## side                                                                    ##
+
+use FindBin    qw| $RealBin |;
+use File::Path qw| make_path |;
+use Cwd        qw| abs_path |;
+use Digest::BMW;
+
+binmode STDOUT, ':encoding(UTF-8)';
+
+my $ID_RE   = qr{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}};
+my $home    = $ENV{'P7_SESSION_HOME'}    // ( getpwuid $EUID )[7];
+my $project = $ENV{'P7_SESSION_PROJECT'} // abs_path("$RealBin/..");
+my $dir     = "$home/.claude/projects/" . $project =~ s|[^A-Za-z0-9]|-|gr;
+
+sub usage {
+    print STDERR <<"USAGE";
+: session-mirror : claude sessions of this project here and on another host
+
+  session-mirror [ -try ] <ssh host>:<project path there>
+
+  -try   show what would be done, change nothing
+USAGE
+    exit 2;
+}
+
+## sessions with an interactive start and at least one message ##
+sub sessions {
+    my %open;
+    foreach my $path ( glob "$home/.claude/sessions/*.json" ) {
+        open( my $fh, '<:raw', $path ) or next;
+        local $INPUT_RECORD_SEPARATOR = undef;
+        my $text  = <$fh> // '';
+        my ($pid) = $text =~ m|"pid"\s*:\s*(\d+)|            or next;
+        my ($id)  = $text =~ m|"sessionId"\s*:\s*"($ID_RE)"| or next;
+        $open{$id} = 1 if -d "/proc/$pid" or kill 0, $pid;
+    }
+    my %found;
+    foreach my $path ( glob "$dir/*.jsonl" ) {
+        my ($id) = $path =~ m|/($ID_RE)\.jsonl\z| or next;
+        next if -l $path or not open( my $fh, '<:raw', $path );
+        my ( $cli, $said );
+        while ( my $line = <$fh> ) {
+            if ( not defined $cli and $line =~ m|"entrypoint":"([^"]+)"| ) {
+                $cli = $1 eq 'cli' ? 1 : 0;
+                last if not $cli;
+            }
+            $said = 1 if $line =~ m|"type":"user"|;
+            last      if $cli and $said;
+        }
+        next if not $cli or not $said;
+        my @st = stat $fh;
+        $found{$id} = {
+            'size' => $st[7],
+            'time' => $st[9],
+            'open' => $open{$id} ? 1 : 0
+        };
+    }
+    return \%found;
+}
+
+sub start_sum {
+    my ( $id, $length ) = @ARG;
+    open( my $fh, '<:raw', "$dir/$id.jsonl" ) or return 'none';
+    my $digest = Digest::BMW->new(384);
+    while ( $length > 0 ) {
+        my $got = read $fh, my $bytes, $length > 1048576 ? 1048576 : $length;
+        return 'none' if not $got;
+        $digest->add($bytes);
+        $length -= $got;
+    }
+    return $digest->hexdigest;
+}
+
+##[ ASKED BY THE OTHER HOST ]#################################################
+
+if ( ( $ARGV[0] // '' ) eq '-list' and @ARGV == 1 ) {
+    make_path( $dir, { 'mode' => 0700 } );
+    my $found = sessions();
+    print "dir $dir\n";
+    print
+        join( ' ', 'session', $ARG, $found->{$ARG}->@{qw| size time open |} ),
+        "\n"
+        foreach sort keys $found->%*;
+    exit 0;
+}
+if ( ( $ARGV[0] // '' ) eq '-sum' and @ARGV > 1 ) {
+    foreach my $ask ( @ARGV[ 1 .. $#ARGV ] ) {
+        $ask =~ m|\A($ID_RE):(\d+)\z| or exit 2;
+        print "sum $1 ", start_sum( $1, $2 ), "\n";
+    }
+    exit 0;
+}
+
+##[ MIRROR ]##################################################################
+
+my $try = ( $ARGV[0] // '' ) eq '-try' ? shift @ARGV : undef;
+usage() if @ARGV != 1;
+my ( $host, $there_path ) = $ARGV[0] =~ m|\A([\w][\w.@-]*):(/[\w./-]+)\z|
+    or usage();
+my $ssh = $ENV{'P7_SESSION_SSH'} // 'ssh';
+
+sub ask {
+    open( my $fh, '-|', $ssh, qw| -T -o BatchMode=yes |,
+        $host, "$there_path/bin/session-mirror", @ARG )
+        or die ": session-mirror : cannot start ssh : $OS_ERROR\n";
+    chomp( my @lines = <$fh> );
+    close $fh or die ": session-mirror : no answer from $host\n";
+    return @lines;
+}
+
+my $here = sessions();
+my ( %there, $there_dir );
+foreach my $line ( ask('-list') ) {
+    $there_dir = $1 if $line =~ m|\Adir (/[\w./-]+)\z|;
+    $there{$1} = { 'size' => $2, 'time' => $3, 'open' => $4 }
+        if $line =~ m|\Asession ($ID_RE) (\d+) (\d+) ([01])\z|;
+}
+die ": session-mirror : no session directory on $host\n"
+    if not defined $there_dir;
+
+my ( %to_do, @compare );
+my %count = map { $ARG => 0 } qw| same open apart fetched sent |;
+my %all   = map { $ARG => 1 } keys $here->%*, keys %there;
+foreach my $id ( sort keys %all ) {
+    my ( $h, $t ) = ( $here->{$id}, $there{$id} );
+    if (    $h
+        and $t
+        and $h->{'size'} == $t->{'size'}
+        and $h->{'time'} == $t->{'time'} ) {
+        $count{'same'}++;
+    } elsif ( $h && $h->{'open'} or $t && $t->{'open'} ) {
+        $count{'open'}++;
+        printf ": open    %s : on %s, left alone\n", $id,
+            $h && $h->{'open'} ? 'this host' : $host;
+    } elsif ( not $t ) {
+        $to_do{$id} = 'sent';
+    } elsif ( not $h ) {
+        $to_do{$id} = 'fetched';
+    } else {
+        push @compare, $id;
+    }
+}
+
+if (@compare) {
+    my %length = map {
+        my ( $h, $t ) = ( $here->{$ARG}{'size'}, $there{$ARG}{'size'} );
+        $ARG => $h < $t ? $h : $t
+    } @compare;
+    my %sum = map { m|\Asum ($ID_RE) (\w+)\z| ? ( $1 => $2 ) : () }
+        ask( '-sum', map {"$ARG:$length{$ARG}"} @compare );
+    foreach my $id (@compare) {
+        my $sum = start_sum( $id, $length{$id} );
+        if ( $sum eq 'none' or $sum ne ( $sum{$id} // '' ) ) {
+            $count{'apart'}++;
+            printf ": apart   %s : continued on "
+                . "both hosts, nothing changed\n",
+                $id;
+        } elsif ( $here->{$id}{'size'} == $there{$id}{'size'} ) {
+            $count{'same'}++;
+        } else {
+            $to_do{$id}
+                = $here->{$id}{'size'} > $there{$id}{'size'}
+                ? 'sent'
+                : 'fetched';
+        }
+    }
+}
+
+make_path( $dir, { 'mode' => 0700 } );
+foreach my $id ( sort keys %to_do ) {
+    my $how = $to_do{$id};
+    my ( $from, $to )
+        = $how eq 'sent'
+        ? ( $dir, "$host:$there_dir" )
+        : ( "$host:$there_dir", $dir );
+    printf ": %-7s %s : %.1f MB\n", $how, $id,
+        ( $how eq 'sent' ? $here->{$id} : $there{$id} )->{'size'} / 1e6;
+    $count{$how}++;
+    next if $try;
+
+    ## files beside it first [ results, sub agents ] : a transcript never ##
+    ## names some that are missing. rsync places each file whole          ##
+    my @copy = (
+        'rsync',               qw| -rt |,
+        '--chmod=D0700,F0600', '-e',
+        "$ssh -T -o BatchMode=yes"
+    );
+    system( @copy, qw| --update --include |,
+        "/$id/***", '--exclude', '*', "$from/", "$to/" ) == 0
+        and system( @copy, "$from/$id.jsonl", "$to/$id.jsonl" ) == 0
+        or die ": session-mirror : copying $id failed\n";
+}
+printf ": %s%s\n", $try ? 'would be : ' : '', join ' : ',
+    map {"$ARG $count{$ARG}"} qw| sent fetched same open apart |;
+exit( $count{'apart'} ? 1 : 0 );
+
+#,,.,,.,.,.,.,.,.,,,.,.,.,.,.,...,,,,,.,.,,.,,..,,...,...,,.,,,.,,,,,,,,,,,,,,
+#AQWMVEKAJNJI5KHN32MCDMKX5ODE4I6BZRJICNB2RFLBE6BUEX2I4T5BH7QCI6Z33BRDVM4ZHRHM6
+#\\\|F4DT6AQ5BQC755NNIXCAB7QKRJBV5S222GPY73UOSWKIVDIR6KU \ / AMOS7 \ YOURUM ::
+#\[7]HUVMHDWFE5APUMOI2JNVSKPUGPKHE5DAXFYODG5TJVGSNSKUPUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -36,10 +36,13 @@ step 2 done 2026-12-30 : briefs \ reports \ loose notes are in `AMOS7.claude.wor
 report parked, read under /var/protocol-7/workbench/claude/00000/, write with
 `p7c workbench.write+ bench=<address> name=<shelf>/<file> < <file>`. older notes naming data/scratchpad/<file> :
 look in `parked` \ `sent` \ `report`. data/scratchpad/ itself stays : bmw-L13 named imports are the public, tracked
-variant [ Taeki ], everything else there is ignored. next : step 3 [ backup number lookup, archive, sync, sessions ].
+variant [ Taeki ], everything else there is ignored. step 3 live 2026-12-30 between darksun-11 and azurum : one holder per workbench, readable mirrors, `workbench.pass-on
+<address> <host>`, `workbench.mirror` [ the WSL host does both directions, azurum can not reach it ]. claude sessions :
+end it, `bin/session-mirror azurum:/data/source/protocol-7` [ run on the WSL host ], `/resume` there. sign on one host
+at a time, pull there first [ key is on azurum + tachyon too ]. open : archive, rollover, taking over from a lost host.
 
-#,,,,,,.,,.,.,,.,,,..,,.,,,,,,,..,.,,,.,,,.,,,..,,...,...,,.,,,.,,,.,,,,,,.,,,
-#GJ2X6K2QISOEM5VQUHFN55DPZ2Z5PHZNOVMP3ZE5PEHVO3MUK7WBEH23GHILENPVG5EXMDWER3CMY
-#\\\|2IYRJEWRHCZPNPABWNPE5LZBBHS7HXJUGRXEOY6VVB3275IOW2S \ / AMOS7 \ YOURUM ::
-#\[7]RXWFZ7X2ZQ4O4GDK2YGR2YQQQEN42DDOQO2N3YOYFWLO4EOLRSBQ 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,...,..,,.,,,..,,.,,,,,.,.,,,,,.,..,,...,...,,,,,.,.,,..,.,.,.,,,
+#FNTOIZU2FVYXQJXQBUC4UUGDJO5M65MQVNTUG37UWR6EDV5KS2UIXLE2PFHU5RFG6IW7PLGMFNCNA
+#\\\|NNYZIIN2LV7XGF2JQ56QWTSOMB6U5ZRRAOT42CJER37JDAZD2BI \ / AMOS7 \ YOURUM ::
+#\[7]5XPOKBPNGL5QQYZJGIJB2DP6FEPGNSONKWBVASEVSQF6ZRVFD4BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
