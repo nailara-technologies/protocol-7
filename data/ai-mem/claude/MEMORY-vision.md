@@ -88,15 +88,30 @@ network-as-computer, dedup-tree unification, coding-as-artform / style-philosoph
 
 - [n7fs-mapping-features-from-layout-thread](vision-2026-11-09-n7fs-mapping-features-from-layout-thread.md) — 35-bit amos = a year in ms ; layout modes, catalog nesting, 5 of 7, trickle checks, relative tags
 
-#,,,,,.,.,.,,,,,.,,,,,,,.,,,.,,..,.,,,.,,,.,.,...,...,...,..,,.,,,,.,,.,.,.,.,
-#MUZKWZOY6X3ZMVGTRRMOSC63IKXAAEYN6GG2PBE6IGIVWH6VLZNCGH65MWRLA2T4STOWPOX7Q332E
-#\\\|424S7CN4RF5SMFCQUOUOFY3M6N4YFCGCYUBXB2HQT6HHEYEBLBG \ / AMOS7 \ YOURUM ::
-#\[7]2JD3DM7WNFJDLZ6EDHPAF4FIEN3TL64K65EDNZJR4UZ2HCY52AAY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [signed-site-survives-domain-loss](vision-signed-site-survives-domain-loss.md) — 2026-12-11 : public site recreatable from source, signed data served by the network after domain \ server loss ; a hijacker only breaks the chain and exposes itself
 
-#,,,.,.,.,...,,..,...,,,.,,..,...,,,,,.,,,,,,,..,,...,...,..,,...,..,,,,,,.,,,
-#OUP7KND2A2XFQRD7OZS3JPLFQZ4TN5QGPSTEFV3OVT3ZLZFKMEE5U62HKXHNBWRFLKXSG7R6HFGUS
-#\\\|UCLQZOHG5DZXTR4LTWOV6P2SUGFTFHTBYNGLJKTHD4FUBUURXCE \ / AMOS7 \ YOURUM ::
-#\[7]QGMYHMYPTO6FL53LMYIIY4ZFCEKNLBT6E6JXAVIVLELX6G76ZMAQ 7  DATA SIGNATURE ::
+## moved from the top-level index 2026-12-30
+
+- [amiga-layers-depth-upgrade](project-2026-12-27-amiga-layers-depth-upgrade.md) — vision : Amiga sprite \ BOB \ collision layering as layered 3D in-place network ui, alpha = 5th sub-bit
+- [create-litter-growth-ui](project-2026-12-27-create-litter-growth-ui.md) — create litter : kittens grow in stages, attributes defined at pauses, then depart into the network as agents
+- [channel-roles-no-owner](project-2026-12-27-channel-roles-no-owner.md) — channels : members + operators [ IRC sense, passed on ], no owner field, creator is history only
+- [login-screen-audio-profiles](project-2026-12-27-login-screen-audio-profiles.md) — audio profile control on the login-screen zenka [ laptops, not WSL ] : voice, quiet hours, speech classes
+- [voice-ducking-crossfade](project-2026-12-27-voice-ducking-crossfade.md) — duck the mix, the elf announces, slow fade-out overlapping the next media : default handover
+- [character-zenka-idea](project-2026-12-27-character-zenka-idea.md) — elf avatar answers "what are the kittens doing?" : omnipresent character zenka, design first
+- [floor-space-mapping](project-2026-12-26-floor-space-mapping.md) — grabs projected onto our blue floor, translucent kittens, perspective waypoint map [ brief 90 idea ]
+- [fluorescent-overlay-slider](project-2026-12-22-fluorescent-overlay-slider.md) — one global slider fades a fluorescent overlay into the dark blue base, with the login-screen scale slider
+- [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; ..
+- [transcript-interest-subscriptions-vision](project-2026-12-12-transcript-interest-subscriptions-vision.md) — zenki \ elves register channel interests, compact transcripts + screenshots, match patterns offload to non-llm
+- [festival-base-network](project-2026-12-20-festival-base-network.md) — long view : protocol-7 as base network for psytrance festivals, off-grid hubs + live visuals
+- [suspend-cycle-work-check](project-2026-12-20-suspend-cycle-work-check.md) — hybrid sleep : rtc wake, ask for work, sleep again, for hosts without wake on lan
+- [drawing-table-control-surface](project-2026-12-20-drawing-table-control-surface.md) — table-cam beyond repair : paper, charcoal, fluorescent chalk, blacklight as a control surface for image models
+- [table-cam-document-variant](project-2026-12-20-table-cam-document-variant.md) — future : page detection + normalization, page-turn detection, sharpest frame between two turns
+- [logo-geometry-vortex-intent](project-2026-12-20-logo-geometry-vortex-intent.md) — the logo geometry is meant as a vortex \ tunnel : nested variations are welcome beside the original, never replacing it
+- [origin-honeypot-1999](user-origin-honeypot-1999.md) — nailara \ damnet began 1999 as a perl honey-pot at an ISP, later a POS terminal : canary \ forensics work is core lineage
+- [claim-tracking-contradictions](project-2026-12-28-claim-tracking-contradictions.md) — story tracking on transcripts : claim lineage, mutations, contradictions per storyline flavour first
+
+#,,,,,,..,..,,.,.,,,,,,,.,...,,,.,.,,,...,,..,..,,...,...,.,.,...,,,,,,..,...,
+#6SNS3PV5JIYBZGG4S2OYF76HWPHNOPAMLCLEHMTXIPEYNG4IIRWQM5LZ57UY6WHGEVA6KR2WU2UE2
+#\\\|3UPCPMAQORUGSRUHIFSDYT6I5WQU4CHBSDUUZMELTIZJOOO77SS \ / AMOS7 \ YOURUM ::
+#\[7]WI47FDIQ237TFFFFXNHOP63LZWWS3CVD346OSPRXQ2W4R2TQOADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

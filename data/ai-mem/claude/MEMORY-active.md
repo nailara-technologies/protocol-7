@@ -183,18 +183,8 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [session-handover-net-dns-host-memory](project-2026-11-23-session-handover-net-dns-host-memory.md) — 2026-11-23 : net zenka 1-5c, dns policy + behaviour, sign agent queue, host-memory brief ; X220T import on azurum, then tier B place
 - [session-handover-place-httpsd-core-sweep](project-2026-11-22-session-handover-place-httpsd-core-sweep.md) — 2026-11-22 : tier A place running [ fast code ] ; httpsd signed files : https live test on yourum before zulum ; CORE:: sweep landed
 
-#,,,,,...,..,,,,,,,,.,,,,,,,.,,..,,.,,,,.,,.,,..,,...,...,...,.,.,.,,,..,,,,.,
-#DBOXITW46TUQG2YT5QAVFJPSZOVO3Q2K5I64DLX253WVSEDGB4AQIQOG6CQDLYUPOAQFFKWICRPQ4
-#\\\|HTJFDBHUFHFRE33V34ZELPU33PJAWG2XKFDXGYYXYY7ZQUQEFNW \ / AMOS7 \ YOURUM ::
-#\[7]GW4ZALPONIFTF7NZ4VLC2DKL6V2SYAFDT5LYDCO3JQBSY3NT3IBA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [images-elfdb-planning-base](project-images-elfdb-planning-base.md) — new images \ elfdb zenki : start from data/tasks/images-elfdb-feature-collection.md [ 94728efb6 ], names provisional, elves first
 
-#,,.,,.,,,,,.,,.,,,,,,,.,,,..,.,.,..,,.,.,,..,..,,...,...,.,,,,,.,.,.,..,,,,.,
-#6E53VM2BAHXMMXKNUHWOXPURMQ3MNFHQKRSGK6S7ESF6K5UNZLDPK5ITSVVJSE5UTXOBK7NFRZWRS
-#\\\|SFF47COPQ4FDXMFPYYCPS7LLMWNNWKTR4574KOWNGYH3ZZ7N76P \ / AMOS7 \ YOURUM ::
-#\[7]AO7ABBEDLXGCKWDCDV6EIKJO6S2NZUSS7YAJERIQ7G45YMMQEWCY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [invoke-render-degradation-baseline](project-2026-10-02-invoke-render-degradation-baseline.md) — renders slow 2-6x with uptime ; fresh-reboot baseline denoise 125 s vs 304-798 s before [ same graph, item 16005 ], gpu-only probe to separate causes
 - [host-pc-warranty-until-2027-02](project-host-pc-warranty-until-2027-02.md) — full-system 3-year ebay seller warranty, ordered 2024-02-17 / delivered 2024-02-23 -> ends ~2027-02 ; rtx 3060 fan bearing claim opened 2026-10-02, dead front-fan led rings to report too ; 5700x has no igpu
 - [session-handover-2026-10-07](project-2026-10-07-session-handover-trust-chain-step1.md) — START HERE [ last 207560382, pushed ] : trust chain step 1 landed -- auth-keypair v2 mutual binding, host-root delegation + root-held keys, discover carries the .dlg ; p-7-r injection + argv secrets fixed ; next : LIVE CHECK after a v7-zenki restart, .base keys, step 2
@@ -204,25 +194,10 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [invoke-qwen21-fork-install](project-2026-10-02-invoke-qwen21-fork-install.md) — qwen-image 2.1 = second invoke.ai install [ krakotay fork ], invoke-web variant switching 167fa1c6a, local UI patch in the clone to re-apply, fork applies NO LoRAs to 2.1
 - [invoke-images-session-handover-2026-09-29](project-2026-09-29-invoke-images-session-handover.md) — updated 2026-09-30 ~09:30 : invoke-web [ file transport, recoveries, index ], v7-zenki keep-children \ pressure \ pid files, 4 regressions fixed, open list [ T-C, use warnings in format-code .. ] -- start here
 
-#,,..,..,,,.,,,,.,,..,.,,,.,.,...,,..,.,.,.,,,..,,...,..,,,..,..,,...,,,,,,,.,
-#SPJZFD24WCMRCIKQXMUXXRJUMFTGS2BPU5Q5BPNY7T37YUMSH5FBPHJFQXA45EHLBYT4EPD7TVVLE
-#\\\|IZTX7TCIFSF5KC44T3DXHJI53UOKWTBDOW4H7GZ7OLZK3DVRKQ2 \ / AMOS7 \ YOURUM ::
-#\[7]XKWCFWKKUU6MMX2MRJFAR3XWYMABD35TUXGYK2NA5MEWWC67ZYDY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [forensics-restart-loop-cube-ids](project-2026-10-15-forensics-restart-loop-cube-ids.md) — 2026-10-15 srv-U : forensics boot sweep blocked past heartbeat -> ~7300 restarts in 5 days -> leaked routes exhausted cube ids [ gen_id -1, routed p7c hangs ] ; sweep fixed e5870a61a, cube route leak 7N3 + v7-zenki restart backoff open
 
-#,,,,,,,,,,..,.,.,,..,,,,,..,,,,,,..,,...,.,.,..,,...,...,,.,,,..,,..,..,,,,,,
-#7YTOGXNR4HW3VJTCPCNJGJG5AWBLPP7PSUN3BMQJWKBMWMVOI6C5MEN25JQW7G2AKND4ZJA3IH37O
-#\\\|6CNESMNB32F4XIWVIC7VUE3C7PNJC2XTHHIS4KCYSYTZOUJQYWW \ / AMOS7 \ YOURUM ::
-#\[7]NAROLKQFDXHHKYBORMXILZBCWGKTIP52TK6IPLZLQY2YXXQ4JIDA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [sys-deps-autoinstall-stage1](project-2026-10-15-sys-deps-autoinstall-stage1.md) — c7a4cf1bb : zenka start waits for its deps [ sys_deps, opt-in per host, none enabled yet ] ; root apt child root-shell hole fixed ; v7-zenki probes never require \ AptPkg in-process ; stage 2 [ bootstrap before Event ] open
 
-#,,,,,,,,,..,,.,,,,.,,.,,,,..,...,.,.,.,,,.,,,..,,...,..,,,.,,..,,...,.,.,,,.,
-#HDLYUCPH72WLLU7LLGIC326V7XPH752NUFRUDHN3SWRPQEFLGW2VY6ADDQB6FJC7JJRKVDBNSJFQA
-#\\\|67NLGMESELJOZABQUQ6JTIK3IDZPT5UXUWSOF2GPASKDQ6E53NC \ / AMOS7 \ YOURUM ::
-#\[7]NZ6BEMYYIRNKAJOVE6BSZFL7HCWFMS4Y4QPEFHD42PSTUQSE7ACI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [session-handover-deps-service-p7r](project-2026-10-16-session-handover-deps-service-p7r.md) — 2026-10-16 night [ superseded by auth-watcher-add-incoming ] : auto-install live on 4 servers, p7-deps service cmds, ::: over ssh -W, start gate, probe ; OPEN : taeki remote auth [ user runs ], push+deploy dfd837094, 4ZW live
 - [auth-watcher-add-incoming](project-2026-10-16-auth-watcher-add-incoming.md) — 2026-10-16 day [ superseded by session-handover-installer-cloud ; holds the PLAN steps 1-7 + style rules ] : taeki auth live on 4 servers, cube inotify re-read of authorized keys, dep-graph plugin scoping [ -954 eager subs ], p7-keys add-incoming ; OPEN : push+pull 3c3b162bd + srv-U incident test, unit srv-U\srv-F, 4ZW
 - [session-handover-installer-cloud](project-2026-10-17-session-handover-installer-cloud.md) — START HERE 2026-10-17 [ last 30d5d39b3 ] : deps line done [ frame, tracked, backend, p7-install, p7-deps restyled ], cloud dispatch working [ pty, launch clone, push path ] ; OPEN : root runner, debs + signed repo, legacy scripts, cloud tool polish
@@ -230,36 +205,16 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [session-handover-signing-agent-kimi-cli](project-2026-10-29-session-handover-signing-agent-kimi-cli.md) — previous [ superseded 2026-10-29 evening ] 2026-10-29 [ last 54f7a35d2 ] : HX4 follow-up first [ agent approval binds paths not contents ], kimi on the current cli with thinking per dispatch, sign pool 1:45, release v6.48.9 ; new conversation needed for the new mcp schema
 - [session-handover-commit-manager](project-2026-10-29-session-handover-commit-manager.md) — previous [ superseded 2026-10-29 night ] 2026-10-29 evening [ last 2fa1c6058 ] : commits go p7_sign -> p7_commit_prepare -> p7_commit [ p7-sign-wait in the background for notifications ] ; sign agent done [ clickable prompt, ctrl-r ] ; next : kimi on stale redraft or RCM
 
-#,,,.,,..,.,,,,.,,,,.,,..,,..,,..,,,.,.,,,,,,,..,,...,..,,...,,,,,,..,.,,,...,
-#Q75SXNVAFUJ4BWGBGI7UZKJN2ORYB5YHIXOYNHE2Q5IUU7WKNLVRDJAMFX676LRP3A7KSVJSNAW2M
-#\\\|GBPAXHDBOWHI4V43TOJY2ROGH52HKPACSL5NKD4KWLCIPHHMXSM \ / AMOS7 \ YOURUM ::
-#\[7]7UOK5OHX46CFDHH2SC6XL4N5OBFNNQAYCVD2OL6NC62OZBKDD6DY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [mx-topology-plan](project-2026-10-29-mx-topology-plan.md) — 2026-10-29 Taeki : only MX today = postfix on atom ; after the smtpd zenka takes over : yourum primary, pri secondary, delta third [ US, deprioritized ] ; later NY \ Dallas \ LA US nodes
 
-#,,,,,..,,.,,,,.,,,,,,,.,,,,,,..,,,,,,.,.,,,,,..,,...,...,,..,.,,,,.,,,,,,,,,,
-#YXMITNV2FGFI6DX4ORN7WB2YOGLAUMSOUMOGAFWDZYYIWUPVOHNOXTUUOJGLZ7QMNHE4CAVIKJHFM
-#\\\|WIMYIBRRHNWF6UK5GFXBE3TR3MBG676RH5DJSWLXAQI67DJIHEZ \ / AMOS7 \ YOURUM ::
-#\[7]FQISV2ZWV46SJAU2KPARJ5LB2XRTTBDYEJGVJTMOMHFPHGY3LCCQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [session-handover-jobsite-live-updates](project-2026-10-29-session-handover-jobsite-live-updates.md) — previous [ superseded 2026-10-29 late ] 2026-10-29 night : live updates done + confirmed, WY5 deployed [ check the next scan ], next Q2K, ZRK round 2 ; how-to-work list [ whitelist, version files, unsigned files, aborted sign runs ]
 - [jobsite-live-update-chain](project-2026-10-29-jobsite-live-update-chain.md) — LANDED 2026-10-29 : push_soon 3 s, web sync-soon nudge for ui deletes, SSE /jobs-events [ signal only ], browser timers [ events throttle, actions own timers ] ; httpd route option syntax, remote queue-depth + owed rescan fixes
 - [thermal-aware-local-worker](project-2026-10-29-thermal-aware-local-worker.md) — DESIGN 2026-10-29 : local gpu in pool gated by temp \ memory \ idle \ night window \ outdoor amplifier, all configurable ; heat wanted after 22:00
 - [session-handover-thermal-q2k](project-2026-10-30-session-handover-thermal-q2k.md) — previous [ superseded 2026-10-30 ] 2026-10-29 late [ last e8d371be6 ] : Q2K deployed, thermal 1-5 watch-only over night, GDX fixed ; next : night snapshots, wire verdict into the pool
 - [session-handover-night-brake](project-2026-10-30-session-handover-night-brake.md) — START HERE 2026-10-30 [ last 672074350 ] : night brake 68 C live, idle baseline via power, soft swap 7 \ 27 m, stale-claim sweep, temp-boost [ next coding start ], priority pickup ; next : morning checks
 
-#,,.,,,.,,,,,,,,.,,.,,.,,,,,.,,.,,.,.,..,,...,..,,...,...,,..,,.,,..,,,..,..,,
-#D6CEAOHQM4DXZJ4NNHAYHN6RXRHYOKQ7D5KO3GZ7BPJAVUGPAZJ6TAMZEJ7D37N2SU3JK4SRNWYRY
-#\\\|HGROT66FRFADEWTL5Q7U5SGFKVSY25AO3OZHLCJ6LWQU2P3GCKP \ / AMOS7 \ YOURUM ::
-#\[7]VJNPEYMBEXP5TJ3BDIOQ3AS4IFLPIHD7VW47YGR5M2SEFIP3LYCQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [render-pipeline-direction](project-2026-11-07-render-pipeline-direction.md) — Taeki 2026-11-07 : native self-refining render loop over reference channels, interim batch edit of queued items, elfdb review + design note promised after N7FS stage 3
 
-#,,,.,...,,..,..,,..,,,.,,,,.,,.,,,.,,,,.,,,,,..,,...,...,,.,,...,.,,,..,,.,,,
-#NPZY2N6SVUGQLHRIEEEE7XY5XSKJSWIUFOC3YQNKNLGFR6TXEGUGCRXOVFZROF4Y7ATZ2PXN46BKI
-#\\\|6GR6PJOKIHHHD7IPG3Q6ZT7ZUSIWSTUSHQ6NFRUIIJEP7FS5ILE \ / AMOS7 \ YOURUM ::
-#\[7]6V6QJT2ZCCLHJNHCSDKLTDWTETG5YE52SA36C3IP5TWJAF3AEABY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 ## past session handovers [ moved from MEMORY.md 2026-11-25 ]
 
@@ -275,8 +230,21 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [shm-permissions-forgeable-open](project-2026-10-22-shm-permissions-forgeable-open.md) — grants FIXED 1d367968a ; open [ todo FKS, normal ] : local readers with file rights can still map a segment, encrypted pages next
 - [signature-valid-truth-map-ignored](project-2026-10-22-signature-valid-truth-map-ignored.md) — FIXED 2026-11-05 [ 25fc3740f, VWF ] : signature_valid honours a caller truth map [ truth checks only ] ; non-default map untested until the form footer
 
-#,,.,,,..,.,.,,.,,,.,,,,,,.,,,..,,,,.,.,.,.,,,..,,...,...,...,,..,.,.,,.,,.,.,
-#73HB3ES7DOUW544UO5FEBKXQ35DFI6ML24EMU3RU2GGXTNJGVKANIB4VQTMMLZKXBOFRS2X22QIYC
-#\\\|6VXVUHTZ3P7GCGEZM5G42SXYBAOGENLD6OA5DQVAEOOQREEBBQT \ / AMOS7 \ YOURUM ::
-#\[7]X7CYYO677TAIYY2FXD273W4LBIGCT65FL65NGBLE36O7SMBTX4DA 7  DATA SIGNATURE ::
+## moved from the top-level index 2026-12-30
+
+- [kitten-relight-renders](project-2026-12-27-kitten-relight-renders.md) — NEWEST : kitten style transfer, 24 steps cfg 6, template kitten.relight-goa, batch dry-run ready
+- [voice-test-phrase](project-2026-12-27-voice-test-phrase.md) — ui voice test text : "the kittens are asleep in the gift box... and the ginger one is dreaming."
+- [cube-x11-display-registry](project-2026-12-25-cube-x11-display-registry.md) — X-11 displays per zenka session in a cube sub-hash, viewer stays X-11-only until then
+- [prompt-template-trees](project-2026-12-25-prompt-template-trees.md) — image prompts as dotted template trees, shared by zenki + gtk editor [ briefs 54 56 55 ]
+- [n7fs-go-live-and-terminal-follow-ups](project-2026-11-14-n7fs-go-live-and-terminal-follow-ups.md) — NEWEST : go-live DONE 2026-11-15, 4 holders full scrub, 4 copies ; pipelined holder ..
+- [log-loop-xz-containment](project-2026-12-22-log-loop-xz-containment.md) — fast log loops : lossless xz containment, no rate limit unless loop detection decides
+- [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire: LIVE [ 80999d0cc6+ ], index: next as a perl scheme dispatcher ; lua hook stays thin [ load time, urls expire ]
+- [channel-backlog-walk](project-2026-12-13-channel-backlog-walk.md) — channels walk their backlog : pagination [ rumble first ], small whisper model for the backlog, larger model where confidence is low
+- [segment-queue-worker-pools](project-2026-12-13-segment-queue-worker-pools.md) — prioritized conversion segment queue, worker pools zulum \ yourum \ gpu by profile, after speaker leveling
+- [sound-server-fallback](project-2026-12-28-sound-server-fallback.md) — beamer hangs wslg pulse : tts + mpv share host-first selection, stuck stream reselects
+
+#,,.,,...,.,,,...,...,..,,.,.,,,,,.,,,.,.,,,,,..,,...,...,,,,,.,,,...,,,.,...,
+#FDL7FUVTG6S3O7M6PGRCU3VZOXRYVWCWWYQQNCLVBKW2M3PLR3LO5DH6MUUI4LVNJSYEJCEBU4ZXM
+#\\\|ZP633MZDXW737RNSLDWFYO7AALDQGHKNUT7ZTDQGMJ4H6G24DN3 \ / AMOS7 \ YOURUM ::
+#\[7]ZLDKWM75J3J74UYI7HXRJ6WKGYY7VAVMF6BGHTRH7SF7MA2CO2DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

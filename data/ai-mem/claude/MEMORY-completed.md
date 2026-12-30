@@ -216,21 +216,11 @@ session archive index and current live-system status (queue/roadmap, resolved bu
 - [session-handover-hotspot-keepalive-drills](project-2026-11-27-handover-hotspot-keepalive-drills.md) — 2026-11-27 : hotspot plugin, cache keep-alive, drill notices, remote pull fixes, heartbeat 19 \ 27 ; tier A drills running
 - [session-handover-pulse-stage2-v7](project-2026-11-26-handover-pulse-stage2-v7.md) — 2026-11-26 : pulse for mpv, n7fs safe stop, watcher stage 2 LIVE, v7-zenki spin -> v7 root process draft [ design first, no code ]
 
-#,,.,,.,,,...,,.,,...,,,,,,.,,..,,.,,,,,,,.,,,..,,...,...,...,,,,,,.,,..,,,,.,
-#CCGSCPHZHOV6YCERU73NPBRIQZML7AINV35V4YWWDC4YPDZSCVQKFVE6MJKLUTWJFR6B3VFU3Z35K
-#\\\|GZYSXDS2OJCAWUFBPRUYCS745LLAAW6MDSA2E6T4FAIK2VMKPPZ \ / AMOS7 \ YOURUM ::
-#\[7]YSRIL72SJXJMNIBCCTCVSOHLQK4EHK4ACC7EM2XMMWQSKZPAQ2CA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [session-handover-rolling-sessions-reload-grace-n7fs-304](project-2026-12-04-handover-rolling-sessions-reload-grace-n7fs-304.md) — 2026-12-04 : rolling web sessions, complete holders, reload announce DISABLED [ reply lost ] ; next : resilience batch, n7fs 304 tier-A gap
 - [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
 - [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
 - [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
 
-#,,,.,,,.,..,,,.,,,,,,...,...,,.,,,,,,..,,,,.,..,,...,...,...,.,,,.,.,..,,,.,,
-#OFYGZKT4J4IZPYT2VHJPOZIFPTYKJCMF6OHYNYY5LPMZNMWUMMQVE5KKOY5F7JNVX2HFJBPPIOET2
-#\\\|BPMICUGFCUZ6JQRYXHSFOH7NFEDKLII4SSACM7MKTPEDQBJVBZL \ / AMOS7 \ YOURUM ::
-#\[7]EAFBAVQ7UPBA77WSASIP5KEF6NZE25X2VKBZJXYNFVEULKC3ZSCQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 ## session handovers moved from MEMORY.md 2026-12-12
 - [session-handover-backfill-deps](project-2026-12-12-handover-backfill-deps.md) — 2026-12-12 late : transcript backfill 6b-1 live, deps cleanup ; next 6b-1b idle gpu lease, 6b-1c rumble paging
@@ -239,8 +229,27 @@ session archive index and current live-system status (queue/roadmap, resolved bu
 - [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight, lanes, skeleton routes ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
 - [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
 
-#,,..,,,,,.,.,,,,,,.,,.,.,...,,.,,,,.,,.,,.,,,..,,...,..,,,..,,..,..,,,,,,.,,,
-#U3JMHJ57XMIZNCBMRE4QI4FBMY7UWJE377Q2TKAYDTWALFOUUDFHEDNIAMYWDAZ6UXJQNDKTE64IG
-#\\\|WYTKNKGQAYWLDZ3XD7UQXIRK7RLBK5Y3JKFY4XKMVH2ANVNFRWM \ / AMOS7 \ YOURUM ::
-#\[7]423NOMMHOIUM3AOGPPPJC443TYCF7EVK5SWSZGO5FU4MADVIE4BY 7  DATA SIGNATURE ::
+## moved from the top-level index 2026-12-30
+
+- [handover-2026-12-26-rescue-kittens](project-2026-12-26-handover-rescue-kittens.md) — NEWEST : rescue-kittens live, brief 86 overlay detect to review \ test \ sign
+- [handover-evening-tts-channels-canary](project-2026-12-22-handover-evening-tts-channels-canary.md) — NEWEST 2026-12-22 evening : n7fs + canary 4 to sign, avatars + channels 6 running
+- [session-handover-jobsite-root-writes-kimi-waves](project-2026-12-22-handover-jobsite-root-writes-kimi-waves.md) — NEWEST 2026-12-22 : jobsite root writes fixed, log containment, viewer, history, logo -- all pushed ; open list inside
+- [session-handover-viewer-notify-orphans](project-2026-12-21-handover-viewer-notify-orphans.md) — 2026-12-21 : viewer as image viewer, notify icons, v7-zenki orphan fix, blue-doc sizes -- all pushed ; open list inside
+- after-reset work queue 2026-12-15 : in ~/.n/private-notes/after-reset-queue-2026-12-15.md -- start the next session there ; NEWEST handover ~/.n/private-notes/after-reset-queue-2026-12-19-handover-2.md [ read HANDOVER 3 at its end ]
+- [session-handover-play-ticker-whisper-pids](project-2026-12-13-handover-play-ticker-whisper-pids.md) — NEWEST 2026-12-13 late : whisper de-register, ticker not woken, acquire.play via mpv start fixed ; open : failed episodes, embeddings model path
+- [session-handover-acquire-gaps-closed](project-2026-12-13-handover-acquire-gaps-closed.md) — 2026-12-13 evening : sections live, episode list complete, resolver, page_url ; open : play by reference, leveling + segment queue
+- [session-handover-window-embeddings-live](project-2026-12-13-handover-window-embeddings-live.md) — 2026-12-13 : bge-m3 window embeddings backfill live, coding idle lease release, stream_child child pids ; next 6b-2 step 2
+- [session-handover-native-format-7xz](project-2026-12-12-handover-native-format-7xz.md) — 2026-12-12 late : format variants + nesting live, transcripts .7xz [ 97 migrated ], open list walked backwards
+- [session-handover-idle-lease-ticker](project-2026-12-13-handover-idle-lease-ticker.md) — 2026-12-13 : idle gpu lease backfill, live release between segments, native media ids, roll-up ..
+- [unix-auth-identity-bypass-fixed](project-2026-09-20-unix-auth-identity-bypass-fixed.md) — FIXED 2026-09-20 [ 421f60f54 ] : unix-socket auth now checks the claimed identity against the ..
+- [prng-seeded-without-os-entropy](project-2026-10-06-prng-seeded-without-os-entropy.md) — CLOSED 2026-10-07 : base.prng seeded from OS entropy [ base.prng.entropy_pool ], .base keys regenerated
+- [auth-keypair-replayable](project-2026-10-06-auth-keypair-replayable.md) — FIXED 2026-10-06 [ ecaa9b1ac ] : auth wire v2, nonce, labelled sigs, link transcript, server proof, client pin ..
+- [host-root-never-created](project-2026-10-06-host-root-never-created-root-held-keys.md) — host-root keys in user-keys\root\ [ root 0700 ], host-root signs cube S, pins = its fingerprint ..
+- [link-upgrade-nonce-reuse-fixed](project-2026-10-05-link-upgrade-nonce-reuse-fixed.md) — FIXED 2026-10-05 : link-upgrade ChaCha20-Poly1305 key + nonce reuse across directions ; now a ..
+- [cpanm-triggered-inline-elf-utf8-boundary-bug](feedback-cpanm-triggered-inline-elf-utf8-boundary-bug.md) — CLOSED 2026-08-26 [ 67928c32e ad59bfd35 ] : 3 bugs in AMOS7::CHKSUM::ELF + ..
+
+#,,,.,..,,,,.,,..,,,.,,,.,.,.,...,,,.,.,.,.,.,..,,...,...,...,,.,,...,,.,,.,.,
+#EEHKWHSPW632HSVF4YFKDBWYTVFSRY6I6WY5FOM5QKA4YOGJL37OXCNJPX5LJJAU2J3ZTAXM4LR24
+#\\\|YYFTFRW5AW54BH3IR3I24IQVIZJWSKZG2CXBCXQIOCAHVPIFA6Q \ / AMOS7 \ YOURUM ::
+#\[7]K4Q73Q7KLIZ6T24NR6MPB6HMRCTRKJGHT7AWWXSJDCAROOQY4QDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
