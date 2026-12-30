@@ -302,6 +302,13 @@ profiles:
       ## a differing one is kept as .before-protocol-7, ~/.tmux.conf wins ##
       - copy data/configs/tmux/tmux.conf /etc
 
+  server-tmux:
+    description: "tmux with the bar in orange : a server shell is seen at once -- not together with dev-host [ same target ]"
+    apt:
+      - tmux
+    assets:
+      - copy data/configs/tmux/server/tmux.conf /etc
+
   ssh-keys-only:
     description: "sshd takes keys only, root by key -- refused while root has no key"
     assets:
