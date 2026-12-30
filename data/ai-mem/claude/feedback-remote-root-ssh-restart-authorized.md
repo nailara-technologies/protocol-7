@@ -36,10 +36,12 @@ deleting files I did not create, registrar \ dns provider changes.
 #\[7]7JOKGGFWT2HXCRR2UDIORT7MXHESQQ2XFQ3W4K7WFV7GWFBYBCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
+2026-12-30 : Taeki -- "feel free to deploy our updates without asking", said to pull + `v7-zenki.teardown` on servers with live websites [ asked twice before although this note existed : look here first ]. one host after the other : websites, dns and online zenki recorded before and compared after, the next host only when it is back. not package upgrades, reboots, deleting data.
+
 2026-11-25 : Taeki -- "you have permission to deploy and test the code we write" : push + pull-git + reloads + live tests of our own changes need no per-step ask. azurum head check : `ssh root@azurum git -c safe.directory=* -C /usr/local/protocol-7 log -1` [ taeki cannot read .git/refs ]
 
-#,,,.,..,,,,,,.,.,.,.,.,,,,..,.,.,,,.,.,,,,..,..,,...,...,,,,,..,,,,,,,.,,..,,
-#U3EC627N5TAOBVVNJLDP3SOGUXNELPE3CICYAPEPARDLZIC5H5AMYRZLA7XHRKIFWDC3ERVEU6IXG
-#\\\|VSU66WIUQUB2PH5OCGHRM6NSUQAP2YJHMKXEJC2UC2ZSFT2E3CD \ / AMOS7 \ YOURUM ::
-#\[7]W2HOB2CZFPAK3AJHWQ3P644TU5QX5WJIVI7IZICAKI5MGSPROGBA 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,..,,,..,,..,...,,,.,,,.,...,.,,,..,,...,...,..,,,,.,,.,,.,,,,,.,
+#3I4ASKDDNMWFGH6KWS3YJB34Y5PNDFS73WUVF4WNYYXEEOGNA6Q32KDRDIZZNVCMIAZ7JUUHKRSKI
+#\\\|KWL4QZTD7H22I6A2OQYZ4PB7FNUH4LKGEROUHVPA3LWBHFGXWQL \ / AMOS7 \ YOURUM ::
+#\[7]XOOEMV7VH6JBP2XY7AC6PEAI2U5BTG4UEO6DJRDOS3QWFZ2JIMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

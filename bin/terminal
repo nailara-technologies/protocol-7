@@ -17,24 +17,17 @@ my $y = 25;
 
 ## blacklight : #4427AC  nalara bg  : #09052A  truth      : #0647C3
 
-my @exec_args = qw|
+my @exec_args = (qw| /usr/bin/xterm -itc -ulit -wf |);
 
-    /usr/bin/xterm
-    -itc -ulit -wf
-    -xrm *xterm*renderFont:true
-    -xrm *xterm*faceName:WhiteRabbit
-    -xrm *xterm*faceSize:17
-    -xrm *xterm*Background:#010015
-    -xrm *xterm*Foreground:#0647C3
-    -xrm xterm*cursorColor:#4427AC
-    -xrm *pointerColor:#7700FF
-    -xrm *pointerShape:left_ptr
-    -xrm *cursorBlink:true
-    -xrm *cursorOffTime:769
-    -xrm *cursorUnderLine:true
-    -xrm *cursorOnTime:1274
-
-    |;
+push @exec_args,
+    map { ( qw| -xrm |, $ARG ) } (
+    '*xterm*renderFont:true',    '*xterm*faceName:WhiteRabbit',
+    '*xterm*faceSize:17',        '*xterm*Background:#010015',
+    '*xterm*Foreground:#0647C3', 'xterm*cursorColor:#4427AC',
+    '*pointerColor:#7700FF',     '*pointerShape:left_ptr',
+    '*cursorBlink:true',         '*cursorOffTime:769',
+    '*cursorUnderLine:true',     '*cursorOnTime:1274',
+    );
 
 use warnings;
 
@@ -56,7 +49,8 @@ shift(@ARGV)
     and $ARGV[0] eq qw| -y |
     and $ARGV[1] =~ m|^\d+$|;
 
-push @exec_args, qw| -xrm |, sprintf qw| xterm*geometry:%dx%d |, $x, $y;
+## VT100 only : else the menus take it too, as 80x25 pixels ##
+push @exec_args, qw| -xrm |, sprintf qw| xterm*VT100.geometry:%dx%d |, $x, $y;
 
 map { $ARG =~ s|Size:17|Size:$font_size| } @exec_args if $font_size != 17;
 
@@ -70,14 +64,29 @@ push @exec_args,
     map { ( qw| -xrm |, "xterm*faceSize$ARG:" . "$menu_sizes[$ARG - 1]" ) }
     1 .. 6;
 
+## the same steps without a keypad [ laptops ] : ctrl + plus \ minus, ctrl ##
+## + 0 goes back to the start size                                         ##
+push @exec_args, qw| -xrm |, join '\n',
+    'xterm*VT100.translations: #override',
+    map {"Ctrl <Key>$ARG"} 'plus: larger-vt-font()',
+    'KP_Add: larger-vt-font()',
+    'minus: smaller-vt-font()',
+    'KP_Subtract: smaller-vt-font()',
+    '0: set-vt-font(d)';
+
+## the ctrl + mouse menus in readable colours ##
+push @exec_args,
+    map { ( qw| -xrm |, "xterm*SimpleMenu*$ARG" ) } 'background:#09052A',
+    'foreground:#9F8AF0', 'borderColor:#4427AC';
+
 shift(@ARGV) if @ARGV and $ARGV[0] eq qw| -e |;
 
 push( @exec_args, qw| -e |, @ARGV ) if @ARGV;
 
 exec @exec_args;
 
-#,,..,,.,,.,.,,,.,.,.,..,,.,,,,..,.,.,.,.,.,.,..,,...,...,.,,,,,,,.,,,.,.,...,
-#GQSEL62RCY4TU33YSTLCP3GLEVWDA75N6WXOOBYGKGAQPHVBP7BAOS3DHELOU46DCI2TORQ5RTTR4
-#\\\|AFPVP6JJF7F4XKNNUGE22HWO6VLXBVN7LEXG4ZW72WR7B34M4CB \ / AMOS7 \ YOURUM ::
-#\[7]WICIK766OJMF2XU3TE6KSVTK3ZYOKT2XKNQV7H3ZO3D2EVWG5EAY 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,,,,,.,.,,..,,,,,,,.,,..,..,,.,,,..,,...,..,,...,...,..,,.,,,,,,,
+#76HU2IQ7AAXKI2ZFCGLGO6GSTBIIMUCU7U4KR3YIOQILMJQT75DSOPQRHDBOZNEATGH5O5S77I7WM
+#\\\|IW5U2QEJIXH5WFKX7TIDX7OVWANLBWSRZD52KBFX22DQXYUV5KT \ / AMOS7 \ YOURUM ::
+#\[7]C2ZIANCEN5BMGKMI5AGKPTWPXIGHDQQXHYRLVR2GQTFMOFPVS6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
