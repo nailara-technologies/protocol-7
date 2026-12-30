@@ -445,7 +445,7 @@ my @external_tools = (
             . 'high-quality async dispatch for complex multi-file code '
             . 'tasks, architecture decisions, or tasks requiring deep '
             . 'reasoning. specify model=haiku for cheap mechanical work, '
-            . 'model=sonnet [ 5.5 ] for general tasks, model=opus [ 5.5 '
+            . 'model=sonnet [ 5.6 ] for general tasks, model=opus [ 5.6 '
             . '] (default) for maximum quality, model=fable [ 5.1 ], '
             . 'model=fable5.2 [ in the plan until 2026-11-16 ]. answers '
             . 'at once with a run id : claude_wait [ completion or a '
@@ -4689,9 +4689,9 @@ sub tool_external_command {
         $args->{'max_budget'} //= '1.00';
 
         my %model_map = (
-            'haiku'  => 'claude-haiku-4-5-20251001',
-            'sonnet' => 'claude-sonnet-5-5',
-            'opus'   => 'claude-opus-5-5',
+            'haiku'  => 'claude-haiku-5-5',
+            'sonnet' => 'claude-sonnet-5-6',
+            'opus'   => 'claude-opus-5-6',
             'fable'  => 'claude-fable-5-1',
             ## included in the plan until 2026-11-16, up to half the weekly
             ## usage [ owner ] ; the id follows the 5-1 pattern, unverified
@@ -7815,8 +7815,8 @@ sub log_msg {
     printf STDERR "[mcp-server-p7] %s\n", $msg;
 }
 
-#,,,,,.,,,,,.,.,.,,..,,,,,,.,,,,,,,..,.,,,...,..,,...,...,.,,,.,,,.,.,,.,,..,,
-#MG6OF6NWGOQVHR4ICQSL3RORX3UWFCHWOH2QWAN3FV7PAGQNS6D6WLWT4AMW7FIQ3QFK64CU4TKBC
-#\\\|NGVWJPTELHO7AYVMIC4HEH2ASV4MAN4Y4XSBUEGWAGCKYYFPJCS \ / AMOS7 \ YOURUM ::
-#\[7]BYVNBPWUWJCIAJJKDOVGKMOEKHWZC3FSUBB3U7ZMAYS57VV22MAY 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,,..,..,,,.,,,..,.,,,...,,..,,,.,..,,...,..,,,,,,,,.,,..,,,,,,,,,
+#2EVUMA5K4WOBGWQGQDZ7WUW346YBAWVG33HLGCVIJS74G2G2JGWU53DAT6OBR7XLQYKFBYQP2MDLI
+#\\\|PS6RVWSEATAQXYWS2VQVTNJGS7HP4VTU6X4SZXWERVSXU6SCSMU \ / AMOS7 \ YOURUM ::
+#\[7]UNF33EHXOA4D7NVTWWTRYFC55DARDC2FMHXJRKL65U42SIUNEQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
