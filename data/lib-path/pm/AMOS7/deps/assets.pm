@@ -1,12 +1,12 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.EOOLGYQ |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.NEZ5WFQ |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
 ##                                                                          ##
 ##   copy <repo path> <target dir>   a file or a whole tree, into the dir   ##
-##        a differing firefox policies.json is kept as .before-protocol-7   ##
-##        once, with a warning                                              ##
+##        a differing firefox policies.json or tmux.conf is kept once as    ##
+##        .before-protocol-7, with a warning                                ##
 ##   alternative <name> <path>       debian update-alternatives --set       ##
 ##   release <path> <url> <arch>=<sha256> ..   one binary of a pinned       ##
 ##        release tarball [ <arch> in the url is replaced ] ; a working     ##
@@ -495,17 +495,19 @@ sub _run_asset_command {
     return $exit;
 }
 
-## the hand-made firefox policy is kept once before the managed one lands ##
-sub firefox_policy_aside {
+## a hand-made config is kept once before the managed one lands ##
+sub previous_config_aside {
     my ($pair) = @ARG;
-    return 1 if $pair->{'dst'} !~ m|/etc/firefox/policies/policies\.json\z|;
+    return 1
+        if $pair->{'dst'}
+        !~ m{/etc/(?:firefox/policies/policies\.json|tmux\.conf)\z};
     my $aside = $pair->{'dst'} . qw| .before-protocol-7 |;
     return 1 if not -f $pair->{'dst'} or -e $aside;
     rename( $pair->{'dst'}, $aside )  or return 0;
     require AMOS7::TERM::Frame;
     print AMOS7::TERM::Frame::frame_status_row(
         $pair->{'dst'},
-        'previous policies kept',
+        'previous config kept',
         { 'detail' => $aside, 'level' => qw| warn | }
         ),
         "\n";
@@ -521,7 +523,7 @@ sub install_asset {
         return ( 0, 0 ) if not sshd_keys_only_safe( $state->{'pending'} );
         foreach my $pair ( @{ $state->{'pending'} } ) {
             make_path( dirname( $pair->{'dst'} ), { 'mode' => 0755 } );
-            return ( 0, $written ) if not firefox_policy_aside($pair);
+            return ( 0, $written ) if not previous_config_aside($pair);
             copy( $pair->{'src'}, $pair->{'dst'} ) or return ( 0, $written );
             chmod( 0644, $pair->{'dst'} );
             $written++;
@@ -578,8 +580,8 @@ sub install_asset {
 
 1;
 
-#,,,.,,.,,...,,,.,.,,,,,.,,..,..,,,..,,,.,...,..,,...,...,.,,,.,.,,..,..,,,..,
-#L2EYOE6ZR5BIYSPHAQVFOMFSFN2Q42F654LQNJUXGJ7QVJ7S55QDPEISWGNQIG3E7WIZZ7KACX3O2
-#\\\|MCYZOOVFGDGTVAQVFKSM47OY4N4UEMQLMWLELJ2NPYKIPZSPPC7 \ / AMOS7 \ YOURUM ::
-#\[7]Q2F3VIJWSZGAXAH5NSLR7XRKLQ56DJXOKOQ6YKRHMWFSMGOO3CCQ 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,..,,.,,,.,,,,.,,.,,,,.,,.,,.,.,..,,...,...,.,,,..,,,..,,,.,,.,,
+#FOXJC4AN3ACE2OVP4V7VCAVQJGUELQJGERNFGZ6VLB5MKUZ36PCYVKWYJV6377YQP3YT72YDGK7UI
+#\\\|KZJJZ7UQBZJWKGMNBOFEIL4I25G5AI6VUYVXBLX4KO7RPYSLYCL \ / AMOS7 \ YOURUM ::
+#\[7]C7N2GQENFNEH6IO2SG3OAUACL5FKIXAO7HSMH4A47IQ22T3RI2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

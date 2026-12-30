@@ -298,6 +298,9 @@ profiles:
       - tmux                      # sessions that outlive the ssh line
       - rsync                     # bin/session-mirror
       - gdb                       # where a busy zenka stands
+    assets:
+      ## a differing one is kept as .before-protocol-7, ~/.tmux.conf wins ##
+      - copy data/configs/tmux/tmux.conf /etc
 
   ssh-keys-only:
     description: "sshd takes keys only, root by key -- refused while root has no key"
