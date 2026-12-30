@@ -31,6 +31,18 @@ push <system.config.reload_order>->@*, $cfg_name
 <base.config_parser.cfg_type> //= qw| exec_cfg |;
 <base.config_parser.cfg_name> = $cfg_name;
 
+## parentage lets reload leave nested includes to their remaining parents ##
+my $parent_cfg_name
+    = @main::ZENKA_RUN_CFG_STACK
+    ? $main::ZENKA_RUN_CFG_STACK[-1]->{'name'} // ''
+    : '';
+if ( length $parent_cfg_name and $parent_cfg_name ne $cfg_name ) {
+    my $include_parents = <system.config.include_parents> //= {};
+    my $parents         = $include_parents->{$cfg_name}   //= [];
+    push @{$parents}, $parent_cfg_name
+        if not grep { $ARG eq $parent_cfg_name } @{$parents};
+}
+
 ##  used for eval error messages  ##
 ##
 push @main::ZENKA_RUN_CFG_STACK, {
@@ -70,8 +82,8 @@ my $status = <[base.execute_zenka_code]>->(
 return TRUE if <base.parser.config.errors>;
 return $status;
 
-#,,.,,...,,,,,..,,.,.,,.,,...,,..,,.,,...,,..,..,,...,...,..,,.,.,.,,,.,,,.,,,
-#DXJKZ4WZHVHV2G2XDUHZG77FXZPRQI6JIKVYUFBKP52ARUOL5FKOS5OA6TLMKSW7VMJ5LR6K32UHA
-#\\\|NXRWCNO3BWFNMLDQPVFERM2KJYUPA7SQOITQGCD7SVXCWYRLJVD \ / AMOS7 \ YOURUM ::
-#\[7]5X4OVTJMDRA3P3C2RT72B2SR42A54TFXLV47TIZGP44TF4E3BIAY 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,.,.,,.,,.,.,.,,,,..,.,,,,.,,,,,,..,,...,..,,.,.,.,.,,,.,,,,,,..,
+#4WOG26KVQLLNAA4NTUGDMVGBKU53N5QNMLP4LLFBPHUSYCIRBIKNIB2U63X3KDJTHIZV2M3LFVZCE
+#\\\|KMILYCKFKNDFPQX2U6X2AM5MJYIWFSAMIAOWDJ2EJYDIVA42JNF \ / AMOS7 \ YOURUM ::
+#\[7]K667E66R6O3QSGKMNNUI5O2H7E3D2OGIL24GK7LPYNUPWCWKUCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

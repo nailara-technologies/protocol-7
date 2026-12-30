@@ -81,8 +81,9 @@ use strict 'refs';
 compile_module('base.parser.access_conf');
 $data{'base'}{'cmd_list'}{'usr'}
     = 'commands heart name verify-instance src-age';
-$data{'base'}{'cmd_list'}{'read'} = 'show-buffer filter-buffer load-times';
-$data{'access'}{'cmd'}{'usr'}     = {
+$data{'base'}{'cmd_list'}{'read'}
+    = 'show-buffer filter-buffer load-times config-keys-list';
+$data{'access'}{'cmd'}{'usr'} = {
     '*'    => 'heart zenka-only',
     'cube' => 'cube-only',
 };
@@ -100,7 +101,7 @@ is_deeply(
 );
 is_deeply(
     [ sort @cube ],
-    [qw| cube-only filter-buffer load-times show-buffer |],
+    [qw| config-keys-list cube-only filter-buffer load-times show-buffer |],
     'read-only shared and zenka cube grants form a union'
 );
 is( scalar @star, scalar uniq(@star), 'usr star union has no duplicates' );
@@ -114,12 +115,14 @@ ok( 'zenka-only' =~ $data{'access'}{'cmd'}{'regex'}{'usr'}{'*'},
 ok( 'filter-buffer' =~ $data{'access'}{'cmd'}{'regex'}{'usr'}{'cube'},
     'read-only shared command is callable through cube'
 );
+ok( 'config-keys-list' =~ $data{'access'}{'cmd'}{'regex'}{'usr'}{'cube'},
+    'config key inspection is callable through cube' );
 ok( 'cube-only' =~ $data{'access'}{'cmd'}{'regex'}{'usr'}{'cube'},
     'zenka-specific cube grant remains callable' );
 
 foreach my $command (
-    qw| show-buffer filter-buffer load-times reload buffer-erase
-    buffer-erase-level |
+    qw| show-buffer filter-buffer load-times config-keys-list reload
+    buffer-erase buffer-erase-level |
 ) {
     ok( $command !~ $data{'access'}{'cmd'}{'regex'}{'usr'}{'*'},
         "$command is not granted through usr star" );
@@ -162,7 +165,7 @@ is_deeply(
 );
 is_deeply(
     [ split( m|\s+|, $configured_read // '' ) ],
-    [qw| show-buffer filter-buffer load-times |],
+    [qw| show-buffer filter-buffer load-times config-keys-list |],
     'the read-only cube tier'
 );
 my ($parser_configured_usr)
@@ -392,14 +395,17 @@ my @missing;
 foreach my $start ( glob("$root/cfg/zenki/*/zenka.v7") ) {
     ( my $path = $start ) =~ s|zenka\.v7$|subroutines.load-early|;
     my $text = -f $path ? read_text($path) : '';
-    push( @missing, $path ) if $text !~ m|^base\.cmd\.filter-buffer$|m;
+    foreach my $command (qw| filter-buffer config-keys-list |) {
+        push( @missing, "$path : $command" )
+            if $text !~ m|^base\.cmd\.\Q$command\E$|m;
+    }
 }
-is_deeply( \@missing, [], 'every zenka whitelist has filter-buffer' );
+is_deeply( \@missing, [], 'every zenka whitelist has shared read commands' );
 
 done_testing();
 
-#,,..,,,,,,..,,.,,,..,...,,..,...,.,.,..,,..,,..,,...,...,...,..,,.,.,,..,.,.,
-#CD3POGFZSSLX7C67CHBFDFQ4WALEG6Y4VR4YZQ7UCJVL3TTEWV7RNTQ4URAOMKA55S7GTGHZRUM76
-#\\\|6ATDG3GNM3IF62UFIHJK4SK3WO3JBIN27U65LHKEOOWDBAZ42XD \ / AMOS7 \ YOURUM ::
-#\[7]NH2JYMFH52WBJBYJEZELHLI2UVOWWQLSODS65XLHYWG4DNY5AKAQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,.,,,,..,,.,,,..,.,,,,,,,,.,,,,.,..,,...,...,...,,..,,..,,..,.,,,
+#TNBFWJEDORKF23SOQPSQAOMOQ63QGAD2I6RPA6ICZFEGTTERD5FIVAPCWRFULZQTT7VY2K72TLBW6
+#\\\|NIB5BS7PVJDVZH2AWZU37WUTSIILDVJYXNY6P35EK6B3JXWEDSA \ / AMOS7 \ YOURUM ::
+#\[7]42H2SKVYEE36Q7MSK65M676HM4FHRE77URNBJOGUNRYO5K5BRIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = base.config_key_record
+# descr = record one key owned by a loaded config file
+
+my $cfg_name = shift // '';
+my $key_name = shift // '';
+return FALSE if not length $cfg_name or not length $key_name;
+
+my $file_keys  = <system.config.file_keys>      //= {};
+my $file_order = <system.config.file_key_order> //= [];
+if ( not exists $file_keys->{$cfg_name} ) {
+    $file_keys->{$cfg_name} = [];
+    push @{$file_order}, $cfg_name;
+}
+
+my $keys = $file_keys->{$cfg_name};
+push @{$keys}, $key_name if not grep { $ARG eq $key_name } @{$keys};
+return TRUE;
+
+#,,,.,.,,,,..,,,,,,,.,,,,,...,.,,,...,,..,..,,..,,...,...,.,.,,,,,,,,,..,,..,,
+#SIPQ5ZKG33IWJMWDUYPJ4KEUX4V565KUY7JIYUALPAG5BZLAKGRNT4KOVEB7UCBZ3ZJKRJDNPG6R6
+#\\\|4PCSKD4ULE4NUGHKDHLUULFNDAGUSXZZSXKEAU6PZMHC3HEAHHL \ / AMOS7 \ YOURUM ::
+#\[7]KC6PDGGA3XSXA3XGWWDMHH7SJ5MZZR5U7YQHJTLXVKL4OWSODABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

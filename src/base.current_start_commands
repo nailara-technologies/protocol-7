@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = base.current_start_commands
+# descr = read normalized commands from the current zenka.v7
+
+my $zenka_cfg = <system.path.rel.cur_zenka_cfg> // '';
+return undef if not length $zenka_cfg;
+
+<[base.perlmod.load]>->('AMOS7::Config')
+    if not <[base.perlmod.loaded]>->('AMOS7::Config');
+
+my @cfg_lines = <[base.get_file]>
+    ->( sprintf( qw| %s/%s |, <system.conf_path>, $zenka_cfg ) );
+
+return AMOS7::Config::command_lines( \@cfg_lines );
+
+#,,.,,..,,.,,,,,,,,,,,..,,,.,,.,,,.,,,,,,,...,..,,...,...,...,..,,,.,,...,...,
+#SROKVNNNJHEICJB4ECYBVSEREKJIJ5EV5Y5UG4VQA6LQOM4MEDSF7XOBM77RKEKMQ65A7UGWF7CUU
+#\\\|BSV7QNN7HYYGTOWGNEFMMQBJM3O7KN3AQEFU6NMAMSHKEK3UGDA \ / AMOS7 \ YOURUM ::
+#\[7]53H2JUWBEBZDOPTSR4AS4O2JIWRB45T45ZXHQXZFCZ67LHOJE2AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

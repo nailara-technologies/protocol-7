@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = base.cmd.config-keys-list
+# param = [file]
+# descr = list keys owned by each loaded config file
+
+my $file_keys      = <system.config.file_keys>      // {};
+my $file_order     = <system.config.file_key_order> // [];
+my $requested_file = $call->{'args'}                // '';
+$requested_file =~ s{^\s+|\s+$}{}g;
+
+return {
+    'mode' => qw| false |,
+    'data' => 'no config key ownership recorded'
+    }
+    if not keys $file_keys->%*;
+
+my @cfg_names = length $requested_file ? ($requested_file) : @{$file_order};
+my @lines;
+foreach my $cfg_name (@cfg_names) {
+    my $keys = $file_keys->{$cfg_name} // [];
+    next if not @{$keys};
+    push @lines, sprintf '%s = %s', $cfg_name, join( ' ', @{$keys} );
+}
+
+return {
+    'mode' => qw| false |,
+    'data' => sprintf( "no config keys recorded for '%s'", $requested_file )
+    }
+    if not @lines;
+
+return { 'mode' => qw| size |, 'data' => join( '', map {"$ARG\n"} @lines ) };
+
+#,,..,.,.,.,,,...,,,,,..,,.,.,...,..,,...,.,.,..,,...,..,,.,.,.,.,..,,,,,,,,,,
+#6PGFXYBBS4QHDTFLDDUZB4P7LD6TRD55MOIDCUQ676NZSZ3JJ2EWW6IWYXOSMIMT2GYIFTEPMEBQU
+#\\\|UTWZLK5JRYLJH5ZMILTNUQP5QF54JYWE47QIAOZGFHCNSKUT36N \ / AMOS7 \ YOURUM ::
+#\[7]5NLP6GNMXFKOOGLDCGOFZBJBLER2J5GUKAYOQCJEG4FBVCD3AYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

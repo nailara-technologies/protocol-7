@@ -78,6 +78,10 @@ if ( not -r $host_cfg and <system.host_config.applied> ) {
     <[base.logs]>->(
         1, ': host overlay %s root-only : start-up values kept', $host_cfg
     );
+    my $previous_keys = <system.config.reload_previous_keys> // {};
+    foreach my $key ( @{ $previous_keys->{$host_cfg} // [] } ) {
+        <[base.config_key_record]>->( $host_cfg, $key );
+    }
     return TRUE;
 }
 
@@ -89,8 +93,8 @@ if ( not -r $host_cfg and <system.host_config.applied> ) {
 
 return <[base.load_config_file]>->($host_cfg);
 
-#,,,,,,.,,,,,,,..,.,.,,..,,.,,,.,,,,.,,..,..,,..,,...,...,.,,,,.,,,,,,,,.,.,.,
-#OZOSCQZQLR3MQKHW55I2UIYA5CG3DC5DZUHSALPAWCFIK7UA76LVNZBZUVGIHF4PO4ST2SPYH7CQO
-#\\\|SOP5JA7BU7OKCF4NQXVD3AYOYIN6B7W4S46DESOGFQAOQA666D2 \ / AMOS7 \ YOURUM ::
-#\[7]D2FRJFNLUQINRYGS5RCCAFTSN4LJHKRE434O62NKE7DPVVDQDSAI 7  DATA SIGNATURE ::
+#,,,,,..,,,..,..,,,,.,...,...,,,,,,,,,,,.,,,,,..,,...,...,...,..,,..,,,..,.,,,
+#KYZIXPF2CYCNOKQGTZNVEW2ADWXTQ2UYVRWO53MIAHX2MD3EXNH2PRPEL6TSXDJ7ICIC6YWB3TCTO
+#\\\|DC6IIMGWMBS73CX6ZIPS4HIM3TP2AVDVRPIIGCPJ44QK4BFASBJ \ / AMOS7 \ YOURUM ::
+#\[7]GDW3J5KU7VIA5BA4GCKGIXUE6LOKOHEWRDHTWV6TBNTTBHTOMKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

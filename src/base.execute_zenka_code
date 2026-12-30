@@ -94,6 +94,17 @@ foreach my $code_line (@zenka_perl_code) {
     ##  evaluate zenka-code \ config line  ##
     <zenka_cfg.ret_val> = eval($code_line);
 
+    ## direct assignments belong to the file at the top of the cfg stack ##
+    if (    not length $EVAL_ERROR
+        and defined $cfg_ref->{'name'}
+        and $code_line =~ m{^\s*\$data((?:\{'[^']+'\})+)\s*=} ) {
+        my $key_path  = ${^CAPTURE}[0];
+        my @key_parts = $key_path =~ m{'([^']+)'}g;
+        <[base.config_key_record]>->(
+            $cfg_ref->{'name'}, join( '.', @key_parts )
+        );
+    }
+
     $noerr = FALSE if defined $main::RUN_ZENKA_CFG_WARNING_STRING;
 
     if ($error_exit) {    ## todo : adapt parser from below ##
@@ -170,8 +181,8 @@ if ($noerr) {    ##  reset names when no error has occurred  ##
 }
 return $noerr;    ## return zenka cfg execution status ##
 
-#,,,.,,,.,..,,,.,,..,,.,.,...,...,,..,,..,,.,,..,,...,...,..,,.,.,.,.,,..,,,.,
-#JRLXL6EUPKRKXQ2T7EQA5OT32ULD3HBJK2WPCPML4LTOROBY4XCAHETFUASFPEHM3IXAIEMYEVU3E
-#\\\|GPNKKPG23YO6LNDBB47AHYML4IVVT5ENWEUA3XDLOWYWQLW4NOZ \ / AMOS7 \ YOURUM ::
-#\[7]GG4Z6JJOIBU5HPMTHWBBVRDB2XPMGOFNYZ4GVJYXQ7Y7WIMVV2BY 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,,,,,,,,,,,,,,,.,,,,,...,..,,.,,,..,,...,...,...,...,..,,,..,.,,,
+#JXD4KCKBKJPZCZEEILQCPK3NA4HSRACT4CDZDXWUT5IZHVUDI4XWV6V3FOXKOMZ3RMJ6WMEZTMS5Y
+#\\\|HSI3VYTKDOU4DYNLXJF546HNWWCU7JUYQ2BN4RKKCLDD7RUXIUC \ / AMOS7 \ YOURUM ::
+#\[7]TGWZW2GU3WO7QHIY2N5E43LVCMPFQWPBINGHNRDECVCV7NVOZ6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

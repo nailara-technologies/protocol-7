@@ -77,13 +77,14 @@ if ( $conf_fname eq ( <system.path.rel.cur_zenka_cfg> // '' ) ) {
     }
 }
 
-my $result = <[base.extract_values]>
-    ->( $cfg_key_string, \@cfg_lines, qw| resolved | );
+my $result = <[base.extract_values]>->(
+    $cfg_key_string, \@cfg_lines, $conf_fname, qw| resolved |
+);
 delete <base.parser.config.reloading>;
 return $result;
 
-#,,,.,.,,,.,,,,,.,,..,..,,..,,..,,.,,,,,.,...,..,,...,...,.,,,..,,..,,...,..,,
-#JOQ2K7LHTWGKE5BXIUTXBGJERSANEBKRJDADC4XOF2QMCD62JFNFQV5L5T4RBTQJP6PVFGR2K4C72
-#\\\|4SNRPMRBNMGQN5YHJVHX2WGQOHOENIBKIJTQLLCROEXPXXSUVBB \ / AMOS7 \ YOURUM ::
-#\[7]ROHH5STPMYAMYZ2IAZYQDJNJQPGLVQPIFTQIW45W64L637HZUQDI 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,..,,,.,,,.,,,,.,...,...,..,,.,.,..,,...,...,,,,,.,.,...,,.,,...,
+#LORGOISYWLLELPGBIVALZNMZPXYXBESVJZXVCZXZRS445N2LAAFHPYBIGESS7IE2TN3TXMIBAFB74
+#\\\|ZTY7LBHTJZYB7CQ7AZ7ZTOW5XGUCK5YFHNN7UEIFK56XP5SDNWN \ / AMOS7 \ YOURUM ::
+#\[7]R72SV5HX7SQNSDKZV5LF7VIGWI7XI6IFQVW53GMZE263RHJH4YBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

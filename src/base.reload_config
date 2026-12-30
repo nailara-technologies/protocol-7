@@ -5,6 +5,23 @@
 
 my $success = 5;    ## true ##
 
+my $previous_file_keys       = <system.config.file_keys>       // {};
+my $previous_include_parents = <system.config.include_parents> // {};
+<system.config.file_keys>            = {};
+<system.config.file_key_order>       = [];
+<system.config.include_parents>      = {};
+<system.config.reload_previous_keys> = $previous_file_keys;
+
+my $current_start_commands = <[base.current_start_commands]>;
+my $current_start_includes = {};
+my $start_cfg_name         = <system.path.rel.cur_zenka_cfg> // '';
+foreach my $command ( @{ $current_start_commands // [] } ) {
+    next
+        if $command
+        !~ m{^\[load_config_file(?:_if_present)?:\s*'?([^'\]]*?)'?\s*\]$};
+    $current_start_includes->{ ${^CAPTURE}[0] } = TRUE;
+}
+
 <base.parser.config.errors> = 0;
 if ( exists <config.reload.cleanup_keys>
     and defined <config.reload.cleanup_keys> ) {
@@ -37,6 +54,23 @@ if ( exists <system.config.reload_order> ) {
         ## time and failed the reload                                       ##
         next if index( $config_name, <[base.host.config_dir]> . '/' ) == 0;
 
+        my $parents    = $previous_include_parents->{$config_name} // [];
+        my $from_start = grep { $ARG eq $start_cfg_name } @{$parents};
+        if ($from_start) {
+            next
+                if defined $current_start_commands
+                and not $current_start_includes->{$config_name};
+        } elsif ( @{$parents} ) {
+            ## a remaining parent loads its current nested includes ##
+            next;
+        }
+        if ($from_start) {
+            my $include_parents = <system.config.include_parents>  //= {};
+            my $current_parents = $include_parents->{$config_name} //= [];
+            push @{$current_parents}, $start_cfg_name
+                if not grep { $ARG eq $start_cfg_name } @{$current_parents};
+        }
+
         # resetting password hashes for auth.setup.usr.* files
         <auth.setup.usr> = {} if $config_name =~ m|^auth\.setup\.usr\..+|;
         $success = 0 if !<[base.load_config_file]>->($config_name);
@@ -55,12 +89,56 @@ $success = 0
     if ( <system.host_config.used> or <system.host_config.applied> )
     and not <[base.load_host_config]>;
 
+my $current_file_keys = <system.config.file_keys> // {};
+my $remaining_keys    = {};
+foreach my $keys ( values $current_file_keys->%* ) {
+    $remaining_keys->{$ARG} = TRUE foreach @{$keys};
+}
+
+my $dropped_keys = {};
+foreach my $cfg_name ( keys $previous_file_keys->%* ) {
+    my $old_keys     = $previous_file_keys->{$cfg_name} // [];
+    my $current_keys = $current_file_keys->{$cfg_name}  // [];
+    my $file_kept    = { map { $ARG => TRUE } @{$current_keys} };
+    foreach my $key ( @{$old_keys} ) {
+        next if $file_kept->{$key} or $remaining_keys->{$key};
+        $dropped_keys->{$key} = TRUE;
+    }
+}
+foreach my $key ( sort keys $dropped_keys->%* ) {
+    my $key_ref = <[base.resolve_key]>->($key);
+    next if not defined $key_ref;
+    delete $key_ref->{'key-href'}->{ $key_ref->{'last-key'} };
+
+    ## prune parents the drop left empty [ never the top two levels ] ##
+    my @key_parts = split m|\.|, $key;
+    while ( @key_parts > 3 ) {
+        pop @key_parts;
+        my $parent_ref = <[base.resolve_key]>->( join '.', @key_parts );
+        last if not defined $parent_ref;
+        my $parent = $parent_ref->{'key-href'}->{ $parent_ref->{'last-key'} };
+        last if ref $parent ne 'HASH' or keys $parent->%*;
+        delete $parent_ref->{'key-href'}->{ $parent_ref->{'last-key'} };
+    }
+}
+my $dropped_count = keys $dropped_keys->%*;
+<[base.logs]>->(
+    1,              ': config ownership dropped %d key%s',
+    $dropped_count, <[base.cnt_s]>->($dropped_count)
+);
+<[base.logs]>->(
+    2,
+    ': config ownership dropped keys : %s',
+    join( ' ', sort keys $dropped_keys->%* )
+) if $dropped_count;
+
+delete <system.config.reload_previous_keys>;
 <[base.alias.setup_source_zenka]>;
 
 return $success;
 
-#,,.,,,..,.,,,.,,,..,,...,,.,,,,.,.,,,.,,,..,,..,,...,...,.,,,.,,,,..,,,,,,,,,
-#7YIQ6GWMMJLTLTNJT6H4KP7HYEIG6VQFKM7DNGK2MKS4A5XSHZU4CBCJYODEDKH55TSZLWE62V6XY
-#\\\|6PM5SFEPTKTJJPMZSYTGRPUF2YQTYRUYMI62TYXX2R7TTRTVYRF \ / AMOS7 \ YOURUM ::
-#\[7]CROE3OLWAJ2QBIC3F3DZWMFCLKXYGFETBORXOYTBFOBMOZRFXGDQ 7  DATA SIGNATURE ::
+#,,,,,..,,...,.,,,...,,..,..,,.,.,,,,,..,,.,,,..,,...,...,.,.,,..,,,.,,,.,,..,
+#IJTUR26WRQ4CS3A7KK4BQRJ32K4VFHVUCIA3H5J22NRPUXOENIHXDHKR33Q3NSTYN7WE5LSPAVKNM
+#\\\|H7CVLG6YNPLR6VUATKMWJIMIS7JQMFRDMNG5YQVHBT3ORCJVG4D \ / AMOS7 \ YOURUM ::
+#\[7]POC2N2EHM3Z3SSGFFUI4ZQP5WFGQRIHXYBUOZXQZDGQU2NJDX6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

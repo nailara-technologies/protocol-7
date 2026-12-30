@@ -100,7 +100,7 @@ is( scalar( grep { $ARG =~ m{^tts[.]cfg[.]} } $main_lines->@* ),
     3, 'zenka.v7 keeps only three own core values' );
 
 foreach my $name (
-    qw| tts-player tts-voices speech-config tts-avatar.cfg tts-interval |) {
+    qw| tts-player tts-voices speech-config tts-avatar tts-interval |) {
     ok( -f catfile( $root, 'cfg', 'zenki', 'tts', $name ),
         "split file loaded : $name" );
     ok( scalar( grep { $ARG =~ m{zenki/tts/\Q$name\E} } $main_lines->@* ),
@@ -109,8 +109,8 @@ foreach my $name (
 
 done_testing();
 
-#,,,,,,..,,,,,.,,,,..,,.,,...,,..,.,.,,,.,...,..,,...,..,,..,,,,.,,.,,.,.,,,,,
-#RPZL6KVX7RAVVLOMTN6FXF6BADAV43JULOKK5PWV5UNEAHS6QPBA5NYDEQL6KVM2MEV5CWCAHDVFA
-#\\\|CAEUF2CFIVOJADCORT7BMM77IU6T3EFT2USLKUU72S2DO65G6KW \ / AMOS7 \ YOURUM ::
-#\[7]7RBO4VIRSM2UME7MNARCWXLK7Z2YLOL2KWTZ75IBT5TR6JVGLEBI 7  DATA SIGNATURE ::
+#,,.,,.,.,,.,,...,.,,,.,.,...,,,,,,,.,,,,,,.,,..,,...,...,..,,,,,,.,.,..,,..,,
+#JJ5DMKTVDPIO2YCHGYG4FATG3JC6H7K2WZ764CM2BHGFFWMWCGPS74WSUZY2OCFJUTGEQOZN25R22
+#\\\|EUSWIQJQCIB6SGFZWHLEZJXWYCYO4JSIRR4M4LVSA46K5HZA5PN \ / AMOS7 \ YOURUM ::
+#\[7]4DRDAWLABJQZQZAG3SFRWYTFFJWJEKILWUYRS3PDY74PMR43ZYAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -79,10 +79,21 @@ my $keyword_match = FALSE;
 
 <system.reload.mode> = $arg; ## <-- <system.reload> deleted after completition
 
-my $own_cfg_cleared = FALSE;
-my $config_rebuilt  = FALSE;
-if ( $arg eq qw| init | or $arg eq qw| all | ) {
+my $own_cfg_cleared        = FALSE;
+my $config_rebuilt         = FALSE;
+my $start_commands_changed = FALSE;
+if ( ( $arg eq qw| init | or $arg eq qw| all | )
+    and defined <base.zenka.start_commands> ) {
+    my $current_commands = <[base.current_start_commands]>;
+    $start_commands_changed = TRUE
+        if not defined $current_commands
+        or join( "\0", @{$current_commands} ) ne
+        join( "\0", @{<base.zenka.start_commands>} );
+}
+if ( ( $arg eq qw| init | or $arg eq qw| all | )
+    and not $start_commands_changed ) {
     ## only the running zenka's own config is rebuilt, never module config ##
+    ## changed start commands keep their cfg : new includes do not run yet ##
     my $zenka_name = <system.zenka.name>;
     delete $data{$zenka_name}->{'cfg'};
     $own_cfg_cleared = TRUE;
@@ -358,8 +369,8 @@ delete <system.reload>;    ## completed ##
 $reply->{'mode'} = qw| data |;
 $reply->{'data'} .= $reply_footer;
 
-#,,..,...,,.,,.,,,,..,...,,.,,.,,,,,.,,,,,,,,,..,,...,...,..,,,..,,,,,.,,,.,,,
-#SXGNCFZP4VFJHZ6NFFTV5XDFLW6WFGCYBLQ7XXBDTS4YS75TH5P543KCQ4DET4G7NGFIDTMIVUOF4
-#\\\|26OOEVF4Z2JXFWQL44ZCVHUXFXVLD6YKS25HEMYXZQP2JFIGLRT \ / AMOS7 \ YOURUM ::
-#\[7]YWZSTC7Q5DNGU6Z5WTH2V4YXQF2APW6724OZCX6MW76V56MALUCI 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,,,.,,..,.,,,,,,,,,,,,,.,..,,,.,,..,,...,...,,,.,..,,...,,.,,,,.,
+#EHJBOHCKMMIDN6V2L4TVQFGBBS7MWFFEBLACC37NGVBAZWE6NCBWV4ARWBY4G54UKSCS5YCE5BUEC
+#\\\|OWL435X4PII4GWKIUPYAI4Q6RYCF3SXXPROVR4HOTYPK7PAAVLF \ / AMOS7 \ YOURUM ::
+#\[7]V7YC5FKFRJFZWE3OLHFXYBEDELNQDZS5BKILL4IWNELA6T5OXEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

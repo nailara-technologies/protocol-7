@@ -42,6 +42,7 @@ sub compile_module {
 
 my ( @load_states, @log_calls );
 my $init_calls = 0;
+my ( $current_start_commands, $reload_start_commands_changed );
 
 $code{'base.log'}  = sub { return TRUE };
 $code{'base.logs'} = sub {
@@ -50,11 +51,15 @@ $code{'base.logs'} = sub {
 };
 $code{'base.code.exists'}
     = sub { return ( $_[0] // '' ) eq qw| test.config_reloaded | };
-$code{'base.reload_config'} = sub {
+$code{'base.current_start_commands'} = sub { return $current_start_commands };
+$code{'base.reload_config'}          = sub {
     push @load_states,
         exists $data{'nshell'}{'cfg'} ? qw| present | : qw| cleared |;
     $data{'nshell'}{'cfg'}{'from_file'}    = qw| file |;
     $data{'nshell'}{'cfg'}{'init_default'} = qw| file-wins |;
+    $data{'base'}{'zenka'}{'start_commands_changed'}
+        = $reload_start_commands_changed
+        if defined $reload_start_commands_changed;
     return TRUE;
 };
 $code{'base.parser.access_conf'} = sub { return TRUE };
@@ -99,16 +104,19 @@ sub seed_data {
         'pulse'     => { 'cfg' => { 'keep' => qw| module-value | } },
         'nshell'    => {
             'cfg' => {
-                'removed'      => qw| old-key |,
-                'init_default' => qw| old-default |,
+                'removed'          => qw| old-key |,
+                'command_override' => qw| keep |,
+                'init_default'     => qw| old-default |,
             },
             'state' => { 'term_cols' => 132 },
         },
     );
-    @load_states = ();
-    @log_calls   = ();
-    $init_calls  = 0;
-    $reply       = {};
+    @load_states                   = ();
+    @log_calls                     = ();
+    $init_calls                    = 0;
+    $current_start_commands        = undef;
+    $reload_start_commands_changed = undef;
+    $reply                         = {};
 }
 
 seed_data();
@@ -147,9 +155,8 @@ $reply  = {};
 $result = $code{'base.cmd.reload'}
     ->( { 'args' => qw| config |, 'session_id' => 8 } );
 is_deeply( \@load_states, [qw| present |], 'config-only skips the clear' );
-is( $data{'nshell'}{'cfg'}{'removed'},
-    'old-key',
-    'config-only retains a removed own key and command overrides' );
+is( $data{'nshell'}{'cfg'}{'command_override'},
+    'keep', 'config-only retains intentional command overrides' );
 is( $data{'nshell'}{'cfg'}{'from_file'}, 'file', 'config-only loads files' );
 is( $data{'nshell'}{'state'}{'term_cols'}, 132,  'config-only keeps state' );
 is( $init_calls, 0, 'config-only does not run init' );
@@ -178,10 +185,42 @@ is( $data{'base'}{'interval'}{'cfg'}{'type'}{'tts-player-pos'}{'start'},
 is( $init_calls,      1,      'all runs init once' );
 is( $reply->{'mode'}, 'data', 'full reload completed' );
 
+seed_data();
+$data{'base'}{'zenka'}{'start_commands'}   = [qw| [load_modules] |];
+$data{'nshell'}{'cfg'}{'from_new_include'} = qw| kept |;
+$current_start_commands
+    = [qw| [load_config_file:'zenki/nshell/new'] [load_modules] |];
+$reload_start_commands_changed
+    = [qw| [load_config_file:'zenki/nshell/new'] |];
+$reply  = {};
+$result = $code{'base.cmd.reload'}
+    ->( { 'args' => qw| init |, 'session_id' => 10 } );
+is_deeply( \@load_states, [qw| present |],
+    'changed start commands prevent the own cfg clear' );
+is( $data{'nshell'}{'cfg'}{'from_new_include'},
+    'kept', 'cfg keys from a new include survive until restart' );
+is( $data{'nshell'}{'cfg'}{'from_file'}, 'file', 'files still reload' );
+like(
+    $reply->{'data'},
+    qr{start commands changed : restart needed},
+    'the restart-needed reply stays'
+);
+is( scalar(
+        grep {
+                    $ARG->[0] =~ m|^\d+$|
+                and $ARG->[0] == 1
+                and $ARG->[1] =~ m|cleared [+] rebuilt|
+        } @log_calls
+    ),
+    0,
+    'a preserved own cfg has no cleared and rebuilt log line'
+);
+is( $init_calls, 1, 'init still runs with changed start commands' );
+
 done_testing();
 
-#,,..,,..,,,.,,,,,.,,,,.,,.,,,,..,...,,..,,..,..,,...,...,.,.,,..,..,,,..,.,,,
-#YPBMI637OOW7INZ45DTFXDJ5U3VUOD32Z6OWWPAJWP3F2QKE7XSHXLL4U4XEUPGBOJFY2VAAXWKFO
-#\\\|SZFO54Z3VCJL6KAZXMWYZQ47N46SLAES35NVN3UMXSOXM4Y52K6 \ / AMOS7 \ YOURUM ::
-#\[7]EANPQF5UPJKE5MZARRJVKPBQ2Z4QIIJNCMPARWTJB36PNRHI3QBY 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,..,,..,,.,,,..,,,,,,...,,,,,..,,..,,...,...,...,,,.,.,,,...,...,
+#6EPHF7WKZEN2WPCFIKO432F5ZBARUP6C7X4A63BICC4TNIE77CCXPGGGAOTEERJCLPYGZTAKG5FNG
+#\\\|7NT5VEKL4XZAX2FCOANEEIRKJS3EZRVRE4TJAKMVNXCTWYV2M2V \ / AMOS7 \ YOURUM ::
+#\[7]ZX3UG5IC7FRI7TARLFHTEQQBW6DTK4W4KT2VNNDOAZKB7T5PJKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
