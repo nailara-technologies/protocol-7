@@ -284,6 +284,21 @@ profiles:
       ## a drop-in only, checked with sshd -t before the reload ##
       - copy data/configs/ssh/05-p7-keepalive.conf /etc/ssh/sshd_config.d
 
+  dev-host:
+    description: "working on protocol-7 itself : format check, version bump, signing, tests"
+    ## the floor perl comes on its own : bin/p7-deps floor-perl install ##
+    includes:
+      - runtime
+      - tools
+    apt:
+      - libppi-perl               # PPI [ bin/format-code ]
+      - perltidy                  # Perl::Tidy [ bin/format-code ]
+      - libdigest-elf-perl        # Digest::Elf [ bin/dev/update-version ]
+      - liblist-moreutils-perl    # List::MoreUtils [ bin/format-code ]
+      - tmux                      # sessions that outlive the ssh line
+      - rsync                     # bin/session-mirror
+      - gdb                       # where a busy zenka stands
+
   ssh-keys-only:
     description: "sshd takes keys only, root by key -- refused while root has no key"
     assets:
