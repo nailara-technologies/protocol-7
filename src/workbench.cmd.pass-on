@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = workbench.cmd.pass-on
+# param = <address> <host>
+# descr = hand a workbench over to another host
+
+my ( $address, $host ) = split m|\s+|, ( $call->{'args'} // '' ) =~ s|^\s+||r;
+my $bench = <[workbench.address]>->($address) // return {
+    'mode' => qw| false |,
+    'data' => 'no true workbench address'
+};
+return { 'mode' => qw| false |, 'data' => 'no workbench there' }
+    if not -d $bench->{'dir'};
+$host //= '';
+return { 'mode' => qw| false |, 'data' => 'not a peer of this host' }
+    if not grep { $ARG eq $host } <[workbench.peers]>;
+
+my $me     = <[workbench.host]>;
+my $record = <[workbench.holder]>->( $bench->{'dir'} );
+return {
+    'mode' => qw| false |,
+    'data' => "held by $record->{'host'}, pass it on there"
+    }
+    if $record->{'host'} ne $me;
+
+my $written = eval {
+    AMOS7::Workbench::Peer::record_write(
+        $bench->{'dir'} . qw| /.record |,
+        {   'host'   => $host,
+            'serial' => $record->{'serial'} + 1,
+            'from'   => $me
+        }
+    );
+};
+return { 'mode' => qw| false |, 'data' => "not written : $EVAL_ERROR" }
+    if not $written;
+<[base.logs]>->(
+    1, ': workbench %s passed on to %s [ caller %s ]',
+    $bench->{'address'}, $host, <[workbench.caller]>->($call)
+);
+<[workbench.schedule]>->(TRUE);
+my $now = <[workbench.pass]>;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf ': %s : passed on to %s : %s',
+    $bench->{'address'}, $host,
+    $now ? 'pass started' : 'arrives with the next pass'
+};
+
+#,,..,...,.,,,,,,,,,.,..,,..,,,,.,...,...,...,..,,...,...,,.,,.,.,...,..,,,,,,
+#KKKM23XAVPXEQM2VAZMPTKCL66V6IGIMMLFJ3UK2BUCREU2BB6MEIIHVIC2HLMSWQ64G66UK4P5DW
+#\\\|HBPUU4S3UUPFRBH76TLUUKG4AHEKNNZ7IO7COZFDWK7JZSOAJEA \ / AMOS7 \ YOURUM ::
+#\[7]FP23V3DA4ABTOFOL3E5NCJJAHEJTXFU6AXXWIPWN3EZFFQTCOEAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

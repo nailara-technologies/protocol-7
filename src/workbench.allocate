@@ -3,25 +3,34 @@
 # name  = workbench.allocate
 # descr = the lowest free true workbench number of a user, its dir made
 
-## single host for now : free = no dir yet here [ the backup lookup of ##
-## numbers known elsewhere is a later step, see the design ]           ##
+## free = no dir here, mirrors of other hosts included. each host takes     ##
+## only every nth true number, its slot : two hosts adding at the same time ##
+## never meet. before a peer was seen its numbers are not known             ##
 my $user     = shift // return undef;
 my $user_dir = sprintf qw| %s/%s |, <workbench.data_dir>, $user;
+foreach my $peer (<[workbench.peers]>) {
+    return undef if not -e <workbench.sync_dir> . "/seen.$peer";
+}
+my $slots = <workbench.cfg.slots>;
+my $count = -1;
 
 foreach my $number ( 0 .. <workbench.cfg.rollover> - 1 ) {
     next if not <[workbench.true_number]>->( $user, $number );
+    next if ++$count % $slots != <workbench.cfg.slot>;
     my $dir = sprintf qw| %s/%05d |, $user_dir, $number;
     next if -e $dir;
     make_path( $dir, { 'mode' => 0750 } );
     return undef if not -d $dir;
+    AMOS7::Workbench::Peer::record_write( "$dir/.record",
+        { 'host' => <[workbench.host]>, 'serial' => 0 } );
     return
         <[workbench.address]>
         ->( sprintf( <workbench.cfg.address_template>, $user, $number ) );
 }
 return undef;
 
-#,,.,,,..,..,,...,,..,,,.,.,,,.,.,,.,,,.,,,,,,..,,...,...,,,.,.,.,,,,,.,.,,,,,
-#X6VT6ZXMOPOKAJKLM62AD3EU2PO6ZDVO6HP5PKGDEPCEERBWOZ5CP77RGIKN7P2OA2AIE2HZRQ5G4
-#\\\|NPPHZYOZ34M7QL3Z4DRTTOPVV443FMNXTJ4BUIUOZTTFFW4GK44 \ / AMOS7 \ YOURUM ::
-#\[7]XUSE3VARKC4H36C7UCM7P2NIM3OVXNTPBN5A4IGRJ3B6Q3VQRAAA 7  DATA SIGNATURE ::
+#,,,,,.,,,...,,..,,..,,,.,..,,.,,,,..,,,.,..,,..,,...,...,..,,,,,,,,.,.,.,...,
+#T5UXDUFK7RCRNXDPM4TJ6YCQPNKUKCQUSZNEQENTT3XWCP5CN3H6E7A7PIVI4UKP54V7NZ6TN6JR6
+#\\\|NCHEEXQXZKUB4T2NETMHW3GUAHFHFFLPL5JEYUOWFGRGNV3S3FQ \ / AMOS7 \ YOURUM ::
+#\[7]GRQLYBG3IR4UWJDRHS247VICGBTS2YQXVVKUOD2P3I2J7VGLHIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

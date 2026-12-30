@@ -99,6 +99,37 @@ grant, like the access tiers in `cfg/base-commands`.
   everything else there is ignored local work [ pictures, test directories ].
 - text only so far : pictures do not go through `write`.
 
+## step 3, sync between hosts [ 2026-12-30 ]
+
+- one host holds a workbench and writes it, every other host has a mirror at
+  the same path, only readable. `<nnnnn>/.record` : `host`, `serial`, `from`.
+- `workbench.pass-on <address> <host>` writes the next serial with the new
+  host : from then on it is not writable here, the other host takes it over with
+  the next pass. records travel before the data [ pull ] or are copied before
+  it [ push ], so a workbench taken over is complete.
+- two hosts claiming one number : a conflict, reported, nothing is changed.
+- numbers : each host has a slot and takes only every nth true number
+  [ `workbench.cfg.slot`, `slots = 7` ] ; `add` refuses before every peer was
+  seen once.
+- only one side has to reach the other one [ a WSL host has no ssh listener ] :
+  `bin/p7-workbench-peer pass` pulls the workbenches of the peer, then fills its
+  inbox on the peer and lets the peer merge. nobody writes into the workbenches
+  of another host. transport : rsync over ssh, by content.
+- the key is the zenka's own [ `workbench.sync-key` ], on the peer it can only
+  start `p7-workbench-peer serve <host> <peer>` : read the workbenches, write the
+  own inbox, merge. key \ inbox \ state : `<var>/workbench-sync`, mode 0700.
+- overlay `/etc/protocol-7/host-config/workbench.cfg` :
+
+      workbench.cfg.host             = <name of this host>
+      workbench.cfg.peers            = <names>
+      workbench.cfg.slot             = <0 .. 6, another one on each host>
+      workbench.cfg.address.<peer>   = protocol-7@<address>   # reaching side
+      workbench.cfg.hostkey.<peer>   = ssh-ed25519 <key>      # reaching side
+
+- `workbench.mirror` starts a pass and tells how the last went. a pass follows a
+  change after ~13 s, else rarer up to 13 min while the zenka runs.
+- open : archive and rollover, taking over from a host that is lost.
+
 ## lifecycle
 
 open -> work [ put \ move ] -> parked -> archived at the end of an epoch
@@ -129,8 +160,8 @@ several numbered workbenches as screens [ amiga-like ].
    ignored, bmw-L13 imports stay tracked.
 3. archive \ rollover \ sync.
 
-#,,..,,.,,.,,,.,.,..,,...,,..,,,,,...,,.,,,,,,..,,...,...,,.,,,,,,..,,.,.,...,
-#ECGTZKW3K5WCMGMWFOCYI544DIENVO6DBGN56HV4E4MMASAQWLZMOE43ABBKEX74E4QDXXC3UOFOE
-#\\\|GZFLOFCPFS5NDQQ7G2J2LKJ6GAXJSPR7BMNLLZQJEJUASE52V7G \ / AMOS7 \ YOURUM ::
-#\[7]2Z6X3A7SSORMPBSM2EFMEY2HUDKRIB3YLI6XUICQ5ZR242IODKBA 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,..,,.,,...,..,,...,.,.,,.,,,,.,..,,...,..,,...,,..,...,,.,,..,,
+#7LVGN3VGSB7XA66ED7A65TH4WKGWYBXZBTLRHR5ZTTTBFQHAHXUXPAGIGA33KMRU6T5YJEFFNGKYC
+#\\\|NZ2G4ZRCLMTZI4BEHU57EC2MMPDJGT6HFHCLRXMBLYRGZJ6WMKV \ / AMOS7 \ YOURUM ::
+#\[7]B4EK5KU6KY3GCNSJI2YMCWFIU4RZHHRNY4BYXWMARCW6J2F4NSAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

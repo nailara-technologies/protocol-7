@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = workbench.holder
+# descr = record of a workbench dir : { host, serial [, from ] }
+
+## no record : made here before there were any. a damaged one belongs to ##
+## nobody, so nothing writes there                                       ##
+my $path = shift() . qw| /.record |;
+return { 'host' => <[workbench.host]>, 'serial' => 0 } if not -e $path;
+return AMOS7::Workbench::Peer::record_read($path)
+    // { 'host' => qw| unknown |, 'serial' => 0 };
+
+#,,..,..,,,..,,..,,,,,..,,,,.,,,.,.,.,,,.,.,,,..,,...,...,.,.,,.,,,,,,,.,,...,
+#AYOASDT53NNVQ4OECNFUR7EV7JU3TZRXJDIMCF2JNGZVUQMJAIU7XBFH7ET6TOFOS3J7K52HGMHX6
+#\\\|CFOP25SFRRT5YSVMT6WX7CRP6ZCBXBQZGSYWBBNVF7AWPKXYNX2 \ / AMOS7 \ YOURUM ::
+#\[7]MHZMYQ6IOFLMB63X56ARAQFA3QRFU2B6O5IEDIH5D65LMYA3JYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

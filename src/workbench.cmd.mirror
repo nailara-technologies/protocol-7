@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = workbench.cmd.mirror
+# descr = start a pass to the other hosts, show the last
+
+my $state  = <workbench.state>;
+my $synced = $state->{'last'} // {};
+my @lines  = map {
+    sprintf ': %s : %s : %s', $ARG,
+        -e <workbench.sync_dir> . "/seen.$ARG" ? qw| seen | : 'not seen yet',
+        defined $synced->{$ARG}
+        ? sprintf( '%s [ %d s ago ]',
+        $synced->{$ARG}->{'state'},
+        time - $synced->{$ARG}->{'time'} )
+        : 'no pass from here since the start'
+} <[workbench.peers]>;
+return { 'mode' => qw| false |, 'data' => 'no peers configured' }
+    if not @lines;
+push @lines, ': pass started' if <[workbench.pass]>;
+return { 'mode' => qw| true |, 'data' => join "\n", @lines };
+
+#,,.,,.,,,...,,.,,,,.,,..,,.,,...,..,,,,,,.,.,..,,...,...,...,,..,..,,.,.,,,.,
+#53H4U7TQOBBOEA5G2ZEPD7WLMGDUNP2SOLUE3U5U67JVNH7BNTQMIMETZ7YYGBMXGAFQ42BTSMTFQ
+#\\\|DCRQ6HP63LODMG43T75GFCSNDPPROMAA7IZTX4BYLGZCYGOZT5K \ / AMOS7 \ YOURUM ::
+#\[7]ELQEJD2DW3QIIBZ2DOJTBBOV2NJS6K6ABRDL5DARHL5JDX4WEKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

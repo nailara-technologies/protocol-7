@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = workbench.schedule
+# param = [ <reset> ]
+# descr = timer for the next pass, soon again after a change
+
+my $reset = shift // FALSE;
+my $state = <workbench.state>;
+return FALSE if not keys %{ <workbench.cfg.address> // {} };
+
+$state->{'timer'}->cancel
+    if defined $state->{'timer'} and $state->{'timer'}->is_active;
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| workbench-pass |,
+                'state' => $state->{'wait'},
+                'reset' => $reset
+            }
+        ) // 34,
+        'handler' => qw| workbench.handler.tick |,
+        'desc'    => 'next workbench pass',
+        'data'    => {}
+    }
+);
+return TRUE;
+
+#,,.,,,,,,.,.,,.,,,,.,,..,.,,,,.,,,,.,,.,,,.,,..,,...,...,.,.,..,,,.,,,.,,.,.,
+#X5XOVWZCDQTMOZC6QH7TIOKTGOCEVODJ6AWG32QYAYKYI6EZEEFIPOULQB4N72QZRQU2X2AQGIK7E
+#\\\|ZSHT3TQPMWMGAFA7ARJ57WNBM5MRGSRJ5ISOYCEQCIF535NNMRE \ / AMOS7 \ YOURUM ::
+#\[7]YGQRLE53TVCYEBWJ5BKPSXN5QOG5STXSUH4U2C3PXBXRE4NBWWCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

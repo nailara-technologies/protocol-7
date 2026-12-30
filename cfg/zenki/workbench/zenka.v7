@@ -15,13 +15,35 @@ workbench.cfg.address_template = AMOS7.%s.workbench.%05d
 workbench.cfg.rollover         = 77777
 workbench.cfg.max_bytes        = 13631488
 
-access.cmd.usr.cube = add write append read tree
+## other hosts : peers, slot, address and hostkey come from the overlay  ##
+## /etc/protocol-7/host-config/workbench.cfg. only a host that can reach ##
+## the other one has an 'address.<peer>', it does both directions        ##
+workbench.cfg.slot  = 0
+workbench.cfg.slots = 7
+
+## a pass soon after a change, rarer while nothing changes ##
+base.interval.cfg.type.workbench-pass.start      = 13
+base.interval.cfg.type.workbench-pass.factor     = 1.6
+base.interval.cfg.type.workbench-pass.cap        = 780
+base.interval.cfg.type.workbench-pass.cap_jitter = 55
+base.interval.cfg.type.workbench-stop.start      = 8
+base.interval.cfg.type.workbench-stop.factor     = 1.6
+base.interval.cfg.type.workbench-stop.cap        = 34
+base.interval.cfg.type.workbench-stop.cap_jitter = 5
+base.interval.cfg.type.workbench-reap.start      = 1
+base.interval.cfg.type.workbench-reap.factor     = 1.6
+base.interval.cfg.type.workbench-reap.cap        = 8
+base.interval.cfg.type.workbench-reap.cap_jitter = 1
+
+access.cmd.usr.cube = add write append read tree mirror pass-on sync-key
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant      ##
 access.devcmd.usr.cube = devmod:*
 
-modules.load = auth.client net protocol io.unix ui workbench
+[load_host_config]
+
+modules.load = auth.client net protocol io.unix ui stream_child workbench
 [load_modules:<modules.load>]
 [init_modules]
 
@@ -31,10 +53,12 @@ modules.load = auth.client net protocol io.unix ui workbench
 
 [base.get_session_id]
 
+[workbench.schedule]
+
 [zenka.loop]
 
-#,,,.,..,,...,,..,,..,,..,.,.,.,,,.,,,.,,,,,,,..,,...,...,...,,,.,,.,,...,,,.,
-#67WA43JVVAF5DMN2BWKGXPC6RGT7FVID5PITTICIQONVYB2JE5AD64UXIQY35ENH4LH3YALNHY6JS
-#\\\|FXFVZY7PJFTS7H6HIBWDCUUJ4NMETIGO7FTPHBGGM3R4TX5NB3E \ / AMOS7 \ YOURUM ::
-#\[7]HRMIE7JTHZNU67TJMLDLJCWYJZDSCDYNYTZRR6HQCLDWKWPZU6CY 7  DATA SIGNATURE ::
+#,,..,...,.,.,...,,..,,..,,,.,..,,..,,,,.,,.,,..,,...,..,,.,.,.,.,.,.,.,,,...,
+#OTOFDSFSK7CQNC4Q43ZXC7LVTAMALSCFGWJW7XDCU7L5GCUGIK2K4U3NLSQ3PUD5OIAFGXXQY5EPI
+#\\\|E37XQQONLQ2WMXQCLJ5KBL5W47XLG4A4UJQM5TCSCJ7PWW4FKYU \ / AMOS7 \ YOURUM ::
+#\[7]AYSXGOV3U7INQRHMBV7TS7PGRQ5YUUNCGYS3KQGZNKZXVF5JAUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -24,6 +24,13 @@ return {
     }
     if not -d $bench->{'dir'};
 
+my $holder = <[workbench.holder]>->( $bench->{'dir'} )->{'host'};
+return {
+    'mode' => qw| false |,
+    'data' => "held by $holder, only readable here"
+    }
+    if $holder ne <[workbench.host]>;
+
 my $body = $call->{'data'}                // '';
 my $text = length $body ? $body : $inline // '';
 $text = "$inline\n$body" if length( $inline // '' ) and length $body;
@@ -43,6 +50,7 @@ open( my $fh, $mode eq qw| append | ? '>>' : '>', $path )
 print {$fh} $text;
 close $fh;
 
+<[workbench.schedule]>->(TRUE);
 my $caller = <[workbench.caller]>->($call);
 <[base.logs]>->(
     2, ': workbench %s %s %s [ caller %s ]',
@@ -57,8 +65,8 @@ return {
     )
 };
 
-#,,,,,,..,..,,.,,,.,.,,,.,,,,,.,,,,,,,..,,...,..,,...,...,,..,,..,...,,.,,.,,,
-#YG5ZG256AVE3VV5WJMMSOSMOQME37SLPFXPUNIZ3TPA3A7AH73AY5OY6RLZDNAFRB5DBRRPL3JWJ2
-#\\\|Y2HPBK6T52IDMGVDIRGOWWXDXRMEOE3M72OMPEM7LQTMRKDABRG \ / AMOS7 \ YOURUM ::
-#\[7]CHA3H3I4TE63NLKNGJLKGHNZXYNTEDCZ5GF55ANMQJCTNWN7VMCA 7  DATA SIGNATURE ::
+#,,,,,,,,,...,,..,,..,...,.,,,.,,,,..,.,.,,,,,..,,...,..,,,,,,,..,,.,,...,,..,
+#F4IBG76BRU72UF6X5L3W6PTMBLZVISOMWNP3NCCVLCCHM764DKASUAAQMGHA5LRTURECHVDBEKKTG
+#\\\|VXP3IZXR3TECWVJP2E6L2H3RXVP2TN7M3VKDCGHUSX5XCBMLGU2 \ / AMOS7 \ YOURUM ::
+#\[7]HZVA445DXGKNGI7AO34M7QFUCRDCKIUZYU532WIYWCN5QDNX3ACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = workbench.cmd.sync-key
+# descr = public ssh key of the passes, made when missing
+
+my $path = <workbench.sync_dir> . qw| /key |;
+system( qw| ssh-keygen -q -t ed25519 -C p7-workbench -N |, '', '-f', $path )
+    if not -e $path;
+open( my $fh, '<', "$path.pub" )
+    or return { 'mode' => qw| false |, 'data' => "no key : $OS_ERROR" };
+chomp( my $public = <$fh> // '' );
+close $fh;
+return { 'mode' => qw| true |, 'data' => $public };
+
+#,,,.,,,,,.,,,...,,.,,,,.,.,.,.,,,..,,,,.,.,.,..,,...,...,,..,,,.,,.,,,,.,...,
+#UM6CKXO3E4VSIUHPMIAIZZIKKD3VTKWH3BTOTTWP6B76CC5TXTBF4YUTTIMDFRRP4HKFNDI4KC27E
+#\\\|J3YNLFAA2ATOBRJWX4CMRP6ZBUR3IO5TRUYPRD3ED6CWMU3UCPL \ / AMOS7 \ YOURUM ::
+#\[7]ATZ3AGUQ2HW4ITWNU2WUWF26OWOXFK4JS5PR4UBQMXNZQCR7Z2DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

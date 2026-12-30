@@ -35,15 +35,19 @@ return {
     }
     if $arg !~ m|^[a-z][a-z0-9-]{0,31}$|;
 my $user_dir = sprintf qw| %s/%s |, <workbench.data_dir>, $arg;
+my $me       = <[workbench.host]>;
 my @benches  = map {
-    sprintf <workbench.cfg.address_template>, $arg, int( ( split m|/| )[-1] )
+    my $holder = <[workbench.holder]>->($ARG)->{'host'};
+    sprintf( <workbench.cfg.address_template>,
+        $arg, int( ( split m|/| )[-1] ) )
+        . ( $holder eq $me ? '' : " : held by $holder" )
     }
     grep { -d and m|/\d{5}$| } sort glob "$user_dir/*";
 
 return { 'mode' => qw| true |, 'data' => join( "\n", @benches ) || ': none' };
 
-#,,,.,,..,,,.,,.,,,,.,,,.,.,,,,..,..,,...,.,.,..,,...,...,,,,,.,,,,,.,,..,,.,,
-#WMW5ARE566VM4BWBUG5LZSRFRZ6OWHA6WBBJT7YDBRC32HKTQFBBBPHBRBWPUPAXN55V7GRWABSDU
-#\\\|KIV5OREIJNY6QVIR7TNNZ5YQNBFSIWLTRSDBA5XCA7MDS5JDMNO \ / AMOS7 \ YOURUM ::
-#\[7]4I2XWSI4SUOIAW63FXCWCSJWHVES5KO7ZUWJ3JKEJKP3LIYFA6DQ 7  DATA SIGNATURE ::
+#,,.,,,..,..,,..,,,..,,..,,..,,.,,...,,..,,.,,..,,...,...,,..,,..,.,.,,..,,,.,
+#UFFDILCYYVMXRNWMNKZPLJYOX7YHCY47X7TNLN2OUQPF77WCKSY4TTL4P2KFUFZD4RGLZQZFFDMTA
+#\\\|IP3LIBGVA55S37T5QXQBGSV7LUAGFBYHLIOH4Z5QSLYXXTC55ZZ \ / AMOS7 \ YOURUM ::
+#\[7]L7HKAM3TRJQKALIYQLA7FU2VAAVY2CJILCPPYWUMU4JHE3XPBQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

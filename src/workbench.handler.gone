@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = workbench.handler.gone
+# descr = a pass ended : log what is new, the next peer or the next timer
+
+my ( $reason, $child ) = @ARG;
+my $state = <workbench.state>;
+return FALSE
+    if not defined $state->{'child'}
+    or $state->{'child'} != $child;
+delete $state->{'child'};
+
+my $peer   = $state->{'peer'};
+my $report = $state->{'report'};
+my $failed = not defined $report;
+my $now
+    = $failed
+    ? sprintf( 'failed : %s', $state->{'error'} // $reason // qw| unknown | )
+    : $report !~ m|^conflict 0 | ? $state->{'error'} // $report
+    :                              '';
+$state->{'last'}->{$peer} = {
+    'time'  => time,
+    'state' => length $now ? $now : $report
+};
+
+## one line per new state, not per pass ##
+if ( $now ne ( $state->{'trouble'}->{$peer} // '' ) ) {
+    <[base.logs]>->(
+        0,     ': workbench pass %s : %s',
+        $peer, length $now ? $now : 'all well again'
+    );
+    $state->{'trouble'}->{$peer} = $now;
+}
+return TRUE
+    if @{ $state->{'queue'} // [] } and <[workbench.pass]>;
+<[workbench.schedule]>;
+return TRUE;
+
+#,,..,,.,,...,,..,..,,.,,,,,,,.,.,.,.,,,,,,.,,..,,...,...,.,.,,,,,..,,,,,,...,
+#NFQ7XBVGPTEBPFMAPBLCVYF756UUKO6I2S474SH2F2N2NLKKWXPNAOEYEBWIKK6I76JFD6RUSJH5E
+#\\\|NUSWKBKSUM7UK5Z5RXKWFVIW3T3HPM6XNCKQJPGN57DL5QBLYF3 \ / AMOS7 \ YOURUM ::
+#\[7]2AMOHRY6HX76MKOUYZ5WW423762CPT2LXY5GN5WJSFTT6ZTM4KAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

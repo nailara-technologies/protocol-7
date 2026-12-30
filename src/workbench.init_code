@@ -15,11 +15,28 @@
 
 <[base.perlmod.load]>->('AMOS7::Assert::Truth')
     if not <[base.perlmod.loaded]>->('AMOS7::Assert::Truth');
+<[base.perlmod.load]>->('AMOS7::Workbench::Peer')
+    if not <[base.perlmod.loaded]>->('AMOS7::Workbench::Peer');
+
+## key, inbox and state of the passes to other hosts : beside the ##
+## workbenches, so neither a peer nor the group can read it       ##
+<workbench.sync_dir> = <workbench.data_dir> . qw| -sync |;
+<workbench.state> //= { 'wait' => {}, 'last' => {}, 'trouble' => {} };
+if ( not -d <workbench.sync_dir> ) {
+    CORE::mkdir( <workbench.sync_dir>, 0700 );
+    chown( ( CORE::getpwnam(<system.amos-zenka-user>) )[ 2, 3 ],
+        <workbench.sync_dir> )
+        if $EUID == 0;
+}
+
+push <callbacks.end_code>->@*, qw| workbench.end_code |
+    if not grep { $ARG eq qw| workbench.end_code | }
+    @{ <callbacks.end_code> // [] };
 
 0;
 
-#,,,.,,,,,,..,,.,,..,,..,,..,,.,,,,.,,.,.,...,..,,...,...,..,,...,...,..,,.,,,
-#F763MZWPA37E7E5N725XGG3GCXIJJ36WJQCBI6SUKLNNAIZSLRRJAUIEVMUIP5CI2R7NGIQKJTPLS
-#\\\|QE3JB4X5OEFVT66THHVE5HWEB2NDHUHJXZ6XECYDARXUIZOPHU3 \ / AMOS7 \ YOURUM ::
-#\[7]XWJLFPDWWAXFDR5KEUIVTZ7RQN7QXUSPYIGDNQU2AHE3LRM7OCCA 7  DATA SIGNATURE ::
+#,,..,,.,,,..,.,.,.,,,,,,,,..,,,.,..,,,.,,,.,,..,,...,.,.,..,,...,...,.,.,..,,
+#BF2J4C2XHEETORLWUNULCEUHWGNR6J4WJEDOVVAKOOG3DEJNGAKJ34H5QO6RJQKLBXSYR3BTIVUNC
+#\\\|JYB6OC6UFWCU4WYSTUQTMJBJD7HOJBC74XNFXGESYGPN6BCXSNU \ / AMOS7 \ YOURUM ::
+#\[7]TOK2OZFFF7JNL3WX227H7PRQMSVUFWTV6MJUE6KCXFX3YDBIJABQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

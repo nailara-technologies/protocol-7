@@ -52,6 +52,8 @@ base.get_file
 base.file.put
 base.cmd.name
 base.cfg_bool
+workbench.pass
+workbench.host
 ui.render.tree
 base.wrap_text
 base.swap_subs
@@ -76,6 +78,7 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 workbench.store
+workbench.peers
 trust.statement
 plugin.auth.pwd
 net.read_binary
@@ -91,9 +94,11 @@ base.file.slurp
 base.event.once
 base.event.loop
 base.calc_gauss
+workbench.holder
 workbench.caller
 ui.estimate.cost
 trust.pin_decide
+stream_child.arm
 plugin.auth.unix
 jobqueue.add_job
 base.stream.push
@@ -114,6 +119,11 @@ auth.pwd.success
 ascii.frame.load
 workbench.cmd.add
 workbench.address
+stream_child.stop
+stream_child.step
+stream_child.reap
+stream_child.note
+stream_child.gone
 plugin.auth.zenka
 net.read_bytewise
 jobqueue.move_job
@@ -136,11 +146,17 @@ base.context.list
 base.cmd.commands
 base.chk-sum.amos
 ascii.frame.parse
+workbench.schedule
+workbench.end_code
 workbench.cmd.tree
 workbench.cmd.read
 workbench.allocate
 ui.render.fallback
 ui.fields.fallback
+stream_child.write
+stream_child.start
+stream_child.flush
+stream_child.alive
 base.reload_values
 base.reload_config
 base.parser.config
@@ -161,6 +177,9 @@ ascii.frame.render
 workbench.item_name
 workbench.init_code
 workbench.cmd.write
+stream_child.status
+stream_child.signal
+stream_child.disarm
 plugin.auth.twofish
 base.utf8.clean_str
 base.str.eval_error
@@ -178,6 +197,7 @@ base.event.pre_init
 base.diff.hash_keys
 base.cmd.load-times
 base.calc_unix_path
+workbench.cmd.mirror
 workbench.cmd.append
 io.ip.tcp.input.open
 base.route.init_code
@@ -205,6 +225,10 @@ base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
 workbench.true_number
+workbench.cmd.pass-on
+stream_child.user_env
+stream_child.end_code
+stream_child.close_in
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
@@ -225,6 +249,10 @@ base.file.match_files
 base.event.add_signal
 base.console.commands
 base.balanced-average
+workbench.handler.tick
+workbench.handler.line
+workbench.handler.gone
+workbench.cmd.sync-key
 crypt.C25519.sign_data
 base.session.init_code
 base.required_bin_path
@@ -239,6 +267,7 @@ base.config_key_record
 base.comp-int.is_valid
 base.cmd.filter-buffer
 auth.client.owner_pins
+workbench.handler.error
 protocol.sftp.init_code
 jobqueue.queue_template
 io.unix.socket.end_code
@@ -286,6 +315,7 @@ base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
+stream_child.handler.reap
 jobqueue.priorities_table
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
@@ -307,6 +337,8 @@ base.chk-sum.elf.pre_init
 base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
+stream_child.handler.timer
+stream_child.handler.stdin
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
@@ -323,10 +355,13 @@ base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+stream_child.handler.stdout
+stream_child.handler.stderr
 net.read_linewise_estimated
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
+base.zenki.report_child_pid
 base.templates.register_add
 base.stream.record_emission
 base.session.calc_cmd_stats
@@ -375,6 +410,7 @@ base.config.show_strack_trace
 base.chk-sum.bmw.template_L13
 base.chk-sum.bmw.B-32-56.TRUE
 base.callback.run_initialized
+base.callback.report_children
 base.alias.setup_source_zenka
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
@@ -446,6 +482,7 @@ base.handler.strm_size_idle_timeout
 base.handler.counter_overflow_reset
 base.event.callback.io-idle-restart
 base.callback.reset_strm_size_timer
+base.callback.report_children_reply
 protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
 graphics-3d.calc.cursor-translucency
@@ -496,8 +533,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,.,.,...,,..,,..,.,,,...,.,,,.,,,,,,,,.,,..,,...,...,,..,,.,,...,.,,,..,,
-#66MRTX7IEPBYDRH7RR2GGDFFCIPTZ4K4YSHPTZGKUXRDA6ZKN3DZKEWHS2PIJ2VN3YKJWR2253RPW
-#\\\|ZCHPNY6626A4UZA5XHLUVZALPR2VO5RVOOSWSWXUP64XTBDHGRJ \ / AMOS7 \ YOURUM ::
-#\[7]RIOE7PD3FO4IP4LFPOXBD5HJJETV4MS4MU6GGZRPW5YN3JNRQOAI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,,,.,...,...,,..,.,.,,..,,.,,,..,..,,...,...,,..,...,..,,,,.,,,,,
+#M5EAGKWLEHQPFZWT7C3DW7PD3ZFIS2LDKTNMINFVKJSZLLD533PQO5QW7EQPZIVXD3ZBAWUI3MB7W
+#\\\|DAJJMOY6T5FEKGHJEKPYX2F5WQMNSLVXZQPQWL2EWYLN6VWEA7T \ / AMOS7 \ YOURUM ::
+#\[7]6VMXX7RD47SVVVRLOVGXZW2R76CFZ36CM5TLOFBCGANIOPFQW6BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

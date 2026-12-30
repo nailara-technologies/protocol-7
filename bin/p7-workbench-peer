@@ -1,0 +1,57 @@
+#!/usr/bin/env perl
+
+use v5.32.0;
+use utf8;
+use strict;
+use English;
+use warnings;
+
+## p7-workbench-peer : workbenches between two hosts, run by the workbench
+## zenka and, on the other host, as the forced command of its ssh key.
+##
+## p7-workbench-peer pass  <this host> <peer> <ssh address>  p7-workbench-peer
+## serve <this host> <peer>
+##
+## in authorized_keys of the zenka user, one line :
+## restrict,command="<path>/p7-workbench-peer serve <this host> <peer>" ..
+
+use FindBin qw| $RealBin |;
+use lib "$RealBin/../data/lib-path/pm";
+use AMOS7::Workbench::Peer qw| pass serve |;
+
+umask 0027;
+my ( $mode, $me, $peer, $address, @more ) = @ARGV;
+my $dir  = $ENV{'P7_WORKBENCH_DIR'}      // '/var/protocol-7/workbench';
+my $sync = $ENV{'P7_WORKBENCH_SYNC_DIR'} // '/var/protocol-7/workbench-sync';
+my $host_re = qr{\A[a-z0-9][a-z0-9-]{0,62}\z};
+
+if (   not defined $peer
+    or @more
+    or $me   !~ $host_re
+    or $peer !~ $host_re
+    or $mode !~ m{\A(?:pass|serve)\z}
+    or $mode eq 'pass' and ( $address // '' ) !~ m|\A[\w][\w.@-]{0,127}\z|
+    or $mode eq 'serve' and defined $address ) {
+    print STDERR ": p7-workbench-peer : pass <host> "
+        . "<peer> <address> | serve <host> <peer>\n";
+    exit 2;
+}
+
+my $report = eval {
+    $mode eq 'pass'
+        ? pass( $dir, $sync, $me, $peer, $address )
+        : serve( $dir, $sync, $me, $peer );
+};
+if ( not defined $report ) {
+    print STDERR ': p7-workbench-peer : ', $EVAL_ERROR;
+    exit 1;
+}
+print join( ' : ', map {"$ARG $report->{$ARG}"} sort keys $report->%* ), "\n"
+    if $mode eq 'pass';
+exit 0;
+
+#,,..,.,.,..,,.,,,...,,,.,,..,..,,...,.,,,,,,,..,,...,..,,.,,,,,,,...,,,,,,..,
+#5E3MVTIFYDA33KNDNXFB5BVN7LBTHG5LZ6ZECEH7LXERQNVIYUIOSZURTMDDEISXMN47IU2MWSECI
+#\\\|4Z3P7B3XC2OTQM5FQ57BPW75ITHRLHH5GHT6OPTZ3DBDE563OAG \ / AMOS7 \ YOURUM ::
+#\[7]ECD7A7LNTHMHNZKT3C5SQIBMU2AGHNOKLSD2Q4NA3EGSV2FSWOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

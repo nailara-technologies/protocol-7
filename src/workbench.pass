@@ -1,0 +1,57 @@
+## [:< ##
+
+# name   = workbench.pass
+# descr  = start one pass to the next reachable peer as a child process
+# return = TRUE, FALSE when one runs already or there is nothing to reach
+
+my $state = <workbench.state>;
+return FALSE
+    if defined $state->{'child'} and not $state->{'child'}->{'gone'};
+
+my $address_of = <workbench.cfg.address> // {};
+$state->{'queue'}
+    = [ grep { length( $address_of->{$ARG} // '' ) } <[workbench.peers]> ]
+    if not @{ $state->{'queue'} // [] };
+my $peer = shift $state->{'queue'}->@* // return FALSE;
+
+## the host key of a peer comes from the overlay, never from the line ##
+my $sync_dir = <workbench.sync_dir>;
+my $host_key = ( <workbench.cfg.hostkey> // {} )->{$peer} // '';
+open( my $fh, '>', "$sync_dir/known_hosts" ) or return FALSE;
+print {$fh} "$peer $host_key\n";
+close $fh;
+
+$state->{'peer'}   = $peer;
+$state->{'report'} = undef;
+$state->{'error'}  = undef;
+my $started = <[stream_child.start]>->(
+    {   'cmd' => [
+            <system.root_path> . '/bin/p7-workbench-peer', qw| pass |,
+            <[workbench.host]>,                            $peer,
+            $address_of->{$peer}
+        ],
+        'group'     => TRUE,
+        'on_line'   => qw| workbench.handler.line |,
+        'on_stderr' => qw| workbench.handler.error |,
+        'on_gone'   => qw| workbench.handler.gone |,
+        'stop'      => 'TERM | KILL | gone',
+        'interval'  => {
+            'stop' => qw| workbench-stop |,
+            'reap' => qw| workbench-reap |
+        }
+    }
+);
+
+if ( not $started->{'ok'} ) {
+    $state->{'error'} = $started->{'error'};
+    <[workbench.schedule]>;
+    return FALSE;
+}
+$state->{'child'} = $started->{'handle'};
+return TRUE;
+
+#,,.,,,,,,..,,,,.,,.,,.,,,,.,,,.,,,,,,.,.,,.,,..,,...,...,..,,..,,...,,,.,.,.,
+#ICUHPLMZE2ASBHIYQZU6AWN3HTAW3NRBEZUTMGXNYDCEQIAFXSATNHOY7YPVN2HQXDXV7TAFKNFZ6
+#\\\|4TKPNABH5QBLOPJCSN2PF2X3BAGU5VVGHNKW5X737KHIB2SSMU3 \ / AMOS7 \ YOURUM ::
+#\[7]S4WO7FI2TZSDMRS6EI44YT6KEAOQPHFS4B4RHQKXQPTPECXOBGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,8 +10,10 @@ $user = $caller if not length $user;
 return { 'mode' => qw| false |, 'data' => 'a lowercase user name expected' }
     if $user !~ m|^[a-z][a-z0-9-]{0,31}$|;
 
-my $bench = <[workbench.allocate]>->($user)
-    // return { 'mode' => qw| false |, 'data' => 'no free workbench number' };
+my $bench = <[workbench.allocate]>->($user) // return {
+    'mode' => qw| false |,
+    'data' => 'no free number, or a peer was not seen yet [ mirror ]'
+};
 <[base.logs]>->(
     1,                   ': workbench %s added [ caller %s ]',
     $bench->{'address'}, $caller
@@ -19,8 +21,8 @@ my $bench = <[workbench.allocate]>->($user)
 
 return { 'mode' => qw| true |, 'data' => $bench->{'address'} };
 
-#,,,.,,..,...,,,.,,,,,.,,,,,.,,.,,.,.,,,,,,..,..,,...,..,,.,,,,,,,,..,..,,.,.,
-#MKEK6Q2H23XUP62UDPLWEHE336DWIJ3RR3AWY7PBMJHXD6566FWHF67ASZPLJR2NQANEKYIVJYU4O
-#\\\|BWRNWNF33TY7NEEGKIXNLDBO4LGLGYBND37TLNSULHD7V6X3ICF \ / AMOS7 \ YOURUM ::
-#\[7]JPZDVX6FJKI3UCDMSPKDYZBCXJLMQ4YIRWFGMI3QYZ6OWS4IEYBQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,,.,,..,...,,..,.,,,...,...,,..,..,,...,...,...,,.,,.,.,.,.,,..,
+#GZNMFI3R6RMJT4UCPAOIZJ5A5VU7Z3NXUWPW2ZFZJQWQXIM2UOL762ARLPTXPENPAY4PBR42DYLUQ
+#\\\|3FSB5VTAQJVWVP3WER5TJOO5WBE3LKXDDLMXP36VS45UF7ICIFY \ / AMOS7 \ YOURUM ::
+#\[7]WZEZOQZX5L4NPSV5JBN2XZIJA6TURKN7P42PU7O633ATV6PFB2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

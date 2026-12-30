@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = workbench.handler.error
+# descr = error text of a pass, a conflict or the last line counts
+
+my $line = shift // '';
+$line =~ s{\A: p7-workbench-peer : }{};
+$line =~ s{[^\x20-\x7e]}{?}g;
+my $state = <workbench.state>;
+return if not length $line or ( $state->{'error'} // '' ) =~ m|^conflict|;
+$state->{'error'} = substr $line, 0, 233;
+
+#,,..,,.,,,.,,..,,.,,,..,,.,.,,,.,.,.,.,,,..,,..,,...,...,.,,,.,,,,,,,,,,,...,
+#LPDTNUWF43NK6P6FTXQVMLS2YK4CWJRY635333ZYVUMUL6765ZQQMYIK5XB6C6GC2QKO5JCWAFUVO
+#\\\|DPVLAR7CJZGQQIFBXF2LDYMNVWHLDMZNPEPETJOTTJGSSVW5LUP \ / AMOS7 \ YOURUM ::
+#\[7]7PYKSNSD4FNEHFA7JWMYN2QUZZRGEK5B3HW7TEQQASAQJWZ5S2DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
