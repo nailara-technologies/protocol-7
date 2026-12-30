@@ -61,6 +61,7 @@ return {
     if $mac_addr !~ <power.pattern.gembird_mac>;
 
 my $dev_id = <[base.gen_id]>->(<power.cfg.devices>);
+## intentional config override : add_device command ##
 <power.cfg.devices>->{$dev_id} = {
     'added'  => <[base.ntime]>,
     'status' => 'online',
@@ -76,8 +77,8 @@ my $dev_id = <[base.gen_id]>->(<power.cfg.devices>);
 
 return { 'mode' => qw| true |, 'data' => "device added [id=$dev_id]" }
 
-#,,,,,,.,,.,.,.,,,,..,,,,,,,,,...,,,.,,..,,,,,..,,...,...,...,,.,,...,,..,,,,,
-#GMD627QCHL7YHTMQ623BRERC7WMXUUKS7SVS4WVSC6DSEH73NEBAOWJUXPCL3J3KONTQYRQ3PXMGS
-#\\\|3UKA32I5UY4LAXQYTVQD6YR7NH6HDOHYQQ3HNHJLQJ2XTHGZFI6 \ / AMOS7 \ YOURUM ::
-#\[7]GURASR4NINLHTNSVZRBCD6ABYJLV7LMIBUS6CG4VCBVTDXW7UGCI 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,...,...,.,.,...,,.,,,.,,,,.,,.,,..,,...,...,..,,,.,,,..,..,,,,.,
+#XQ4XYQMZ4XNU6KUNEKHYI46VDA3X55MBELX7YBZYJUHA3HWBH226KBQ3SA4NU2VNBC5DF4ACED4AG
+#\\\|QZX3YMQPRWABVVYAODIOCRBKHBHQIBWAONR6CP3PQKPKL7ESAGQ \ / AMOS7 \ YOURUM ::
+#\[7]BTI4RIGOYL6WVMI6DY42RAXR3UHFHGSDBXUMQAZRTJZNIJJZHKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

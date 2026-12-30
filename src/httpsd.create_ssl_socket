@@ -10,9 +10,10 @@ my $port = shift;
 
 <[base.logs]>->( 2, "httpsd : creating SSL socket on %s:%d", $addr, $port );
 
-## Get certificate paths from configuration
-my $cert_file = <httpsd.cfg.certificate_path>;
-my $key_file  = <httpsd.cfg.key_path>;
+## use discovered certificate paths, falling back to configuration
+my $cert_file = <httpsd.state.certificate_path>
+    // <httpsd.cfg.certificate_path>;
+my $key_file = <httpsd.state.key_path> // <httpsd.cfg.key_path>;
 
 <[base.logs]>->( 2, '  certificate : %s', $cert_file );
 <[base.logs]>->( 2, '  key : %s',         $key_file );
@@ -247,8 +248,8 @@ return $ssl_socket;
 
 0;
 
-#,,,,,.,,,,.,,...,..,,.,,,.,.,,..,.,,,,.,,,..,..,,...,...,..,,,,,,,,,,.,,,,..,
-#GEXB4EU3JXDKYEWBW5O2U3F7VZ7OURG54XYU77FIJH47J53JFGFHKANDSZL2J2UEHTQA64YG7MYD2
-#\\\|MF3QQ4N6YSEBOMIMFFVE5EJFAFW6KRW4FCOZKMINC2REP22YV54 \ / AMOS7 \ YOURUM ::
-#\[7]XO5JC2SHF3Z2VOCAQ2EBMLR7N77BLTHWRAMMGTSKYKRR4WZNAECI 7  DATA SIGNATURE ::
+#,,,,,.,,,,..,.,,,...,,.,,...,,,.,,.,,..,,,..,..,,...,...,.,.,,,,,,,,,,..,.,.,
+#NQYCPA372RDBFF5SUPY6U2VNUCBBK5R7B7X5YQ2Y73XKDUERS2OFFDCZWQ6HVNRNDC36B3IXCULCO
+#\\\|32HXNMMDUWJR6BKEHGZMV6IEH5Y7BHDJKXVH3ATYRK7WFVVBUTD \ / AMOS7 \ YOURUM ::
+#\[7]3F52HA5BGGAZTEIVP6O535VZOQOGLBDRSGFRCTIPNFRPXUCZLEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

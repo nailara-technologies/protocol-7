@@ -788,7 +788,7 @@ if ( defined <inference.model.context_length> ) {
 ## after a data-start timeout. unlike the configured floor above, this MUST ##
 ## win over auto-calc — otherwise VRAM-pressure recovery never takes effect ##
 ## and the timeout/restart loop repeats forever                             ##
-my $recovery_ceiling = <coding.cfg.ctx_recovery_ceiling>;
+my $recovery_ceiling = <coding.state.ctx_recovery_ceiling>;
 if ( defined $recovery_ceiling and $ctx_size > $recovery_ceiling ) {
     <[base.logs]>->(
         1,
@@ -1389,8 +1389,8 @@ return {
     'port'    => $port
 };
 
-#,,,,,,,,,.,,,..,,,,.,,..,,,.,,,,,.,.,,,.,..,,..,,...,...,.,.,,,,,,..,,,.,...,
-#FLX2RWKN3DG77T3ZMCN2A5MPFJ275OJTCYUXM6MWNXTEP7S3AD62VMST224WANQY3VRI4KBR6PYBK
-#\\\|RAFWQ3XLTHXQBQATG4SLKKH4U43RVTESJ47PVA5MOBPWNMWRBNG \ / AMOS7 \ YOURUM ::
-#\[7]YIA7WRAQLBRPHJS6JASGRFFHY4ALA323Q537RJHKORACTZEKRAAQ 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,.,,.,,,,,.,...,.,,,..,,..,,..,,..,,...,...,.,,,,.,,...,...,,,,,
+#LMI6RQODXLPRW5DXFHH44OPTWHFHETLKKIABZBMZ5HN35MTWKEOIXDBZFVS4N374VX5EOPWTXWFEQ
+#\\\|EKYEG6QXKRX25XFLP7HB3CL7LXE7CSZ4J6Y4QRZBB7UT6JOYYA4 \ / AMOS7 \ YOURUM ::
+#\[7]2HJFMRNA2ZVYQQK7GXB4RF7URIHE34Q76LDWLDWOEJNF6BS2TGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

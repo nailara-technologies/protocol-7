@@ -1,0 +1,145 @@
+ .:[ tts speech composition, events and mediation values ]:.
+
+## who may use which priority class [ others : notification elf ] ##
+tts.cfg.allow.coding = user-blocking user-command
+tts.cfg.allow.protocol-7-menu = user-blocking
+tts.cfg.allow.claude = user-command
+tts.cfg.allow.kimi   = user-command
+tts.cfg.allow.cube   = user-command
+## tts itself renders segments of held user-blocking events ##
+tts.cfg.allow.tts    = user-blocking user-command
+tts.cfg.instr.allowed = laugh whisper sigh breath
+tts.cfg.voice_select = claude kimi
+tts.cfg.mcp_agents   = claude kimi
+tts.cfg.task_zenki   = coding
+
+## spoken pattern templates : ordered, first match wins ##
+tts.cfg.pattern.0130.match = signing job %job:id% ready with %n:count% files
+tts.cfg.pattern.0130.say   = a signing job ready with %n% files
+tts.cfg.pattern.0260.match = commit %c:commit% ready
+tts.cfg.pattern.0260.say   = commit ready
+tts.cfg.pattern.0390.match = %n:count% files changed in %p:path%
+tts.cfg.pattern.0390.say   = %n% files changed
+tts.cfg.pattern.0520.match = job %j:id% finished at %t:id%
+tts.cfg.pattern.0520.say   = a job finished a moment ago
+tts.cfg.pattern.0520.relative = 1
+tts.cfg.pattern.0140.match = signing request %j:id% for %n:count% files
+tts.cfg.pattern.0140.say   = a signing request for %n% files
+tts.cfg.pattern.0150.match = signing job %j:id% approved
+tts.cfg.pattern.0150.say   = a signing job was approved
+tts.cfg.pattern.0270.match = commit %c:commit% pushed
+tts.cfg.pattern.0270.say   = commit pushed
+tts.cfg.pattern.0400.match = question %q:id% is waiting
+tts.cfg.pattern.0400.say   = a question is waiting for you
+tts.cfg.pattern.0530.match = task %t:id% failed
+tts.cfg.pattern.0530.say   = a task failed
+tts.cfg.pattern.0540.match = %n:count% new episodes available
+tts.cfg.pattern.0540.say   = %n% new episodes available
+tts.cfg.pattern.0650.match = checksum %c:checksum% verified
+tts.cfg.pattern.0650.say   = checksum verified
+
+## typed speech events [ tts.speak-event kind= id= slot=.. ] : the kind   ##
+## picks class, priority and template here, callers send no text.         ##
+## producers : requester ids beside AMOS user callers. deadline : seconds ##
+tts.cfg.event.sign-request.class      = signing
+tts.cfg.event.sign-request.priority   = user-blocking
+tts.cfg.event.sign-request.template   = sign-request
+## after a request : your answer heard back, then the commit ##
+tts.cfg.event.sign-signing.class      = signing
+tts.cfg.event.sign-signing.priority   = user-command
+tts.cfg.event.sign-signing.template   = sign-signing
+tts.cfg.event.sign-declined.class     = signing
+tts.cfg.event.sign-declined.priority  = user-command
+tts.cfg.event.sign-declined.template  = sign-declined
+tts.cfg.event.commit-done.class       = signing
+tts.cfg.event.commit-done.priority    = user-command
+tts.cfg.event.commit-done.template    = commit-done
+tts.cfg.event.user-question.class    = user-question
+tts.cfg.event.user-question.priority = user-blocking
+tts.cfg.event.user-question.template = user-question
+tts.cfg.event.user-question.producers = protocol-7-menu
+tts.cfg.event.task-failed.class       = failure
+tts.cfg.event.task-failed.priority    = notification
+tts.cfg.event.task-failed.template    = task-failed
+tts.cfg.event.task-failed.deadline    = 780
+tts.cfg.event.task-failed.producers   = coding
+tts.cfg.event.media-available.class    = media-availability
+tts.cfg.event.media-available.priority = notification
+tts.cfg.event.media-available.template = media-available
+tts.cfg.event.media-available.deadline = 780
+tts.cfg.event.media-available.producers = acquire
+
+## quiet hours \ dnd : signing, failure and user-question are held unless ##
+## the AMOS user enables their own override                               ##
+## [ tts.speech-override <class> on ] low-value classes have none. quiet  ##
+## hours come from notify.quiet.hours of the shared notify.map unless     ##
+## tts.cfg.quiet.hours is set                                             ##
+tts.cfg.class.media-availability.low_value = 1
+## a waiting sign request blocks work : spoken in quiet hours too ##
+tts.cfg.class.signing.quiet_exempt = 1
+
+## phrases up to this many characters render in one piece, not as joined ##
+## segments [ each segment alone sounds like a sentence ]                ##
+tts.cfg.compose.one_pass_chars = 89
+
+## segmented notify templates : ordered fixed segments and typed slots ##
+tts.cfg.template.sign-request.1   = fixed a signing request is waiting
+tts.cfg.template.sign-request.2   = fixed@count with
+tts.cfg.template.sign-request.3   = count count
+tts.cfg.template.sign-request.4   = unit count file files
+tts.cfg.template.sign-signing.1   = fixed signing
+tts.cfg.template.sign-declined.1  = fixed declined
+tts.cfg.template.commit-done.1    = count count
+tts.cfg.template.commit-done.2    = unit count file files
+tts.cfg.template.commit-done.3    = fixed committed
+tts.cfg.template.user-question.1 = fixed a
+tts.cfg.template.user-question.2 = label type question-type
+tts.cfg.template.user-question.3 = fixed question is waiting for you
+tts.cfg.template.user-question.4 = fixed@options with
+tts.cfg.template.user-question.5 = count options
+tts.cfg.template.user-question.6 = unit options option options
+tts.cfg.template.task-failed.1    = fixed a task failed
+tts.cfg.template.task-failed.2    = fixed@zenka in
+tts.cfg.template.task-failed.3    = label zenka zenka-names
+tts.cfg.template.media-available.1 = count count
+tts.cfg.template.media-available.2 = unit count episode episodes
+tts.cfg.template.media-available.3 = fixed available
+
+## slot vocabularies [ pre-rendered with numbers 0 .. vocab_numbers ] ##
+tts.cfg.vocab.question-type = choice decision confirm password review
+tts.cfg.vocab.zenka-names   = coding kimi acquire models httpd notify
+tts.cfg.vocab_numbers       = 99
+tts.cfg.compose.fade_ms           = 8
+tts.cfg.compose.pause_ellipsis_ms = 610
+tts.cfg.compose.heading_pause_ms  = 377
+tts.cfg.compose.lead_ms           = 233
+tts.cfg.compose.pause_max_ms      = 5000
+
+## interaction-leased speaking targets [ phase 4 ] : only explicit AMOS     ##
+## user interactions register or renew a session. peer ids are generic host ##
+## ids                                                                      ##
+tts.cfg.target.enabled        = 1
+tts.cfg.target.max_requests   = 233
+tts.cfg.target.max_contenders = 13
+## tts.cfg.target.peers = host-a host-b
+## tts.cfg.target.routes.host-a = host-a.tts
+## tts.cfg.target.routes.host-b = host-b.tts
+
+## speaker mediation [ phase 5 ] : model-caused speech [ cause=<agent>[.id] ]  ##
+## is held before rendering. the causing agent, or a responsible agent for  ##
+## any cause, claims it with tts.speaker-claim and answers summary,         ##
+## suppress, escalate or defer with tts.speaker-decide. unclaimed requests  ##
+## speak after the tts-speaker-claim wait. empty speakers = no mediation.   ##
+## aliased = 1 only after speaker-claim \ speaker-decide joined the cube    ##
+## source_zenka_kind alias                                                  ##
+tts.cfg.mediate.speakers         = claude kimi coding
+tts.cfg.mediate.responsible      = coding
+tts.cfg.mediate.max_held         = 34
+tts.cfg.mediate.max_hold_seconds = 260
+tts.cfg.mediate.aliased          = 0
+
+#,,.,,.,,,,,,,,.,,,.,,,,.,,.,,...,,,,,,,.,.,.,..,,...,...,..,,...,,,,,,..,.,,,
+#KR6GTHDSRFJ3ELW52BL6CMOLAMYF3RHKVSMXHREVU2CCC5DSHETU5GCNLQPYTMRXEZOE77BV5JTAC
+#\\\|GYBDZ3W5BOU7ARCRYW4UYANBQUF24TK2UDGW427K7ZP2LWBSYTP \ / AMOS7 \ YOURUM ::
+#\[7]HZQKZOMCQ6FMAQUPTPGTFCENPAQJFNIJCBUBPZQDNOPOGENZOKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

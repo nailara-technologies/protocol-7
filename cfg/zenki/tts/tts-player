@@ -1,0 +1,47 @@
+ .:[ tts player, render and cache values ]:.
+
+## mpv --audio-device                                                ##
+## [ empty = mpv default, auto alsa hw without a user sound server ] ##
+# tts.cfg.audio_device = alsa/plughw:0,0
+# tts.cfg.pulse_server = unix:/mnt/wslg/PulseServer
+
+## one open raw stream : faint noise between phrases, 0 = per-phrase mpv ##
+tts.cfg.player.held         = 1
+tts.cfg.player.hold_minutes = 13
+tts.cfg.player.noise        = 300
+tts.cfg.player.keepalive_hz = 13
+tts.cfg.player.lead_ms      = 700
+tts.cfg.player.latency_ms      = 130
+tts.cfg.player.output_delay_ms = 200
+tts.cfg.player.ahead_ms        = 400
+
+tts.cfg.max_chars   = 4200
+tts.cfg.chunk_chars = 230
+
+tts.cfg.render.max_pending      = 130
+tts.cfg.render.background_share = 0.7
+tts.cfg.render.buffer_bytes     = 262144
+
+tts.cfg.play.max.user-blocking = 13
+tts.cfg.play.max.user-command  = 13
+tts.cfg.play.max.notification   = 13
+tts.cfg.play.max.elf            = 7
+
+## cache : one byte budget, size bands with their maximum age ##
+tts.cfg.cache.budget_bytes        = 268435456
+tts.cfg.cache.pin_share           = 0.7
+tts.cfg.cache.band.1.name         = small
+tts.cfg.cache.band.1.max_bytes    = 262144
+tts.cfg.cache.band.1.hours        = 2184
+tts.cfg.cache.band.2.name         = medium
+tts.cfg.cache.band.2.max_bytes    = 2621440
+tts.cfg.cache.band.2.hours        = 312
+tts.cfg.cache.band.3.name         = large
+tts.cfg.cache.band.3.hours        = 26
+tts.cfg.cache.band.relative.hours = 1
+
+#,,..,.,.,,,.,,,,,..,,,,,,.,.,,.,,,..,,..,,..,..,,...,...,.,.,...,..,,...,,,.,
+#4HLPUYLXI4I5VA3P2Z26BOJCGAW3OQ42T5I6ZH4ILQ4YNKIM2IJQ4IB7EXVDP7C4O3EDXUAWY5VU2
+#\\\|XZFMWKZ5TGPQWZALVFWEXNRGIDCKJAQ3SHNIWKJBC3HGKO3X2ND \ / AMOS7 \ YOURUM ::
+#\[7]XEDUYT4H4SOFGUGWYM2OPWGMFV5HN6RKBMUS5P34VVGIVUQVQ2BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -21,14 +21,15 @@ return {
     }
     if not exists <power.cfg.devices>->{$name};
 
+## intentional config override : remove-wol-device command ##
 delete <power.cfg.devices>->{$name};
 
 <[power.save_config]>;
 
 return { 'mode' => qw| true |, 'data' => "wol device '$name' removed" };
 
-#,,.,,.,.,.,.,.,.,,..,..,,,.,,,,.,,.,,,,,,...,..,,...,...,...,,,.,,,,,.,.,,,.,
-#33XHOKFL4K4DGF43YXT7HXHGCIV2LCKWHZZODP6VEB2J65P7HV4B244C33RB2ZY7K5NDH3NUWTWPQ
-#\\\|WWOSUEILG7444NLAF4N5ADWKFZHGEHNM32XYKYUO2A2HODJAPX2 \ / AMOS7 \ YOURUM ::
-#\[7]NHPO4HSM4GGH2MH6H7KPJLQJ6ZW5YE2TJPOQQ3XSFMZMJ3SHLGAI 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,,.,.,.,,,.,,..,.,,,,.,,,.,,...,..,,...,..,,,..,..,,,,,,..,,,.,,
+#73AMWNLWFCRX4JCAFMACEQPZ4BDKMBVUGHXZXUEUZZAFG545X7IFK3LK4VABHPA2YWWDK2ELHL4RI
+#\\\|2VWM4V7EX4D3SCWEIYUTX6Z75IOXQMVGJO6ZPMYE2XGSXKVWBPA \ / AMOS7 \ YOURUM ::
+#\[7]7LGLVAUFRDOS5G6ZIBAH7LNGY5D757W7UNTCKOVWCVNCW5KPW2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

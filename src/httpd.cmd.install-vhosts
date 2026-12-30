@@ -221,8 +221,8 @@ foreach my $hostname (@$hostnames) {
 
     push @installed, $hostname;
 
-    ## update httpd.cfg.hostnames for runtime discovery ##
-    <httpd.cfg.hostnames>->{$hostname} = $install_path;
+    ## update httpd.state.hostnames for runtime discovery ##
+    <httpd.state.hostnames>->{$hostname} = $install_path;
 }
 
 <[httpd.scan_site_dir]> if @installed;
@@ -257,8 +257,8 @@ return {
     'summary' => $result_summary
 };
 
-#,,..,.,.,..,,,..,.,.,.,,,,,,,,.,,.,,,,..,,.,,..,,...,...,...,,.,,.,.,..,,...,
-#L3YVDIESXAKIQK3RWNLGBV5JIWF4OPWFVRGGT3DNFLK4CMPJ72SPLYK3ITCCNKIUH3H2H2NT5VWD4
-#\\\|DV2HZ7TBMJ2H3A4OFW2QY2QPSZBO76D2ZTQNPREQAXTJVZ6X4AL \ / AMOS7 \ YOURUM ::
-#\[7]WMCIH5PZO7MVWI7YUUEABAKRF4XGYO6HJEZN5GDNYVGKQU3FIUDI 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,,.,,.,,..,,,..,.,,,,,.,...,,,,,..,,...,..,,.,.,..,,.,.,,,,,,,,,
+#ZTGLQADV4UUGLL4SP2OCTB5SF2G42XDKHABGHRSGGN6AESEWZNLM5P526H2OU7QJKBTGL6T3XQM6G
+#\\\|6HTD5NDBB42PSDD5VXOVCCYOYT5HJPAABA7DX6HIE3RB3AIZGQB \ / AMOS7 \ YOURUM ::
+#\[7]UKJ3RAGC2SKJDOAVARKUNW3TMBPD4GKI6VVKKDJEZWKMMV6MP2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,8 +10,8 @@ my $new_cols = $size[0] // 80;
 my $new_rows = $size[1] // 24;
 
 ## cache new terminal dimensions for render.viewport and other consumers
-<nshell.cfg.term_cols> = $new_cols;
-<nshell.cfg.term_rows> = $new_rows;
+<nshell.state.term_cols> = $new_cols;
+<nshell.state.term_rows> = $new_rows;
 
 my $state_ref = <nshell.state> // {};
 
@@ -98,8 +98,8 @@ if ( defined $state_ref->{'editor'} ) {
     <[nshell.render.viewport]>->( $state_ref->{'editor'}, \%colors );
 }
 
-#,,,.,.,,,,..,,,,,.,.,,.,,..,,,,,,.,,,,,,,...,..,,...,...,.,,,...,...,,.,,...,
-#IBZLCLV57SDX563GD6LY4ASVNG737S5EK6SRDXABZV5YEYMAIDXKWZQBZK7VVJNTR2W6TSADK4GDE
-#\\\|BC3NUF5H6P2472KRSKFWJW74XNOFYCBVCQ6TS7EC4B6FAKBYEZM \ / AMOS7 \ YOURUM ::
-#\[7]6PCBIFFJ3CFUB5XL4BINMYMN35L6AWGX3VFJHZ7T4VXY5VAL4GBY 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,,,,...,...,.,.,,,.,..,,,,.,,..,..,,...,...,..,,,,.,,..,.,.,..,,
+#CID6GGELK3SRKINJ6C2HWFAV2OZ3HWHUIKFWEGK26KYWKAMYRWPYHA4ONZIJF5E2LT5JDWKAYP674
+#\\\|I3YFBAZOXXCZWFVWRWI5NZ2OIVGFYM75B7BZDQQSB566Q55I7M6 \ / AMOS7 \ YOURUM ::
+#\[7]4XNETQZIFWTRIGS4MOUOK47JJT2DCDE3ZE4P3IKDDEI5ZRLCNECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

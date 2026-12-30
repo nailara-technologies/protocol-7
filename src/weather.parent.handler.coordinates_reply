@@ -50,6 +50,7 @@ if (    defined $city
     $city_changed = 1;
     delete <weather.location>;
     delete <weather.station_id>;
+    ## changing city intentionally invalidates the configured station id ##
     delete <weather.cfg.station_id>;
     if ( -d $cache_dir ) {
         chdir('/var/tmp/');
@@ -111,8 +112,8 @@ if ( defined $station_id ) {
     return { 'mode' => 'deferred' };
 }
 
-#,,.,,...,.,,,,,.,,.,,,,,,...,...,,,,,.,,,,,,,..,,...,...,,.,,,..,..,,...,.,,,
-#M3NNXYB7HNBUVOVZOHMVYEECS6HTXDNBFAXQ3DSFVOVRCKRB5XGSBGPDCGIK7T6NFOAAWND2VUP2C
-#\\\|ASBZ4NCV5AQRJ6O72YYHHFHIS5S2XIIAVTAACRYTETGFDUBO7D2 \ / AMOS7 \ YOURUM ::
-#\[7]C4NHCCDH7FARHBLYZEVVHG4B2WACINXVMLUSXIGU52PK4JR34SCY 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,...,..,,,,,,.,.,,,.,.,.,,,.,,,,,..,,...,...,..,,,,,,,..,,.,,,..,
+#EDCDYV27PN7ZIPQQK4P3HEEOR4MKLDDOA6VOAQA3A4E2B3BEVVJPJTIVOMQHIUNN5VZZXI6LF2XQC
+#\\\|KQIZRIXOQDAADGRRAJEW55Y672QHMVUCBTQ7Q6Y6B2KMT3KDARA \ / AMOS7 \ YOURUM ::
+#\[7]2XYT4HDRQJJ4RRN627KLE5NEKOD5MOOBSMU2JXERL3YKXBUQGSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

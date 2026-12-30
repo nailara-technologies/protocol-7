@@ -11,7 +11,7 @@ return { mode => qw| false |, data => 'model_id required' }
     if !length $model_id;
 
 ## add sample to rolling window ##
-my $models_ref = <coding.cfg.timeout_stats.models> //= {};
+my $models_ref = <coding.state.timeout_stats.models> //= {};
 $models_ref->{$model_id}{'ttft_samples'} //= [];
 push @{ $models_ref->{$model_id}{'ttft_samples'} }, $ttft
     if $ttft > 0;
@@ -31,14 +31,14 @@ $models_ref->{$model_id}{'multiplier'}   = $multiplier;
 $models_ref->{$model_id}{'last_update'}  = <[base.ntime]>;
 
 ## update global aggregate values ##
-<coding.cfg.timeout_stats.percentile_95> = $p95;
-<coding.cfg.timeout_stats.multiplier>    = $multiplier;
-<coding.cfg.timeout_stats.last_update>   = <[base.ntime]>;
+<coding.state.timeout_stats.percentile_95> = $p95;
+<coding.state.timeout_stats.multiplier>    = $multiplier;
+<coding.state.timeout_stats.last_update>   = <[base.ntime]>;
 
 return { mode => qw| true |, data => $multiplier };
 
-#,,..,...,...,...,.,.,,,,,,.,,..,,,,.,,..,.,,,..,,...,...,.,.,..,,,,,,,,.,...,
-#O75JGB3SABH6WU4OHERBL36NOW7FGJ6M3F4636AHLVUX2OMAKZ2QKKZOHQTQ3EWYEBZFLLO5BLEZA
-#\\\|LWQR6XFIE4VHVIHCB4GNUKT3HQQEQFEHJDAMWQSDNC2BDZ4WQLI \ / AMOS7 \ YOURUM ::
-#\[7]H2PWK35RX7A33XIUYA23PX5WMSL7AE27JTLBXWS6HW3Z5V3QJ2CI 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,.,.,,,.,.,,,...,,,.,,.,,.,,,...,..,,...,...,,,,,.,.,,.,,...,.,,,
+#VACGOWC3Y7WWF6KW25F4LUVM6T5EXPBKYX6QJFYF7YOODTTWYEXLRJAKC7UDNAAY277CJ4UVQGEXO
+#\\\|2DGQHS7IPBLC2BRLKIQMHY4F5BL2E34PXITRJGS4GY6Q77CCBX4 \ / AMOS7 \ YOURUM ::
+#\[7]RLAZDPS3PVH5HEROA4EJ3U7MW2J6IEGK5P7PUFBTXCLE2GAF26CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

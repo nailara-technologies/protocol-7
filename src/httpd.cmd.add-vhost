@@ -115,7 +115,7 @@ if ( $create_default_index || $index_mode ) {
 <[httpd.scan_site_dir]>;
 
 ## Verify vhost was discovered
-if ( !exists <httpd.cfg.hostnames>->{$domain} ) {
+if ( !exists <httpd.state.hostnames>->{$domain} ) {
     return {
         'mode' => qw| false |,
         'data' => 'vhost created but not discovered in scan'
@@ -155,8 +155,8 @@ my $result = {
 
 return $result;
 
-#,,,,,,.,,...,,.,,.,.,.,.,..,,,,.,..,,,,.,,..,..,,...,...,...,.,.,...,..,,...,
-#XVBUKQBRH4YUL2KWQJLZ2XAS6TMLDHFRXZEUPDPOJZFBS6YXV7EYFD5XUNHLO2K3XRTCNFETQ27WO
-#\\\|5PT6QZEFA5FPAVBKCAAJDPTLOHC7SCTMQOCTE6JEEMINC6RFEHM \ / AMOS7 \ YOURUM ::
-#\[7]5ECURSQADIEXJHNURFLGOHH7DP3RXKOA2ZQDSXAH7IQ563CLYAAQ 7  DATA SIGNATURE ::
+#,,..,,.,,,..,.,.,,..,,.,,,..,,..,.,.,...,,,.,..,,...,...,.,,,...,,..,,.,,,..,
+#TJNHXUB2FDBKIIDSONHIBLOEERWAV42YRQMHLFKKTHU4FHNLBSVSJCHF7XN5JHEOCH67V22IWJ7IW
+#\\\|SZVVRCHZSWHEKMJIJFAPEJRXK2BMFTJX4VQ3SZ3UMA6FYGMRE5E \ / AMOS7 \ YOURUM ::
+#\[7]VIF32UKPIB7ZHYEXY2D64DYUU4KR4IVAB7OI4JLRBXYWYOVZN4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

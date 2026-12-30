@@ -8,14 +8,15 @@ return
     if not defined <impressive.subcfg.light_mode>
     or <impressive.subcfg.light_mode> !~ m{^(0|1|2)$};
 
+## tile subconfig intentionally overrides light_mode ##
 my $mode = <impressive.cfg.light_mode>
     = delete <impressive.subcfg.light_mode>;
 
 <[base.log]>->( 1, ": light_mode ( level $mode ) now enabled << ! >>" )
     if $mode;
 
-#,,..,...,,,.,,,,,,..,,.,,...,,,.,,,.,,,,,,.,,..,,...,...,,.,,,,,,...,...,.,,,
-#7OX4TNESLOHVTONQE22W2ZX33XRZLF6HF76J7D47NW7YQKPXLX7JOUXEMD7CHS37OD2AVKWW7Z44I
-#\\\|SHWH5O5FM3PJMGQUDUL34AWRFGXAIIW56H5HKDNHPXKXL2D2CY2 \ / AMOS7 \ YOURUM ::
-#\[7]6MFCDSG3DZ5XLFHCHUREMLOW44XFCKOMMQT4XRSZ3QZGFIHAECBI 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,,.,.,,,,.,,.,.,,,,,,..,,,,,,,,,..,,...,...,,,.,.,,,...,..,,.,.,
+#RN5PIJOZG7U7EPFIJYZE52F4S2WXQZ2YPCKY5O5X6UBYOB4DYSGBIH2E3RPT7ZWGQA347CFTLVZDQ
+#\\\|G5DDJZVHEX3OCUNUETJP3IWLCLRPMR63U3K2YCDDZAONYONDHO4 \ / AMOS7 \ YOURUM ::
+#\[7]ZUPSRV3Z3VRAXMZK3D6QN4BMM6LH2PBZQBSJU5ZV4SAVMR3RY6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

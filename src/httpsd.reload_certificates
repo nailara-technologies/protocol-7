@@ -24,9 +24,9 @@ unless ( -f $cert_path && -f $key_path ) {
     return FALSE;
 }
 
-## update config paths to point to discovered certificate files
-<httpsd.cfg.certificate_path> = $cert_path;
-<httpsd.cfg.key_path>         = $key_path;
+## remember the discovered certificate files as active runtime state
+<httpsd.state.certificate_path> = $cert_path;
+<httpsd.state.key_path>         = $key_path;
 
 ## update certificate cache in HTTPSD state
 delete <httpsd.cert_cache> if exists <httpsd.cert_cache>;
@@ -46,8 +46,8 @@ delete <httpsd.cert_cache> if exists <httpsd.cert_cache>;
 
 return TRUE;
 
-#,,..,,..,,.,,,,.,,..,,..,,,.,.,,,...,,,.,,.,,..,,...,...,.,.,,,.,...,.,,,,,,,
-#AQNPFHI5GHNV5SCPH5LMH42OITRDOTOUSPLH46AZSDSECUSHCRW42DXHUWEOHGQ4IOYE2WTQHI5QS
-#\\\|5XT7DG252KGUFYUFTPRDEDHPJCZUPU7DQVDTXPE4SRJPQ4W3O7R \ / AMOS7 \ YOURUM ::
-#\[7]2OXLBC72HNKJXMNJHUJBLECE5IWTG5AWTWHSKVZBBUSQJ7SE3OCY 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,,,.,,..,.,,,,,.,...,,.,,..,,.,.,..,,...,...,..,,,..,,,.,.,.,.,,,
+#ZATN42U6WIAPSK2OUUCHKNQAL33LRUMQHT6M2WWDIO5ZMFTSRUG5FKTC3KL7YDD5DLGWFRNG5GETW
+#\\\|443IROBTSWEFOUVMECLBB335Z2LZRCZZHV7NUI5N6EAOSFS7O4Y \ / AMOS7 \ YOURUM ::
+#\[7]DDF4KXJWBALE4RIAVMHNRGQT6BJQREEQQGMAPTPJFOWWBM4SJYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

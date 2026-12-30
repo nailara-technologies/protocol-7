@@ -98,9 +98,9 @@ if ( not defined $expiry or $expiry <= time ) {
 ## certificate and key are available and valid
 $result->{available} = 1;
 
-## update config paths to point to discovered certificate files
-<httpsd.cfg.certificate_path> = $cert_file;
-<httpsd.cfg.key_path>         = $key_file;
+## remember the discovered certificate files as active runtime state
+<httpsd.state.certificate_path> = $cert_file;
+<httpsd.state.key_path>         = $key_file;
 
 <[base.logs]>->( 3, 'httpsd certificate available: %s', $cert_file );
 
@@ -108,8 +108,8 @@ return $result;
 
 0;
 
-#,,,,,.,.,...,.,,,,,.,,.,,.,,,.,.,,,.,.,.,.,,,..,,...,...,,.,,.,,,,,.,..,,..,,
-#DRSKEXQAH2H7X5QMC337U5ZF6DZYXQYVIH5HV5T4XPFNUOL6QENPA3IPYBB3TGR6GRPHBMWSBJUJE
-#\\\|VT6OR7T5JF5LAL5GYIBLQJMTXCWJHJPM5ECZZBCWVRPP6IR7SCC \ / AMOS7 \ YOURUM ::
-#\[7]D6Z74YEW6LYYQTDY6QABO5YZPZTGIVY5ZCNKCI2MM743GLKEVQDY 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,.,,,...,,..,..,,.,.,..,,,,,,,,,,..,,...,...,,,.,,.,,,,.,,,.,.,.,
+#MKPI4KAQEMHDGEIPMJ73SG64QKJML6DS5QW3O65LISMXTOVTZBPUCGSVH7M36AAVMW5FGZUPHJ4O4
+#\\\|CIYGSORUKXVKFGFKGQASDHBRVFIPZPJM5OUU2AXIHZQTTXX2QHV \ / AMOS7 \ YOURUM ::
+#\[7]24TCG6ZQOQULLQYDKCNOMMBKJRIEJQFSP3F4N5W5Y65QLBMGMAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

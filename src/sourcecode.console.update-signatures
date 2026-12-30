@@ -79,7 +79,7 @@ if ($agent_mode) {
         ? $agent_socket_opt
         : <[sourcecode.agent.sign]>->( { 'op' => qw| socket-path | } );
 
-    <sourcecode.cfg.sign_agent_socket> = $agent_socket;
+    <sourcecode.state.sign_agent_socket> = $agent_socket;
 
     my $agent_pub = <[sourcecode.agent.sign]>
         ->( { 'op' => qw| hello |, 'socket' => $agent_socket } );
@@ -384,7 +384,7 @@ if ($agent_mode) {
     ## sorted path list, so a changed file set IS a different run and       ##
     ## prompts anew [ design note ]. The workers inherit both knobs through ##
     ## the fork, and the agent serializes approval ONCE per run             ##
-    <sourcecode.cfg.sign_agent_tree> = $work_tree;
+    <sourcecode.state.sign_agent_tree> = $work_tree;
     ## the id is user facing [ agent screens, runs.log ] : its FINAL form ##
     ## passes the truth filter -- the path list's BMW-L13 is harmonized   ##
     ## against the filled '<pid>-<time>-%s' template                      ##
@@ -397,12 +397,12 @@ if ($agent_mode) {
         <[base.log]>->( 0, ':. no harmonized run id, aborting .:' );
         <[base.exit]>->(qw| 0110 |);
     }
-    <sourcecode.cfg.sign_agent_run> = $run_prefix . $run_l13;
+    <sourcecode.state.sign_agent_run> = $run_prefix . $run_l13;
 
     my $begin_ok = <[sourcecode.agent.sign]>->(
         {   'op'        => qw| begin |,
             'socket'    => $agent_socket,
-            'run'       => <sourcecode.cfg.sign_agent_run>,
+            'run'       => <sourcecode.state.sign_agent_run>,
             'work-tree' => $work_tree,
             'paths'     => \@agent_paths,
             ## the commit this run prepares [ p7-sign-run, brief 119 ] ##
@@ -420,7 +420,7 @@ if ($agent_mode) {
     if ($begin_ok) {
         $main::p7_sign_agent_open = $PID;
         my $end_socket = $agent_socket;
-        my $end_run    = <sourcecode.cfg.sign_agent_run>;
+        my $end_run    = <sourcecode.state.sign_agent_run>;
         my $end_call   = $main::code{'sourcecode.agent.sign'};
         eval q{
             END {
@@ -442,7 +442,7 @@ if ($agent_mode) {
         } or <[base.logs]>->( 0, ': no abort report for the agent : %s', $@ );
     }
     if ( not $begin_ok ) {
-        my $refusal = <sourcecode.cfg.sign_agent_refusal> // 'no reply';
+        my $refusal = <sourcecode.state.sign_agent_refusal> // 'no reply';
         if ( $refusal eq qw| busy | ) {
             <[base.log]>->( 0, ':. agent busy, request not queued .:' );
         } else {
@@ -665,7 +665,7 @@ if ($agent_mode) {
     my ( $end_ntime, $end_sig ) = <[sourcecode.agent.sign]>->(
         {   'op'     => qw| end |,
             'socket' => $agent_socket,
-            'run'    => <sourcecode.cfg.sign_agent_run>,
+            'run'    => <sourcecode.state.sign_agent_run>,
             $failed_files > 0
             ? ( 'status' => qw| incomplete |,
                 'reason' => sprintf( '%d not signed', $failed_files )
@@ -676,7 +676,7 @@ if ($agent_mode) {
     <[base.logs]>->(
         2,
         ': agent run %s closed [ end %s ]',
-        <sourcecode.cfg.sign_agent_run>,
+        <sourcecode.state.sign_agent_run>,
         $end_ntime // 'no end record'
     );
 }
@@ -698,8 +698,8 @@ printf( "%s\r", ' ' x 18 ) if <system.zenka.verbosity.console> == 1;
 <[base.log]>->( 1, ': : success =)' ) if $file_count == 0;
 #
 
-#,,.,,...,,,,,,,.,,.,,,..,,,.,..,,,..,,,.,,.,,..,,...,...,.,,,.,.,...,,..,,,,,
-#TXHZKOVOF24CVIRZQ3F6C2VZR5N7Y3H752EP4IPCIYZ3RS6IQKYS6EKYWWKZDOEYDQI4HA6UXZA6C
-#\\\|R73WWA4JRWHZCQOOKWGSUQGKN5NC7KX544BPRNUL7ZXNTIZI737 \ / AMOS7 \ YOURUM ::
-#\[7]Y2FO4KQQBEEIS2SY7EY7Z43XBCXDVNLQ7J3EG2MSNQNF3ND3MADA 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,...,,,,,,,.,.,.,,,.,..,,...,,.,,..,,...,..,,..,,.,.,..,,,..,.,.,
+#BJOZD3WB7XGSINP366BMSJSD2N5EQQLTAAAEUK2Z2ZLPSOS565WH3XMCEY74KWSYANA24S4WG266G
+#\\\|YSNNFUCHD3KTENZA4FVMEGSBHTDLXD5SG5Z3FLZIYAQORNIXHZ5 \ / AMOS7 \ YOURUM ::
+#\[7]D6JMGKO2DYJLBABG4E7CQ5Y2HQKBEZIO3ZPKOWTEIFPML5ZEY4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -204,14 +204,14 @@ if ( $error =~ m{timeout|connection closed with no data}i ) {
             ## the ceiling in that case makes future tasks worse          ##
             my $step  = <coding.cfg.ctx_timeout_step>  // 7000;
             my $floor = <coding.cfg.ctx_timeout_floor> // 16000;
-            my $cur   = <coding.cfg.ctx_recovery_ceiling>
+            my $cur   = <coding.state.ctx_recovery_ceiling>
                 // <inference.model.context_length> // 0;
             my $ctx_pct = $state->{'pct_used'} // 100;
             if ( $cur > $floor && $ctx_pct >= 70 ) {
                 my $reduced
                     = ( $cur - $step > $floor ) ? $cur - $step : $floor;
-                <inference.model.context_length>  = $reduced;
-                <coding.cfg.ctx_recovery_ceiling> = $reduced;
+                <inference.model.context_length>    = $reduced;
+                <coding.state.ctx_recovery_ceiling> = $reduced;
                 <[base.logs]>->(
                     1,
                     "http_error: reducing context %d → %d "
@@ -323,8 +323,8 @@ if ( $error =~ m{timeout|connection closed with no data}i ) {
 
 return;
 
-#,,..,,,,,..,,,..,,.,,...,,..,...,...,,.,,.,,,..,,...,..,,...,.,.,...,,,,,...,
-#IA34ZGDFZUYPMOBV75Z3RYWUILWYVRCTL466ADEYMZTNCSGSM5ETFEGI4LTJFRLA42U3XPJRDL5RY
-#\\\|YL4I3JLT6P4HKD2TQ2D7UN6TQHNWL2MHQADC2T3GINCS64WDSGO \ / AMOS7 \ YOURUM ::
-#\[7]LWESFYDJEX67CA2XRBPVJ6A7H6PYCT3B6OKEIGKFTOWSIULBNECQ 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,...,.,,,.,.,.,,,,..,.,.,...,.,.,..,,...,...,...,.,.,,.,,,,.,,.,,
+#GSMUL6SN2CSQQDKTKAMYP3RX22E4THNKK26HASR4HIYXEEFKOIAAAYPKAJP2T22ESJ3QCK7KDEUF6
+#\\\|46ROZGY375ZL22FXDJZHVUXZTNOOT43XTZA2QWBACCXBZEZ5KHC \ / AMOS7 \ YOURUM ::
+#\[7]BV3E3H6JKUVF4HWNEFSF7JP5G6EEB4WNX6PKDHC3GGXB3XG4WOCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -39,11 +39,11 @@ if ( <system.zenka.name> eq qw| httpsd | and $EUID == 0 ) {
     }
 }
 
-# critical fix: ensure httpd.cfg.hostnames has default entries
+# critical fix: ensure httpd.state.hostnames has default entries
 # httpd.scan_site_dir initializes as empty, then populates from /var/httpd
 # if no vhosts exist, we must add defaults for localhost/127.0.0.1
-unless ( defined <httpd.cfg.hostnames> ) {
-    <httpd.cfg.hostnames> = {};
+unless ( defined <httpd.state.hostnames> ) {
+    <httpd.state.hostnames> = {};
 }
 
 ## set defaults with actual directory paths [not just 1/TRUE values] force
@@ -53,12 +53,12 @@ $site_dir =~ s|/$|| if $site_dir ne '/';
 my $default_dir = $site_dir . qw| /default |;
 
 foreach my $hostname (qw| default localhost 127.0.0.1 |) {
-    my $current_val = <httpd.cfg.hostnames>->{$hostname};
+    my $current_val = <httpd.state.hostnames>->{$hostname};
     ## overwrite placeholder [1] or missing values with actual directory path
     if ( !defined $current_val or $current_val eq '1' or !-d $current_val ) {
-        <httpd.cfg.hostnames>->{$hostname} = $default_dir;
+        <httpd.state.hostnames>->{$hostname} = $default_dir;
         <[base.logs]>->(
-            2,         "  set httpd.cfg.hostnames->[%s] = %s",
+            2,         "  set httpd.state.hostnames->[%s] = %s",
             $hostname, $default_dir
         );
     }
@@ -212,12 +212,16 @@ if ( <[base.cfg_bool]>->( <httpsd.cfg.request_capture> // TRUE ) ) {
 
 <[base.logs]>->( 2, 'HTTPSD initialization complete' );
 <[base.logs]>->( 2, "  TLS Version : %s", <httpsd.cfg.tls_version> );
-<[base.logs]>->( 2, "  Certificate : %s", <httpsd.cfg.certificate_path> );
+<[base.logs]>->(
+    2,
+    "  Certificate : %s",
+    <httpsd.state.certificate_path> // <httpsd.cfg.certificate_path>
+);
 
 0;
 
-#,,..,,,,,,.,,,..,...,,,.,..,,,,,,..,,.,,,,,,,..,,...,...,,.,,,.,,.,.,...,..,,
-#I5INX22S42676EFYJQTFLUDUK35OKRGK65WP4WQLVSZBRYIEJAEZP7D2WBKPQPZ5OUEE6E4MVHWWM
-#\\\|RMO6OHUTQOVIGNDBD4WYOKASTMRAX5OI2OFTMQTW3NYWXVZ7ACK \ / AMOS7 \ YOURUM ::
-#\[7]LVG32M2JTM6H3EE2O744CEVTLV6XN7WK7DZC6WOW4GQQSK2PNICY 7  DATA SIGNATURE ::
+#,,,.,...,..,,...,...,,.,,,.,,,,,,,..,,,.,...,..,,...,..,,...,...,,,.,,,,,,,,,
+#67G655FFQDSEGXPPFJBZQFAUMIZ2KODNJJ4BTZ6DBRXI3WRLPI3WHAASTUOSD6B3YJQBQNKEMEZS2
+#\\\|AUWP3FBQXI72Q2IWEW5E56WMTDXGQ7D3NDQ3YRZWYIJSMAM6JCZ \ / AMOS7 \ YOURUM ::
+#\[7]Z4W7LCFWMRNUAVRLN2FW5VKNOKBWOTI7HABSM5ZDIGJWGHKUJSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

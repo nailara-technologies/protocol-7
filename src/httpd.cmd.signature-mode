@@ -10,15 +10,16 @@ return { qw| mode | => qw| false |, qw| data | => 'expected vhost and mode' }
     if not length( $vhost // '' )
     or not grep { $mode eq $ARG } qw| off verify require |;
 return { qw| mode | => qw| false |, qw| data | => 'unknown vhost' }
-    if not exists <httpd.cfg.hostnames>->{$vhost};
+    if not exists <httpd.state.hostnames>->{$vhost};
 my $modes = <httpd.cfg.signature_mode> // qw| verify |;
+## intentional config override : signature-mode command ##
 <httpd.cfg.signature_mode> = { qw| default | => $modes }
     if ref $modes ne qw| HASH |;
 <httpd.cfg.signature_mode>->{$vhost} = $mode;
 return { qw| mode | => qw| true |, qw| data | => $mode };
 
-#,,,,,...,...,.,.,.,.,,..,...,.,,,,..,.,.,.,,,..,,...,...,..,,..,,,,.,.,.,.,.,
-#PS7YB7CD63QC3TVUX7ZQB5MJKHOK542ACWCNAW3IAWRILMFID6DQ7DRXEWE3Z2MYQFVBMWR5G6VB6
-#\\\|LTIV7Q6N5G5VP5MCCGYLND6OLITNGQ23C4LYVM2XJ4QTUHNHEMN \ / AMOS7 \ YOURUM ::
-#\[7]VP6QKXAIDEDDJGKIPZOPGUR2QWO5LBOFBODEKKBFM2C3AFS7IWAA 7  DATA SIGNATURE ::
+#,,,.,..,,..,,...,..,,,,.,..,,,.,,,,.,,,,,.,.,..,,...,...,.,.,.,.,,,,,,.,,...,
+#B5GUHH7JFU3KZN7VPFE5IK4XKYFHGYTYWZH2JY4MNVF3BUVAWVKG7OTHPOX6WHSNLS3LGF6WK3Z7S
+#\\\|UQPTLX2XNARSKYHMBRJN4Z5CTDMOKVJF3ZVQURTENF3VEOSE3FW \ / AMOS7 \ YOURUM ::
+#\[7]VV4UUBZ4J5YWGCUBTU5RT4CODCGZOYYWBI5BRLLTZPEUXFIDFIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

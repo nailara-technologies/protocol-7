@@ -41,8 +41,8 @@ my @cert_only = grep {m{\.pem$}} @cert_files;
 @cert_only = @cert_files unless @cert_only;
 
 ## filter to certs whose domain matches a known vhost hostname
-## [ httpd.cfg.hostnames is populated by httpd.scan_site_dir ]
-my $known_hosts = <httpd.cfg.hostnames> // {};
+## [ httpd.state.hostnames is populated by httpd.scan_site_dir ]
+my $known_hosts = <httpd.state.hostnames> // {};
 my @matching    = grep {
     my ($name) = m{/([^/]+)\.(?:pem|cert)$};
     $name && exists $known_hosts->{$name}
@@ -87,8 +87,8 @@ return {
     key_path  => $key_file,
 };
 
-#,,.,,.,,,...,...,..,,.,.,..,,,,.,,.,,,.,,..,,.,.,...,...,.,.,,.,,.,.,,,,,,.,,
-#5JTGMJEWDUA2HKF2EGNE6TBJD7XDAJM7Z4OIS3SDACFFEWV74FI3H5CMWXKXMKH4CLEIEMV4NHJTE
-#\\\|HMFTSIPHABSVHO54FZZPG5CE4XUABNCCX3DGR5ETXJNSGZ5BTUU \ / AMOS7 \ YOURUM ::
-#\[7]KNYHKVXJUXU46HLNNI3HL3FV6CCWATVTEZVTSMLSIDWFF64L54BY 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,...,..,,,,,,.,.,,,,,,,,,...,,.,,.,.,...,..,,.,.,,..,...,..,,,,.,
+#YHC2QJRJWAUV4UCFO2K7V7WXM2APXJF7LPZAQTU4RMJJUCI6FLAWECQGTQWSBGVN3D3NMSSEKBKIE
+#\\\|EE5CT5B7L3NRUUGI7GCMFXQKKOA2N65J4PPNZPKPE3S7CI56ARF \ / AMOS7 \ YOURUM ::
+#\[7]7TXT3KUZ2SPTVWS5T5FC3XMMPEFFKYAQP6NLL3Z26Y5UKEX5ASDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

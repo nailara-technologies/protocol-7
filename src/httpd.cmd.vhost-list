@@ -4,13 +4,13 @@
 # descr = return list of all active known vhosts
 
 return { 'mode' => 'false', 'data' => 'no vhosts are currently configured' }
-    if not keys <httpd.cfg.hostnames>->%*;
+    if not keys <httpd.state.hostnames>->%*;
 
 my $reply_string;
 
 foreach my $vhost_name (
     sort { length $a <=> length $b } sort { $b cmp $a }
-    keys <httpd.cfg.hostnames>->%*
+    keys <httpd.state.hostnames>->%*
 ) {
     next if not length $vhost_name;
     $reply_string .= sprintf "%s\n", $vhost_name;
@@ -18,8 +18,8 @@ foreach my $vhost_name (
 
 return { 'mode' => 'size', 'data' => $reply_string }
 
-#,,,,,..,,,.,,,..,...,...,..,,...,,,.,,,.,.,.,..,,...,...,...,.,.,,,.,.,,,,.,,
-#CCQQ2OZXXZEJTDFX6FB3DJASLGWU3LNKJBGHQOXYVEOH7AJ3SI4BJEYXEDG5BO4LQSVQ4BFC6ROAY
-#\\\|OQPLQUVCQ6RB5RKSSR5ME7I5LP4WF25PECB6TUIYVWEKIBXPREX \ / AMOS7 \ YOURUM ::
-#\[7]HGWSL42FEMOZNVVL4Y65IIWMXN7UNM5MTCRITP7LRBZHP62XDQAQ 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,,,,,,.,,,.,.,.,.,,,.,.,...,,.,,..,,...,...,,.,,..,,..,,.,.,,,,,
+#3M7PX5LJM3XXLZSMXLAP5AKWLPXE3HR4OMFBXSSXMF4QZMB7BA6N72SRWZJNYZVDVQB2HDXBNEWZK
+#\\\|WEP4UEPR7YP26CNMYAD3DIKEJN3IVOOSY4QJQ2HO43INT2VD6KH \ / AMOS7 \ YOURUM ::
+#\[7]U4W7OCVXY54Z5FLWAAN7KCCTUKGL6RHFAXYOZ5D44T3BF4T5V4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

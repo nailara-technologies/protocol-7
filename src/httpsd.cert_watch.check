@@ -43,7 +43,7 @@ my $resolve_cert = sub {
     return undef;
 };
 
-my $hostnames  = <httpd.cfg.hostnames> // {};
+my $hostnames  = <httpd.state.hostnames> // {};
 my $worst      = qw| ok |;
 my $need_renew = 0;
 
@@ -52,7 +52,8 @@ my %is_local = map { $ARG => 1 } qw| default localhost 127.0.0.1 ::1 |;
 
 ## the default cert [ SSL_cert_file ] : served to every host without one of ##
 ## its own -- its own row, 'missing' only applies to it                     ##
-my $default_file    = <httpsd.cfg.certificate_path> // '';
+my $default_file = <httpsd.state.certificate_path>
+    // <httpsd.cfg.certificate_path> // '';
 my $default_expires = $default_file ? $cert_expires->($default_file) : 0;
 
 ## rebuilt every check : removed vhosts leave the table ##
@@ -192,8 +193,8 @@ foreach my $row ( values <httpsd.certificates>->%* ) {
 
 return TRUE;
 
-#,,.,,,,.,..,,,.,,..,,,,,,.,,,,..,..,,.,,,..,,..,,...,...,,..,..,,,.,,,,.,..,,
-#B536EDAMMRIIFEWBIESD734JDKCGG43O33RWVA57S7DTD3S7FUXGAXDIQ6KB465IOMQ76VT6TMGQK
-#\\\|UHGFDCUKLRQQKLTXLRPTH7MS5S4RX7DPVXXJ767ZJCIOBCMDIN3 \ / AMOS7 \ YOURUM ::
-#\[7]UOIU745BJGTA5XUKEDHIYCNFRJURZPHL37RVBMM7JXDZXSDUBYBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,..,,,,,,..,,,,.,...,,.,,.,.,,,,,..,,...,...,.,.,.,,,,,,,.,.,.,,,
+#UFT45FKECFMHWDQFNB2LDL7KE2S2YMPEYFG3NWAJKBEJM2QUD2FX5CR6QAP3LAPTUPGDFMSJFDQQQ
+#\\\|BAOHI2MHGVZHQ7SPFWYYXYQQ7KNOXMJ473EFHXLMNVF4MHWZPGJ \ / AMOS7 \ YOURUM ::
+#\[7]S5UYIODYBJIIWQHIFQ6LE42LSPTSTATA4AGOLX6O4HMRTX6W5WBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

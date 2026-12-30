@@ -15,7 +15,7 @@ if ( not opendir( $dir_fh, $site_dir ) ) {
 
 <[base.logs]>->( "scanning httpd site dir '%s' ..,", $site_dir );
 
-<httpd.cfg.hostnames> = {};
+<httpd.state.hostnames> = {};
 my @vhosts;
 my @ext_dirs;
 my @ext_names;    ## for max-len calculation ##
@@ -39,7 +39,7 @@ foreach my $dir_name ( <[base.sort]>->( readdir $dir_fh ) ) {
             and $link_target =~ m|/|
             and -d $link_target
         ) {
-            <httpd.cfg.hostnames>->{$dir_name} = abs_path($link_target);
+            <httpd.state.hostnames>->{$dir_name} = abs_path($link_target);
             push @ext_names, $dir_name;
             push @ext_dirs, $dir_name, abs_path($link_target);
         } else {
@@ -47,7 +47,7 @@ foreach my $dir_name ( <[base.sort]>->( readdir $dir_fh ) ) {
         }
     } else {
         <[base.logs]>->( 2, ':   host : %s', $dir_name );
-        <httpd.cfg.hostnames>->{$dir_name} = $dir_path;
+        <httpd.state.hostnames>->{$dir_name} = $dir_path;
     }
 }
 
@@ -77,14 +77,14 @@ foreach my $link_name (@vhosts) {
             1, ':   code : %-*s <-- %s',
             $vh_max_len, $link_target, $link_name
         );
-        <httpd.cfg.hostnames>->{$link_name} = $link_target;
-    } elsif ( exists <httpd.cfg.hostnames>->{$link_target} ) {
+        <httpd.state.hostnames>->{$link_name} = $link_target;
+    } elsif ( exists <httpd.state.hostnames>->{$link_target} ) {
         <[base.logs]>->(
             1, ': v_host : %-*s  <--- %s',
             $vh_max_len, $link_target, $link_name
         );
-        <httpd.cfg.hostnames>->{$link_name}
-            = <httpd.cfg.hostnames>->{$link_target};
+        <httpd.state.hostnames>->{$link_name}
+            = <httpd.state.hostnames>->{$link_target};
     } else {
         <[base.logs]>->(
             0,          "<< link '%s' target '%s' does not exist. >>",
@@ -95,8 +95,8 @@ foreach my $link_name (@vhosts) {
 
 0;
 
-#,,..,...,.,.,..,,,,.,,,,,,,.,.,.,.,,,.,.,,,.,..,,...,...,,..,..,,.,,,,.,,,..,
-#VA2EWCSSIELHIQ27G6LYU4RBLATY7DAI4SIXKPHG3E7OHPPOS3G5RKEUMPV7JIMIBPPCHRZLXQUSU
-#\\\|U2GGNI3H2HIOBM4MHUQ5LGIVCCW27V44FXOH7D5ZWPXSHNPF2HF \ / AMOS7 \ YOURUM ::
-#\[7]XK2A5HI7EXCMEYVPPJ5XM6ALLRCAOXX7NVGKD2O2HYOE4FA62UDI 7  DATA SIGNATURE ::
+#,,,.,...,.,.,,,,,,..,,,.,,,.,,,,,,.,,,..,,,.,..,,...,...,.,.,.,,,.,.,,,,,,..,
+#ULWS6JUVNYSWEKMDUSWZXEUVOQUSQNVASVMJT6OPNJYZGK5BZNXWPWJDD2YBHRQT54PVORSYXAM46
+#\\\|O474TQ5BFOXX54LARQCSGAKTOWJJVSCNCVF2HSWW2XFTQ2X2P73 \ / AMOS7 \ YOURUM ::
+#\[7]K7BUG7AF67MDIWHZ4JX764UQ2TI3DUBM3PBIHM2UTUWZQAJ3W2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

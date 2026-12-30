@@ -24,7 +24,7 @@ my $buf_len = length($buffer);
 
 ## get terminal width [ terminal_size returns ( cols, rows ) ]  prefer cached
 ## value from SIGWINCH handler; fall back to live query
-my $term_cols = <nshell.cfg.term_cols>
+my $term_cols = <nshell.state.term_cols>
     // ( eval { ( AMOS7::TERM::terminal_size() )[0] } // 80 );
 $term_cols = 20 if $term_cols < 20;    ## minimum sanity
 
@@ -287,8 +287,8 @@ print "\x08" x $back if $back > 0;
 STDOUT->flush();
 return;
 
-#,,.,,.,,,,..,.,.,,..,..,,..,,,.,,,..,...,,.,,..,,...,..,,...,,,.,,,,,,.,,,.,,
-#HAVA6ITUBRMMWIDOPJLCW3E2GXWDWCXIFSAS7OL4QYQMTJTAWMRM2AOE7OU3RMGX5X7J6KLE6AEEM
-#\\\|EBBHMKAD5OGC23KSCCZKNVR5NBVVEOBSVVP6BVP4R2IQ3QGXGXI \ / AMOS7 \ YOURUM ::
-#\[7]WN7XT4KVN2ISWZ7S46A5XAGEF5EEEJVZ6ADUQMV25326YJMG7MAQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,...,,.,,.,.,.,.,...,...,,,,,...,..,,...,...,,..,,,.,,,.,...,..,,
+#FQFZAMTNBUIN6H43ADNLXJBM6EO6M4UVRYKBASM2VFPGSQT36NF6CY7BP3PIJI5I6G62U5SO22YBQ
+#\\\|YEYGEM5GGO6HCYNK3DJY4VUTYP22VDRJMCPI4MQR4Y26DLK3IY7 \ / AMOS7 \ YOURUM ::
+#\[7]BK2I3GX6ICMNGHSWQREDXTQZIJ2QUGPT4RZITP4PZWI7NIQ7MKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

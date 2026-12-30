@@ -14,7 +14,7 @@ my $display_search = sub {    ### <-- extract subroutine [LLL]
         : $colors{'p7_fg_0004'};    # Blue = no-history mode
 
     my $prefix    = sprintf '[search: %s ] ', $term;
-    my $term_cols = <nshell.cfg.term_cols>
+    my $term_cols = <nshell.state.term_cols>
         // ( eval { ( AMOS7::TERM::terminal_size() )[0] } // 80 );
     my $avail = $term_cols - length($prefix) - 1;
 
@@ -131,7 +131,7 @@ if ( $key eq "\x0f" ) {    # Ctrl+O
         <[editor.control.load_field]>->( $editor, 'command', $selected );
 
         ## print command for execution [ truncate to terminal width ]
-        my $tw = <nshell.cfg.term_cols>
+        my $tw = <nshell.state.term_cols>
             // ( eval { ( AMOS7::TERM::terminal_size() )[0] } // 80 );
         my $disp = $selected;
         if ( length($disp) >= $tw ) {
@@ -237,7 +237,7 @@ if ( $key eq "\r" or $key eq "\n" ) {
         <[editor.control.load_field]>->( $editor, 'command', $selected );
         ## clear search prompt and display selected command
         ## [ truncate to terminal width ]
-        my $tw = <nshell.cfg.term_cols>
+        my $tw = <nshell.state.term_cols>
             // ( eval { ( AMOS7::TERM::terminal_size() )[0] } // 80 );
         my $disp = $selected;
         if ( length($disp) >= $tw ) {
@@ -422,8 +422,8 @@ $display_search->( $state_ref->{'search_term'} );
 
 return 0;    ## Continue in search mode
 
-#,,,,,..,,.,,,.,.,,,,,,,,,,..,,,.,,.,,,..,,..,.,.,...,...,,..,.,,,,,,,,,.,.,,,
-#4G6RW5BSLD22CWOZ2XXSDR7Y2P2EMGUKEX6VHUH6FJ6AEASKE6YR7F3XKWQZB76LWDCSJBQ6IG5TQ
-#\\\|GSRYB23KZKE7ONZEQQOLVYROXRZHSQLHXN43LXUP3FGYPJ3SJID \ / AMOS7 \ YOURUM ::
-#\[7]7PCCKJMKRI7ZSDHYVXIKFJQS27FDJB6F6VWEJUCWO636VICHSEAQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,...,,..,.,,,..,,,,,,...,,..,..,,.,.,...,...,,..,,,,,,,.,,,.,,..,
+#YF5D5233MOAWVN6JWTXPDTQEMDS52UIF3VJO565DCR2EI2Y4QEHTHBLCYE5FSH4AYHDCR2ELZA6BU
+#\\\|YG7OBFLR4Z3MPW7NPX6WI5Y3UCFFAIQVH7KNW7ZJ45EJMWCF6H4 \ / AMOS7 \ YOURUM ::
+#\[7]RGL7HTLCUNRWBQX226Y66IUH4LBIK5H5T6HHNULPMILCHFRNB2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

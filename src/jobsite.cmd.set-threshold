@@ -11,12 +11,13 @@ return { 'mode' => 'false', 'data' => 'usage: set-threshold <0-10>' }
     or $val !~ m{^\d+(?:\.\d+)?$}
     or $val > 10;
 
+## intentional config override : set-threshold command ##
 <jobsite.cfg.threshold> = $val + 0;
 
 return { 'mode' => 'true', 'data' => "threshold set to $val" };
 
-#,,.,,..,,,..,,,,,,,.,,.,,.,.,,,.,.,.,,,,,,.,,..,,...,...,,..,..,,...,.,,,.,.,
-#Q434KJY55KADFI6ZCUJNRUJYR7PSHUKBDT44M3W3GNMCFXV7CLCD6PL43I4VEIZ7G2P5J7A43Y5B2
-#\\\|SUSJNDIAQOCPHBLMTEW6FM2CZZ7CXBR53M3DICLREYCUSOIAXNK \ / AMOS7 \ YOURUM ::
-#\[7]TQWKILST26EY3JBZDMWPYAHRCBR6E7BC6CUB6GDNDY77BPS7K6AQ 7  DATA SIGNATURE ::
+#,,.,,...,..,,,,,,.,.,,..,,,.,...,,,.,,,,,.,.,..,,...,...,...,,,,,,.,,.,,,,.,,
+#SHSAB6FWKZOTVHMH35KDPG6RRZ7ETY5F65ZHMBS3PXGIGWFVAZM6TTEJROKKOPLXR6A2SFZ4QFGLA
+#\\\|PQKUSPIWQTEMOPJJJ6GHP3SSIIR7GGGBU5KR7QYVKMD4LA7TN5X \ / AMOS7 \ YOURUM ::
+#\[7]3ZVXJXWCLBBPJXQSVAOEHB6HAGXTA5AJ5OYGN2QWIMACGHKBBMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

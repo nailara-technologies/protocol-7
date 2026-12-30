@@ -9,11 +9,11 @@ my $check_interval = <power.cfg.heartbeat_interval> // 7;
 die "device '$device_id' does not exist"
     if not exists <power.cfg.devices>->{$device_id};
 
-<power.cfg.devices>->{$device_id}->{'status_timer'}->cancel
-    if exists <power.cfg.devices>->{$device_id}->{'status_timer'};
+my $timers = <power.state.status_timers> //= {};
+$timers->{$device_id}->cancel if exists $timers->{$device_id};
 
 # LLL: before sending power socket command, check status, temp. cancel timer ..,
-<power.cfg.devices>->{$device_id}->{'status_timer'} = <[event.add_timer]>->(
+$timers->{$device_id} = <[event.add_timer]>->(
     {   'after'    => $check_interval,
         'interval' => $check_interval,
         'handler'  => qw| power.callback.status_timer |,
@@ -21,8 +21,8 @@ die "device '$device_id' does not exist"
     }
 );
 
-#,,,.,...,,.,,,,.,.,.,,..,...,,.,,,.,,,.,,,,,,..,,...,...,.,,,,.,,,,.,...,.,,,
-#CO26H6XD74SK6B4NGD4VMHANEC42JCFYTVFLICZAB73MJU2PPRFL6UWY2C2LHEG24RMSOI53EJPW6
-#\\\|66O7LPCULDKRJI6UFJAU33W4NVU5GEGJE366IEQRANMS7FZZQPT \ / AMOS7 \ YOURUM ::
-#\[7]EB6CW4ACQZC3IMYA2BTA6VWYLUXVBZ6JCAI7PTNXFN4EBQXNNSBI 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,,..,,.,,,.,,,,,,...,,..,,,.,...,..,,...,...,.,.,,,.,..,,..,,.,,,
+#BIPB34D2IUWYQPUGLHVGL6DQ3ACNE5TE4SQWXFOTXUMBGC4BOJQU3SDQHDTFOU77PF3QISP7OO462
+#\\\|6UDX3GQW4SILSZ6CWJZFFCXJIFWPIJASQ4NQYGAMYMMUE56PQJC \ / AMOS7 \ YOURUM ::
+#\[7]H3STB52UGVCBMABLO5LBUZJKNIU6RY7AVUC4ELGLP4NNZTDNDAAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

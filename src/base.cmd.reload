@@ -79,18 +79,32 @@ my $keyword_match = FALSE;
 
 <system.reload.mode> = $arg; ## <-- <system.reload> deleted after completition
 
-if ( $arg eq qw| config | or $arg eq qw| all | ) {
+my $own_cfg_cleared = FALSE;
+my $config_rebuilt  = FALSE;
+if ( $arg eq qw| init | or $arg eq qw| all | ) {
+    ## only the running zenka's own config is rebuilt, never module config ##
+    my $zenka_name = <system.zenka.name>;
+    delete $data{$zenka_name}->{'cfg'};
+    $own_cfg_cleared = TRUE;
+}
+
+## config-only keeps intentional command overrides and skips the clear ##
+if ( $arg eq qw| config | or $arg eq qw| init | or $arg eq qw| all | ) {
     $keyword_match = TRUE;    ## true ##
     delete <access.cmd.usr>;
     <[base.logs]>->( '[%d] < reload config >', $id );
     if (<[base.reload_config]>) {
 
+        $config_rebuilt = TRUE;
         $reply->{'data'} .= sprintf "%s reload config  [ success ]\n", $s_str;
 
     } else {
         $reply->{'data'} .= sprintf "%s reload config  [  error  ]\n", $s_str;
     }
-    <[base.parser.access_conf]> if $arg eq qw| config | or $arg eq qw| all |;
+    <[base.parser.access_conf]>
+        if $arg eq qw| config |
+        or $arg eq qw| init |
+        or $arg eq qw| all |;
 
     ## runtime state built from config values                               ##
     ## [ e.g. nameserv's sync peer loops ] : a zenka registers a handler in ##
@@ -267,6 +281,11 @@ if ( $arg eq qw| init | or $arg eq qw| all | ) {
 
     my $modules_init_success = <[base.init_modules]>;
 
+    <[base.logs]>->( 1, ': %s.cfg cleared + rebuilt', <system.zenka.name> )
+        if $own_cfg_cleared
+        and $config_rebuilt
+        and $modules_init_success;
+
     ## reports calls to undefined subroutine names [ non-fatal : many are ##
     ## cross-zenka / conditionally-reached calls that can't be verified   ##
     ## statically - recorded to the 'undef-subs' buffer for later review, ##
@@ -339,8 +358,8 @@ delete <system.reload>;    ## completed ##
 $reply->{'mode'} = qw| data |;
 $reply->{'data'} .= $reply_footer;
 
-#,,.,,,,,,.,.,..,,,,,,...,,,.,.,.,,,.,...,.,.,..,,...,...,,.,,.,,,...,...,...,
-#4QFZZ2AC2TC6642WEMUMY5OOM6VZPVBKCA3M5H5SOWZ3TL3UVZM4E7G6P7TDOUAUNNDTZ3KJI7WKS
-#\\\|5BRF76TJMA2WSJMUUFJ3G3OK46ZSHYVLOR4ETFDPQIAZE43HNI6 \ / AMOS7 \ YOURUM ::
-#\[7]GDPCO4PEU3PBCT7RJEFGBWEXXUFD5S3X6ZSWNKFFIOWISMLKYGBQ 7  DATA SIGNATURE ::
+#,,..,...,,.,,.,,,,..,...,,.,,.,,,,,.,,,,,,,,,..,,...,...,..,,,..,,,,,.,,,.,,,
+#SXGNCFZP4VFJHZ6NFFTV5XDFLW6WFGCYBLQ7XXBDTS4YS75TH5P543KCQ4DET4G7NGFIDTMIVUOF4
+#\\\|26OOEVF4Z2JXFWQL44ZCVHUXFXVLD6YKS25HEMYXZQP2JFIGLRT \ / AMOS7 \ YOURUM ::
+#\[7]YWZSTC7Q5DNGU6Z5WTH2V4YXQF2APW6724OZCX6MW76V56MALUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

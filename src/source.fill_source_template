@@ -45,13 +45,13 @@ if ( not defined $payload_data_ref->{'signature'} ) {
     ## is signed by p7-sign-agent and only the signature comes back ; the  ##
     ## key never enters this process. without the knob the local sign runs ##
     ## unchanged                                                           ##
-    if ( defined <sourcecode.cfg.sign_agent_socket>
-        and length <sourcecode.cfg.sign_agent_socket> ) {
+    if ( defined <sourcecode.state.sign_agent_socket>
+        and length <sourcecode.state.sign_agent_socket> ) {
         $payload_data_ref->{'signature'} = <[sourcecode.agent.sign]>->(
             {   'op'          => qw| sign |,
-                'socket'      => <sourcecode.cfg.sign_agent_socket>,
-                'run'         => <sourcecode.cfg.sign_agent_run>  // '',
-                'path'        => $payload_data_ref->{'sign-path'} // '',
+                'socket'      => <sourcecode.state.sign_agent_socket>,
+                'run'         => <sourcecode.state.sign_agent_run> // '',
+                'path'        => $payload_data_ref->{'sign-path'}  // '',
                 'body-chksum' => $payload_data_ref->{'sign-body-chksum'}
                     // '',
                 'body-length' => $payload_data_ref->{'sign-body-length'} // 0,
@@ -140,8 +140,8 @@ $calc_result_href->{'signature-footer-str'} = $template_str;
 
 return $calc_result_href;
 
-#,,,.,..,,,,.,...,,,.,,,,,.,,,.,,,...,...,,..,..,,...,..,,.,.,,.,,,,,,,..,.,,,
-#IDWDEUUK5NOQVZC432NBYTEG3CHWIN2ZW5425HO6ONUOQV4DDEKR3IXOVJ3H7PEF2WVLZTG65KK6E
-#\\\|HYNZD3XHOW4BOQYL6RYR7F6IN3QAEGKGZHEVKC5FIS4SM3NXQOT \ / AMOS7 \ YOURUM ::
-#\[7]J3W5L3CBLPKWHBGW7JVWMXTOLZV7Y3BSHZID2B5TBZUCFQUSC2AQ 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,...,.,,,...,...,,,,,,.,,,..,...,..,,...,..,,,,,,,,,,,.,,...,,,,,
+#WYLCO2GQUWNJ45Z3X3GVTOBN327XKYBG7NCUXFFG62A6X4Z7MUPFIF4J5Q53TMHTS7LNAC5AD7ENK
+#\\\|FA5GJHCTMTGFT2KT4DTWXPZYOGB3OUCJ3PXO6KBRGZH6DSXDTFB \ / AMOS7 \ YOURUM ::
+#\[7]CCKV3XN2E56PT7S5NR6S5FMU22NGUR5IIS55FZEHG3PHYDFTDECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

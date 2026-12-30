@@ -1,0 +1,66 @@
+ .:[ tts voices, backends and pinned phrases ]:.
+
+## voices : built in, or a reference voice with consent and ref_sum        ##
+## [ bmw 512 base32 of the reference audio ]. the default prefers a female ##
+## elf-like voice, tts.voice swaps it for future renders  the desktop user ##
+## plays locally, also through p7c on the unix socket                      ##
+tts.cfg.voice.cpu-female.kind     = built-in
+tts.cfg.voice.cpu-female.backend  = cpu
+tts.cfg.voice.cpu-female.model    = en_US-amy-medium
+tts.cfg.voice.cpu-female.revision = 1
+tts.cfg.voice.cpu-female.language = en
+tts.cfg.voice.cpu-female.rate     = 22050
+tts.cfg.voice.cpu-female.traits   = female light
+tts.cfg.default_voice             = cpu-female
+
+## zenka \ speaker voices [ phase 5 ] : one elf default, AMOS user mappings by  ##
+## tts.zenka-voice <zenka> <voice-id> [ state ] or here. unusable = default ##
+## tts.cfg.zenka_voice.claude = s2-female
+
+## known phrases pre-rendered on the cpu voice when idle [ pinned ] ##
+tts.cfg.prerender.sign-request     = a signing request is waiting
+tts.cfg.prerender.sign-done        = signing finished
+tts.cfg.prerender.question-waiting = a question is waiting for you
+tts.cfg.prerender.ui-confirm       = please confirm
+tts.cfg.prerender.status-ready     = ready
+tts.cfg.prerender.status-done      = done
+tts.cfg.prerender.status-failed    = failed
+
+## s2-pro serving [ phase 2 ]. weights are fetched by the AMOS user with  ##
+## fetch-files hf-repo-download into model_dir, never into the repo.      ##
+## without bin \ model_dir the backend is unavailable and every voice     ##
+## renders on the cpu voice as in phase 1                                 ##
+## tts.cfg.backend.s2.bin       = /path/to/venv/bin/sgl-omni
+## tts.cfg.backend.s2.model_dir = /path/to/models/fishaudio-s2-pro
+## tts.cfg.backend.s2.config    = /path/to/s2pro_tts.yaml
+## tts.cfg.backend.s2.lib_path  = /path/to/cuda/libs
+tts.cfg.backend.s2.host        = 127.0.0.1
+tts.cfg.backend.s2.port        = 8041
+tts.cfg.backend.s2.args        = serve --model-path %model% --config %config% --host %host% --port %port%
+tts.cfg.backend.s2.health_path = /health
+tts.cfg.backend.s2.model_name  = fishaudio/s2-pro
+## full measured tts peak [ weights, codec, contexts, activations, buffers, ##
+## startup ] : unset = urgent-shared admission always refuses               ##
+## tts.cfg.backend.s2.peak_mb   = 13000
+tts.cfg.backend.s2.margin_mb   = 1300
+tts.cfg.backend.s2.urgent      = user-blocking
+tts.cfg.backend.s2.urgent_start_seconds = 13
+tts.cfg.backend.s2.start_max_seconds    = 260
+tts.cfg.backend.s2.request_max_seconds  = 130
+tts.cfg.backend.s2.fallback_voice       = cpu-female
+
+## s2 voice : opt-in default [ tts.voice s2-female ]. rate must match the ##
+## server's X-Sample-Rate header, a mismatch falls back to the cpu voice  ##
+tts.cfg.voice.s2-female.kind     = built-in
+tts.cfg.voice.s2-female.backend  = s2
+tts.cfg.voice.s2-female.model    = s2-pro
+tts.cfg.voice.s2-female.revision = 1
+tts.cfg.voice.s2-female.language = en
+tts.cfg.voice.s2-female.rate     = 44100
+tts.cfg.voice.s2-female.traits   = female elf-like light
+
+#,,.,,,,.,..,,.,.,,,.,.,,,,..,,.,,,.,,...,..,,..,,...,...,...,,,,,..,,.,,,,,,,
+#BDNNQU4YVEUXNKHY3Y2DE2SX66IW3EYIYEMGPDQ6ERX5HA4ZTVCQG3WACU34QGEJBRXCBFYXI2NQG
+#\\\|BHQEHOK7JNAWOSECLR6PHHCTARYPAG4D7BWEDKEPYCTCZ2K23N2 \ / AMOS7 \ YOURUM ::
+#\[7]72JJYQPG4BOQEJQWHANECIKDESQCHHQLLQTYAN4PHQVY6GLQVWBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -23,11 +23,12 @@ if ($skip_remote) {
     return TRUE;
 }
 
-my $command = <power.cfg.suspend-cycle.announce_command>;
+my $command = $state->{'announce_command'}
+    // <power.cfg.suspend-cycle.announce_command>;
 if ( not length( $command // '' ) ) {
     $command = <power.cfg.suspend-cycle.work_query> // '';
     $command =~ s|power[.]work-query|power.sleep-announce|;
-    <power.cfg.suspend-cycle.announce_command> = $command;
+    $state->{'announce_command'} = $command;
 }
 return <[power.suspend-cycle.command]>->(
     'announce_command',
@@ -43,8 +44,8 @@ return <[power.suspend-cycle.command]>->(
     $wake_b32
 );
 
-#,,..,.,.,.,,,,,.,.,,,..,,...,..,,...,.,.,...,..,,...,...,...,.,.,..,,,.,,,..,
-#5H63HRGBXUQMT6AUOKUKDW4Z3PADZKCUJZSJJ4AC5B7UGSL3UHS3YFRQABI37ZRHR7WYBS62UHWSU
-#\\\|WUOLA57VNZL6XCG6RC3SIOZUHDTD7CZJZGSZDIF5S5E7RXL2ZX4 \ / AMOS7 \ YOURUM ::
-#\[7]3UHIWYXQSQS5K3WZ54TC65LJ7C7S2JWST2726SL7GANDX6KVECDY 7  DATA SIGNATURE ::
+#,,.,,,..,...,,..,,,.,,..,,..,,.,,,,.,,,,,.,.,..,,...,...,..,,,.,,.,.,..,,.,,,
+#5OAWEFIHTDW4XGWXFCFHP7ZQZOH36EAYDAVAALCPC3VYAMIKCBV6I2RSHTQDT45F3EC4IMP5BRHDW
+#\\\|E2RNRXXHQQC7VDU7EMH2R4EKSMFYBJ5QK3D2XOSZNHCWTRGOS7N \ / AMOS7 \ YOURUM ::
+#\[7]AGCJU7XDPWAVTYLIXBQREVLUO2GECR6E6WIHUIG23RD3LOZXNKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

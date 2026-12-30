@@ -38,7 +38,7 @@ if ( not defined $window_id ) {
 
 <[base.log]>->( 2, ": unhiding '$zenka_name' ($window_id)" );
 
-if (    <universal.cfg.fade_on_switch>
+if (    ( <universal.state.fade_on_switch> // <universal.cfg.fade_on_switch> )
     and !<universal.sequence.startup>
     and $zenka_name ne 'web-browser' ) {
 
@@ -85,13 +85,15 @@ if (<universal.start-anim_running>) {
 
 <[universal.hide_except]>->($zenka_name)
     if <universal.sequence.startup>
-    or ( !<universal.cfg.fade_on_switch>
+    or
+    ( !( <universal.state.fade_on_switch> // <universal.cfg.fade_on_switch> )
     and $zenka_name ne 'web-browser' );
 
 <[protocol-7.command.send.local]>
     ->( { 'command' => 'web-browser.clear_views' } )
     if !<universal.sequence.startup>
-    and !<universal.cfg.fade_on_switch>
+    and
+    !( <universal.state.fade_on_switch> // <universal.cfg.fade_on_switch> )
     and $zenka_name ne 'web-browser';
 
 <universal.sequence.startup> = 0;
@@ -114,8 +116,8 @@ if ( $zenka_name eq 'mpv' ) {    # check if mpv actually resumed playing
 
 }
 
-#,,,,,,,.,...,,,,,,..,.,,,,,,,,,,,,,.,...,...,..,,...,...,.,.,..,,,.,,..,,,..,
-#54GRHD4E4EUM2LJQ35YHJ3AEWB5PNPBBMWG2HVJJLHYXIROAQK6GR4H3F55JYKURJUL4VMP5GYPYQ
-#\\\|V5RJKIPGTUEOO3CF2H2P6WOVPMYM5CQ7RWUCWUHGVI4F3RON746 \ / AMOS7 \ YOURUM ::
-#\[7]Q7A3VJ4REB6WI3I3S52IQFGWSRO6X4BL2W4O42YFDA2NAYTSH6CA 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,,,.,,,,,,.,,,,,,...,...,.,,,,.,,..,,...,...,...,,,,,,,,,,.,,,,,,
+#FGZALSJY66OCUSBYJVHHV3HQIOMU32H7TXUBVBRH55FEKBBU4KPMR6Q5AO4XVNMLAIC7J46XMQ2DM
+#\\\|2WRSXU34D75PQVNKHTRZOMQG2PQA5F3W5YHL3MKKHS5QCWE5W3O \ / AMOS7 \ YOURUM ::
+#\[7]4ULXAZNTYIPNCKT3F4RFZLKBARGYDWTHEJWVINVERDVJP37PG6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

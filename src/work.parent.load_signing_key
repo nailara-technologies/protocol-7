@@ -6,7 +6,7 @@
 my $params = shift || {};
 
 ## Check if already loaded this session
-if (<work.cfg.signing_key_loaded>) {
+if (<work.state.signing_key_loaded>) {
     <[base.log]>->( 3, "work.key: signing key already loaded this session" );
     return {
         success        => TRUE,
@@ -24,19 +24,19 @@ if (<work.cfg.signing_key_loaded>) {
 ## 5. Reuse for all operations this session
 
 ## For now, just mark as loaded (placeholder)
-<work.cfg.signing_key_loaded> = <[base.ntime]>;
+<work.state.signing_key_loaded> = <[base.ntime]>;
 
 <[base.log]>->( 2, "  ✓ Key loaded and ready for batch operations" );
 
 return {
     success   => TRUE,
-    loaded_at => <work.cfg.signing_key_loaded>
+    loaded_at => <work.state.signing_key_loaded>
 };
 
 0;
 
-#,,,.,.,,,,.,,,..,.,,,,..,,..,,..,,,,,,..,.,.,..,,...,...,..,,,.,,.,,,..,,.,,,
-#6SMI37ERMIB5RVJTWNGLB5BVMEIKA3YGFSPE5SGE3J6UK4ZYB3EGIP66GC5CHM4CY73DK6DIVLDIW
-#\\\|IFUBTAQF2PC5W3GSURSCY67SLTLFRGG42FSR24T4MSUE6F7HBDI \ / AMOS7 \ YOURUM ::
-#\[7]IVVIIEJQ6MGSGAQ37OWVXP7SHNV2WTVLAIYQM5CEH4RIFA35TGDQ 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,.,,,.,,,..,,.,.,,,,,,.,,...,.,,,..,,...,..,,,.,,..,,,,,,..,,.,.,
+#FFVYHDEBBNIHWQOBOUQVB2VE3FB5RT2KTLA45NZKE3FO5TJGH745HXSDKFIOJ7O2P7OY72VSRTDIG
+#\\\|T7W34PW624GA7YP5524GWBVU4QHGEC3KXU2UXXSITUZR2XPPDCW \ / AMOS7 \ YOURUM ::
+#\[7]7ZM57FB4Z6QIGN6FJP5MCD2XJVXK36AMJQUPRJGHW2XQ6OBEQIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

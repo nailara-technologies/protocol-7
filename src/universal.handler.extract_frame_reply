@@ -7,7 +7,7 @@ my $reply = shift;
 if ( $reply->{'cmd'} eq qw| FALSE | ) {
     my $reason = $reply->{'call_args'}->{'args'};
     <[base.log]>->( 0, "<< ! >> unable to extract video frame [$reason]" );
-    <universal.cfg.fade_on_switch> = 0;
+    <universal.state.fade_on_switch> = 0;
     <[base.log]>->( 0, " :. fade_on_switch disabled ... :/" );
 
     <[universal.startup_sub_zenki]>;
@@ -58,8 +58,8 @@ if ( !keys <universal.frames_to_go>->%* ) {    # frames complete
     );
 }
 
-#,,,,,..,,,..,...,.,,,.,,,,..,,,.,.,,,.,.,.,.,..,,...,...,.,.,,,,,...,...,,..,
-#I4JBBAL74Z7ZEHARECFDQJVQHUAECJ35GOAJ2FU42XBSASBPYQ2ESSODOKNC47A7PUGWSFP2GXEEY
-#\\\|RGJW3EMQKY4QVE7NPZ6AUJG2GRD6NKX3U4OXPNP2PELJVBI2ZSX \ / AMOS7 \ YOURUM ::
-#\[7]VVVUYGF7GNWCAPLNOI5K2EXN5GQ2DSJII5VXNVE6FCQWSUZE34AY 7  DATA SIGNATURE ::
+#,,,,,,..,,..,,,,,.,,,.,.,..,,..,,.,.,.,.,...,..,,...,...,,..,..,,...,.,.,...,
+#B2FVZEE4XYE62LFKG3KXTRHM4TILU4VBWFNNJK3K5SERAHU7PVXHO3TOQ2TXGSNKHHLLZI5SGJYZC
+#\\\|5ZG3GTAWBBUJD5TLH3SM3ZNOVVJCJI3BDO5UHZ6VMDQO6KEJPIU \ / AMOS7 \ YOURUM ::
+#\[7]FHBO7QYQEFPRNGFM6HOYKPP2H4S7BIOEMLCQFRZPD5AIVPXTJEAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,10 +5,12 @@
 
 <[base.log]>->( 1, 'installing self-signed certificate.. [requested]' );
 
-# Certificate paths from httpsd config
+# active httpsd certificate paths, falling back to configuration
 my $cert_dir  = qw| /etc/protocol-7/certs |;
-my $cert_path = <httpsd.cfg.certificate_path> // "$cert_dir/default.pem";
-my $key_path  = <httpsd.cfg.key_path>         // "$cert_dir/default.key";
+my $cert_path = <httpsd.state.certificate_path>
+    // <httpsd.cfg.certificate_path> // "$cert_dir/default.pem";
+my $key_path = <httpsd.state.key_path> // <httpsd.cfg.key_path>
+    // "$cert_dir/default.key";
 
 ## Check if certificates already exist
 if ( -f $cert_path && -f $key_path ) {
@@ -126,7 +128,7 @@ $reply_string .= ":    CN:          localhost\n";
 $reply_string .= ":\n";
 $reply_string .= ":  USAGE\n";
 $reply_string
-    .= ":    This certificate is suitable" . " for local testing only.\n";
+    .= ":    This certificate is suitable for local testing only.\n";
 $reply_string
     .= ":    Browsers will show security warnings "
     . "[expected for self-signed certs].\n";
@@ -143,8 +145,8 @@ return {
     'data' => $reply_string
 };
 
-#,,.,,...,,,,,..,,...,...,,,.,..,,,,,,.,.,,.,,..,,...,...,.,.,...,,.,,..,,...,
-#ZRBOJKE73BJDXZZATPAOG32ZIBMRRX5TCCR5MOPWD4H46FXBGZYHNS4T275ZCNFSKA75QXBWM36PI
-#\\\|2KRQNCROMAFKJ7AE6RSQUYDSZNRW62L4HEW5ZFYF35Y4CQ3UEHA \ / AMOS7 \ YOURUM ::
-#\[7]I74KTQPEDHUWPWPCBXXJSL4JN2E7PAP3VI7X7RTQRTVE37YGAYDI 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,,,,,,.,.,,,...,,..,,,.,,,.,,,.,..,,...,...,,.,,,.,,.,,,.,.,..,,
+#FEJLBGKK4VNEY4TOH473HXVYOIJNUIXTGKK5P6RIUAGJKMV2VWPLWZI5GV4L5Y5CO4SIAWLEOSQFM
+#\\\|IABTTTGCHRHDPAGFGBC3IJ7XZ66YIWTD4B2L4KDEY5B3OLDOFIA \ / AMOS7 \ YOURUM ::
+#\[7]WLDERATZD44XVLVBVODUCK35FAPFXPC2CRYWCUW42G5PPTHIPKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

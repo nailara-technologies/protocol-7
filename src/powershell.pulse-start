@@ -9,7 +9,8 @@
 ## restart : a running host server is stopped first                ##
 ## [ it can hang on a device change while its port still answers ] ##
 my $restart = shift // FALSE;
-my $exe     = <powershell.cfg.pulseaudio_path>;
+my $exe     = <powershell.state.pulseaudio_path>
+    // <powershell.cfg.pulseaudio_path>;
 
 ## not fetched at init [ no_fetch ] : fetch on first use ##
 if ( not defined $exe or not -x $exe ) {
@@ -18,7 +19,7 @@ if ( not defined $exe or not -x $exe ) {
         )
         if defined <powershell.tools>
         and ref <powershell.tools>->{'pulseaudio'} eq qw| HASH |;
-    <powershell.cfg.pulseaudio_path> = $exe if defined $exe;
+    <powershell.state.pulseaudio_path> = $exe if defined $exe;
 }
 return {
     'ok'  => FALSE,
@@ -103,8 +104,8 @@ return {
 
 return { 'ok' => FALSE, 'msg' => 'unexpected powershell output' };
 
-#,,..,.,,,,,,,.,.,,,.,.,.,...,,.,,..,,...,,..,..,,...,...,.,.,.,.,,..,.,.,,,,,
-#5YWLIBDBOYJBTBCTPJVEDTLZ657LDNRCTH2HU5QQII2L55SZCIIOKJJT232LU43JIU6AW6EYZEXVQ
-#\\\|UHENOFMP7JDP3MDNHT3SR74KVJXLDYAHRCERRWOFGMOFICQXLA7 \ / AMOS7 \ YOURUM ::
-#\[7]55J6VPFPDOA2Q7FXY34C6R7YDYVUO7I2I4DJKYMJBDSSVA5XAMCY 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,,.,,...,,..,,,.,,,,,.,,,,,.,...,..,,...,...,,..,,,.,,,,,,,,,..,,
+#T3LAOHVJSVW5IV2CJATFDWQ3322HCS65ZV5XOECRHJF6SHI6PSGOHZ5ZHQ7GPXEQF4C5UBP3PLPFU
+#\\\|ZWJLB45CHVGOMDBZEQVBQEB7HD56KZYHA4KBMBVNYTV2XUUPC7B \ / AMOS7 \ YOURUM ::
+#\[7]LHL5DMWP6HM7DC6BEHE4XUD5JRCQYMQDA2ETCR3YWZPRMNHHAUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

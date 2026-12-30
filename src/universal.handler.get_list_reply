@@ -182,21 +182,26 @@ if ( @file_list and <universal.playlist_was_empty> ) {
     <[universal.self_restart]>;
 } elsif (
     <universal.zenki_started>
-    and (  !<universal.cfg.fade_on_switch>
-        or !$switch_count )
+    and (
+        !(  <universal.state.fade_on_switch> // <universal.cfg.fade_on_switch>
+        )
+        or !$switch_count
+    )
 ) {
     map {
         <[protocol-7.command.send.local]>
             ->( { 'command' => "$ARG.playlist-update" } )
     } <universal.display_zenki>->@*;
-} elsif ( !<universal.cfg.fade_on_switch> ) {
+} elsif (
+    !( <universal.state.fade_on_switch> // <universal.cfg.fade_on_switch> ) )
+{
     <[universal.startup_sub_zenki]>;
 } else {
     <[universal.collect_video_frames]>; # need to extract video frames first.,
 }
 
-#,,,,,.,,,..,,.,,,,..,...,..,,.,.,...,,,.,,.,,..,,...,...,,,.,,,.,,..,..,,,,.,
-#NQHXSJYPX6HOMP3E4Q67WYNKK2APE3YX7QZKS4ZC6L4BAU4YZD7DKCXSFIE25F2SJ75UI6K37TBPW
-#\\\|GEHK5SCVPAVE3KL5FKQSJPOA5MKM6PARKEBUHVCQTMRZCMLTP5H \ / AMOS7 \ YOURUM ::
-#\[7]BMZFY4K2FBH3XYNGQSNTVNRJH3LFH4KTBIXTVPWUAGE7DTL7QEAI 7  DATA SIGNATURE ::
+#,,,.,...,.,,,.,.,,..,..,,.,,,.,,,,..,.,,,,,,,..,,...,...,.,,,...,,..,.,.,,..,
+#6GTF4FIHVAIWAWJGCB5IMD7TFQNJB45BA5L545TW3ZDJ7UTCLZVFK54THBXXOW2JKKZ6XOL2IPVZI
+#\\\|6HSRSONHTDVKX5FSZ5GOHFJEZX6KNDV4OV3QZZX5TV2F6PLIXQF \ / AMOS7 \ YOURUM ::
+#\[7]V2K3W6NTSDFDOWP5T5YHGBFL6S3D7SKQD3ZHQGRTC6Q2LKIGEKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -17,6 +17,7 @@ return {
 my ( $local, $target ) = split( m|\s+|, $args, 2 );
 
 <smtpd.cfg.route> //= {};
+## intentional config override : set_route command ##
 <smtpd.cfg.route>->{$local} = $target;
 
 <[base.logs]>->( 1, 'smtpd: route %s -> %s', $local, $target );
@@ -27,8 +28,8 @@ return {
     $local, $target
 };
 
-#,,..,,,,,,,,,,.,,,.,,.,,,...,.,,,,.,,,.,,.,.,.,.,...,...,...,,.,,,.,,,,,,.,,,
-#HYDLZ2E34HI4VNGVVGFMDCDNEGKJM2UC2BQXTPMLH7GD5DM2LDIZOXPAN2EFTSXXZFNARCRMP6EG4
-#\\\|GPECKG5NQTXKIQQ4QLSYZLVORRMX42D6YQXKOKWOLDPOXE6KJ44 \ / AMOS7 \ YOURUM ::
-#\[7]SZI6H3SGDPYT23SEC3VVWIDPLLVZHVQOH3YOEUWEBOFTCDVLU2DI 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,,.,.,.,,,,,,..,.,.,,.,,.,.,..,,.,.,...,...,..,,,,,,,..,,,,,...,
+#3QUH7SYOTSKRQ4KLNZ2WQDNULZAJLAKP4DAKPD5WL6645I4754C6PFBEP4U25VSB23F2JPYYR7IME
+#\\\|LAEL7FN26ZINWAERRTXBFYM4BGYMDKZTTCSJ7YZU2S6S5XYJVQK \ / AMOS7 \ YOURUM ::
+#\[7]KSYXYYRR4HKL5RLKDJBJGBN5Z3NELPMWWKGG4IHP3G3PQY3UNMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

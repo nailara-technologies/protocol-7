@@ -21,7 +21,7 @@
 #                                  user-paced, agent-side ; 'QUEUED <n>'
 #                                  lines while another request's prompt
 #                                  is open keep it waiting ]. why it
-#                                  failed : <sourcecode.cfg.sign_agent_refusal>
+#                                  failed : <sourcecode.state.sign_agent_refusal>
 #                                  [ denied = the owner's answer only ;
 #                                  busy, content changed .., no reply,
 #                                  unreachable, refused ]. the per-path
@@ -83,7 +83,7 @@ my $handle = IO::Socket::UNIX->new(
 );
 
 if ( not defined $handle ) {
-    <sourcecode.cfg.sign_agent_refusal> = qw| unreachable |;
+    <sourcecode.state.sign_agent_refusal> = qw| unreachable |;
     <[base.logs]>
         ->( 0, ': signing agent not reachable [ %s ]', $socket_path );
     return undef;
@@ -135,7 +135,7 @@ if ( $op eq qw| hello | ) {
     ## the seam may thread the absolute source path -- the wire carries the ##
     ## run-relative form [ the agent joins it under the work tree ]         ##
     my $rel  = $call->{'path'};
-    my $tree = <sourcecode.cfg.sign_agent_tree> // '';
+    my $tree = <sourcecode.state.sign_agent_tree> // '';
     $rel = substr( $rel, length($tree) + 1 )
         if length $tree and index( $rel, $tree . qw| / |, 0 ) == 0;
     $line_out = join( ' ',
@@ -154,7 +154,7 @@ if ( $op eq qw| hello | ) {
     $line_out = join( ' ', qw| END |, $run_id, @status ) . "\n";
 }
 
-<sourcecode.cfg.sign_agent_refusal> = undef;
+<sourcecode.state.sign_agent_refusal> = undef;
 my $reply = eval {
     local $SIG{'ALRM'} = sub { die "agent request timed out\n" };
     alarm 30;    ## connect + write + reply, except begin [ see below ] ##
@@ -177,7 +177,7 @@ my $reply = eval {
 close $handle;
 
 if ( not defined $reply or not length $reply ) {
-    <sourcecode.cfg.sign_agent_refusal> = 'no reply';
+    <sourcecode.state.sign_agent_refusal> = 'no reply';
     <[base.logs]>->( 0, ': signing agent gave no reply [ %s ]', $op );
     return undef;
 }
@@ -206,7 +206,7 @@ return @fields    if $op eq qw| end |   and $status_word eq qw| OK |;
 if (    $op eq qw| begin |
     and $status_word eq qw| NO |
     and ( $fields[0] // '' ) eq qw| denied | ) {
-    <sourcecode.cfg.sign_agent_refusal> = qw| denied |;
+    <sourcecode.state.sign_agent_refusal> = qw| denied |;
     my $reason = defined $fields[1] ? decode_b32r( $fields[1] ) : undef;
     <[base.logs]>->( 0, ': agent run denied : %s', $reason )
         if defined $reason and length $reason;
@@ -214,7 +214,7 @@ if (    $op eq qw| begin |
 }
 
 ## every other end has its own word [ busy, content changed .. ] ##
-<sourcecode.cfg.sign_agent_refusal>
+<sourcecode.state.sign_agent_refusal>
     = $status_word eq qw| NO |
     ? join( ' ', @fields ) =~ s|_| |gr
     : qw| refused |;
@@ -225,8 +225,8 @@ if (    $op eq qw| begin |
 
 return undef;
 
-#,,..,...,...,.,.,,,.,..,,.,,,,.,,.,,,..,,...,.,.,...,...,.,,,,,.,,..,,..,..,,
-#AS2QUO4ZX22TQG3HTWLHWNPFFU6IZW6L2SQJR2JUV7TQDLGXZ2ISZUKZRGPSAWD3ZSFIY2PVECR3C
-#\\\|OY6SRMLN644SWW2OGIATCLLMNQJTUPHKGBXDSVJKDZGKIUTONUC \ / AMOS7 \ YOURUM ::
-#\[7]UR44SVDF634MBO2H73IVPLZFPWJ4PHROP5DZH66DSSH45DM7NCAY 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,.,.,,..,,..,,.,,...,.,.,,.,,,..,.,.,...,..,,..,,.,.,.,,,,,.,.,,,
+#DLAUZ5PI2QJ2P6J6GFBVI27OBAY4NHGJPINOOMNLDQUIPCLRLZ6VI3IAAPRSQPCLJCXWNXWUHSED4
+#\\\|VCFWOESDQUZEEOMB3FYOIY26OOD5HJ7XEFKIGJ4FRESNNCHAZ7B \ / AMOS7 \ YOURUM ::
+#\[7]CTN722ASD5YU4F4I3U5DIRGJPEMOAYFE43YW4E2M32FGS2HLJSDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

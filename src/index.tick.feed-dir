@@ -13,7 +13,7 @@ if ( not defined $file ) {
     delete <index.jobs>->{$job_id};
     my $total = $job->{'total'};
     if ( $job->{'rebalance-later'} ) {
-        delete <index.cfg.rebalance_deferred>;
+        delete <index.state.rebalance_deferred>;
         <[index.rebalance]>;
     }
     <[base.log]>->( 1, "index feed-dir complete [ $total files ]" );
@@ -28,8 +28,8 @@ my $ok = <[index.feed.file]>->($file);
 <[base.log]>->( 1, "index feed skipped [ $file ]" ) if not $ok;
 $job->{'done'}++;
 
-#,,.,,...,.,.,.,,,.,,,...,.,.,,..,,..,...,..,,..,,...,...,,.,,,,.,,,,,...,.,,,
-#KPBSBQQKHUPOL2BW655SDJN734VMQJATCJHKWCF3WSEDEWYUIUHWD7M4MXYIKYOW2V7FEYIMDKORG
-#\\\|LTKRNZTNA657BXRJWGMCZ3MKQQW7EL2PCORDWYGYJTFTYSKBX6Z \ / AMOS7 \ YOURUM ::
-#\[7]MHNKMZTGLIUV6TNONCQKGSJ47ADWGUBKP2EFMHKD6XINTJCOXCAY 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,...,..,,.,.,,,,,..,,,,.,...,,,.,..,,...,...,..,,,,,,..,,,,,,,,.,
+#DGUHPNO4SSC2YY2YFQ4K4W2LPYACC3K7POW2WWKTOW3OMH42PBZKSPN3M3CVNIXZEQ2A7I5VPDM76
+#\\\|ATLBGXGPKMM6ZCNM2RRILOBEYPBYR2EMSIN7Q667H4NDEGW6ZRH \ / AMOS7 \ YOURUM ::
+#\[7]PGJ7D6BAWI3IC2TZNQLIJS6LNMNCCIDDRGWRW3WN6WCLDBVWPKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

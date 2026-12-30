@@ -19,7 +19,7 @@ if ( $http_host =~ m|^\d{3}$| ) {    ##  numerical HTTP error code  ##
 }
 
 my $http_uri = $session->{'http'}{'request'}{'uri'};
-my $base_dir = <httpd.cfg.hostnames>->{$http_host};
+my $base_dir = <httpd.state.hostnames>->{$http_host};
 
 my $file_path;
 
@@ -140,8 +140,8 @@ if ( defined $http_host and defined $base_dir ) {
 return <[httpd.send_error_page]>->( $id, 404 )         ## 'Not Found'
     if not defined $file_path or !-f $file_path;
 
-#,,,.,,,.,.,.,,,.,...,..,,.,,,,..,.,,,,,.,.,.,..,,...,...,,.,,,,,,,.,,...,,,,,
-#FKEOGLOR6CSWK55RI3TJPHN65S7MB3JMXSQ2DXAQZPK6FPKBW6HD3XDVRTEYBQE7WVBWICIQ26L7E
-#\\\|24YMR37GRMUK6AQUH6MFPWIJL2A3266QPC2EL7NKTIZNHXGGU4P \ / AMOS7 \ YOURUM ::
-#\[7]G5FTFWQQ54PDSG5MHO3IVDGQ225M2Y27VFUEYS3HWAOZF75YMGDQ 7  DATA SIGNATURE ::
+#,,,,,,,,,...,.,,,,,,,,.,,,,.,.,.,.,.,.,,,..,,..,,...,...,,..,.,.,...,,..,,,,,
+#ULIUAVWV5ZHE3PIQEGIO4A6REJBUEQC5IIZPARRDTWDN7JGOKOMETGE54FBKTKDMFMWKBBR2T2E4K
+#\\\|EICJNPQNKZ6ULEWFIJVIBOMUQ764COVN7U6NDPDIKI5LT6WWWB5 \ / AMOS7 \ YOURUM ::
+#\[7]K3P3QRJSVDMOSKCKPKFGW3PMEVNSCT6R7DXCSXUBSPSANLWOOKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

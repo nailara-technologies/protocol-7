@@ -1,0 +1,93 @@
+ .:[ tts interval rhythms ]:.
+
+base.interval.cfg.type.tts-avatar-render.start  = 2.1
+base.interval.cfg.type.tts-avatar-render.factor = 1.3
+base.interval.cfg.type.tts-avatar-render.cap    = 34
+base.interval.cfg.type.tts-avatar-score.start   = 1.3
+base.interval.cfg.type.tts-avatar-score.factor  = 1.2
+base.interval.cfg.type.tts-avatar-score.cap     = 13
+base.interval.cfg.type.tts-avatar-retry.start   = 13
+base.interval.cfg.type.tts-avatar-retry.factor  = 1.6
+base.interval.cfg.type.tts-avatar-retry.cap     = 390
+## a job without reply : long enough for a cold vision model load ##
+base.interval.cfg.type.tts-avatar-expire.start  = 260
+base.interval.cfg.type.tts-avatar-expire.factor = 1.3
+base.interval.cfg.type.tts-avatar-expire.cap    = 780
+base.interval.cfg.type.tts-avatar-render-stale.start  = 1560
+base.interval.cfg.type.tts-avatar-render-stale.factor = 1.3
+base.interval.cfg.type.tts-avatar-render-stale.cap    = 3120
+base.interval.cfg.type.tts-prerender-idle.minutes = 13
+base.interval.cfg.type.tts-idle-release.minutes   = 13
+base.interval.cfg.type.tts-target-lease.start      = 5.5
+base.interval.cfg.type.tts-target-lease.factor     = 1.3
+base.interval.cfg.type.tts-target-lease.cap        = 13
+## seconds-scale : the unclaimed wait and the claim renewal rhythm ##
+base.interval.cfg.type.tts-speaker-claim.start  = 3.4
+base.interval.cfg.type.tts-speaker-claim.factor = 1.3
+base.interval.cfg.type.tts-speaker-claim.cap    = 13
+base.interval.cfg.type.tts-presence-retry.start    = 1.3
+base.interval.cfg.type.tts-presence-retry.factor   = 1.3
+base.interval.cfg.type.tts-presence-retry.cap      = 13
+## a target request nobody leases : the wait bound before local or a ##
+## refusal                                                           ##
+base.interval.cfg.type.tts-target-wait.start       = 13
+base.interval.cfg.type.tts-target-wait.factor      = 1.3
+base.interval.cfg.type.tts-target-wait.cap         = 34
+## cube session liveness of local presences : a slow check, the speak path ##
+## asks at once when it picks another session's presence                   ##
+base.interval.cfg.type.tts-presence-liveness.start  = 21
+base.interval.cfg.type.tts-presence-liveness.factor = 1.3
+base.interval.cfg.type.tts-presence-liveness.cap    = 89
+## below the 780 s on-demand timeout : the wake keeps a held user-blocking ##
+## entry alive                                                             ##
+base.interval.cfg.type.tts-quiet-wake.start       = 89
+base.interval.cfg.type.tts-quiet-wake.factor      = 1.3
+base.interval.cfg.type.tts-quiet-wake.cap         = 390
+base.interval.cfg.type.tts-shared-release.start   = 34
+base.interval.cfg.type.tts-shared-release.factor  = 1.3
+base.interval.cfg.type.tts-shared-release.cap     = 89
+base.interval.cfg.type.tts-lease-retry.start      = 13
+base.interval.cfg.type.tts-lease-retry.factor     = 1.6
+base.interval.cfg.type.tts-lease-retry.cap        = 390
+base.interval.cfg.type.tts-share-wait.start       = 5.5
+base.interval.cfg.type.tts-share-wait.factor      = 1.3
+base.interval.cfg.type.tts-share-wait.cap         = 13
+base.interval.cfg.type.tts-lease-renew.start      = 7
+base.interval.cfg.type.tts-lease-renew.factor     = 1.2
+base.interval.cfg.type.tts-lease-renew.cap        = 13
+base.interval.cfg.type.tts-server-start.start     = 0.55
+base.interval.cfg.type.tts-server-start.factor    = 1.3
+base.interval.cfg.type.tts-server-start.cap       = 5
+base.interval.cfg.type.tts-server-stop.start      = 1.3
+base.interval.cfg.type.tts-server-stop.factor     = 1.6
+base.interval.cfg.type.tts-server-stop.cap        = 8
+base.interval.cfg.type.tts-server-reap.start      = 0.34
+base.interval.cfg.type.tts-server-reap.factor     = 1.6
+base.interval.cfg.type.tts-server-reap.cap        = 5
+base.interval.cfg.type.tts-cpu-stop.start     = 0.34
+base.interval.cfg.type.tts-cpu-stop.factor    = 1.7
+base.interval.cfg.type.tts-cpu-stop.cap       = 3
+base.interval.cfg.type.tts-cpu-reap.start     = 0.21
+base.interval.cfg.type.tts-cpu-reap.factor    = 1.7
+base.interval.cfg.type.tts-cpu-reap.cap       = 3
+base.interval.cfg.type.tts-player-stop.start  = 0.13
+base.interval.cfg.type.tts-player-stop.factor = 1.7
+base.interval.cfg.type.tts-player-stop.cap    = 2
+base.interval.cfg.type.tts-player-reap.start  = 0.21
+base.interval.cfg.type.tts-player-reap.factor = 1.7
+base.interval.cfg.type.tts-player-reap.cap    = 3
+base.interval.cfg.type.tts-player-stream.start      = 0.089
+base.interval.cfg.type.tts-player-stream.factor     = 1.01
+base.interval.cfg.type.tts-player-stream.cap        = 0.13
+base.interval.cfg.type.tts-player-stream.cap_jitter = 0.013
+base.interval.cfg.type.tts-player-pos.start         = 0.021
+base.interval.cfg.type.tts-player-pos.factor        = 1.01
+base.interval.cfg.type.tts-player-pos.cap           = 0.13
+base.interval.cfg.type.tts-player-hold.minutes      = 13
+base.interval.cfg.type.tts-player-hold.jitter       = 0.05
+
+#,,,,,.,,,,,.,.,,,.,,,...,,,.,..,,.,.,.,,,..,,..,,...,...,.,.,,.,,,.,,,,.,,,.,
+#K7IT5VC7JCWGCZR4FJFZJ7YTHWRSKAGYN6E6P2EUDBZ4JTV3FFW4D27MJEBEDE2ABTZXP3P4ZCVUA
+#\\\|3SHIXMKM2DYONCYM235K33IV6BXXEALFTVMVQYQKCSYE7TKITSX \ / AMOS7 \ YOURUM ::
+#\[7]NXFITJZEA2TONYFQM37NDNJSRBG35K7M6JBK7YVBD5EQNJ2RYQBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

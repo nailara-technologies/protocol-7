@@ -180,8 +180,8 @@ if ( $is_valid and not $footer_data->{'needs_separator_endline'} ) {
 ## which happens before this point. register a missing key as its own named
 ## error case rather than letting the sign machinery discover it deep inside
 ## the iteration loop and cascade into unrelated-looking warnings
-my $agent_signing = ( defined <sourcecode.cfg.sign_agent_socket>
-        and length <sourcecode.cfg.sign_agent_socket> ) ? TRUE : FALSE;
+my $agent_signing = ( defined <sourcecode.state.sign_agent_socket>
+        and length <sourcecode.state.sign_agent_socket> ) ? TRUE : FALSE;
 
 my $sign_key_name = <[crypt.C25519.key_vars]>->{'key_name'};
 return {
@@ -288,8 +288,8 @@ return {
     'body-length' => $body_only_length
     }
 
-#,,,.,...,,,.,,,.,,..,...,.,,,,.,,,.,,,,.,,.,,..,,...,...,.,.,.,.,,,,,.,.,,,.,
-#HHSUE2TZIY3JTP2TPBHNI2OXDJLAQ3SR3SA255JAAPR2T63MPBSC4RANTOZ2YFOJE2TCKL3N2ANLM
-#\\\|Q7OOEXNSC65EWI6NKZ77K4TKBFLNCS256RYV3CIYF4FUMM4WGNO \ / AMOS7 \ YOURUM ::
-#\[7]QC4FQ5SPB2ST3OIWUIUXJRJQW6UAHXKMU5LURY632FBWDG7TFWDY 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,,..,.,.,,,.,,,.,,,.,..,,,,.,..,,..,,...,...,,.,,,,.,.,.,,,,,,.,,
+#EPATALWNKJZNN6IFDPY5G34BIYLPRILOSQC73GRWJNW47TGJSMEWURA6WEYMHOFVASVR5JSUJ4F7K
+#\\\|7YNMIASYURMRN457FYGIWO2L57WJ23N6SVDZLH3YEWOF2RM2CK5 \ / AMOS7 \ YOURUM ::
+#\[7]5SAER2IRLIL7DDLKRCRHVSUVKKOUTA4MCWQS4EBHTV3NKCOCGUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

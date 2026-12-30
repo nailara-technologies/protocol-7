@@ -31,7 +31,7 @@ my $site_dir  = <httpd.site_dir>;
     ->( 1, "[%s] serve_static : request : '%s'", $session_id, $path );
 
 # Build full file path - look up hostname in hostnames hash to get directory
-my $base_dir = <httpd.cfg.hostnames>->{$http_host};
+my $base_dir = <httpd.state.hostnames>->{$http_host};
 <[base.logs]>->(
     2,
     "[%s] : http_host='%s', base_dir='%s' [defined=%s], path='%s'",
@@ -356,8 +356,8 @@ return <[httpd.download_init]>->(
     }
 );
 
-#,,.,,...,.,,,...,.,,,,..,,..,.,,,..,,,,.,,..,..,,...,...,,..,.,,,.,.,.,.,..,,
-#6QXJ6YUGRCPFRZHGXTHGRH3AOEILAHKJ5LDQ7YQJYZPG6GHZG2WPZAU2XVKUO4EKRGT6CFT3K4AME
-#\\\|M4272TF4ATLCII3LQ6LNUNKXNNJQK4TIYQ3ZH2Z6EVNVFNESFC6 \ / AMOS7 \ YOURUM ::
-#\[7]G3PCDNFIEOLFCVXHACHPCSHQ4TRMTQDBCWZXIKYPHKIAIDUZE2BI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,.,,.,.,...,,,.,.,.,.,,,,,,,.,.,..,,...,...,,..,..,,.,.,,.,,..,,
+#AGQHV3UL75UYL6Y5AVNQZTBRYQNMI4WU6Q2VKAYFEMWPKQLF6RJXFD2MKLVCX4I7IGW45WNTJ4BIO
+#\\\|KY2VUYMFFJHZX546XYO357Z2XDGYGYJAJVZAYGQO5BGWL3QRU52 \ / AMOS7 \ YOURUM ::
+#\[7]VGXQ46PXC4QUJ6DK5PG4ZG4IMXUXVF3MT3YYC5UMMT6BEUFDDMCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

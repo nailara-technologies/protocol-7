@@ -26,6 +26,7 @@ my @zenki = grep {length} split m|\s+|, $list;
 return { 'mode' => qw| false |, 'data' => 'empty zenki list' }
     if not scalar @zenki;
 
+## intentional config override : set-zenki command ##
 <models.cfg.task_zenka> = join ' ', @zenki;
 
 ## sources remembered under the old list must not poison new routing ##
@@ -46,8 +47,8 @@ return {
     $armed ? 'armed' : 'local only, nothing armed'
 };
 
-#,,,,,...,,,,,,.,,.,,,.,.,,..,,,.,,..,,,,,.,,,.,.,...,...,,..,...,,,.,,..,,..,
-#JVSUINHFF3RQ54RXL4EP4RUJKKA22RHORWVH2PYLMTIUTLT5PM7HXYJQOF725QTBOPUICYMV52VMA
-#\\\|FSC3UVKD3KU3AL2O6ZYHJHCG6HAGCKJXIAX3OW35VPCATYXNIMG \ / AMOS7 \ YOURUM ::
-#\[7]TMC6TSQIPQNGTXXEICQAF6XLMLVKK6RVCPFAZ25ND7NITAKA5ABI 7  DATA SIGNATURE ::
+#,,..,.,,,..,,,,,,,.,,,,,,.,.,.,,,,,.,...,,.,,.,.,...,..,,...,.,.,.,.,,..,.,.,
+#FZ2AB4DRB7SIVZXGPJQC5K4TEPAXG2DPQL3YRZHS7YGHRK4QLBOEB2HW6G4WE2OZLL3ORJHYQP56G
+#\\\|R5QFUPZMTGSDUERHACMUABWLTTQ3FSPXCYRSPRLUIUACLCUGAGI \ / AMOS7 \ YOURUM ::
+#\[7]MNOMV5ZRH4YSAYRKJO7AE2LKCFWI7CN6ZIC6ZM5UUHL3XRC45MCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

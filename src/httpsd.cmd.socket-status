@@ -4,8 +4,9 @@
 # descr = report SSL socket status and certificate availability
 # return = { mode => 'true'|'false', data => status_information }
 
-my $cert_file = <httpsd.cfg.certificate_path>;
-my $key_file  = <httpsd.cfg.key_path>;
+my $cert_file = <httpsd.state.certificate_path>
+    // <httpsd.cfg.certificate_path>;
+my $key_file = <httpsd.state.key_path> // <httpsd.cfg.key_path>;
 
 ## check if socket has been created and is listening
 my $socket_created = defined <httpsd.sock> && fileno(<httpsd.sock>);
@@ -50,8 +51,8 @@ if ($socket_created) {
 
 0;
 
-#,,,,,.,.,,,.,,.,,,,,,.,.,,..,..,,.,,,,,.,,,,,..,,...,..,,...,...,...,,.,,,.,,
-#CQEZNCTQPUOCHZNVHASTX4KG4YIYZP5YNNQYTDWIAJAXC54JXO74LTNWLCXFA6RNPKRGTX3BWKJFU
-#\\\|V5CL5NKVCF2SZNV6XEHSTXJG4C6PTXOYMXNYOO2253JI7E7HXGC \ / AMOS7 \ YOURUM ::
-#\[7]JDSNNL5AG6KTIVEYSH4G66O5M4Y6B37RYJ4NUF5ST35X7NXSFWBI 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,,.,,,.,...,,,,,,.,,..,,...,.,,,..,,...,...,.,,,.,,,,,.,,,.,,,,,
+#2DREJ7TQA23S4HRDQU7VCAB4CECFFBN5GZCCTJJUR7UQGIPM4O4FK7W7XKSUMUKQAUWNSLF6VEK5K
+#\\\|B5UDUGLZJH5GBGGXMPM4DE3FAFWQDV72CIZNRAA4CATRECNOHBN \ / AMOS7 \ YOURUM ::
+#\[7]YBDRFH2M6P6M34B5DLYNQRZDCUYMLGBU6FHZTJQUJTRYXWPTNUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

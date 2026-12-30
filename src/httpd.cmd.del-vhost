@@ -122,12 +122,12 @@ if ( defined $vhost_id && exists <httpd.vhosts.registry>->{$vhost_id} ) {
     push @actions, qw| registry_removed |;
 }
 
-## Step 3: Remove from httpd.cfg.hostnames
-if ( exists <httpd.cfg.hostnames>->{$domain} ) {
+## Step 3: Remove from httpd.state.hostnames
+if ( exists <httpd.state.hostnames>->{$domain} ) {
     <[base.logs]>
         ->( 2, 'removing from hostname configuration : %s', $domain );
 
-    delete <httpd.cfg.hostnames>->{$domain};
+    delete <httpd.state.hostnames>->{$domain};
 
     push @actions, qw| hostname_removed |;
 }
@@ -166,8 +166,8 @@ return $result;
 
 0;
 
-#,,.,,,,,,,,,,.,,,..,,.,.,...,,..,.,.,,.,,,,,,..,,...,...,,,,,,,,,,.,,..,,.,,,
-#XHISEGHY633EB7LANHIPHXJVV4US3XDDLUKXT5WRJWOE7CCLB4LTII6KD5CO2QWO2P5H6NZD2UZYM
-#\\\|WTRCJUOC3VYCSDEWLEN5SFODCDPHZU53MB36VVPCJUIQH3O234E \ / AMOS7 \ YOURUM ::
-#\[7]IEDDKRK7N3YFMBIRA3FOVBGAWR4QURWQFE7XMC62QSMJWEBSAKBY 7  DATA SIGNATURE ::
+#,,,.,...,.,.,..,,.,.,,..,,.,,,,,,...,.,.,,,.,..,,...,...,...,...,,,,,..,,..,,
+#RHH5COBLJDCMGTXXAZBCCIHLAWYK6GVNQGHGHXNOOA3OAZ6SEBAYK7HYMRYHJ2HGOJMQQZTSFHU72
+#\\\|JUNSCRXZNBDWO4TO4R73OSMTSABCGHMXPVHXHVAVFJ57VSEXSMF \ / AMOS7 \ YOURUM ::
+#\[7]ACDJYKNTRBB4GVAUQ6YFC2H7IWEJHTT3JDZKDJYCJRT4LW6HCIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
