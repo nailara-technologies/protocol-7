@@ -1,0 +1,64 @@
+## backup profile : a development host where Taeki, claude and kimi work    ##
+## included from the private host config with 'profile = dev-host' -- holds ##
+## sets only : source, holders, rates and keys stay in ~/.n/backup/config   ##
+
+## private notes : Taeki-private context, outside the repo ##
+set.memory  = ~/.n/private-notes
+skip.memory = *.tmp.*
+skip.memory = *.swp
+
+## logins of the model tools ##
+set.logins  = ~/.claude/.credentials.json
+set.logins  = ~/.kimi-code/credentials
+set.logins  = ~/.kimi-code/oauth
+set.logins  = ~/.kimi/credentials
+skip.logins = *.tmp.*
+skip.logins = *.lock
+
+## the chats : growing files are taken every few minutes, whole lines ##
+set.claude  = ~/.claude/projects
+set.claude  = ~/.claude/history.jsonl
+set.claude  = ~/.claude/sessions
+set.claude  = ~/.claude/jobs
+set.claude  = ~/.claude/file-history
+set.claude  = ~/.claude/paste-cache
+set.claude  = ~/.claude/skills
+set.claude  = ~/.claude/state
+set.claude  = ~/.claude/settings.json
+set.claude  = ~/.claude/settings.local.json
+set.claude  = ~/.claude.json
+skip.claude = *.tmp.*
+skip.claude = *.lock
+grow.claude = 377
+
+set.kimi    = ~/.kimi-code/sessions
+set.kimi    = ~/.kimi-code/database
+set.kimi    = ~/.kimi-code/user-history
+set.kimi    = ~/.kimi-code/file-history
+set.kimi    = ~/.kimi-code/session_index.jsonl
+set.kimi    = ~/.kimi-code/projects.json
+set.kimi    = ~/.kimi-code/workspaces.json
+set.kimi    = ~/.kimi-code/config.toml
+set.kimi    = ~/.kimi-code/mcp.json
+set.kimi    = ~/.kimi/sessions
+set.kimi    = ~/.kimi/plans
+set.kimi    = ~/.kimi/user-history
+set.kimi    = ~/.kimi/config.toml
+set.kimi    = ~/.kimi/kimi.json
+set.kimi    = ~/.kimi/mcp.json
+skip.kimi   = *.tmp.*
+skip.kimi   = *.lock
+skip.kimi   = *-wal
+skip.kimi   = *-shm
+grow.kimi   = 377
+
+## the workbench zenka : briefs, reports, scratch of users and models ##
+set.workbench  = /var/protocol-7/workbench
+skip.workbench = *.tmp.*
+skip.workbench = *.swp
+
+#,,.,,.,,,...,.,,,..,,.,,,.,,,.,.,,,,,...,...,..,,...,...,...,..,,.,,,.,,,.,,,
+#CUXM5G3UXSTPVIBAEQE4VKIZRSGG2EX6X3HC4XUKIFC357VIXYVT5CNIRFUKAJ5J23BFKRKCSA6SM
+#\\\|FB2VBJA3NDHFJIZPJRBR3IXEQPMJ3Y743JR73JOL5U4F26VUPBO \ / AMOS7 \ YOURUM ::
+#\[7]N72OXYY35U66AEA5SSQFTMMNIKETLJAK7EO3KAZU6VUAZD6Q7IAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

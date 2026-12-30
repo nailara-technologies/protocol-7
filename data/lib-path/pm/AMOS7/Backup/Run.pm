@@ -19,7 +19,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.MXMVXXI |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.E433ARY |;
 
 @EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
     restore_pieces
@@ -57,6 +57,39 @@ my $NAME_RE = qr{[a-z][a-z0-9-]{0,31}};
 
 ##[ SET-UP ]##################################################################
 
+## 'profile = <name>' : the lines of cfg/backup/profiles/<name> take its ##
+## place. a profile holds set \ skip \ grow \ settle only -- source,     ##
+## holders, rates and keys stay in the private host config               ##
+sub _profiles_expand {
+    my $text = shift;
+    my $file = __FILE__;
+    ## loaded through a relative path ##
+    $file = "./$file" if $file !~ m|\A/|;
+    my $root = $ENV{'P7_ROOT'}
+        // ( $file =~ s{/data/lib-path/pm/AMOS7/Backup/Run\.pm\z}{}r );
+    my @out;
+    foreach my $line ( split m|\n|, $text ) {
+        my ($name)
+            = $line =~ m|^\s*profile\s*=\s*([a-z0-9][a-z0-9-]{0,63})\s*$|
+            or do { push @out, $line; next };
+        my $profile = read_file("$root/cfg/backup/profiles/$name")
+            // refuse( 'backup profile not found [ %s ]', $name );
+        foreach my $entry ( split m|\n|, $profile ) {
+            last if $entry =~ m|^#[,.]{20}|;     ## the signature block ##
+            next if $entry =~ m{^\s*(?:#|\z)};
+            refuse(
+                'backup profile %s : only set \ skip \ grow \ settle [ %s ]',
+                $name,
+                $entry
+                )
+                if $entry
+                !~ m{^\s*(?:set|skip|grow)\.[a-z0-9._-]+\s*=|^\s*settle\s*=};
+            push @out, $entry;
+        }
+    }
+    return join "\n", @out;
+}
+
 ## '<key> = <value>' lines. set.<name> and skip.<name> may repeat ##
 sub config_read {
     my ( $dir, $home ) = @ARG;
@@ -70,6 +103,7 @@ sub config_read {
         'settle' => 21,
         'grow'   => {}
     );
+    $text = _profiles_expand($text);
     my $line_no = 0;
     my ( %only, %after, %rate );
     foreach my $line ( split m|\n|, $text ) {
@@ -1324,8 +1358,8 @@ sub restore_pieces {
 
 1;
 
-#,,.,,,.,,...,,..,,,.,.,.,...,.,.,,..,..,,.,,,..,,...,...,.,,,,..,.,.,...,,.,,
-#TYQLCP6WIWHVK4W27P462IHHCW7VUIYL6RHWUCD5XZVVIUX65YI3GSJWHZ6REA5IKBEZH5QO5GO6C
-#\\\|GQQ76G2RSGI6RYP2OZGL2A55QQV4U46IPBQOUR2TXHGTGRU3WBF \ / AMOS7 \ YOURUM ::
-#\[7]QG76DGG3E3URITHYIPFHKO6JA4KWDGEQXF7X44FBSVA3YEEWNEBY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,...,..,,..,,..,,,..,.,.,,.,,.,,,..,,...,..,,.,,,,.,,.,.,,.,,,.,,
+#RDIXIYFJNN45S66KCSQWUSLUPTAGN2T4PGPZ5432OALOVJCYEDTSFUA45R3QYVRXX2T26K3WGMQIQ
+#\\\|FZVCKJ2O7SZFJQ3CMCHZ2NUNT4XIQ42DRJRPXYZ5FX7KEG4ESV4 \ / AMOS7 \ YOURUM ::
+#\[7]YGZX7UOFMDZQZ6WCNUUX3GWE6ZE5XJ2JZ2KTZXHZRW37KHXWWKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
