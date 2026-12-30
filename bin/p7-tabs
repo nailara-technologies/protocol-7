@@ -1,0 +1,101 @@
+#!/usr/bin/env perl
+
+use v5.32.0;
+use utf8;
+use strict;
+use English;
+use warnings;
+
+## p7-tabs : the tmux session for working on protocol-7 : claude, nshell,  ##
+## the console log and the sign agent, one tab each. joins it when it runs ##
+## already, a tab that was closed is opened again, open ones stay as they  ##
+## are                                                                     ##
+
+use FindBin qw| $RealBin |;
+use Cwd     qw| abs_path |;
+
+my $session = 'claude';
+my $project = abs_path("$RealBin/..");
+my @tmux    = ('tmux');
+push @tmux, '-L', $ENV{'P7_TABS_SOCKET'}    ## tests : a server of its own ##
+    if length( $ENV{'P7_TABS_SOCKET'} // '' );
+
+my $join = 1;
+if ( @ARGV == 1 and $ARGV[0] =~ m|^--?no-join$| ) {
+    $join = 0;
+} elsif (@ARGV) {
+    print STDERR <<"USAGE";
+: p7-tabs : claude, nshell, console log and sign agent in one tmux session
+
+  p7-tabs [ -no-join ]
+
+  -no-join   open what is missing, stay in this terminal
+USAGE
+    exit 2;
+}
+
+## the newest console log, its name is the cube socket's ##
+my ($log) = sort { -M $a <=> -M $b } glob '/run/.7/STDOUT/*';
+my @tabs = (
+    ## the list to choose from : the last one may go on on another host ##
+    [ 'claude', 'claude --resume' ],
+    [ 'nshell', 'p7-nshell' ],
+    [   'log',
+        defined $log
+        ? "tail -F $log"
+        : 'echo ": no console log, is protocol-7 running \?"'
+    ],
+    [ 'sign', 'bin/p7-sign-agent' ],
+);
+
+## the output lines of a tmux command, undef when it failed ##
+sub ask {
+    my $pid = open( my $fh, '-|' ) // die ": p7-tabs : no fork : $OS_ERROR\n";
+    if ( not $pid ) {
+        open STDERR, '>', '/dev/null';
+        exec @tmux, @ARG or CORE::exit(127);
+    }
+    chomp( my @lines = <$fh> );
+    return close $fh ? \@lines : undef;
+}
+
+sub run {
+    system( @tmux, @ARG ) == 0
+        or die ": p7-tabs : tmux $ARG[0] failed\n";
+    return;
+}
+
+my $names = ask( 'list-windows', '-t', "=$session", '-F', '#W' );
+my %open  = map { $ARG => 1 } @{ $names // [] };
+my $base;
+foreach my $at ( 0 .. $#tabs ) {
+    my ( $name, $command ) = $tabs[$at]->@*;
+    next if $open{$name};
+    my @as = ( '-d', '-P', '-F', '#{pane_id}', '-n', $name, '-c', $project );
+    my $pane;
+    if ( not defined $names ) {
+        $pane  = ask( 'new-session', '-s', $session, @as );
+        $names = [$name] if defined $pane;
+    } else {
+        $base //= ( ask( 'show-options', '-gv', 'base-index' ) // [0] )->[0];
+        my $place = $base + $at;
+        ## its own place, behind the others when that is taken ##
+        $pane = ask( 'new-window', '-t', "=$session:$place", @as )
+            // ask( 'new-window', '-t', "=$session:", @as );
+    }
+    die ": p7-tabs : tab $name did not open\n" if not defined $pane;
+    run( 'send-keys', '-t', $pane->[0], "clear; $command", 'Enter' );
+    print ": opened $name\n";
+}
+
+exit 0 if not $join;
+run( 'select-window', '-t', "=$session:claude" );
+exec @tmux, length( $ENV{'TMUX'} // '' ) ? 'switch-client' : 'attach-session',
+    '-t', "=$session"
+    or die ": p7-tabs : no tmux : $OS_ERROR\n";
+
+#,,,.,.,,,.,,,.,,,,.,,.,.,,,,,,,,,..,,,,,,.,,,..,,...,...,...,...,..,,.,.,,.,,
+#RKP7GE6BFAHWWES7GOR5MUWC6CCUTSAGX3AUXMDMHLRIWYPIRHVBDRXIJ3QLKFGRC4DY3V652YGWO
+#\\\|7UHNVFTP6OQCUC3ACV65G7ZNO3SINGDTPVNVQ2BFK52V5NXYKXX \ / AMOS7 \ YOURUM ::
+#\[7]CPWRJ2L26TJ5X3FLGD2V33TIRIZKCFKZZKCFWHTXUR3EUCFRQ6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
