@@ -613,9 +613,33 @@ EOT
     ok( $g->{'holder.wide'} eq 'catching-up-' . ( $n + 1 ),
         'a long fill stops when its time is over and says how much is left' );
     delete $c->{'line_time'};
-    $g = backup_pass( $c, $signer );
+
+    ## what was confirmed is not asked for again, the rest still goes ##
+    my ( $asked, $broken ) = ( 0, 0 );
+    {
+        no warnings qw| redefine |;
+        my $put = \&AMOS7::Backup::Run::holder_put;
+        local *AMOS7::Backup::Run::holder_put = sub {
+            die "line lost\n" if $_[1] ne 'extra' and $broken++ == 1;
+            return $put->(@_);
+        };
+        $g = backup_pass( $c, $signer );
+        ok( $g->{'holder.wide'} eq 'failing', 'a fill breaks off' );
+    }
+    my $noted = () = get("$c->{'dir'}/filling/wide") =~ m|/|g;
+    ok( $noted >= 1 && $noted < $n + 1, 'what arrived is noted' );
+    {
+        no warnings qw| redefine |;
+        my $have = \&AMOS7::Backup::Run::holder_have;
+        local *AMOS7::Backup::Run::holder_have
+            = sub { $asked++; return $have->(@_) };
+        $c->{'audit_every'} = 1e11;
+        $g = backup_pass( $c, $signer );
+    }
     ok( $g->{'holder.wide'} eq 'present' && $gcount->('wide') == $n,
         'and goes on in the next pass' );
+    ok( $asked <= $n + 1 - $noted, 'confirmed pieces are not asked again' );
+    ok( !-e "$c->{'dir'}/filling/wide", 'a filled holder needs no notes' );
 
     ## packed bytes that lie about their size ##
     my $bomb = AMOS7::Backup::Run::_zlib( \( 'x' x ( 70 * 1024 * 1024 ) ) );
@@ -1175,8 +1199,8 @@ ok( $CHILD_ERROR >> 8 == 2, 'an unknown command is an error' );
 say "backup run tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,..,,..,,..,,,.,,.,,.,.,,.,,,..,.,.,..,,..,,...,.,.,,..,,..,,,,,,.,,..,,
-#W3SWQERSUIRMBG4QINY5JXG6IEMYP6A62SRZDHHM5K7LH4T7FXR4NTZTK3VMI3LW3UHSPG45C6CI4
-#\\\|ZCOXQXYD2FIOHUHZDMGA3D5PDHH3KRCPUVSMS3LG5TY7AUHYEDV \ / AMOS7 \ YOURUM ::
-#\[7]H54D6MNP6LBOF7EIO7AA5I73CLYUQJDZED2NNXJLMDI57SH53WBI 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,.,.,,,,,,..,,,.,...,,.,,,..,..,,..,,...,...,..,,.,.,.,,,,,,,...,
+#3RPQY2M6MJY5M62HNXGV4RDSTF3ZIPNKNESEG7CNB4IDBTW6MRCYNL4OLZSTSHLZNQ3CCBPBHU7XA
+#\\\|XOW7EWM4TUEWHMQ4ZURP4A2FPE4YD6WM2FE7C4DP3GWDDG7VK7V \ / AMOS7 \ YOURUM ::
+#\[7]ZLMLYV4FSNFDAKGYYN5NVBILJD3XIWTYXGATV6N6EIKSDW3ASSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

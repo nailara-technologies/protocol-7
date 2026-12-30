@@ -19,7 +19,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.E433ARY |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.KHU6LOI |;
 
 @EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
     restore_pieces
@@ -805,6 +805,31 @@ sub _filled {
     return \%sets;
 }
 
+## what a holder confirmed while it is being filled : asked again in every ##
+## pass, those questions alone would use up its time on a slow line        ##
+sub _confirmed {
+    my ( $cfg, $name ) = @ARG;
+    my $path = "$cfg->{'dir'}/filling/$name";
+    my ( $id, @have ) = split m|\n|, read_file($path) // '';
+    return { map { $ARG => TRUE } @have }
+        if ( $id // '' ) eq $cfg->{'holder'}{$name}{'id'};
+    unlink $path;    ## none yet, or of another holder of that name ##
+    return {};
+}
+
+sub _confirm {
+    my ( $cfg, $name, $piece ) = @ARG;
+    my $dir = "$cfg->{'dir'}/filling";
+    mkdir $dir, 0700 if not -d $dir;
+    my $new = -s "$dir/$name" ? FALSE : TRUE;
+    open( my $fh, '>>', "$dir/$name" )
+        or refuse( 'cannot write %s : %s', "$dir/$name", $OS_ERROR );
+    print {$fh} "$cfg->{'holder'}{$name}{'id'}\n" if $new;
+    print {$fh} "$piece\n";
+    close $fh or refuse( 'cannot write %s : %s', "$dir/$name", $OS_ERROR );
+    return;
+}
+
 sub _wants {
     my ( $cfg, $name, $set ) = @ARG;
     my $only = $cfg->{'holder'}{$name}{'sets'};
@@ -822,7 +847,10 @@ sub _start_over {
     my @names = grep {m{\A$NAME_RE\z}} readdir $dh;
     closedir $dh;
     foreach my $name (@names) {
-        if ( not $cfg->{'holder'}{$name} ) { unlink "$dir/$name"; next }
+        if ( not $cfg->{'holder'}{$name} ) {
+            unlink "$dir/$name", "$cfg->{'dir'}/filling/$name";
+            next;
+        }
         my @had = sort keys _filled( $cfg, $name )->%*;
         my @keep
             = grep { $cfg->{'set'}{$ARG} and _wants( $cfg, $name, $ARG ) }
@@ -868,13 +896,16 @@ sub _needs {
     }
     ## news first : a long fill must not hold them up ##
     my @needs;
+    my $have = @from ? _confirmed( $cfg, $holder ) : {};
     foreach
         my $from ( ( map { [ $spool, $ARG ] } holder_sets($spool) ), @from ) {
         my ( $dir, $set ) = $from->@*;
         next if not _wants( $cfg, $holder, $set );
         push @needs, map { [ $dir, $set, $ARG ] }
-            grep { not -e "$spool/$set/$ARG.$holder" }
-            holder_pieces( $dir, $set );
+            grep {
+                    not -e "$spool/$set/$ARG.$holder"
+                and not( $dir ne $spool and $have->{"$set/$ARG"} )
+            } holder_pieces( $dir, $set );
     }
     return ( \@needs, \@sets, $missing );
 }
@@ -918,9 +949,10 @@ sub _deliver {
                 if ( Time::HiRes::time() > $until ) { $left++; next }
                 my ( $dir, $set, $piece ) = $need->@*;
                 my $spooled = $dir eq $spool;
-                next
-                    if not $spooled
-                    and holder_have( $link, $set, $piece );
+                if ( not $spooled and holder_have( $link, $set, $piece ) ) {
+                    _confirm( $cfg, $name, "$set/$piece" );
+                    next;
+                }
                 my $bytes = _intact( $cfg, $dir, $set, $piece );
                 if ( not defined $bytes ) {    ## the others still go ##
                     $report->{'damaged'}++;
@@ -929,9 +961,13 @@ sub _deliver {
                 }
                 holder_put( $link, $set, $piece, \$bytes );
                 write_new_file( "$dir/$set/$piece.$name", '' ) if $spooled;
+                _confirm( $cfg, $name, "$set/$piece" ) if not $spooled;
                 $report->{'delivered'}++;
             }
-            _filled( $cfg, $name, $sets->@* ) if not $left;
+            if ( not $left ) {
+                _filled( $cfg, $name, $sets->@* );
+                unlink "$cfg->{'dir'}/filling/$name";
+            }
             _audit( $cfg, $name, $link, $report, $watch, $until )
                 if $audit and not $left;
             TRUE;
@@ -1358,8 +1394,8 @@ sub restore_pieces {
 
 1;
 
-#,,.,,,.,,,,.,...,..,,..,,..,,,..,.,.,,.,,.,,,..,,...,..,,.,,,,.,,.,.,,.,,,.,,
-#RDIXIYFJNN45S66KCSQWUSLUPTAGN2T4PGPZ5432OALOVJCYEDTSFUA45R3QYVRXX2T26K3WGMQIQ
-#\\\|FZVCKJ2O7SZFJQ3CMCHZ2NUNT4XIQ42DRJRPXYZ5FX7KEG4ESV4 \ / AMOS7 \ YOURUM ::
-#\[7]YGZX7UOFMDZQZ6WCNUUX3GWE6ZE5XJ2JZ2KTZXHZRW37KHXWWKBY 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,..,,.,.,..,,,.,,...,..,,,,,,.,.,..,,...,..,,.,,,,..,,,.,,,,,,,,,
+#5GWPVH3N3ILBOSRDAWD46KYAFRIMN6K7ERWZCHBM3UYMIY6KAMLJZUDYOSV4YRQD4WP3JWD42WYSI
+#\\\|EHOC66LK7ZKJPISEPRWLO4VQCUGO7B3EJ6L4QMDCFODHHGDIJCN \ / AMOS7 \ YOURUM ::
+#\[7]RUTBQTJOXH3YJG7P3QH3BKLZRZYBNGINCT6VQE5E4DGDXIPCXYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
