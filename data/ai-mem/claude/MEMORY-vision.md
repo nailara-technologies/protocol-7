@@ -110,8 +110,14 @@ network-as-computer, dedup-tree unification, coding-as-artform / style-philosoph
 - [origin-honeypot-1999](user-origin-honeypot-1999.md) — nailara \ damnet began 1999 as a perl honey-pot at an ISP, later a POS terminal : canary \ forensics work is core lineage
 - [claim-tracking-contradictions](project-2026-12-28-claim-tracking-contradictions.md) — story tracking on transcripts : claim lineage, mutations, contradictions per storyline flavour first
 
-#,,,,,,..,..,,.,.,,,,,,,.,...,,,.,.,,,...,,..,..,,...,...,.,.,...,,,,,,..,...,
-#6SNS3PV5JIYBZGG4S2OYF76HWPHNOPAMLCLEHMTXIPEYNG4IIRWQM5LZ57UY6WHGEVA6KR2WU2UE2
-#\\\|3UPCPMAQORUGSRUHIFSDYT6I5WQU4CHBSDUUZMELTIZJOOO77SS \ / AMOS7 \ YOURUM ::
-#\[7]WI47FDIQ237TFFFFXNHOP63LZWWS3CVD346OSPRXQ2W4R2TQOADY 7  DATA SIGNATURE ::
+## indexed 2026-12-30, had been in no index
+
+- [project-frictionless-control-zenki-vision](project-frictionless-control-zenki-vision.md) — 2026-08-16 user direction: user-edit and related zenki are becoming ZENTRAL CONTROL POINTS for the system and need to be frictionless by default ..
+- [topic-incidental-signal-channels](topic-incidental-signal-channels.md) — research direction - free/incidental information riding on serialization, sorting, alignment, and multiplexing choices ("entropic modulation") ..
+- [vision-ncode-precommit-staged-file-autofix-preview](vision-ncode-precommit-staged-file-autofix-preview.md) — the actual ncode design/implementation history lives in [[topic-ncode-pattern-learning-loop]] (self-learning regex-vs-LLM pattern pipeline, phases ..
+
+#,,,,,..,,.,.,,.,,.,.,,..,...,,.,,.,,,,.,,,,.,..,,...,...,,..,..,,,..,,.,,,,.,
+#7CIC4NMG4ARLFW4IF3IIOWVEOGRLXZ6G4F2ADAX2QNDPC6TULXHFFGTIFL4JTJDOAI2MODVHEUD4G
+#\\\|TAGSNU7QASNP2IRKX7S4ZQ5ECEGMKQBCUJLHZHN64DFMMVNLBOP \ / AMOS7 \ YOURUM ::
+#\[7]ZAMG6KSF2YPO2DFJRQ4TKTNV4E6OC7MHLSBD7KRQ3IPCV3IKPUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

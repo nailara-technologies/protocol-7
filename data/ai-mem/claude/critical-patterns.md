@@ -15,7 +15,7 @@ metadata:
 - For async chains: pass state via `reply.params`, dispatch in handler
 - Use for cube-routed commands (`v7.*`, `httpd.*`, `p7-log.*`, etc.)
 - Do NOT use for `child.*` commands (local socketpair aliases)
-- Multiline args corrupt protocol framing — base32r encode or collapse newlines
+- Multiline args corrupt protocol framing — a body goes with a trailing `+` : `p7c zenka.cmd+ key=value < file`, only key=value in front of it
 
 ## Event Timers
 - Repeating: BOTH `'interval' => N` AND `'repeat' => TRUE`
@@ -88,7 +88,7 @@ my $cmd_count = <[base.protocol-7.command.send.local]>->({
 - `file.zenka_dir.data_path` returns caller's zenka dir not Taeki's
 
 ## Config keys
-- `coding.cfg.*` / `httpd.cfg.*` keys go in `cfg/zenki/<name>/start`
+- `coding.cfg.*` / `httpd.cfg.*` keys go in `cfg/zenki/<name>/zenka.v7`
 - Never create `src/<zenka>.cfg` — loader treats it as a Perl sub
 - Never set config key to empty string
 
@@ -149,8 +149,8 @@ my $cmd_count = <[base.protocol-7.command.send.local]>->({
 ## ptd usage
 - Use `ptd` (not `ptd -c`) after writing modules — formats + checks syntax in one pass
 
-#,,,,,.,,,.,,,,,,,,.,,.,,,.,.,,..,..,,..,,...,..,,...,...,..,,...,...,.,,,,,.,
-#HSB6B5HACYSXQKIHPHMU2FULOS6VGN3QJZYOQ3OS5UGQSUOV2XVC4SVKQVQOMSDAZNZX6WR3HUOHE
-#\\\|WWR5FOQHLW5223JG7ZKQ675G4LEKK3DBV523UKMLQ2Y2542IP3I \ / AMOS7 \ YOURUM ::
-#\[7]WZQUW77LO25UGYUOWQBV3EALAEESXM4L4NUDAASWAHUWO5HUZUDY 7  DATA SIGNATURE ::
+#,,..,,.,,..,,.,,,,..,,,,,,,,,,,,,,.,,..,,,,.,..,,...,..,,,,.,,..,,,.,,..,,.,,
+#Z3OTB6SLDGZXA4GN6GWSH6BUBWHANQEEPPPZZPASW5R7FADAZRE3MOYPXI22WYGHLIOQU4ZHRAMKS
+#\\\|W22KN2KTZ5BZWYWLIU4XSZIIOKFM6CHWYRDXUG57IJNMLN4MHTI \ / AMOS7 \ YOURUM ::
+#\[7]UAJ2WKPXYGJMZAYVXMMIOCCJEBA25K7CNDZBCG3FQVXUMPCKHKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

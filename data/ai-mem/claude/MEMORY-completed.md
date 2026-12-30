@@ -248,8 +248,41 @@ session archive index and current live-system status (queue/roadmap, resolved bu
 - [link-upgrade-nonce-reuse-fixed](project-2026-10-05-link-upgrade-nonce-reuse-fixed.md) — FIXED 2026-10-05 : link-upgrade ChaCha20-Poly1305 key + nonce reuse across directions ; now a ..
 - [cpanm-triggered-inline-elf-utf8-boundary-bug](feedback-cpanm-triggered-inline-elf-utf8-boundary-bug.md) — CLOSED 2026-08-26 [ 67928c32e ad59bfd35 ] : 3 bugs in AMOS7::CHKSUM::ELF + ..
 
-#,,,.,..,,,,.,,..,,,.,,,.,.,.,...,,,.,.,.,.,.,..,,...,...,...,,.,,...,,.,,.,.,
-#EEHKWHSPW632HSVF4YFKDBWYTVFSRY6I6WY5FOM5QKA4YOGJL37OXCNJPX5LJJAU2J3ZTAXM4LR24
-#\\\|YYFTFRW5AW54BH3IR3I24IQVIZJWSKZG2CXBCXQIOCAHVPIFA6Q \ / AMOS7 \ YOURUM ::
-#\[7]K4Q73Q7KLIZ6T24NR6MPB6HMRCTRKJGHT7AWWXSJDCAROOQY4QDA 7  DATA SIGNATURE ::
+## indexed 2026-12-30, had been in no index
+
+- [bug-fetch-files-huggingface-four-real-bugs-2026-09-10](bug-fetch-files-huggingface-four-real-bugs-2026-09-10.md) — fetch-files.hf-search/hf-list/hf-download/hf-lan-check were never actually working end-to-end -- 11 independent real bugs found and fixed live in one ..
+- [bug-forensics-dotted-command-names](bug-forensics-dotted-command-names.md) — RESOLVED 2026-07-31 -- 6 modules codebase-wide (forensics x2, build x1, ext-pkg x1, calc x2) had dot-containing bare .cmd. command names, which ..
+- [bug-jobsite-pending-count-leak-nonassessing-cycle](bug-jobsite-pending-count-leak-nonassessing-cycle.md) — FIXED 2026-08-19 — jobsite.state.load only zeroed a stale pending_count when the persisted cycle was itself scanning/assessing, so a stray positive ..
+- [bug-nshell-buffer-replay-bare-reset-color-loss](bug-nshell-buffer-replay-bare-reset-color-loss.md) — nshell round-chain rewind/redo replay lost its blue color after a terminal font-size change (SIGWINCH) — root cause was command_reply's SIZE-mode ..
+- [project-2026-10-30-session-handover-sign-tools](project-2026-10-30-session-handover-sign-tools.md) — START HERE 2026-10-30 night 2 [ last 15bca6f7b ] : mcp sign \ commit tools in use, sign-agent deny path fixed, p7-sign-run reuses a sane pending ..
+- [project-2026-12-02-handover-tags-viewer-ring-kimi-wave](project-2026-12-02-handover-tags-viewer-ring-kimi-wave.md) — 2026-12-02 late : tags \ viewer \ character ring \ invoke-web batch \ jobsite stats \ coding policy all committed, NOTHING live-tested yet ; kimi ..
+- [project-2026-12-05-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — 2026-12-05 : saturated-gpu render stalls the wsl vm -- invoke claim recovery, lease kept while rendering, nice 11, start-up probe cpu wait, lost log ..
+- [project-2026-12-06-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — 2026-12-06 : windows interop stall tolerance [ gpu power result timeout, powershell vsock ], resident powershell.exe for mem-used ; live passed under ..
+- [project-cold-queue-model-testing-ik-llama-rebuild-2026-07-22](project-cold-queue-model-testing-ik-llama-rebuild-2026-07-22.md) — session landing cold-queue GPU-trigger feature, three coding-zenka task-lifecycle bugs, an ik_llama.cpp rebuild fixing Gemma4 architecture crashes ..
+- [session-55](session-55.md) — Session 55 — index search fixes, em-dash removal, feed-dir default rebalance, index.cmd.search exact-match, trailing newline fix, corpus versioning ..
+- [session-56](session-56.md) — Session 56 — index terminal, schema v3 cube storage, chunked persist, v7 restart fix, FastText/pluggable model design
+- [session-57](session-57.md) — schema v4 cube persist complete, idle watcher + ondemand timeout fixes, prev_chk packing perf, graphical storage design
+- [session-58](session-58.md) — 2026-05-28 — inference server crash fixes, llama-server rebuild (CUDA 12.9 / v4547), dist-upgrade, repo root cleanup, coding prompt context fix
+- [session-60](session-60.md) — Session 60 — jobsite assessment pipeline fixed end-to-end; YAML parsing, newline transport, control chars, model config
+- [session-61](session-61.md) — Session 61 — jobsite pipeline follow-up: umlaut double-encoding fix, model_output buffer gap for no_tools tasks
+- [session-62](session-62.md) — httpd web-relay STRM refactor: SIZE→STRM, bytes::length fix, strm_open bugs FIXED (session 63)
+- [session-63](session-63.md) — STRM had_local_consumer fix, review tab stage sync bug, web cache %data key fix, encoding investigation
+- [session-64](session-64.md) — web cache Mojibake root cause found + fixed; %data key fix + stage sync fix; pending commit
+- [session-65](session-65.md) — jobsite data recovery: Mojibake commits, 312 garbage files deleted, backup restore, permission fix, 294 repair_failed jobs reset, scan started
+- [session-66](session-66.md) — delta sync /jobs.json, browser UI polish, sort NaN fix, double-plugin-load fix, inline sub extraction
+- [session-67](session-67.md) — jobsite dedup false positive fix, status-dir layout, checksum store rewrite, job.read utf8 fix
+- [session-68](session-68.md) — MCP dispatch tooling debugging session — auto_summarize root cause found and fixed; new task files; session_catchup tested
+- [session-69](session-69.md) — session-69: :twin: zero-downtime restart — full implementation for web, httpd, coding zenki
+- [topic-async-tool-loop-debug](topic-async-tool-loop-debug.md) — async tool execution loop debugging history and final fixes — XML tool calls, reasoning_content, loop detection
+- [topic-coding-zenka-session10](topic-coding-zenka-session10.md) — May 3 2026 session — inference-backed compaction implemented + verified, :model: keyword, extract-inline-subs work, model hallucination patterns
+- [topic-coding-zenka-session7](topic-coding-zenka-session7.md) — Spawning guard, drain pipe lifecycle, context floor semantics, task-append, loop detection
+- [topic-coding-zenka-session8](topic-coding-zenka-session8.md) — May 1 session: llama-server rebuild, model comparison, tool JSON repair, nshell fixes, kimi regression cleanup
+- [topic-coding-zenka-wedged-backend-queue-gridlock-2026-08-05](topic-coding-zenka-wedged-backend-queue-gridlock-2026-08-05.md) — coding zenka's task queue gridlocked behind one stuck head-of-line task after verify_inference_startup's 120s fail-open ceiling; root cause traced ..
+- [topic-zoom-jump-debug-instrumentation](topic-zoom-jump-debug-instrumentation.md) — RESOLVED — zoom-momentum-reversal bug in space.v7.ax visualization.html was a stray click misfiring the empty-space zoom reset; fixed via ..
+- [zulum-decoder-wiring-state](zulum-decoder-wiring-state.md) — wiring the zulum entropy generator to the decoder, state and issues
+
+#,,,.,,..,,,,,.,.,.,.,,,,,,,.,...,.,,,...,.,.,..,,...,...,,,,,,.,,,,.,.,.,,.,,
+#IUD4OIFWRRYIXT77MVTLRZWITO7N5K3DZHIU7WRARVBYXB4U6KCHVYMTXIIFUF7V4KGB6D5NUIHNU
+#\\\|GNLWSXEZNWQOLJAUOE5PE4G4XDOBCMYQOOJMJDOG6RWPTOZIKJ6 \ / AMOS7 \ YOURUM ::
+#\[7]R3OHBTIKYJ5YJU2C3HRCWPYX5ZETLRO6RVSIWXO73NFDNZDC2ICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

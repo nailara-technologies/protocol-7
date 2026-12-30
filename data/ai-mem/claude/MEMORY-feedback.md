@@ -171,146 +171,71 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 - [cpanm-force-install-blast-radius](feedback-cpanm-force-install-blast-radius.md) — `sudo cpanm --force <module>` for one narrow CPAN need can silently pull in an apt dependency chain that upgrades shared system crypto libs AND shift the effective default perl version — check `dpkg.log`/`apt list --upgradable` before *and* after any force-install on this host, flag explicitly even when the target module has nothing to do with crypto
 
 - [never-sign-lua-files](feedback-never-sign-lua-files.md) — never pass .lua to p7_sign : '#' footer breaks lua, mpv refuses the script ; stage lua unsigned
-#,,.,,,.,,,..,,,,,.,.,.,,,...,,.,,.,,,,.,,.,.,..,,...,...,...,..,,,..,.,,,,,.,
-#7LE2BK4UQ5RUKQX7QWLXLNBIR2XONH62DQSG6BRKT2TPB35ATXEMHGU7EGYJ2DARMNR6URZTEAFLM
-#\\\|6MZ7LEMTWQTI6A375A5NGRCO3RLRKE2ESZNLZVJFQKPS2KJMWQX \ / AMOS7 \ YOURUM ::
-#\[7]TTJZJRLA7HV6DSGNEKIU42KE7BOXC4Y2LFHKFTD6GYMJ5O2I2GDI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [opus-low-effort-efficiency](feedback-opus-low-effort-efficiency.md) — Opus 5.5 low effort > Sonnet medium/high overall per user; keep it, rely on briefs + fast live feedback, fresh session+handover as context grows
 
-#,,.,,.,,,..,,,..,.,,,...,,,,,.,,,,.,,..,,.,.,..,,...,...,.,.,,..,,.,,,,,,...,
-#4VNV3XHIJNXAH25LRM4VKS4W7ZYAE6HVJFGZOSWXH7WH2XOTGWH6ZAC23X6RURBW7NY6NBBPMLFSS
-#\\\|CQXG3LO7WWFRCC3IJT6IXD43W5SUQILCKQP3ARH3X63QLFDXLM6 \ / AMOS7 \ YOURUM ::
-#\[7]BXZ2DA4NGJTIFXUXJ7LGQ2OYTRMJ2IP6NIE7LONFGLSCCAVHAQBI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [no-per-call-perlmod-autoload](feedback-no-per-call-perlmod-autoload.md) — never base.perlmod.autoload in per-call \ per-tick modules [ floods the console ] ; init_code or `if not defined &Pkg::sub` guard
 
-#,,,,,..,,,.,,,,,,...,..,,...,..,,...,,..,.,.,..,,...,..,,..,,,.,,,..,...,...,
-#GXNRGN7KVR3M6M5XPB77QSWJO7G4OZTNLBLGYRFHFMCJZAI46WUSO5NF3IW3I7BG72FOIH7GNK4CK
-#\\\|OSEBUZXVEPSVI5UCFIOCHLGBPG6YPXFMJWCRBZJIPEX2THEGLIA \ / AMOS7 \ YOURUM ::
-#\[7]JIKHIHU4AVIDWQIIHNKWDPJRMFJJ33S3W4PRZUMXL3WNA3MWE6BI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [commit-message-form-and-reword-baseline](feedback-commit-message-form-and-reword-baseline.md) — title + empty line + bullet body ; reword offenders are derived from the older-history baseline [ kimi inverted it 2026-09-30 ] ; message-only rewrites via filter-branch --msg-filter
 
-#,,.,,,..,.,.,,,.,.,,,.,,,,..,,..,...,.,.,,,.,..,,...,...,...,...,,,.,...,.,.,
-#W67LSYEQLNXMA2LTYO6IULNH6QX574HF7BRRJMCUGHGN66ICQVIMYW4CFXVYVSC27BRCBETQVBKRU
-#\\\|62RVIQB3PZ3IFMNFXIEXC7JU27EOYQG3QSQZFV7ZKYIEXDVQEI5 \ / AMOS7 \ YOURUM ::
-#\[7]JM64KPPKAFJ6226WORJZHASAOMN3YJIFCAMCAAMIDLQS3KYKPEDY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [storage-restart-allowed](feedback-storage-restart-allowed.md) — `p7c v7-zenki.restart storage` is mine to run when a change needs it [ 2026-10-04 ]
 
-#,,..,.,,,,,,,.,.,,,.,,..,,..,,..,.,.,,,.,,,,,..,,...,...,...,..,,,,,,,,.,,,.,
-#MSCCZK5SOODI72JODWEMOXMH5U7XX4YIUVF7ZIZFI4EMW2CMD64QP2EOUBIT7NDOFU4KTEEJ62HXW
-#\\\|SCYLEIY4QOYAT6BLIBDTAUGA6EFZIRS6BS5PGNQTDFGRVGE4QY6 \ / AMOS7 \ YOURUM ::
-#\[7]ZPLCKXNLSQNONWTB64N3KEPN3LN3ZHDEBT2X56XE3GT7W2QOXYCA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [standalone-test-harness-zenka-environment](feedback-standalone-test-harness-zenka-environment.md) — standalone tests miss the zenka's utf-8 open layer, File::stat object stat, .cmd. $call/$reply header, size-mode multi-line replies ; mirror them in the harness [ 2026-10-04, osf-cache ]
 
-#,,,,,.,.,...,,,.,...,.,,,...,,..,,,,,...,,..,..,,...,...,..,,,.,,.,,,..,,.,,,
-#RQ7RMD7D7IXJROVCU3WIROTFKI3D3AKNUCOUXTH3IFJNAZ5QKLS753RDIPEYP777HKUAEKW3KRQHU
-#\\\|FLXC5NG4HAVAGYPPKSS2JEWZCEHCOK6WALGPAKE5FSD6J3646BV \ / AMOS7 \ YOURUM ::
-#\[7]X3FVGKZNAERMRJR3FLB3AKTOFY36IQFXHKSICQUTNQ7G57F53KDI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [release-version-tag-explicit](feedback-release-version-tag-explicit.md) — `bin/dev/release-version -s` without an argument recalculates [ time-dependent ] instead of reading rel-ver ; tag with `-s AMOS7-v<x.y.z>` from the committed file, check `git tag --points-at HEAD` before pushing [ 2026-10-06 : tagged v6.13.8 instead of v6.13.5, fixed locally ]
 
-#,,..,.,,,,,,,...,...,.,.,,,,,,,.,..,,.,,,,.,,..,,...,...,.,.,.,,,..,,.,.,,,,,
-#7P44X75SIQOT7WK4BQT6NIKPJOZRXCKAPHCPXIFLRYUMR3ZVXKHVJZFLXFOG7I2YZ4EQOEXJYXVJ2
-#\\\|UMGPZ26JDLF65PBTLRWNSLSQQJRPZFACRNUBXR7JVWRRPHO4RBL \ / AMOS7 \ YOURUM ::
-#\[7]AT4LAICYPOV4SCZJJHSMK47RG4YWGWYIP7QQ4MRPWUUOPGUJLMCA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [never-touch-sig-under-event-watcher](feedback-never-touch-sig-under-event-watcher.md) — never set\restore `$SIG{X}` inside a zenka : resets the disposition under the Event watcher, alias watchers [ CLD ] block add_signal repair ; v7-zenki lost SIGCHLD after every p7c\p-7-r compile [ fixed 4190c0cfb, 2026-10-07 ] ; check SigCgt bit 16
 
-#,,,.,.,,,,.,,..,,,,,,,,.,,.,,,,,,,,,,,.,,,,,,..,,...,...,.,,,,,,,...,,,.,,.,,
-#ZX623JTEJE2QUB74MW4VHFSE6EWMSF6VLQACRXTTB6EZEKGQ2YT7TE66R4GIMSYOLNX3GTP2I2YN4
-#\\\|BK2PLTYC22CAARDPHOH2GTKJPLMLK5KYDY3OAJX3RCOCL4K7K5I \ / AMOS7 \ YOURUM ::
-#\[7]N7JL2MJBCTJ6PKP54X3RENML7QA2UTB2PW2YM32AHF3QKAD5EGCI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [nested-data-read-autovivifies-before-defaults](feedback-nested-data-read-autovivifies-before-defaults.md) — a nested `<a.b.c>` read before init_modules creates `<a.b>` as {} and cancels a whole-hash `//=` default [ v7-zenki zenka-dirs all undef 2026-10-11..15 via base.host.detect ] ; read early via `( <a.b> // {} )->{c}`, defaults per key
 
-#,,.,,.,.,.,,,,..,,,.,,,.,,.,,.,,,,..,,,.,,.,,..,,...,...,..,,.,,,,,.,,..,.,.,
-#3BHXBXARL55D7RIVEK6CVHBTMDXXRR35BSFGKYPHZ5MHNK6LWN7G2CZR6PFTEWO255U3KDR3OUZBG
-#\\\|FDACDNRBYPORRDX4OM6RBH3TIRJ2WJ34SFM3TKOBAVRHPFFNEF5 \ / AMOS7 \ YOURUM ::
-#\[7]SE2QL7MLDD6OEIKIBJFEAJGBHTUVAGMQSAVTOKUZS2WMRYRJLEDQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [vax-int-digit-only-encoded-ids](feedback-vax-int-digit-only-encoded-ids.md) — base32 job ids can be all digits [ 65454 = listing 14580215 ] ; vax-int `^\d+$` guess re-encodes them [ V37Q shadow, hallucinated 9 ] ; fix = encode once at the site boundary, no guessing downstream, never a length rule in the generic tools [ `vax-int 42` = FI ]
 
-#,,,,,,..,,..,.,,,,,.,,..,,,,,,.,,,.,,,.,,,..,..,,...,...,...,,,.,,.,,,..,...,
-#Z4BAWYJXFCQQAU3R2KPJXJ2RXM46V4IDRXCKS5IWWOGBJFFV63NFJXDGOIDOE5PQFYDDTLA2KLK6M
-#\\\|U3PTK4IJI4RSE5ZKQZRPAITUZIJSFWRSNXHQCOMFOPM3IMAFJQG \ / AMOS7 \ YOURUM ::
-#\[7]NMF2DTSAPNA6BA7NM3NFP6NWK7IAKOIYEOPS24P74PZVSNDXBCAQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [whitelist-static-calls-and-v7-rewrap](feedback-whitelist-static-calls-and-v7-rewrap.md) — no `$code{$var}->()` [ whitelist sees `<[name]>` only ] ; a wrapped .v7 line without its `\` drops out of the key ; a new route-send command needs its cube grant -- check staged .v7 + whitelist + grants after signing
 - [perl-loader-gotchas-require-path-inline-c-qw](feedback-perl-loader-gotchas-require-path-inline-c-qw.md) — string require needs 'Foo/Bar.pm' ; Inline::C dies on import [ load, not autoload ] ; '##' inside multi-line qw| | becomes list words
 
-#,,.,,,.,,,,,,.,.,.,.,.,,,,,.,.,.,,..,,,,,...,..,,...,...,...,..,,,.,,.,,,.,,,
-#TJCV7UTS2VPM3A5SJJ7FOC5BTVARRQHSACFWY5L2IQ4Q4WTPZX6S6TPJGNCV7DE6BALB2M37HKBRM
-#\\\|N2DIOUA5FMVJ47VIHG7KPX6T2IOEJX2ISB765FWPQR2SOUCX6U6 \ / AMOS7 \ YOURUM ::
-#\[7]BBEQHKYR2XFC63V2O5VGF4ZNPY5J672JY33OC2THNBFPHD2HICCY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [new-module-whitelist-and-resign-version-files](feedback-new-module-whitelist-and-resign-version-files.md) — a NEW src module in a whitelisted zenka needs bin/dev/gen-sub-whitelist <zenka> in the same sign run [ plan:true missed it, reload source hides it ] ; a 2nd sign run for one commit must list the 3 version files too
 
-#,,..,,..,,,.,...,,,,,.,,,,.,,,.,,,,.,.,.,,,.,..,,...,...,,.,,,.,,,,,,,.,,..,,
-#J6Q7P7Q3ZKAVUE224LQLP635VKEXDXWFTPWALHDH6OY5UKVQIBVC3P3NAUEYU2LF3YOHCITRUXN54
-#\\\|AGKEGJPZJNL53O35X5REBM77S2QLIBTHCPHDG2X72NQ6KY7ZK3E \ / AMOS7 \ YOURUM ::
-#\[7]VIQXYPDHD5OCKTIRBFQOCRYHZ3BKFNOYQUG6IOZ4KPHSULH53EDQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [feed-closure-not-reloadable](feedback-feed-closure-not-reloadable.md) — reload source keeps old anonymous subs in feeds : full reload [ init too ] first, restart only as fallback
 
-#,,,.,.,.,,..,,,,,,,.,...,,,,,,.,,.,.,...,.,,,..,,...,...,,.,,..,,,.,,,..,,..,
-#3SAWTIIGTBZV7VU6PITEGE664EPIODD7FRQJE7THPPFKVWLT2IINRRKJHNTRHSORELTPJVONAWTVC
-#\\\|AYFL3ZCJ2ZAOLBZ4I447H3C6OXFFMOFEZNNOGZTAUSJISL7OJV3 \ / AMOS7 \ YOURUM ::
-#\[7]56BELRCX4RLN4ZLANNK4ZLA46ITNQUJYGMYEPLGQS7UIJ2NSTECQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [no-ack-for-absolute-state-signals](feedback-no-ack-for-absolute-state-signals.md) — absolute-state signals need no queue \ ack ; devmod-ack [ 4b135a2bd ] was unasked, removed 2026-11-05
 
-#,,..,,..,,..,,.,,,,.,.,.,.,,,,,.,,,,,,,.,,..,..,,...,...,,..,.,,,...,,,.,,,,,
-#RSO2P6IABKDLZA6ZIIKEZNAC5RFHZRFRZ2VNRJD3GGAORXTE75PNNE7PJH4B5QHXSY5JB4FQ4ZXAQ
-#\\\|YG7B6Q7S574YKL42NDAFTN34XNYFF43RQSJBPE55GGJ7ML3TDZW \ / AMOS7 \ YOURUM ::
-#\[7]MCBTK7N3CRBVYW2HXDMTAZ6MVWUPHC3JA2FWZK4U57VRCPUZFYBA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [no-default-reply-timeouts](feedback-no-default-reply-timeouts.md) — never a default \ global reply timeout : opt-in by caller or context ; a stuck target is a liveness problem
 
-#,,,.,,..,,..,,..,.,.,,..,,.,,.,.,,,.,..,,,,.,..,,...,...,,..,.,,,..,,,..,.,.,
-#DXU4NFAFG2XIQKOYTSRCHBYPUJHSMFLO5XFK4R3YCO7EJCFNGNUZDL6ZZ5BTDFHP6T6BHABSTGESS
-#\\\|P22STKFBH3JTOTXDOZDO3ZSYR2LUELOKQS6NOPLVQI2ETRNA6N4 \ / AMOS7 \ YOURUM ::
-#\[7]XJDEEI6BUQ2J4PDE7ZEFBEZNRSHJSXAVEQG66SAC5ODO7QVT2QDY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [install-via-debian-zenka](feedback-install-via-debian-zenka.md) — install missing host packages through the debian zenka, not plain apt over ssh [ 2026-11-22 ]
 - [network-silence-is-a-feature](feedback-network-silence-is-a-feature.md) — net \ discovery : when to stay silent [ no probe \ announce \ sweep ] matters as much as connecting ; name quiet cases for every outbound action
 - [one-pending-sign-at-a-time](feedback-one-pending-sign-at-a-time.md) — never start a second p7_sign while one waits : the older job ends "agent run denied" though approved [ superseded ]
 
-#,,..,,..,...,..,,...,,.,,.,.,,,.,,,.,,,.,,,.,..,,...,...,,.,,,..,,..,,,,,,..,
-#NOCOTK5XKWEEMVG5YXWIL4Y7GFAJ3RIKP2V4YWO6K3IYLBL5XRSBL7IIACM2CCMMGT4FVJWPKRNCE
-#\\\|JWTZHUUB3BLB23MDZNN3FFB7HK3EVXIC6PD3DNGPG4F6XLUD4Q7 \ / AMOS7 \ YOURUM ::
-#\[7]F5EKVV3A7YANFZFXXYMT3RF6QJCFJTPU454XLBKMUH7PCBDGJ2BI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [sign-gate-and-pending-edits](feedback-sign-gate-and-pending-edits.md) — sign run aborts at format-code [ tidy, descr 55 ] after the version bump ; never edit files while a run awaits approval
 
-#,,..,..,,,,.,...,..,,,..,.,,,,..,,,,,,.,,,.,,..,,...,...,...,,,,,,..,..,,,,,,
-#WLIEOEMSZRXEBH2UFIMYS5YJJBPZBAY6MSDMBGUORMRW2LBTKLEOXNBWIXQQFEBS6WDOD3MJGKOTY
-#\\\|DEJLSG7BRSBBNLCW2Y4FLGVU5EIHEBD4R4HSXURDXB7WYM4JJIN \ / AMOS7 \ YOURUM ::
-#\[7]BSZ3L4DYDA66WCYG42PVGY2JFRMO7HR2H2UOCONDYISSNCU4CCBQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [2026-11-28-session-lessons](feedback-2026-11-28-session-lessons.md) — never print config files whole [ token leak ], format-code -r = regex-style, pgrep -f self-match, v7 model DELETE deletes files
 
-#,,,,,,..,,,.,.,,,,..,.,.,,,.,.,.,.,,,...,,..,..,,...,...,..,,,,.,..,,.,,,.,,,
-#4EJHUMH4R52RNWZ6ZALCCBRPSUZEBX5HJNCHE3RFCLEQ4UE3SXD47ZCED2KYX55SNQ2TYBQK7SGJ6
-#\\\|IFWIU5TKBW3BIEIHI6IXDYR6C4XMRRWPQAI7S6X4KN5HHOKAROW \ / AMOS7 \ YOURUM ::
-#\[7]PTGOQG7UY577WFFKPS66RVKITQPWYOHKDBKFV6UEGDBLGRH2XACI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [format-code-pipe-mode-qw](feedback-format-code-pipe-mode-qw.md) — the sign reformat turns open() mode '-|' into qw| -| [ mode becomes - ] : build it in a variable
 - [hue-modulation-on-blue](feedback-hue-modulation-on-blue.md) — ui colour effects modulate blue ; full hue rotation only as a separate layer
 
-#,,..,,,,,.,.,.,,,...,,..,,..,,,.,...,,.,,,,.,..,,...,...,...,,,.,.,,,,,.,.,.,
-#ECLVFFAMGZUYJHF5TEQQ7SR2U722DIHZLFBYP73ITQA4GDVUF2PM2QYBG5MMND3CAAZEGQBPT6REM
-#\\\|RWPVHNQIAWYMMNETBSO2TTUA7WDATPRIIGEW4AIGDUOYWDHOPKY \ / AMOS7 \ YOURUM ::
-#\[7]5YHN7H6TT4DWXVAUCWBUKPSNELPKRWCDDUNPD7ECWGT3OT63VEDY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [rbind-dev-umount-takes-host-pts](feedback-rbind-dev-umount-takes-host-pts.md) — two chroots at once can take the host's /dev/pts : no terminal logins ; --make-rslave after binding /dev
 - [claude-dispatch-sonnet-delegation](feedback-claude-dispatch-sonnet-delegation.md) — sonnet via claude_dispatch : standing offload for well-specified builds, spec + review stay here
 
-#,,,.,.,,,.,,,..,,,,,,.,,,..,,,.,,,,.,,.,,,.,,..,,...,...,..,,..,,.,,,..,,,..,
-#EPJIP72AIBOR56KIOCMOSCUQBVRKXULNE6PL5UNRULO2C3Z2GLFS2ZV4EEMIVYZLXNTUONUKGYRJU
-#\\\|K3IHUOQIQ7T7SY2AL34WLHR7C3S2I6AN3HNYUOMA54QDWG65IB2 \ / AMOS7 \ YOURUM ::
-#\[7]HRQPDAG2OEOJJY6DAB2YDZP7EVOHMED66UMNEOGJTEU7T4NBNAAI 7  DATA SIGNATURE ::
+## indexed 2026-12-30, had been in no index
+
+- [feedback-chmod-child-restore-readline](feedback-chmod-child-restore-readline.md) — every restore command sent to chmod child needs a readline — missing one desynchronizes the pipe
+- [feedback-coding-zenka-gpu-interrupt-standing-permission](feedback-coding-zenka-gpu-interrupt-standing-permission.md) — user has given standing permission to stop/restart/modify the coding zenka's live GPU inference server at any time, no need to schedule or ask first
+- [feedback-config-in-start-file](feedback-config-in-start-file.md) — coding.cfg.* config keys live in cfg/zenki/coding/zenka.v7, not in a src/ file
+- [feedback-credential-fixture-blocked-and-coding-zenka-no-shell-exec](feedback-credential-fixture-blocked-and-coding-zenka-no-shell-exec.md) — safe credential-fixture testing blocked (Bash + coding zenka)
+- [feedback-cube-pause-starvation](feedback-cube-pause-starvation.md) — base.handler.read pauses input on buffer-full; on a cube-multiplexer socket this starves heartbeats and every other destination's commands — leading ..
+- [feedback-descr-tag-max-55](feedback-descr-tag-max-55.md) — module # descr = lines are enforced to 55 chars max by pre-commit hook
+- [feedback-devmod-whitelist](feedback-devmod-whitelist.md) — dep-graph/gen-sub-whitelist must always include lifecycle hooks for loaded module namespaces
+- [feedback-event-add-var-per-key-not-per-hash](feedback-event-add-var-per-key-not-per-hash.md) — base.event.add_var's poll=>'w' fires on reassigning the watched scalar itself, not on mutating a hash key inside what it points to -- need one ..
+- [feedback-fork-child-module-loading](feedback-fork-child-module-loading.md) — modules used by parent after fork must be loaded in the parent branch, not child branch
+- [feedback-inline-sub-naming](feedback-inline-sub-naming.md) — how helper subs named _foo become module files when extracted from P7 modules
+- [feedback-log-send-buffer-regression-eaab2467f](feedback-log-send-buffer-regression-eaab2467f.md) — the log send-buffer's notify_online request went through <system.init_reports> since 9ea6c9e8b [ 2026-07-18 ] -- one-shot flush at verification ran ..
+- [feedback-mcp-memory-update-agent-detection](feedback-mcp-memory-update-agent-detection.md) — p7_memory_update's agent='auto' misdetected kimi-legacy as claude — LANDED fix via /proc process-ancestry signal, live-verified
+- [feedback-p7-module-call-syntax](feedback-p7-module-call-syntax.md) — P7 module call syntax — literal and variable forms, ->() rules
+- [feedback-p7c-command](feedback-p7c-command.md) — always use p7c not p7 — the binary was renamed
+- [feedback-plugin-namespace-loading](feedback-plugin-namespace-loading.md) — foreign namespace plugins need explicit white-list registration in zenka start file
+- [feedback-set-capability-session-id](feedback-set-capability-session-id.md) — cube.cmd handlers are invoked with $call_args — session key is session_id; reading $param->{'sid'} silently produces undef and FALSE returns
+- [feedback-v7-restart-cube](feedback-v7-restart-cube.md) — use v7-zenki.restart cube to implicitly restart all zenki (except v7 itself); no need to restart each individually
+
+#,,,.,...,.,,,,.,,.,.,.,.,...,.,.,,,,,,,,,.,.,..,,...,...,,,.,..,,,,,,,,,,.,.,
+#2YBJ7AK5TIKICO4FRQJW4OQZZPZU4W3XQBEQUA6RU7ZGBUC5Q2XPCM5CNOZLT3ZKFI7V6WNQEZSKQ
+#\\\|O4FA5VO6LYHZGWOQZ2QVMTXCWKY4O4ZGSL4U5WZEDUJWGBDJZHJ \ / AMOS7 \ YOURUM ::
+#\[7]YODVLG4I2L3WY2FDP6QB5QXOEUY723JESAV5QW25QMK6OUUBKWCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

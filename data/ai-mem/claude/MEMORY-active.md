@@ -243,8 +243,19 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [segment-queue-worker-pools](project-2026-12-13-segment-queue-worker-pools.md) — prioritized conversion segment queue, worker pools zulum \ yourum \ gpu by profile, after speaker leveling
 - [sound-server-fallback](project-2026-12-28-sound-server-fallback.md) — beamer hangs wslg pulse : tts + mpv share host-first selection, stuck stream reselects
 
-#,,.,,...,.,,,...,...,..,,.,.,,,,,.,,,.,.,,,,,..,,...,...,,,,,.,,,...,,,.,...,
-#FDL7FUVTG6S3O7M6PGRCU3VZOXRYVWCWWYQQNCLVBKW2M3PLR3LO5DH6MUUI4LVNJSYEJCEBU4ZXM
-#\\\|ZP633MZDXW737RNSLDWFYO7AALDQGHKNUT7ZTDQGMJ4H6G24DN3 \ / AMOS7 \ YOURUM ::
-#\[7]ZLDKWM75J3J74UYI7HXRJ6WKGYY7VAVMF6BGHTRH7SF7MA2CO2DY 7  DATA SIGNATURE ::
+## indexed 2026-12-30, had been in no index
+
+- [bug-calc-undef-subs-mixed-findings](bug-calc-undef-subs-mixed-findings.md) — calc.show-buffer undef-subs flagged 3 "missing" subroutines -- 2 are false positives (module exists, just not in calc's own modules.load), 1 ..
+- [bug-ncode-assess-replace-not-backreferenced](bug-ncode-assess-replace-not-backreferenced.md) — ncode.regex.assess (via context.pattern.extract_from_change) builds a capture-group pattern but a literal, non-backreferenced replace in every branch ..
+- [handover-live](handover-live.md) — written by coding.handover, the last state of the coding zenka
+- [project-coding-zenka-bug-catalog-2026-08-15](project-coding-zenka-bug-catalog-2026-08-15.md) — 2026-08-15: auto_summarize in kimi/coding dispatch tools bypasses coding.round-progress tracking (shows 'r0 | no data yet' after real round activity) ..
+- [project-ncfg-parser-known-limitations](project-ncfg-parser-known-limitations.md) — base.parser.config / base.extract_values / the mpv.dump debug view all do naive unescaped dot-splitting on config key names; dump output was meant to ..
+- [topic-job-pipeline-title-filter](topic-job-pipeline-title-filter.md) — batch title screening via AMOS checksums before full page fetch+assessment
+- [topic-model-pinned-switching](topic-model-pinned-switching.md) — model param in summarize_context + compaction is inert — needs switch-model integration
+- [topic-stream-cancel-design](topic-stream-cancel-design.md) — receiver-side stream termination via !TERM! backchannel; cmd_id opt-in; cube translation design; agreed 2026-04-20
+
+#,,,.,.,.,.,,,..,,,,,,,,,,,,,,...,..,,.,.,,,.,..,,...,...,..,,.,,,.,.,..,,...,
+#RS3QZQDNDU7GPC5PCZYF5ODD3F65TU57EUAPJQMTJ7434ZLBASBAAPYJUE57BW6DV5OF4HT3SC2SW
+#\\\|ZEKNLVX5I3BYMVHCVTTB3FBN2X3HEDQY3CGWWQCHJO5AENH3Y6Y \ / AMOS7 \ YOURUM ::
+#\[7]2HVXLXWPH2HE5TFBZBGAULFH7NJH6FYMZ3PCTNP3TD7N67JUHSCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

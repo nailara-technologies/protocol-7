@@ -91,69 +91,42 @@ vs base., timer/config gotchas, file-io API, deferred-init callbacks, C25519 con
 - [perl-cow-secret-wipe](reference-perl-cow-secret-wipe.md) — copying a secret shares its buffer [ COW ] : a wipe of one copy misses the other ; pass by reference, build key buffers with .= ; aio_mlock needs no poll
 
 - [os-err-for-console-logs](feedback-os-err-for-console-logs.md) — src/* log lines : <[base.str.os_err]> instead of raw $OS_ERROR [ cleaned up for the console ]
-#,,..,...,,,.,,,.,,.,,,,,,,,,,..,,,,.,,.,,.,,,..,,...,...,..,,.,,,,..,,,.,,..,
-#IDHQBYU4ZPC26MOBGHIZOXCZW46F4C72HTIW4WGXHFEDKBH4WZOLEIWGJE56VFO6LANL2YY3BLOAY
-#\\\|QOWCT43CGK3WKOTGMHIVLW3C2LHSUFDZIF6G2IIBCJA2TLKQAHE \ / AMOS7 \ YOURUM ::
-#\[7]GOL5GHQNWZTHLINHIWKID4VF4A6RLMRE52EXGYH5RFV2ZWCTMKCI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [per-target log levels](reference-per-target-log-levels.md) — `'2:1'` = console 2 / stored 1 in base.logs [ `<console>[:<buffer>][:<logfile>]` ] ; use instead of plain 2 to quiet console without losing the logfile line
 
-#,,.,,.,.,...,...,,.,,.,.,,..,..,,,,.,,..,,..,..,,...,...,..,,,..,,,.,...,..,,
-#EGCCSZC5YHTERZ2HVEV2WUWKKUEJ546XX2PMEJGD7JBBUJAM6R6VEGXMTNZKYTFLZITLUGOKO5GNS
-#\\\|HRLB727R65XMVN3CUAYY57CZ57NPOZTKRY6EQFFUUVZJJKJHPMV \ / AMOS7 \ YOURUM ::
-#\[7]XTVSFC74NFRE35GTXPJY5EVVKTDEPMYNUUBVCGMYTSTGUOAO4OCI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [cube-runtime-set-and-restart](reference-cube-runtime-set-and-restart.md) — `v7-zenki.devmod-enable-rw cube` before `p7c set`, bare cube commands, `v7-zenki.restart cube`, Event hooks need restart
 
-#,,..,.,.,,,,,.,.,,,.,..,,...,,.,,,.,,.,,,...,..,,...,...,...,,.,,...,,,.,.,.,
-#66ON3NHDQCTDKOIUMCQDGVA5SFYX76M4JOQDCQ3TDNH3X5SIKVIHBD53KWU7D6EIY7DNHVVAFAVUQ
-#\\\|KWTQ65VJRERYB5H6W5VRPUHMPFA55BCVFFOMDWH2URPJAYF742Y \ / AMOS7 \ YOURUM ::
-#\[7]OIEYRD5AMBCK4QQUUHAMQITFE25YCFBVO7ZJKFAPXDRZ2PBXG2CA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [invokeai-model-install-quirks](reference-invokeai-model-install-quirks.md) — install api calls ; downloader ignores env proxy [ INVOKEAI_DOWNLOAD_PROXY ] ; never pause+resume local installs ; encoders found BY NAME ; qwen lora rekey ; complete broken installs via fetch-files
 - [invoke-web-run-user-and-invokeai-facts](reference-invoke-web-run-user-and-invokeai-facts.md) — zenka-as-other-user pattern [ zenka-user.current + check-zenka-paths ], InvokeAI port 4707 / databases/ / queue resumes on start, never cancel the running item
 - [image-surface-rooms-spec](reference-image-surface-rooms-spec.md) — in-image screens as addressable surfaces live in design-specs/fractal-data-architecture-holographic-tty.md under keyword 'room' [ blank display templates, rooms-within-rooms ] ; geometry step = data/tasks/image-surface-addressing.md
 - [twin-restart-and-local-proxy](reference-twin-restart-and-local-proxy.md) — `v7-zenki.restart :twin: <zenka>` restarts without a gap ; a 502 from this shell can be Taeki's local proxy, not the server
 - [os-err-for-console-logs](feedback-os-err-for-console-logs.md) — src/* log lines : <[base.str.os_err]> instead of raw $OS_ERROR [ cleaned up for the console ]
 
-#,,,,,,..,,,,,,.,,.,.,,,.,,,,,,.,,,.,,,,.,,,.,..,,...,...,,..,...,...,,.,,,.,,
-#DUE6SGO2WIXU26P4WGIDFJLIG3URGDV3XPQGDFR5EXYV2AU7AM7PAP6K4SU7GD4VTPTYSTKNL33VI
-#\\\|BVU27CWVRZHP5ONODZKZGYWZKJ7YTNU7RCX5Z3MNLEP4JR5XCRR \ / AMOS7 \ YOURUM ::
-#\[7]NLZO53QHSGNSAONT4W2XAXDE7GCACLKEROWDCGAMLTTWAWQDLIAY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [harmony-names-hint-not-rule](feedback-harmony-names-hint-not-rule.md) — names : bin/harmony \ is-true as oracle hint, not rule ; NRT ledger = lowercase nested under AMOS7::NRT [ 2026-11-16 ]
 
-#,,,,,,..,...,...,..,,..,,,,,,,.,,,,.,.,.,..,,..,,...,...,,.,,,,.,,,,,,.,,..,,
-#JATOUWBPVCBUXEJNKEJSJBYRZLZLRNXT3HZ3VDT3NTDAR3APMNMD5GMR6VN3ACMNESP4725DCAM5K
-#\\\|DFOW6P5NQELMGJXIMQCYPEVTWBP2KUYV3CBFHKTQWVRENVYQAH5 \ / AMOS7 \ YOURUM ::
-#\[7]6QFNP3GQ54EAG3F3BRP3R7J4VU7HIIYMJ42FB5JOQXV4I2JHSIDI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [layer-holds-nothing-worth-taking](feedback-layer-holds-nothing-worth-taking.md) — design principle : abstract at the trust boundary, a layer holding only abstracted situations has nothing worth taking [ 2026-11-19 ]
 
-#,,..,.,,,..,,.,,,.,,,..,,,,.,..,,,,.,.,,,,,,,..,,...,...,,..,,,.,.,.,...,,.,,
-#IV62FZCRYQV3WKMFLHJY5BC2EMID6QXLTTVZZLPY5NNMEYQ5EC7S2UKSXTWX3LC7QMWHBZRQYZGHE
-#\\\|4QM34VXOBDXHVP3IVWYMFIUEE7SBIOVSGRMLG3U2Z426X4WZSOD \ / AMOS7 \ YOURUM ::
-#\[7]RPQJYLGPBDWWZIGRWXDGO7RABPVYDJBYD4DRO46TCN3FPQVF7GCI 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [compile-errors-buffer](reference-compile-errors-buffer.md) — reload source shows [ warning ] \ [ error ] -> details in `<zenka>.show-buffer compile-errors` [ on-demand, parallel to the zenka buffer ]
 
-#,,,,,,,.,..,,,.,,,,,,,,,,.,,,.,.,...,,.,,,,.,..,,...,...,...,.,.,,.,,...,,,,,
-#PAIWCSXBJF23FA3RWW6LXFGFY7AQ27IQ2QFOP3RL4QTWHS5KA5MYBG5LN4DC7B56HRLU5LEZTXMEM
-#\\\|FCNADLQQITNLOE6UJVEBWYY2NWFI2QLUZYCI5AOKRALHH4UDYJM \ / AMOS7 \ YOURUM ::
-#\[7]7HRXKBDRZCB25OUEWXR5DNEV4Y7X4SEVHTYRML4X5XOAW6RHUMCA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [cube-source-zenka-alias](reference-cube-source-zenka-alias.md) — access.users \ access.zenki gate commands ; source_zenka alias [ command_aliases ] lets the target decide, usually overkill
 - [usage-zenka-status](reference-usage-zenka-status.md) — `p7c usage.status` : claude + kimi 7d \ 5h usage and reset times ; query it, time dispatches to the 5h reset
 
-#,,,,,.,,,.,.,,,,,,..,,,,,..,,...,,.,,,,,,...,..,,...,...,.,,,,,.,,.,,.,.,.,,,
-#R4KE55DDOFZLA6MIXHDSEANSXYSZV7LYXX62N2NV3OOQC5TPXP5VKDJYCUJY7I6ICGBCZ73TSNYJQ
-#\\\|DYMWQKUN7HJDFQDQ7IYBBV5NMQYWODXJWQHEFHRRXFUYHMMGXIS \ / AMOS7 \ YOURUM ::
-#\[7]PJU6IRSTIEZ7U7WAMTKRQCVROR2DBSMHT7BHQPABG76YWQNEIGCA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [v7-zenki-log-buffer-and-console](reference-v7-zenki-log-buffer-and-console.md) — v7-zenki live log : /dev/shm/.7/STDOUT/NIW7OAQ or `p7c v7-zenki.show-buffer zenka` ; /var/log split darksun-11 \ DESKTOP-FP4OP26 by hostname
 
-#,,..,,..,.,.,..,,,..,,,.,...,...,.,.,..,,,..,..,,...,...,,,.,...,..,,...,...,
-#OJMINEEZ2VASEHZSNDT4GC62SIHNZDOZXE5XH7BF2ARNUF3BJTGHI72RRKXLCIJOW2F62NRI7RNYE
-#\\\|WLAJ3ENXSIUQZ2OOG7SOWAUGSACC3LQPXV67PSZJO2HMCH7MIGW \ / AMOS7 \ YOURUM ::
-#\[7]WD65ZR2K77UAUYUJECTNO3T3IVWEVR6WVYQGHJTGNT5XAAWHB4DQ 7  DATA SIGNATURE ::
+## indexed 2026-12-30, had been in no index
+
+- [project-kimi-token-economics-2026-07](project-kimi-token-economics-2026-07.md) — kimi 5x plan token usage/reset pattern and speed-tier tradeoff (6x speed = 3x usage); site-yaml zenka refactor context
+- [reference-console-only-zenki-no-start-cfg](reference-console-only-zenki-no-start-cfg.md) — console-only zenki [ zenka.v7 ends in console_command, no loop ] must have NO start.cfg -- its absence is the "not v7-managed" marker ; models added ..
+- [topic-base32-namespace](topic-base32-namespace.md) — base32.* namespace — 5-bit space, encode/decode wrappers, dep-graph swap parser fix, self-healing whitelist concept
+- [topic-buffer-access-control](topic-buffer-access-control.md) — per-buffer-name access control as a future extension to the existing zenka access system
+- [topic-context-and-forensics](topic-context-and-forensics.md) — context.* module namespace design, forensics zenka for nightly security audits using NIST/security models
+- [topic-strm-write-blocking](topic-strm-write-blocking.md) — Root cause and fix for p7c/nshell blocking on large STRM-SIZE streams (>212KB)
+- [topic-summary-tree-phase1](topic-summary-tree-phase1.md) — task-zenka summary topic tree, phase 1 — content-addressed cache relay for session_catchup + coding-zenka-native summaries; architecture, real bugs ..
+- [topic-sys-deps-debian](topic-sys-deps-debian.md) — sys-deps zenka + debian zenka architecture — root apt-child, AptPkg probing, cpanm root-only, auto-scan
+- [topic-vterm](topic-vterm.md) — vterm.* : generic visual consensus buffer for any zenka
+- [topic-zenka-push](topic-zenka-push.md) — base.zenka.push — well-behaved offline-aware push helper; reference pattern for fire-and-forget to potentially offline zenki
+
+#,,.,,.,.,..,,,.,,,,.,,.,,,..,,,.,,.,,.,.,,,,,..,,...,...,.,.,.,.,,,.,...,.,,,
+#KQ4A463JDVFWGOQ2P3HP3SCW5RNMMM5VZ7IJVRY2KPCRLBV3Z6D2CXUPDUBMU42A43SXPYJOFMCKG
+#\\\|FJ2IUCE7VX5D2GWVQLXAJBHHX7WGN5JV2QMXVCHYDP4NBPBCW7F \ / AMOS7 \ YOURUM ::
+#\[7]XH4QZOYOODLBXJSUP7IKNAV77F2MYHHREVJPPPCLD4DTBOMTHKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
