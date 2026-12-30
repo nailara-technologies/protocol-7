@@ -1,0 +1,50 @@
+## [:< ##
+
+# name   = claude.scratch.link
+# descr  = link empty session scratchpads to the workbench shelf
+# return = number of new links
+
+## /tmp/claude-<uid>/s/<id>/scratchpad is empty after a reboot or crash. as ##
+## a link to <shelf>/<id> its files are on disk and mirrored, and the same  ##
+## id finds them again. only an empty directory is replaced : one in use    ##
+## stays as it is [ bin/dev/scratch-link moves its files too ]              ##
+my $shelf = <claude.cfg.scratch_shelf> // '';
+my $base  = <claude.cfg.scratch_base>  // "/tmp/claude-$EUID/s";
+return 0 if $shelf !~ m|\A/| or not -d $base;
+
+## writable only on the host that holds the workbench, once it was opened ##
+## with workbench.scratch : elsewhere the scratchpads stay in /tmp        ##
+if ( not -d $shelf or not -w $shelf ) {
+    <[base.logs]>->( 1, ': scratch shelf %s not writable here', $shelf )
+        if not <claude.scratch.closed>;
+    <claude.scratch.closed> = TRUE;
+    return 0;
+}
+<claude.scratch.closed> = FALSE;
+
+opendir( my $dh, $base ) or return 0;
+my @ids = CORE::sort CORE::grep {m|\A\w[\w-]{0,63}\z|} readdir $dh;
+closedir $dh;
+
+my $count = 0;
+foreach my $id (@ids) {
+    my $dir = "$base/$id/scratchpad";
+    my $to  = "$shelf/$id";
+    next if -l $dir or not -d $dir;
+    next if -l $to;
+    next if not -d $to and not CORE::mkdir $to, 0750;
+    next if not CORE::rmdir $dir;    ## refuses when it is not empty ##
+    if ( not CORE::symlink $to, $dir ) {
+        CORE::mkdir $dir, 0700;
+        next;
+    }
+    $count++;
+    <[base.logs]>->( 1, ': scratchpad %s is on the workbench', $id );
+}
+return $count;
+
+#,,,,,,,,,,.,,...,.,.,,,.,,..,,..,..,,.,,,,,,,.,.,...,...,..,,,.,,,.,,.,.,.,.,
+#UAYMNPC4DFD2Y52A4E5Z655XE2XAULBEB52BTHEDQKDYR34XZCSF4K3ZVBTDYVQTNEEG4KYKQAZUG
+#\\\|MBI4CX7MXNIQL52P67K7D3G3G6MTPVPUU2WWAJ25ZSSZCUJV3KZ \ / AMOS7 \ YOURUM ::
+#\[7]PRSDDNRHCJIXT57N4A4PXGW6QHUKLEDZQOTUKE76TH5FE6BQKGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

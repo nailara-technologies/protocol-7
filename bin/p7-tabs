@@ -45,7 +45,10 @@ my @tabs = (
         ? "tail -F $log"
         : 'echo ": no console log, is protocol-7 running \?"'
     ],
-    [ 'sign', 'bin/p7-sign-agent' ],
+    ## its password prompt times out : it starts when somebody is there ##
+    [   'sign',
+        'read -p ": enter starts the sign agent :. " ; bin/p7-sign-agent'
+    ],
 );
 
 ## the output lines of a tmux command, undef when it failed ##
@@ -94,8 +97,8 @@ exec @tmux, length( $ENV{'TMUX'} // '' ) ? 'switch-client' : 'attach-session',
     '-t', "=$session"
     or die ": p7-tabs : no tmux : $OS_ERROR\n";
 
-#,,,.,.,,,.,,,.,,,,.,,.,.,,,,,,,,,..,,,,,,.,,,..,,...,...,...,...,..,,.,.,,.,,
-#RKP7GE6BFAHWWES7GOR5MUWC6CCUTSAGX3AUXMDMHLRIWYPIRHVBDRXIJ3QLKFGRC4DY3V652YGWO
-#\\\|7UHNVFTP6OQCUC3ACV65G7ZNO3SINGDTPVNVQ2BFK52V5NXYKXX \ / AMOS7 \ YOURUM ::
-#\[7]CPWRJ2L26TJ5X3FLGD2V33TIRIZKCFKZZKCFWHTXUR3EUCFRQ6DA 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,,.,...,,,.,..,,...,,..,...,,,,,..,,...,...,.,,,,,.,.,,,,..,,.,,
+#5VC3HK4JVN3NYE2FQOWXP25A3BQIU3FFAQE2NOOVDPZIUL5AUG4XGZFQJ4NBKAF5S4PGWTMYP2KUG
+#\\\|GXPUF7IECAYG7ZPQHWD72IEMQSVECA2H6N6AQEDOOGGAGSXXXEX \ / AMOS7 \ YOURUM ::
+#\[7]BGHJRZ44TOZCLGIYHPSXL2FF6TEIMPVDBUNDNVDEHG6T4FLH6GCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

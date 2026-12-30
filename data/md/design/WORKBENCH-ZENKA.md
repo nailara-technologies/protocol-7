@@ -162,8 +162,23 @@ several numbered workbenches as screens [ amiga-like ].
    ignored, bmw-L13 imports stay tracked.
 3. archive \ rollover \ sync.
 
-#,,,.,,..,,,,,...,..,,.,,,,.,,,,.,..,,,,.,,,,,..,,...,..,,..,,.,,,,..,,,,,..,,
-#AXWNHU7JXFZ5EYGHZ5HHOOH75SGW5BKI7FRJRQRTWNBZMHAFLF2Q4XT23ASOONIB6HDXPDF6ITWNY
-#\\\|CKAWDSRNU7747YPWOTG6SK5EKNHLUTFAMN4DP5G6ALZ2CHRDC52 \ / AMOS7 \ YOURUM ::
-#\[7]DSQQP5AFNSZBQLYRQFEOLIPFAIBSIWXS2EBR5GGXU3HTT2O5K2AY 7  DATA SIGNATURE ::
+## the scratch shelf [ 2026-12-30 ]
+
+- a session scratchpad lies in `/tmp`, which a crash or reboot empties. its
+  directory becomes a link to `<workbench>/scratch/<session id>/`. the claude
+  zenka makes it when a session registers [ `claude.scratch.link`, empty
+  directories only ] ; `bin/dev/scratch-link <scratchpad dir> [ <address> ]`
+  does it by hand and moves what the directory holds along.
+- a workbench taken over from another host : `workbench.scratch` once there,
+  until then its scratchpads stay in `/tmp`.
+- `workbench.scratch <address>` opens the shelf for the group and replies its
+  path : the one place in a workbench that is written without the zenka.
+- mirrored in a run of its own : files above 13 MB stay on the host, one that
+  is unreadable or vanishes stops nothing. a backup leaves the shelf out.
+- every pass has a rate limit, 4 MB per second [ `P7_WORKBENCH_RATE` ].
+
+#,,.,,,.,,,,.,...,.,.,.,.,...,..,,,.,,,,.,...,..,,...,...,...,,.,,,..,.,.,,,,,
+#APWIBARARMTYYHODUCQEBYZJYNOYH4BLFPMGF4UMTHWY5LVBFQOB4RF7TKXGMLUGC7YQYVB4GXF5O
+#\\\|FUSN4FQMIBCXOZUCODEIE7RSD5XBOQWWFVMK4WCIINHXOUFNWXT \ / AMOS7 \ YOURUM ::
+#\[7]B3RTR7NV4HPXEZ2VQ2B2WXQJR57T36CSPLCRTZN3WILD2ZHLQMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

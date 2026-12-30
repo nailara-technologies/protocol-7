@@ -149,6 +149,28 @@ is( $rc, 0, 'a pass with a link' ) or diag get("$box/err");
 ok( !-l "$box/near/claude/00005/link" && !-e "$box/near/claude/00005/link",
     'a link does not travel' );
 
+## the scratch shelf : an unreadable or a large file stops nothing ##
+my $near = "$box/near/claude/00000";
+put( "$near/scratch/12/deep/s.txt", "work\n" );
+put( "$near/scratch/12/closed",     "x\n" );
+put( "$near/scratch/12/large",      'x' x 14_000_000 );
+put( "$near/after.md",              "after\n" );
+chmod 0000, "$near/scratch/12/closed";
+( $rc, $out ) = run_pass();
+is( $rc, 0, 'a pass with an unreadable scratch file' )
+    or diag get("$box/err");
+my $far = "$box/far/claude/00000";
+is( get("$far/scratch/12/deep/s.txt"), "work\n", 'scratch files arrive' );
+is( get("$far/after.md"), "after\n", 'and so do the other items' );
+ok( !-e "$far/scratch/12/large", 'a large one stays here' );
+unlink "$near/scratch/12/deep/s.txt", "$near/scratch/12/closed";
+put( "$near/scratch/12/next", "n\n" );
+( $rc, $out ) = run_pass();
+ok( -e "$far/scratch/12/next" && !-e "$far/scratch/12/deep/s.txt",
+    'a removed scratch file goes' );
+( $rc, $out ) = run_pass();
+is( get("$far/scratch/12/next"), "n\n", 'and the next pass keeps the shelf' );
+
 ## the line fails : an error, nothing lost ##
 put( "$box/line-down", '' );
 ( $rc, $out ) = run_pass();
@@ -181,8 +203,8 @@ foreach my $command (
 
 done_testing();
 
-#,,..,.,.,.,.,.,,,..,,,,,,,,,,.,.,.,.,.,.,...,..,,...,...,.,,,.,,,,..,,..,,,,,
-#CNAIWXKY2HKRQ6YJ2QBL6F3OTLSZCNK5X2ZI37BMR4DI5CD3QTGUZ7RRXDJX6XSWOOUBBFE5DWTSG
-#\\\|RJKGETO2JFOF52S6V5WZAQU5LBLRB3GLVHMSORIHZUASUMZOYX6 \ / AMOS7 \ YOURUM ::
-#\[7]U7KK6N62VIZNNWIXONXMLWUCHLKZMTRPW2YHNNY7JRRKMS5DQMBQ 7  DATA SIGNATURE ::
+#,,..,.,,,..,,,,,,...,...,,,.,..,,,,.,.,.,,,,,..,,...,...,.,,,.,,,.,,,.,,,,,.,
+#NM6MSH6BVC2ZHDJENYBA7N5KJIA3F4STOARQKXJS5QXPOWN5GEK4QEJBBE44OELBCYEVH3GKWA3GW
+#\\\|MBUUQYWG647RCOIHFP4BLKXNHXE4RDBRPIU54HERIQII7FNPR5H \ / AMOS7 \ YOURUM ::
+#\[7]DAAOPOQQCPS2FEBNEXA2H23EVJYOH4VOHPGDSQKW5FO6NDAPYQAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -118,8 +118,9 @@ load_module($ARG) foreach qw|
     claude.signal.raise
     claude.wire.encode claude.live.sessions claude.live.wire claude.live.post
     claude.cmd.session-register claude.cmd.session-unregister
-    claude.cmd.session-post claude.cmd.sessions
+    claude.cmd.session-post claude.cmd.sessions claude.scratch.link
     |;
+$code{'base.logs'} = sub { shift; push @log, sprintf shift, @ARG };
 ## the events buffer of the zenka : readable lines [ claude.status \ tail ] ##
 $data{'claude'}{'events'} = [];
 
@@ -153,6 +154,35 @@ sub inbox_read {
     close $conn;
     return $got;
 }
+
+## empty scratchpads become links to the shelf, one in use stays ##
+make_path(
+    "$tmp/s/11/scratchpad", "$tmp/s/22/scratchpad",
+    "$tmp/shelf/33",        "$tmp/s/33/scratchpad"
+);
+sub touch { open( my $fh, '>', shift ) or die $OS_ERROR; close $fh }
+touch("$tmp/s/22/scratchpad/in-use");
+touch("$tmp/shelf/33/from-before");
+$data{'claude'}{'cfg'}{'scratch_base'} = "$tmp/s";
+ok( $code{'claude.scratch.link'}->() == 0 && !-l "$tmp/s/11/scratchpad",
+    'no shelf set : scratchpads stay' );
+$data{'claude'}{'cfg'}{'scratch_shelf'} = "$tmp/none";
+@log = ();
+$code{'claude.scratch.link'}->() foreach 1 .. 2;
+ok( @log == 1 && !-l "$tmp/s/11/scratchpad",
+    'a shelf that is not writable is told once, nothing changes' );
+$data{'claude'}{'cfg'}{'scratch_shelf'} = "$tmp/shelf";
+ok( $code{'claude.scratch.link'}->() == 2
+        && ( readlink("$tmp/s/11/scratchpad") // '' ) eq "$tmp/shelf/11",
+    'empty scratchpads are links now'
+);
+ok( -e "$tmp/s/33/scratchpad/from-before",
+    'a known id finds its files again'
+);
+ok( !-l "$tmp/s/22/scratchpad" && -e "$tmp/s/22/scratchpad/in-use",
+    'a scratchpad in use stays as it is' );
+ok( $code{'claude.scratch.link'}->() == 0, 'a second look changes nothing' );
+@log = ();
 
 my $token  = 'TOKEN-' . join '', map { ( 'A' .. 'Z' )[ rand 26 ] } 1 .. 24;
 my $sock_a = "$tmp/inbox-a.sock";
@@ -757,8 +787,8 @@ ok( $after == $posts && slurp($history) =~ m{held while off},
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,..,,,..,..,,..,,,..,..,,.,,,,.,,..,,...,..,,...,...,.,,,,,.,,,,,..,,,.,,
-#QKJJ3KIVUQW6BU6ZIJMYDYDLC5IAA3WC2RVGT2JIXKWQ6IWQXNFDIN6755TFCPP6HKSBRX5PVLI64
-#\\\|GP26VWPWZDEAZCNJT6ZE2ZM6ROKKUEI6O2JECHRFQ7IVIYRPCWP \ / AMOS7 \ YOURUM ::
-#\[7]Q6WPXFBDJ3G2IXVQBC4GOLUCPA4XS24OGBQTK5U4NJNQNEPVQSDI 7  DATA SIGNATURE ::
+#,,.,,,..,...,,,.,,,,,...,,,,,.,,,...,.,,,,..,..,,...,...,.,.,.,,,.,,,,.,,.,.,
+#H4JPVZPVBU6RB3S4MZO7BU76W454E4QAS5YBTI64X63VMXYILSFXHAO4UATLURQJW62X7SV4DQEQS
+#\\\|JX6JW4KK7LP3W3YYBXME7JMDIGE5EOLMNLK3SSCMQLAEMHWCVT4 \ / AMOS7 \ YOURUM ::
+#\[7]FHQVBERZWVLSBK25NOAHMYJY4NKB466G4NUBP2YL7QTYIKO3E6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = workbench.cmd.scratch
+# param = <address>
+# descr = open the scratch shelf of a workbench, reply its path
+
+## the shelf a session writes directly, as a member of the group. mirrored ##
+## with a size limit, never part of a backup [ skip.workbench ]            ##
+my $bench
+    = <[workbench.address]>->( ( $call->{'args'} // '' ) =~ s{^\s+|\s+$}{}gr )
+    // return {
+    'mode' => qw| false |,
+    'data' => 'no true workbench address'
+    };
+return {
+    'mode' => qw| false |,
+    'data' => 'no workbench there [ add first ]'
+    }
+    if not -d $bench->{'dir'};
+my $holder = <[workbench.holder]>->( $bench->{'dir'} )->{'host'};
+return {
+    'mode' => qw| false |,
+    'data' => "held by $holder, only readable here"
+    }
+    if $holder ne <[workbench.host]>;
+
+my $shelf = $bench->{'dir'} . qw| /scratch |;
+return { 'mode' => qw| false |, 'data' => 'the shelf is a link' }
+    if -l $shelf;
+CORE::mkdir( $shelf, 0750 ) if not -d $shelf;
+## a mirror taken over comes without the write bit of the group ##
+return { 'mode' => qw| false |, 'data' => "not opened : $OS_ERROR" }
+    if not CORE::chmod 02770, $shelf;
+<[workbench.schedule]>->(TRUE);
+return { 'mode' => qw| true |, 'data' => $shelf };
+
+#,,.,,,,.,...,...,,,.,.,.,.,,,.,,,.,,,,.,,,.,,.,.,...,...,...,,,.,.,,,,,.,.,,,
+#F6HIQ7NMXXGNIQ62JQTUEO3SGR7H27P6FONJW6VPCAGP2CBCXOHYXNOAONAJFY4XBA6Z4C3XV6SJ2
+#\\\|AQGHT5BNEVI2XO73G42YXQXQGEWXB7YWM55ISA4SOKJSHINJE5M \ / AMOS7 \ YOURUM ::
+#\[7]IJQL7BSJRFFV5LSVGHLGJA6MDHD23RT4CB6UT3OY6RXRF67AFGBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

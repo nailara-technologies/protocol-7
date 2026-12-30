@@ -1,0 +1,45 @@
+#!/bin/sh
+## session scratchpad -> scratch shelf of a workbench. /tmp is empty after a ##
+## reboot or crash, the shelf is on disk and mirrored to the other hosts     ##
+
+usage() {
+    echo ': scratch-link <scratchpad dir> [ <workbench address> ]'
+    echo ':   replaces the dir with a link, files in it move to the shelf'
+    exit 2
+}
+[ $# -ge 1 ] && [ $# -le 2 ] || usage
+case "$1" in /*) dir=${1%/} ;; *) usage ;; esac
+bench=${2:-AMOS7.claude.workbench.00000}
+
+fail() { echo ": scratch-link : $1" >&2; exit 1; }
+
+## /tmp/../s/<id>/scratchpad : the id tells the sessions apart ##
+id=$(basename "$(dirname "$dir")")
+case "$id" in '' | . | / | *[!A-Za-z0-9-]*) fail 'no session id in the path' ;; esac
+
+shelf=$(p7c workbench.scratch "$bench") || fail "$shelf"
+case "$shelf" in /*/scratch) ;; *) fail "no shelf : $shelf" ;; esac
+[ -d "$shelf" ] && [ -w "$shelf" ] || fail "not writable : $shelf"
+to=$shelf/$id
+mkdir -p "$to" || fail "cannot make $to"
+
+if [ -L "$dir" ]; then
+    [ "$(readlink "$dir")" = "$to" ] || fail "a link to $(readlink "$dir")"
+    echo ": $dir -> $to"
+    exit 0
+fi
+if [ -d "$dir" ]; then
+    ## nothing on the shelf is replaced : what is there already stays, and ##
+    ## then the dir is not empty and stays too                             ##
+    find "$dir" -mindepth 1 -maxdepth 1 -exec mv -n -t "$to" {} + \
+        || fail 'not everything moved'
+    rmdir "$dir" || fail 'files left in the dir, same names on the shelf'
+fi
+ln -s "$to" "$dir" || fail 'no link made'
+echo ": $dir -> $to"
+
+#,,.,,..,,,,,,.,,,,.,,,,,,.,,,,..,,,.,,..,,..,..,,...,..,,..,,,.,,,.,,.,,,..,,
+#JEQIC57NPODXVLW3UVZP3MPNAPUK2LZSHFHKGU4FG25SNFZBQLRE6SYKZDJPHJA2BP5A5MPBGX3D2
+#\\\|AQJVMOLU7VVUMFMJACMP3RGB3CKCC57YB7SQJBCPZY4QXIK66JC \ / AMOS7 \ YOURUM ::
+#\[7]RXAMBBBZKLO5O6SRJTYJGUICP3DKAMODLRXL7IKGC2WSMXMEZOCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

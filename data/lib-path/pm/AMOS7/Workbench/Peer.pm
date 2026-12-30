@@ -1,5 +1,5 @@
 package AMOS7::Workbench::Peer;
-our $VERSION = qw| AMOS7::Workbench::Peer-VERSION.Y2LDFDA |;
+our $VERSION = qw| AMOS7::Workbench::Peer-VERSION.7DJ7J2Y |;
 
 ## workbenches on several hosts : one host holds each of them and writes, ##
 ## the others have a mirror. design : data/md/design/WORKBENCH-ZENKA.md   ##
@@ -21,6 +21,14 @@ use constant { TRUE => 5, FALSE => 0 };
 my $HOST_RE  = qr{[a-z0-9][a-z0-9-]{0,62}};
 my $BENCH_RE = qr{[a-z][a-z0-9-]{0,31}/\d{5}};
 my $RECORD   = '.record';
+
+## the shelf a session works in directly : live files, so it goes in a run ##
+## of its own, where one that is unreadable or gone stops nothing          ##
+my $SCRATCH = 'scratch';
+
+## a pass at full rate can take a weak wireless link down ##
+my $RATE      = $ENV{'P7_WORKBENCH_RATE'} // '4M';
+my $SIZE_MOST = '13M';
 
 ##[ RECORD ]##################################################################
 
@@ -97,9 +105,13 @@ sub _benches {
     return sort @found;
 }
 
+## partial transfer due to errors, files gone during it ##
+my %HARMLESS = ( 23 => TRUE, 24 => TRUE );
+
 sub _rsync {
-    my @args = @ARG;
-    my $pid  = CORE::fork();    ## a zenka has a fork of its own ##
+    my @args     = @ARG;
+    my $tolerant = ref $args[0] ? shift(@args)->{'tolerant'} : FALSE;
+    my $pid      = CORE::fork();    ## a zenka has a fork of its own ##
     die "cannot fork : $OS_ERROR\n" if not defined $pid;
     if ( not $pid ) {
         open( STDOUT, '>&', \*STDERR );
@@ -110,6 +122,7 @@ sub _rsync {
         };
     }
     waitpid $pid, 0;
+    return TRUE if $tolerant and $HARMLESS{ $CHILD_ERROR >> 8 };
     die sprintf "rsync ended with %d\n", $CHILD_ERROR >> 8 || 1
         if $CHILD_ERROR;
     return TRUE;
@@ -188,6 +201,13 @@ my @RECORDS_ONLY = (
     "--include=/*/*/$RECORD", '--exclude=*'
 );
 
+my @NO_SCRATCH   = ("--exclude=/*/*/$SCRATCH/");
+my @SCRATCH_ONLY = (
+    '--include=/*/',            '--include=/*/*/',
+    "--include=/*/*/$SCRATCH/", '--exclude=/*/*/*',
+    "--max-size=$SIZE_MOST"
+);
+
 sub _records_here {
     my ( $dir, $me, $to ) = @ARG;
     remove_tree($to);
@@ -222,16 +242,20 @@ sub pass {
         '-o',
         "UserKnownHostsFile=$sync/known_hosts"
     );
-    my @via = ( '--timeout=144', '-e', join ' ', @ssh );
+    my @via = ( '--timeout=144', "--bwlimit=$RATE", '-e', join ' ', @ssh );
+    my $scratch = { 'tolerant' => TRUE };
 
     _rsync( @COPY, @via, @RECORDS_ONLY, "$address:.", "$inbox/records/" );
-    _rsync( @COPY, @via, "--exclude=/*/*/$RECORD*",
+    _rsync( @COPY, @via, @NO_SCRATCH, "--exclude=/*/*/$RECORD*",
+        "$address:.", "$inbox/data/" );
+    _rsync( $scratch, @COPY, @via, @SCRATCH_ONLY,
         "$address:.", "$inbox/data/" );
     my $report = merge( $dir, $sync, $me, $peer );
 
     _records_here( $dir, $me, $out );
-    _rsync( @COPY, @via, "--exclude=/*/*/$RECORD*", "$dir/",
+    _rsync( @COPY, @via, @NO_SCRATCH, "--exclude=/*/*/$RECORD*", "$dir/",
         "$address:data/" );
+    _rsync( $scratch, @COPY, @via, @SCRATCH_ONLY, "$dir/", "$address:data/" );
     _rsync( @COPY, @via, "$out/", "$address:records/" );
 
     system( @ssh, $address, 'merge' ) == 0
@@ -265,8 +289,8 @@ sub serve {
 
 return TRUE;
 
-#,,,.,,.,,,,,,.,.,,,.,,,.,...,.,.,,.,,..,,,..,..,,...,...,,,.,..,,,,.,,,.,...,
-#WSBBXURBFAULNUK7357Z7Q2SGGEBPLT7PZMLUNL5YG3ZKF324CH7SHOFBTO35WTJC42WXXOYDOVWU
-#\\\|FDTSZXWABWMY64VWUMKH6JB5I5JWDL32WHCKMVD3NEVO5PP2TCC \ / AMOS7 \ YOURUM ::
-#\[7]7X6CPCJGBKUT6HO3LYIDMWMMT33BTIYYUB4OUFFMQJSUGL35YCAQ 7  DATA SIGNATURE ::
+#,,..,,..,,,,,..,,,,.,,..,.,.,.,,,..,,,.,,..,,..,,...,...,.,.,,.,,...,,,.,..,,
+#4SN5LOHEUP2VYAS26VUMZN7A5VTTHZOXS2DGKQ53N2HRZE4EHMTG5UBDGVY3XMC2XZKQMU427KT5Q
+#\\\|OF5R5TSAMFWBVQYCNH5JMMNK37LVHR3GKNSA44KSE3PSCAG5BP4 \ / AMOS7 \ YOURUM ::
+#\[7]7QY42MN7C5TSACELP3HYYDFVL2JEWIAP67TANQXCG45EF2E6O4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

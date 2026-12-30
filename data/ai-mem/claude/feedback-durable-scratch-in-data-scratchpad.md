@@ -10,8 +10,14 @@ the brief rules block lived only in /tmp/claude-1000/s/<id>/scratchpad/rules.md 
 **Why:** /tmp is tmpfs-like here, a symlink from it would be wiped with it.
 **How to apply:** rules block = data/scratchpad/ready-tasks/rules.md [ append it to each brief from there ] ; durable notes \ path lists of a session in data/scratchpad/claude/ ; the /tmp scratchpad only for throwaway output. related [[ready-task-stack-for-early-resets]].
 
-#,,,,,.,.,.,,,,,.,...,,,.,,,,,.,.,,,,,...,...,..,,...,...,..,,...,,,.,,..,.,.,
-#UK6EHKSFYKYZ7KMCS7Q74K4PWRXOBKT3FTDTKXBVKEGDDSWBWDW3C6D7TOOFRYRPELLRQCZMB6NBA
-#\\\|WVQSOEMHANGIC6HYWNHIL4U4MNWEYELN46GMX7GJZXKYLWTQQ53 \ / AMOS7 \ YOURUM ::
-#\[7]3XEHG4Q6CMLISSAXYRBUFSWABPS2O2RPFHEQCNMWZ2A6GCIPZMBQ 7  DATA SIGNATURE ::
+2026-12-30 : the session scratchpad itself is durable now. the claude zenka links empty
+`/tmp/claude-<uid>/s/<id>/scratchpad` dirs to `/var/protocol-7/workbench/claude/00000/scratch/<id>`
+when a session registers. at a session start check `ls -ld <scratchpad>` : no link and files in it
+-> `bin/dev/scratch-link <scratchpad>`. after a crash the files of older ids are in that shelf.
+files above 13 MB stay on the host, secrets do not belong there [ it is mirrored ].
+
+#,,,,,...,..,,.,.,,,.,.,,,,.,,,,,,,,,,...,,,,,..,,...,...,.,,,.,.,..,,..,,,..,
+#MZWMD3JOTQ6RACBXXZS2CVH4LG7B2LVUP76OZEGWMCPIB3TGX2VYIHITE4TQLQQN6LISKVYDTC4LQ
+#\\\|62HU52PJ4QZHKCA5RFR4G6SH3PVXISCIA7BPLJPDERD52AIJSUL \ / AMOS7 \ YOURUM ::
+#\[7]QOGERTZAETC42TSZC7G7N5LK73TRF7UK6T2CPXNI64AZTMMSS6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

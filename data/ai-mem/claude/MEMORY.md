@@ -4,6 +4,7 @@ auto-loaded every session, only up to about 200 lines \ 24 KB : short lines, new
 of their section, never below the signature. handovers and finished work belong in the category files.
 
 ## RULES
+- [throttle-bulk-transfers-from-wsl](feedback-throttle-bulk-transfers-from-wsl.md) — WSL usb wlan : every bulk transfer with --bwlimit=4M or over a cable, else windows crashes
 - [critical-patterns](critical-patterns.md) — READ FIRST when writing module code : route-send, timers, invocation, TRUE = 5, file.slurp, config paths
 - [remote-root-ssh-restart-authorized](feedback-remote-root-ssh-restart-authorized.md) — NEVER ASK : deploy our updates to all servers, restart + teardown included
 - [refusal-is-no-rule](feedback-refusal-is-no-rule.md) — MEMORY.md is signed + committed with its notes ; a refused step is fixed, never made a rule
@@ -160,8 +161,8 @@ of their section, never below the signature. handovers and finished work belong 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,...,,..,,,.,,,,,,,.,,.,,,,.,,.,,..,,.,,,..,,...,..,,...,,,,,..,,..,,.,.,
-#3QEHY76D36Z4WN52QTWMEYDJ6FSAZOIH5XXJKC2X6O7I5KPUAO7P5FHZLCIPXSI3A5L5FDFG6AI6G
-#\\\|UNWQNG2SUIQDF2CWXKNM5XYA3CD7TCNLLQ2WP76JKMLEXTJFXGD \ / AMOS7 \ YOURUM ::
-#\[7]K243RWICCBCIAGOTXBHP4BL47GUE3QJOXXU3IR5XTN77VA6JJUAY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,,..,.,,,,,,,...,..,,...,..,,.,.,..,,...,...,.,,,.,,,,.,,,..,,,,,
+#GEXMJCDFWKI6UGLQCL3AGFHM2G573VZFK4N3PJLFQ5DZMBGKVM3DPWHKN7AMIKXSSUL3B25J3DTQE
+#\\\|K2D5INNY2UVSTLY7IZHEURUPYGC6DEUGF4S7HUFH5P4ZC4KNN2C \ / AMOS7 \ YOURUM ::
+#\[7]RTKI6OZHMNIYUOEOESZ2RIYXOBCCMROEKB23MPHB5KASAV4U4AAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
