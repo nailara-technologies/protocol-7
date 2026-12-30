@@ -470,6 +470,51 @@ my $root = root_open(
     qw| pass_fd | => fileno($pass)
 );
 close $pass;
+## the checked index is a cache beside the placement state : made first ##
+my @index = (
+    qw| host_dir |     => $hdir,
+    qw| root |         => $root_dir,
+    qw| disk |         => $disk,
+    qw| index_file |   => "$hdir/index/$disk.meta",
+    qw| index_secret | => $root->{'keys'},
+);
+my $index = sub {
+    my ( $entries, $checked )
+        = AMOS7::N7FS::Store::meta_index( @index, @ARG );
+    return (
+        join(
+            "\n",
+            sort map {
+                join ' ', map { $ARG // '' } @{$ARG}{ sort keys %{$ARG} }
+            } @{$entries}
+        ),
+        $checked
+    );
+};
+my $direct = join "\n", sort map {
+    my $meta = $ARG;
+    join ' ', map { $meta->{$ARG} // '' }
+        sort qw| address name source format size import_ntime |
+} AMOS7::N7FS::Store::meta_entries( @index[ 0 .. 5 ] );
+my ( $text_1, $checked_1 ) = $index->();
+my ( $text_2, $checked_2 ) = $index->();
+ok( $checked_1 > 2  && $text_1 eq $direct, 'the first index is checked' );
+ok( $checked_2 == 0 && $text_2 eq $direct,
+    'the second one takes what was checked, with the same result' );
+my ($meta_file) = glob "$root_dir/$disk/*/*/*/meta/*.meta";
+utime 1, 1, $meta_file;
+ok( ( $index->() )[1] == 1, 'a changed meta file is checked again' );
+ok( ( $index->( qw| index_secret | => 'other' ) )[1] == $checked_1,
+    'an index under another secret is not believed' );
+$index->();
+{
+    open( my $fh, '+<:raw', "$hdir/index/$disk.meta" ) or die $OS_ERROR;
+    seek $fh, -3, 2;
+    print {$fh} 'x';
+    close $fh;
+    ok( ( $index->() )[1] == $checked_1, 'nor is an altered one' );
+}
+
 my $before = snapshot( $root_dir, $hdir, @holders, "$root_file.state" );
 my $view   = redundancy_view(
     qw| host_dir |  => $hdir,
@@ -598,6 +643,15 @@ ok( $rc == 0
 ok( $rc != 0 && $bad_open =~ m|unknown group path|,
     'command refuses an unknown group path'
 ) or say $bad_open;
+( $rc, my $browsed ) = cli( [ 'vp', 'a', 'zz', '..', '..', '' ],
+    'redundancy', '-root-key', $root_file, '-groups', '-browse' );
+ok( $rc == 0
+        && $browsed =~ m|category/double : pieces|
+        && $browsed =~ m|no area 'zz'|
+        && ( () = $browsed =~ m|groups by category : groups|g ) == 2,
+    'browsing opens an area by its letter and goes back'
+) or say $browsed;
+
 ( $rc, my $bad_mix )
     = cli( ['vp'], 'redundancy', '-root-key', $root_file, '-groups', '-map' );
 ok( $rc != 0 && $bad_mix =~ m|cannot combine|,
@@ -611,8 +665,8 @@ ok( snap_equal(
 
 done();
 
-#,,,.,..,,...,.,,,,,,,,,.,,.,,..,,..,,,.,,,,.,..,,...,...,.,,,..,,,,,,..,,..,,
-#LKUK7U7LCXMWFAPMWGTUUHZNAMKX2EVL67TG6NQXXDKZ62AJF5V4EJURZ27UDYB3BEO74QWUIS2R2
-#\\\|RIOZ3NE64ABPHTMCP4FIOCOLZKUBWL6JGS6ZNI5SWEZLBRE7K2V \ / AMOS7 \ YOURUM ::
-#\[7]LILJXVOZDIKV6ERLJR7QUO5THBBHTE5U7WO3CJAPQHSHLLTALQCY 7  DATA SIGNATURE ::
+#,,.,,...,...,.,.,...,,,,,...,...,..,,,.,,.,.,..,,...,...,...,,.,,...,,.,,.,,,
+#YKN3JIKZIQQLZ3M6STNEI6WBGAPFPKCQGCGJE73RZOJNBQGGC5ZU7QH6RB2UE6YXAD7WYOTEZSLVM
+#\\\|UOE4IWFKATIRHCWC4IQ6FRK43GKFJ5FKL73RZPS4AYHJK7TNS5E \ / AMOS7 \ YOURUM ::
+#\[7]ZPGVN2ZFZ5ORMRYSOHJJXSKVNBCARQVF5Z2E2O2EIU3CFTAGV6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

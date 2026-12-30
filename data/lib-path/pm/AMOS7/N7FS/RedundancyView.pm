@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.QPMUISA |;
+our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.7IKNPQI |;
 
 @EXPORT_OK = qw| redundancy_view |;
 
@@ -228,14 +228,16 @@ sub _index_pieces {
         $definitions, $disk_root, $disk,    $host_dir
     ) = @ARG;
     require AMOS7::N7FS::Store;
-    my @meta = AMOS7::N7FS::Store::meta_entries(
+    my ($meta) = AMOS7::N7FS::Store::meta_index(
         %{$opt},
-        qw| root |     => $disk_root,
-        qw| disk |     => $disk,
-        qw| host_dir | => $host_dir,
+        qw| root |         => $disk_root,
+        qw| disk |         => $disk,
+        qw| host_dir |     => $host_dir,
+        qw| index_file |   => "$host_dir/index/$disk.meta",
+        qw| index_secret | => $opt->{'root'}{'keys'},
     );
     my %meta;
-    push @{ $meta{ $ARG->{'address'} } }, $ARG foreach @meta;
+    push @{ $meta{ $ARG->{'address'} } }, $ARG foreach @{$meta};
     my %addresses
         = map { $ARG => TRUE } map { keys %{$_} } values %{$members};
     my @pieces;
@@ -473,8 +475,8 @@ sub redundancy_view {
 
 1;
 
-#,,..,.,.,...,,..,.,,,...,,.,,.,.,,..,,,,,,,.,..,,...,..,,...,,,.,...,,..,,.,,
-#5453QI34L6WGEIFEHF2ZBGU6CPMHZFVMG3LGP7OOYYNHA3LXEFM46K7DMTIUQ42UJ3KVNRIC3PVXM
-#\\\|UUZAWNEPTYQN7VWJVVAGITJVYS2AKTANJNHPZWL2RHCTEMNUYNI \ / AMOS7 \ YOURUM ::
-#\[7]7WLUBZMLLD3Q27Q3K5IEDVKGIT4P5JX3NNOKSERTEUDN7BSLZSDI 7  DATA SIGNATURE ::
+#,,,.,...,..,,,,,,,,,,,.,,.,,,,,,,...,...,...,..,,...,...,...,.,,,,,,,,,,,.,,,
+#EBH7KUT3NUTWPDZHGNPNHSCGNYWHTZYWRKEOY56RUBODNC6NJQNO44NHAVACVL6NN6GM57IBXTWKK
+#\\\|25PBBUSV6IQNQHFWG4UC2B2W67YTKCMCRM5ZKVDGTL2Q23KQ6QB \ / AMOS7 \ YOURUM ::
+#\[7]5RVX3SG5CPA67PVY6Y53R65JGUN4RS25IBXNFSLAGJLKQ6FWI6BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

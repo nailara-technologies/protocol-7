@@ -214,6 +214,7 @@ use warnings;
 ##                 [ -open <group path> ] [ -text ]  grouped space view ; reads
 ##                 index names and sizes, never content ; the largest areas
 ##                 with a picture, -text : every group with exact figures.
+##                 -browse : stay open, a key letter opens an area
 ##                 'unchecked' : the last holder-check is over age, its record
 ##                 still lists the copy ; folders open level by level
 ##                 locally recorded copies as redundancy maps ; reads only
@@ -332,7 +333,7 @@ GetOptionsFromArray(
         method=s snapshot-cmd=s staging=s keep-staging=i shrink-limit=f
         hold=s no-hold for=s at=s status no-destructive accept-shrink
         offline max-bytes=s commit-bytes=s commit-age=s write=s scratch=s
-        map places groups by=s open=s text nc no-color skip=s@ whole |
+        map places groups by=s open=s text nc no-color skip=s@ whole browse |
 ) or usage(2);
 usage(0) if $o{'help'};
 console_configure(
@@ -3205,12 +3206,12 @@ sub _redundancy_checks {
 }
 
 sub _redundancy_groups {
-    my $view   = shift;
+    my ( $view, $open ) = @ARG;
     my $groups = AMOS7::RedundancyMap::Groups::build_group_view(
         qw| pieces | => $view->{'pieces'},
         qw| places | => $view->{'places'},
         qw| by |     => $o{'by'} // qw| category |,
-        defined $o{'open'} ? ( qw| open | => $o{'open'} ) : (),
+        defined $open ? ( qw| open | => $open ) : (),
     );
     my $title
         = length $groups->{'path'}
@@ -3235,6 +3236,7 @@ sub _redundancy_groups {
         ? \&AMOS7::RedundancyMap::Groups::format_group_table
         : \&AMOS7::RedundancyMap::Groups::format_group_overview;
     say_line($ARG) foreach $table->( $groups->{'records'} )->@*;
+    return $groups->{'records'} if $o{'browse'};
     say_line( "open one : -open '" . $groups->{'records'}[0]{'path'} . "'" )
         if not $o{'text'}
         and $groups->{'records'}->@*
@@ -3243,6 +3245,33 @@ sub _redundancy_groups {
             . $view->{'disk'}
             . ' -dry-run | n7fs holder-prune '
             . 'HOLDER -root-key ROOT_KEY -dry-run' );
+    return $groups->{'records'};
+}
+
+## the view stays in memory : each step takes no key and reads no disk ##
+sub _redundancy_browse {
+    my ( $view, $records ) = @ARG;
+    my @way = ( $o{'open'} );
+    local $OUTPUT_AUTOFLUSH = TRUE;
+    while (TRUE) {
+        print ': letter : open it, .. : back, enter : end :. ';
+        my $line = <STDIN> // last;
+        $line =~ s{\A\s+|\s+\z}{}g;
+        last if $line eq '';
+        if ( $line eq '..' ) {
+            next if @way == 1;
+            pop @way;
+        } else {
+            my ($record)
+                = grep { ( $ARG->{'key'} // '' ) eq $line } @{$records};
+            if ( not $record ) {
+                say_line("no area '$line'");
+                next;
+            }
+            push @way, $record->{'path'};
+        }
+        $records = _redundancy_groups( $view, $way[-1] );
+    }
     return;
 }
 
@@ -3257,6 +3286,9 @@ sub cmd_redundancy {
         if defined $o{'open'} and not $o{'groups'};
     fail('redundancy : -by needs -groups')
         if defined $o{'by'} and not $o{'groups'};
+    fail('redundancy : -browse needs -groups and no -text')
+        if $o{'browse'}
+        and ( not $o{'groups'} or $o{'text'} );
     fail('redundancy : -text needs -groups')
         if $o{'text'} and not $o{'groups'};
     fail('redundancy : -groups cannot combine with -map or -write')
@@ -3283,7 +3315,8 @@ sub cmd_redundancy {
 
     _redundancy_checks($view) if not $o{'text'};
     if ( $o{'groups'} ) {
-        _redundancy_groups($view);
+        my $records = _redundancy_groups( $view, $o{'open'} );
+        _redundancy_browse( $view, $records ) if $o{'browse'};
         return 0;
     }
     my %total
@@ -3497,8 +3530,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,,,,.,,,.,,,,.,,,,,,..,..,,,..,...,...,,.,,..,,...,...,.,,,.,.,,,,,...,.,.,
-#YDAGLZBMAMPHCH6AVUHB35UVAZ37JI6PEKM6DLIROMPCSCIMJPYO2VC2GQO2XHXFS3OQZAAM74WK2
-#\\\|PVOM3SQ664QMTGMUANKBOG2WLKO3ZTALE73NGCN5EHJEADA2RAA \ / AMOS7 \ YOURUM ::
-#\[7]D5H6KI3W2QABALH7FYGLDLNRLMRJ3WKTN24UNENYRBVCI3U6TODI 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,,,,,.,,,,,.,.,.,,..,...,,..,,.,,..,,...,..,,,,,,.,.,.,,,.,.,..,,
+#3W3OT4Z7FCNZRBSVYEEWJRRJIQWOR4ZE5MS2NPZ53NMA235VTK7K4AHWGRURSV3RHC2CCPZIU47US
+#\\\|2KCN4X6NFLERECQ5RB6X2RRUY6RVSUFV2HCYBH25AXSY74INNHJ \ / AMOS7 \ YOURUM ::
+#\[7]JG35RSCARLLRGILR5Q3B77LVXSGX3GPIASCNSAZS7SYKYC6A42CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

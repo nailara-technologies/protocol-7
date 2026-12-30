@@ -121,6 +121,13 @@ my $root = root_open(
     qw| pass_fd | => fileno($pass)
 );
 close $pass;
+## the checked index is a cache of its own : there before the comparison ##
+redundancy_view(
+    qw| host_dir |  => $hdir,
+    qw| root |      => $root,
+    qw| disk_root | => $root_dir,
+    qw| index |     => 5,
+);
 my $before = snapshot( $root_dir, $hdir, @holders, "$root_file.state" );
 my $view   = redundancy_view(
     qw| host_dir |  => $hdir,
@@ -232,8 +239,8 @@ ok( snap_equal(
 
 done();
 
-#,,.,,,,.,...,.,,,.,,,..,,.,,,,,,,..,,,..,,..,..,,...,..,,.,,,,,.,,,,,,,.,,,.,
-#7SYC63732WNTWC52P3SRWDQTUMOTBFLCWIY5EZ6KUBMYAGJWS3F6BQ3QMPL5KR23IXXJUJDJLNFRC
-#\\\|3NFFQMTXB2NSRQFO4BLMO35ZQQ2QZXXLQ6HQZK6LJDHIUBULUKG \ / AMOS7 \ YOURUM ::
-#\[7]VOGFHYYS5B5HW6LLUFUPQXLIRS7BNSLBPVUC6E7LYCLRVS74PQCY 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,..,,..,,.,.,...,.,.,.,,,.,.,.,.,..,,...,...,...,..,,.,,,,,,,...,
+#DQRSPSAIIR3YGE3JRSWBW2N3322XHNKY4VNFVIV2RO53C4AK6KEH2UKK6TNLXQVP34XR2BESEMWNK
+#\\\|CBFDS62G4LYERMFMUSJRS7ROFMJ6KIUBKG6AWIMJKLK2ATKBJNN \ / AMOS7 \ YOURUM ::
+#\[7]AOLQXIQJ5N4XUJDIGWTSJZNYFAMTXWSVDN2WBHDW7RSJS5HO6KCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

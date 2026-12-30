@@ -34,7 +34,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION %CODEC |;
 
-our $VERSION = qw| AMOS7::N7FS::Store-VERSION.47GVSAY |;
+our $VERSION = qw| AMOS7::N7FS::Store-VERSION.MWQQSQQ |;
 
 @EXPORT_OK = qw|
     assimilate
@@ -61,7 +61,8 @@ use AMOS7::N7FS   qw| root_dir host_dir ntime_now ntime14 b32 random_bytes
     signed_record_pack signed_record_parse plain_record_pack plain_record_parse
     write_new_file write_new_file_stream read_file make_dirs publish_dir
     remove_tree refuse fault |;
-use AMOS7::N7FS::Sum qw| bmw384_fh bmw_b32 amos_of_bmw epoch_int epoch_num
+use AMOS7::N7FS::Sum
+    qw| bmw384_fh bmw384_bytes bmw_b32 amos_of_bmw epoch_int epoch_num
     epoch_b32 epoch_from_b32 |;
 use AMOS7::N7FS::Sign qw| verify |;
 use AMOS7::N7FS::Disk qw| disk_require_attached disk_read_id state_read
@@ -595,6 +596,128 @@ sub meta_entries {
     }
     $progress->( scalar @nodes, scalar @nodes, TRUE ) if ref $progress;
     return @entries;
+}
+
+##[ INDEX ]###################################################################
+
+## name, source, format, size and import time of every reference, for      ##
+## views.  checking the signatures takes minutes on a large disk, so what  ##
+## was checked is kept in a file of the host dir and counts until the meta ##
+## file changes [ size, mtime, ctime, inode ]. the file is authenticated   ##
+## with a secret of the caller : without the right sum it is ignored and   ##
+## written again                                                           ##
+my @INDEX_FIELDS = qw| name source format size import_ntime |;
+my $INDEX_LABEL  = "p7 n7fs meta index v1\0";
+
+sub _index_text {
+    my $text = shift // return '-';
+    ## the mark tells characters from bytes ##
+    my $mark = utf8::is_utf8($text) ? '+' : '=';
+    utf8::encode($text) if $mark eq '+';
+    return $mark . $text =~ s|([\\\t\n])|sprintf '\\%02x', ord $1|egr;
+}
+
+sub _index_value {
+    my $text = shift;
+    return undef if $text eq '-';
+    my $value = substr( $text, 1 ) =~ s|\\([0-9a-f]{2})|chr hex $1|egr;
+    utf8::decode($value) if $text =~ m|\A\+|;
+    return $value;
+}
+
+sub _index_sum {
+    my ( $secret, $id, $lines ) = @ARG;
+    return bmw_b32(
+        bmw384_bytes(
+                  $INDEX_LABEL
+                . pack( 'N/a* N/a*', $secret, $id->{'store_pub'} )
+                . $lines->$*
+        )
+    );
+}
+
+sub _index_read {
+    my ( $path, $secret, $id ) = @ARG;
+    my %known;
+    return \%known if -l $path or not -f $path;
+    my $bytes = read_file($path) // return \%known;
+    my $sum   = substr $bytes, 0, 78, '';
+    return \%known
+        if $sum ne _index_sum( $secret, $id, \$bytes ) . "\n";
+    my $entries;
+    foreach my $line ( split m|\n|, $bytes ) {
+        my ( $type, @fields ) = split m|\t|, $line, -1;
+        if ( $type eq qw| node | ) {
+            $known{ $fields[0] } = [ $fields[1], $entries = [] ];
+        } else {
+            push @{$entries}, \@fields;
+        }
+    }
+    return \%known;
+}
+
+sub meta_index {
+    my %opt    = @ARG;
+    my $path   = $opt{'index_file'}   // refuse('meta index needs a file');
+    my $secret = $opt{'index_secret'} // refuse('meta index needs a secret');
+    my ( $id, $state ) = _checked_state(%opt);
+    my $codec    = codec( $state->{'store_format'} );
+    my @nodes    = store_nodes( $id->{'path'}, $state->{'epochs'}->@* );
+    my $known    = _index_read( $path, $secret, $id );
+    my $progress = $opt{'progress'};
+    my ( @entries, @lines, $done, $checked );
+    $done = $checked = 0;
+
+    foreach my $node (@nodes) {
+        $progress->( $done, scalar @nodes, FALSE )
+            if ref $progress and $done++ % 256 == 0;
+        my $dir     = "$node->{'path'}/meta";
+        my $address = join '/', epoch_b32( $node->{'epoch'} ),
+            @{$node}{qw| amos bmw |};
+        ## before the read : a change during it makes the entry stale ##
+        my $stamp = join ' ', map {
+            my @st = CORE::lstat "$dir/$ARG";
+            join ':', $ARG, map { $ARG // '' } @st[ 7, 9, 10, 1 ]
+        } sort( _list_dir($dir) );
+        my $had = $known->{$address};
+        my $fields;
+        if ( $had and $had->[0] eq $stamp ) {
+            $fields = $had->[1];
+        } else {
+            $checked++;
+            my $read = $codec->{'read_node'}
+                ->( $node->{'path'}, $node, { qw| id | => $id } );
+            foreach my $meta ( $read->{'metas'}->@* ) {
+                refuse( 'node %s : meta address does not match',
+                    $node->{'path'} )
+                    if ( $meta->{'amos'} // '' ) ne $node->{'amos'}
+                    or ( $meta->{'bmw'} // '' ) ne $node->{'bmw'};
+                refuse( 'node %s : meta has no import ntime',
+                    $node->{'path'} )
+                    if ( $meta->{'import_ntime'} // '' ) !~ m|\A\d{14}\z|;
+                push @{$fields},
+                    [ map { _index_text( $meta->{$ARG} ) } @INDEX_FIELDS ];
+            }
+        }
+        push @lines, join "\t", qw| node |, $address, $stamp;
+        foreach my $row ( @{ $fields // [] } ) {
+            push @lines, join "\t", qw| meta |, @{$row};
+            my %entry = ( qw| address | => $address );
+            @entry{@INDEX_FIELDS} = map { _index_value($ARG) } @{$row};
+            push @entries, \%entry;
+        }
+    }
+    $progress->( scalar @nodes, scalar @nodes, TRUE ) if ref $progress;
+    if ( $checked or keys %{$known} != @nodes ) {
+        my $bytes = join '', map {"$ARG\n"} @lines;
+        my $tmp   = "$path.tmp." . b32( AMOS7::N7FS::random_bytes(5) );
+        make_dirs( $path =~ s|/[^/]+\z||r, 0700 );
+        write_new_file( $tmp,
+            _index_sum( $secret, $id, \$bytes ) . "\n" . $bytes );
+        rename $tmp, $path
+            or refuse( 'cannot replace %s : %s', $path, $OS_ERROR );
+    }
+    return ( \@entries, $checked );
 }
 
 sub _key { return join "\0", @ARG }
@@ -1942,8 +2065,8 @@ sub _remove_source {
 
 1;
 
-#,,.,,...,..,,,..,...,,.,,,..,.,.,,.,,,.,,.,,,..,,...,...,.,.,...,,,,,,.,,...,
-#ZAEPAYFTRKZMUCGS2CIJTIO7YI3CSZRSCETNKBAD3NGKLJXPHKL7FEUKND27ZAOACNDCQ4J2UQN3O
-#\\\|VR3663S7ETOOA7SP772BGCCYAARTGL7WK6IZNDB44G4P4H25TEC \ / AMOS7 \ YOURUM ::
-#\[7]233CVC3BGT4ZJN7FVLNOWX4CRKJ6RF3TAZ6YVXHN3DPNGS55WIAY 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,,.,,,,,,,,.,,.,,..,,,,,,,..,,,,,..,,...,...,,.,,.,,,...,...,.,,,
+#XRTDOW2KLRI37KS7GBZP3VWTP2UETSFEQOFVCV66MNMRPUCELVEHUV2YMEYVQBQ4PSWICUP33C6JE
+#\\\|X76WQDEBX3QY3PB3WO37MH2ZGL4V5YPMDS27TVWOR5E43CCJ3Q6 \ / AMOS7 \ YOURUM ::
+#\[7]5ZBZCH4JJJNWHCXFM4EUQLN5WLTYHSJWURZQPHK6M3PQDMEGSQCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
