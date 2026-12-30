@@ -32,10 +32,14 @@ and `77777=00000` pass [ 77777 alone \ AMOS7.taeki.workbench.77777 too ambiguous
 
 **Why:** scratch work was lost \ restored by runs and lives on one host. **How to apply:** after the 2026-12-30
 reset : short design [ commands, storage, backup + sync job, read bin/p7-backup job format first ], then a kimi brief.
-until then data/scratchpad/ stays as is.
+step 2 done 2026-12-30 : briefs \ reports \ loose notes are in `AMOS7.claude.workbench.00000`, shelves ready sent
+report parked, read under /var/protocol-7/workbench/claude/00000/, write with
+`p7c workbench.write+ bench=<address> name=<shelf>/<file> < <file>`. older notes naming data/scratchpad/<file> :
+look in `parked` \ `sent` \ `report`. data/scratchpad/ itself stays : bmw-L13 named imports are the public, tracked
+variant [ Taeki ], everything else there is ignored. next : step 3 [ backup number lookup, archive, sync, sessions ].
 
-#,,.,,...,,,,,,,.,.,,,,,.,,.,,,,.,,,.,..,,..,,..,,...,..,,...,...,,,.,,,.,,.,,
-#HWWI6FPZZI7H4UJ2SAMF4UOFEXIYBFKAJ5R4MEWLX3HJYI3FYTXKGOLMGYDLR2SUKXU2E2KCYSRI4
-#\\\|JXWR33KRDCFUTBSMUTTNIUBTXKSIHSTTETAMX667TOWJLN3WCXM \ / AMOS7 \ YOURUM ::
-#\[7]ZLCR45AKDCLA4J5FKEHGPMC3MH23VHKAB74ZNTUBNU4VGDSU2CDY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,.,,,..,,.,,,,,,,..,.,,,.,,,.,,,..,,...,...,,.,,,.,,,.,,,,,,.,,,
+#GJ2X6K2QISOEM5VQUHFN55DPZ2Z5PHZNOVMP3ZE5PEHVO3MUK7WBEH23GHILENPVG5EXMDWER3CMY
+#\\\|2IYRJEWRHCZPNPABWNPE5LZBBHS7HXJUGRXEOY6VVB3275IOW2S \ / AMOS7 \ YOURUM ::
+#\[7]RXWFZ7X2ZQ4O4GDK2YGR2YQQQEN42DDOQO2N3YOYFWLO4EOLRSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

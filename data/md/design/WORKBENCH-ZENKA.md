@@ -74,7 +74,9 @@ grant, like the access tiers in `cfg/base-commands`.
 - verbs probed as module names `workbench.cmd.<verb>` : add, write, append,
   read, tree [ `list` collides with the cube's own list command ].
   - `add [ user ]` -> the next free true address
-  - `write \ append <address> <shelf/name> [ text ] [ + body ]`
+  - `write \ append <address> <shelf/name> <text>`, with a body from stdin
+    `write+ \ append+ bench=<address> name=<shelf/name> < file` [ the cube takes
+    only key=value header words in front of a body ]
   - `read <address> <shelf/name>`, `tree [ user | address ]`
 - single host : numbers are free when no dir exists here ; the backup lookup
   of numbers known elsewhere is step 3.
@@ -84,6 +86,18 @@ grant, like the access tiers in `cfg/base-commands`.
   access ], then `v7-zenki.reload init` and the cube `reload config`.
 - backup : `set.workbench = /var/protocol-7/workbench` appended to the backup
   config [ holders without a `.sets` line receive it ].
+
+## step 2 built [ 2026-12-30 ]
+
+- briefs, reports and older loose notes live in `AMOS7.claude.workbench.00000` :
+  shelves `ready`, `sent`, `report`, `parked`. files are readable for the group
+  under `/var/protocol-7/workbench/claude/00000/`, writing goes through p7c.
+- a dispatched run reads its brief there and writes its report with
+  `p7c workbench.write+ bench=<address> name=report/<nnn>-report.md < file`.
+- `data/scratchpad/` stays, with two parts : imports named by a bmw-L13 id
+  [ `scratchpad_import`, `scratchpad_rescue` ] are the public, tracked variant ;
+  everything else there is ignored local work [ pictures, test directories ].
+- text only so far : pictures do not go through `write`.
 
 ## lifecycle
 
@@ -96,6 +110,12 @@ overlay of what accumulated.
 collect only [ every workbench reaches the redundant n7fs holders ] or sync
 [ other hosts mirrored read-only, each host writes only its own ].
 
+model sessions [ transcripts ] could follow the same way, to continue a session
+on another host. a transcript is appended by its running client, so two hosts
+at once would split it : one host holds a session at a time, the hold passes on
+when it ends there. driving a running session from elsewhere needs no sync
+[ remote control, one writer ].
+
 ## later
 
 desktop sessions : a workbench holds windows, tools and a drawer per user,
@@ -105,11 +125,12 @@ several numbered workbenches as screens [ amiga-like ].
 
 1. the zenka with open \ put \ get \ list \ move, a backup set per host.
 2. briefs and reports move from `data/scratchpad/ready-tasks/` ; dispatch
-   prompts point at workbench paths ; `data/scratchpad/` gets ignored.
+   prompts point at workbench paths ; loose files in `data/scratchpad/` get
+   ignored, bmw-L13 imports stay tracked.
 3. archive \ rollover \ sync.
 
-#,,,,,,.,,.,.,,..,,..,,,.,,,,,,..,..,,,,.,...,..,,...,...,..,,,.,,.,,,..,,,,,,
-#VMMHWF6UEWTVXHCA63OEWR34UKWNS32N3QWES6LC2GDXA3YRPNOZ7NZHOUBC6IKONKETWS5XGIA6I
-#\\\|PBBWNHR43XBTWOLZKUDQQTKFXBQTB3NZ6JQAVSWRYMDZJHSVJ3K \ / AMOS7 \ YOURUM ::
-#\[7]AFKVKNLQQZKPUS75DRJ3KT6PFZ2NNHJIYU7KMR7FKUOBWU5NLMAA 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,.,.,..,,...,,..,,,,,...,,.,,,,,,..,,...,...,,.,,,,,,..,,.,.,...,
+#ECGTZKW3K5WCMGMWFOCYI544DIENVO6DBGN56HV4E4MMASAQWLZMOE43ABBKEX74E4QDXXC3UOFOE
+#\\\|GZFLOFCPFS5NDQQ7G2J2LKJ6GAXJSPR7BMNLLZQJEJUASE52V7G \ / AMOS7 \ YOURUM ::
+#\[7]2Z6X3A7SSORMPBSM2EFMEY2HUDKRIB3YLI6XUICQ5ZR242IODKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

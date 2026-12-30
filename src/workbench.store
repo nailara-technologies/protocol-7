@@ -6,6 +6,10 @@
 my ( $call, $mode ) = @ARG;
 my ( $address, $name, $inline ) = split m|\s+|,
     ( $call->{'args'} // '' ) =~ s|^\s+||r, 3;
+## with a body [ write+ ] the header is 'bench=<address> name=<item>' ##
+my $param = $call->{'param'} // {};
+$address = $param->{'bench'} if length( $param->{'bench'} // '' );
+$name    = $param->{'name'}  if length( $param->{'name'}  // '' );
 my $bench = <[workbench.address]>->($address) // return {
     'mode' => qw| false |,
     'data' => 'no true workbench address'
@@ -53,8 +57,8 @@ return {
     )
 };
 
-#,,,,,...,.,.,,..,...,.,,,,.,,,,,,.,,,,,.,.,.,..,,...,...,...,,.,,..,,,.,,..,,
-#SVBPV6WKTRWB7QITQKTG3WRMFRG6J47FY7KQEOOEDH3SFWUUAQZPZN7WICXF63DI6NHKIBPOYV3S4
-#\\\|V3TXVG7QXXEOCRJDRINDEUXQKAOW3Q7RP54XNP7MJKSBIN5JJJZ \ / AMOS7 \ YOURUM ::
-#\[7]I2ZCQ3FMVO2TZ3FGI2LLCOCPTSSFUGW57NJUO6KDDZP36G6L2MBA 7  DATA SIGNATURE ::
+#,,,,,,..,..,,.,,,.,.,,,.,,,,,.,,,,,,,..,,...,..,,...,...,,..,,..,...,,.,,.,,,
+#YG5ZG256AVE3VV5WJMMSOSMOQME37SLPFXPUNIZ3TPA3A7AH73AY5OY6RLZDNAFRB5DBRRPL3JWJ2
+#\\\|Y2HPBK6T52IDMGVDIRGOWWXDXRMEOE3M72OMPEM7LQTMRKDABRG \ / AMOS7 \ YOURUM ::
+#\[7]CHA3H3I4TE63NLKNGJLKGHNZXYNTEDCZ5GF55ANMQJCTNWN7VMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
