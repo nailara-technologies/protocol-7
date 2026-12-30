@@ -61,3 +61,20 @@ spent propping up integrity marks where it is not harmonic yet. comfort = low fr
 #\\\|RIXK6LQFKA7M6Q7IHM5NQZZUD4B67YAO5SPDCBUELVQDLX2MH4U \ / AMOS7 \ YOURUM ::
 #\[7]6WU7IQRBKWQFWBDORPBKZDLZM7P5VCPFYVQQK4URUKQ6XAWOUYDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+**11. signed deployments + the last-to-die shell [ Taeki, 2026-12-30 day ]** : the v7-zenki managed `source` zenka
+applies signed deployment requests [ target commit by checksum, zenki to reload, test gates, rollback ] ; with
+signatures the route is irrelevant [ cube, ssh, relay, even DNS -- own DNS servers direct when the setup allows ].
+signed receipts : withholding is not silent, a missing receipt reroutes. likelier than hostile : the path the upgrade
+is meant to fix is down -> route diversity is a requirement ; dead-man switch : no signed "still reachable" after a
+deploy -> the host rolls back. replay protection [ ntime, nonce, epoch window ], revocation. complement : a shell \
+exec zenka that is the last to die -- preloaded, mlocked, own socket, built-in commands [ no disk, no fork \ exec ],
+signed one-shot commands, active only when the regular path is broken or stalled ; resilient like a rootkit but
+declared and visible, key offline, drastic actions possibly 5 of 7, every use logged AND analyzed in real time
+off-host, multi-channel alerts to the real admin for containment + repair. design start : PATH-ROLES.md deploy notes.
+
+#,,,,,,,.,..,,,,.,,..,,.,,,..,..,,,.,,...,..,,..,,...,...,...,,,,,,,,,,,.,..,,
+#RCFTSGDK4337CYS6MPOC6AILWCIHZ66VROEGQZIP37XEN7HA3MTPHJUBBL3FYRKHZK4Q224MGXFZG
+#\\\|W3CNLD5ZDAAECVSNL4YCPKMTAC2URLDHWCLWXCDR7WQS5SLDP6D \ / AMOS7 \ YOURUM ::
+#\[7]U5JVUMIIA4MPBG235PVGYTCPTHFPCM72J7TAJVCG72YTUFTHIIDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

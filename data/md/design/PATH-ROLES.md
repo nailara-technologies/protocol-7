@@ -159,12 +159,15 @@ from the local working copy as a git remote -- deploy = commit, fast-forward,
 reload the changed zenki. this leads to optimized and partial deploy paths,
 test-based gates and instant full rollback [ the installed tree goes back one
 commit ]. a dev laptop may keep the link while it is the development machine.
+the deploy step resolves the installed tree first : when its link chain leads back
+into the working copy [ this laptop's /usr/local/protocol-7 ], it refuses to deploy
+and says why -- a fast-forward into itself would load unsigned changes as deployed.
 runtime spots switched to the root path 2026-12-30 : coding.lora_train_spawn,
 models.chat.expand_refs.read_file [ lexical check : no .. component, links followed -- deployments use symlinks ], web.assets.load_registry,
 coding + keys zenka.v7 ; remaining hardcoded spots are bin tests \ docs.
 
-#,,,,,..,,,,,,.,,,.,,,,,.,,.,,,,.,..,,,..,,.,,..,,...,...,,,.,,..,,,.,.,.,,,.,
-#37O3YDMW5DM6CMX5CWV3Z5SMU2C5DZWKWZE6IVWNKREBE4CVBQ3TPGJF4SUMO6PIJTUQP42UIPVTS
-#\\\|XSJ55XHQND23IH7V3VQICT3SIP3GQKGQXAQQCAECPNRR7RVK2VH \ / AMOS7 \ YOURUM ::
-#\[7]N4BCXPWHHOECBBBQLGEIG22XVOL6VA3Y3VMLEXWO6XDLIEW3C4BI 7  DATA SIGNATURE ::
+#,,,,,,..,...,..,,,..,...,,,,,,,.,...,,,,,.,.,..,,...,...,..,,..,,,,.,,,.,...,
+#ZNKWTIFLY3SX4K233VSC2IRZO6DNAOFUEEQA7DVB6GO6HVUU3U3YQWXGSURXC3PC2XKGOY2HXVU5S
+#\\\|XAJ3XY4C4JMUBORKHSXVDI4JAKMEGYFR4P3ZRESAFZ5BSB22ZNV \ / AMOS7 \ YOURUM ::
+#\[7]KV3HGG2JKO64V5S3UUDKTEA3NPC6GNUKUP6QXVRRYSNFXSIJFABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
