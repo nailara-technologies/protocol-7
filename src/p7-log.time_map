@@ -1,0 +1,66 @@
+## [:< ##
+
+# name  = p7-log.time_map
+# descr = sparse time-map checkpoints and the recent in-memory map tail
+# args  = open log_name path | plain log_name fh offset line_ref
+#         | xz log_name active path first_line_ref
+
+my ( $action, $log_name, @args ) = @ARG;
+my $file_data = <log.files>->{$log_name} // return FALSE;
+
+state $remember = sub {
+    my ( $name, $path, $entry ) = @ARG;
+    return if ref $entry ne qw| HASH |;
+    my $all    = <p7-log.time-map.recent> //= {};
+    my $recent = $all->{$name}            //= [];
+    push @{$recent}, { %{$entry}, qw| file | => $path };
+    my $keep = <p7-log.time-map.entries> // 233;
+    splice( @{$recent}, 0, @{$recent} - $keep ) if @{$recent} > $keep;
+    return;
+};
+
+state $append = sub {
+    my ( $name, $state, $path, $line_ref, $offset, $number, $force ) = @ARG;
+    return FALSE if ref $state ne qw| HASH |;
+    my ($stamp) = $$line_ref =~ m|^([A-Z2-7]{4,26}) |;
+    return FALSE if not defined $stamp;
+    my $entry = AMOS7::Console::TimeMaps::append_entry(
+        $state, $path, $stamp, $offset, $number,
+        qw| force |   => $force,
+        qw| seconds | => <p7-log.time-map.seconds> // 1,
+        qw| bytes |   => <p7-log.time-map.bytes>   // 65536,
+    );
+    $remember->( $name, $path, $entry );
+    return defined $entry ? TRUE : FALSE;
+};
+
+if ( $action eq qw| open | ) {
+    my ($path) = @args;
+    $file_data->{'time_map'} = AMOS7::Console::TimeMaps::writer_state($path);
+    return defined $file_data->{'time_map'} ? TRUE : FALSE;
+}
+
+if ( $action eq qw| plain | ) {
+    my ( $fh, $offset, $line_ref ) = @args;
+    my $state = $file_data->{'time_map'} // return FALSE;
+    my $path  = catfile( <log.protocol_7.path>, "$log_name.log" );
+    my $entry = $append->(
+        $log_name, $state, $path, $line_ref, $offset,
+        $state->{'next_line'}, FALSE
+    );
+    $state->{'next_line'}++ if defined $state->{'next_line'};
+    return $entry;
+}
+
+return FALSE if $action ne qw| xz |;
+my ( $active, $path, $first_line_ref ) = @args;
+my $state = AMOS7::Console::TimeMaps::writer_state( $path, qw| new | => TRUE )
+    // return FALSE;
+$active->{'time_map'} = $state;
+return $append->( $log_name, $state, $path, $first_line_ref, 0, 1, TRUE );
+
+#,,,.,...,...,.,,,.,,,.,,,.,.,,,,,.,,,...,.,,,..,,...,...,...,.,.,,.,,,,,,..,,
+#KO5TIMJS4THBVHTOLT3ITCTJI4MQHF7BGPE4XEITLQKP3JUXBEQ5IOC3V4T42YW6AYZQAUCYIIN2S
+#\\\|CIWU3V7FMU22U5D3HMTN27U6O7EHWEPM42VIM4GOGGEPG7PTPGE \ / AMOS7 \ YOURUM ::
+#\[7]Q4EBS7K2RCM55VCQGRAXE3LXCE7EAZJ7KFUSUW3GD7XIGBN24UDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

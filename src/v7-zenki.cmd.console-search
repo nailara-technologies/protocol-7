@@ -90,6 +90,16 @@ if ( defined $opt{'stamp'} ) {
         if $low >= scalar $ring->@*
         or not defined $ring->[$low]->[0];
 
+    ## older than the first known stamp : it lies among the lines of      ##
+    ## unknown time [ before a v7-zenki start ] or before the ring -- not ##
+    ## "near"                                                             ##
+    return {
+        'mode' => qw| size |,
+        'data' => ": console-search : $stamp : 0 console lines\n"
+        }
+        if $ring->[$low]->[0] > $target
+        and ( $low == 0 or not defined $ring->[ $low - 1 ]->[0] );
+
     my $center = $low;
     if ( $ring->[$center]->[0] > $target and $center > 0 ) {
         my $before = $ring->[ $center - 1 ]->[0];
@@ -220,8 +230,8 @@ foreach my $record ( @{ $result->{'records'} } ) {
 
 return { 'mode' => qw| size |, 'data' => $text };
 
-#,,..,...,.,,,..,,,.,,,,.,.,,,,..,,..,,,,,,,,,..,,...,...,...,,..,,..,,,.,.,,,
-#UHFBYUNWPNTIXUPEMYUP5PSZTIKKRWU2QZ44YMIUBL5K5J7W2DKFVHGYMUY2R3AMXNLZNRMT45HNY
-#\\\|XPGSSGGXJE2QQMO2JPDGBTYMVWJLXS3OMF62SVWQLXPDTKE5XST \ / AMOS7 \ YOURUM ::
-#\[7]YDZG5X7TYCJWILKOJ3MDCGLPCBDDAFLEM5BBKNSALRMTMXVZPWBQ 7  DATA SIGNATURE ::
+#,,,.,.,,,,,.,.,.,..,,..,,...,,,,,..,,...,,,,,..,,...,...,...,,,.,,..,.,,,,,.,
+#27MTLVJFDJLNO2B5BAFMNA6PMO3UBJ2Y2KKDA7KJCIXV5QXXRSVZPETEX7GW6PJT7SEXVAIWPJFHC
+#\\\|LRIPV6ENL6DCYXYSTALUKWV4WWFZVE64NWNJF4QVYO6JOHADOJE \ / AMOS7 \ YOURUM ::
+#\[7]ST74KVO4YWRK5FKDRHBC5BMTHXHHBQHCELSEFLOXLFPMLCQMN6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

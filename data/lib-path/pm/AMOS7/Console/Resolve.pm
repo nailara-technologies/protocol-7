@@ -39,7 +39,7 @@ use vars qw| @EXPORT_OK $VERSION |;
 use constant TRUE  => 5;
 use constant FALSE => 0;
 
-our $VERSION = qw| AMOS7::Console::Resolve-VERSION.NLEC53A |;
+our $VERSION = qw| AMOS7::Console::Resolve-VERSION.4ZGZFIQ |;
 
 @EXPORT_OK = qw|
     resolve valid_stamp stamp_ntime render_record header_line
@@ -50,9 +50,10 @@ use Encode                qw| decode FB_DEFAULT |;
 use Fcntl                 qw| SEEK_SET |;
 use File::Spec::Functions qw| catfile |;
 
-use AMOS7::NTIME           qw| b32_to_ntime ntime_to_unix |;
-use AMOS7::Console::Search ();
-use AMOS7::Console::Notes  ();
+use AMOS7::NTIME             qw| b32_to_ntime ntime_to_unix |;
+use AMOS7::Console::Search   ();
+use AMOS7::Console::Notes    ();
+use AMOS7::Console::TimeMaps ();
 
 ## defaults ##
 our $NOTES_PATH   = qw| /var/protocol-7/v7-zenki/notes/console-notes |;
@@ -440,10 +441,12 @@ sub _resolve_logs {
         next if not -f _;
         next if $mtime < $low;    ## ended before the stamp ##
         if ( $name =~ m|\.log$| ) {
-            push( @out, _scan_log( $run, $path, $name ) );
+            push( @out,
+                _scan_log( $run, $path, $name, $opt{'time_map'} // TRUE ) );
         } elsif ( $name =~ m|\.containment\.(\d+)\.\d+\.\d+\.xz$| ) {
             next if $1 - $XZ_LEAD > $high;
-            push( @out, _scan_xz( $run, $path, $name ) );
+            push( @out,
+                _scan_xz( $run, $path, $name, $opt{'time_map'} // TRUE ) );
         }
         last if $run->{'budget_hit'} or $run->{'file_cap_hit'};
     }
@@ -520,39 +523,137 @@ sub _probe {
     return ();
 }
 
-## a plain log file : bisect by stamp, then a bounded forward scan ##
+## a reader-side build reads the whole log : only when its map can be     ##
+## cached [ the next call reuses it ] and the log fits in half of what is ##
+## left -- otherwise bisection is the cheaper path [ live 2026-12-30 :    ##
+## unwritable log dirs rebuilt every call and spent the whole budget ]    ##
+sub _map_build_pays {
+    my ( $run, $path, $map_path ) = @ARG;
+    my $size = -s $path // return 0;
+    ( my $dir = $map_path ) =~ s{/[^/]*\z}{};
+    return 0 if not -w ( length $dir ? $dir : q{.} );
+    return $size <= _left($run) / 2 ? 1 : 0;
+}
+
+## read and validate a map, or build one for an old plain log ##
+sub _time_map {
+    my ( $run, $path, $source_fh, $build, $plain ) = @ARG;
+    my $map_path = AMOS7::Console::TimeMaps::map_path($path);
+    my $map;
+    if ( -e $map_path ) {
+        my $map_fh = _open_file( $run, $map_path ) // return undef;
+        my $text   = '';
+        while ( _room($run) ) {
+            my $block = '';
+            my $got   = sysread( $map_fh, $block, 65536 ) // last;
+            last if not $got;
+            $text .= $block;
+            $run->{'bytes'} += $got;
+        }
+        close($map_fh);
+        $map = AMOS7::Console::TimeMaps::parse_map($text);
+        return undef if defined $map->{'error'};
+    } elsif ( $build and _map_build_pays( $run, $path, $map_path ) ) {
+        $map = AMOS7::Console::TimeMaps::build_map(
+            $path,
+            fh     => $source_fh,
+            budget => _left($run),
+        );
+        $run->{'bytes'} += $map->{'bytes'} // 0;
+        return undef if defined $map->{'error'};
+    } else {
+        return undef;
+    }
+    if ( defined $source_fh ) {
+        return undef
+            if
+            not AMOS7::Console::TimeMaps::validate_source( $map, $source_fh,
+            $plain );
+        return $map;
+    }
+    my @stat = CORE::stat($path);
+    return undef
+        if not @stat
+        or $map->{'source_dev'} != $stat[0]
+        or $map->{'source_ino'} != $stat[1];
+    return $map;
+}
+
+## the last checkpoint before low, and the next one as a scan bound ##
+sub _time_map_start {
+    my ( $run, $path, $fh, $low, $plain ) = @ARG;
+    my $map     = _time_map( $run, $path, $fh, $plain, $plain ) // return ();
+    my $entries = $map->{'entries'};
+    my $entry   = $entries->[0];
+    my $next;
+    foreach my $index ( 1 .. $#{$entries} ) {
+        last if $entries->[$index]{'ntime'} > $low;
+        $entry = $entries->[$index];
+    }
+    my ($entry_index)
+        = grep { $entries->[$ARG] eq $entry } 0 .. $#{$entries};
+    $next = $entries->[ $entry_index + 1 ]
+        if $entry_index < $#{$entries};
+    sysseek( $fh, $entry->{'offset'}, SEEK_SET ) or return ();
+    my $block = '';
+    my $got   = sysread( $fh, $block, 128 ) // return ();
+    return () if not $got;
+    $run->{'bytes'} += $got;
+    my ($ntime) = _log_fields($block);
+    return () if not defined $ntime or $ntime != $entry->{'ntime'};
+    return (
+        $entry->{'offset'},
+        $entries->[0]{'ntime'},
+        $next ? $next->{'offset'} - $entry->{'offset'} : 0
+    );
+}
+
+## a plain log file : map seek or bisection, then a bounded forward scan ##
 sub _scan_log {
-    my ( $run, $path, $name ) = @ARG;
+    my ( $run, $path, $name, $use_map ) = @ARG;
     return () if not _room($run);
     my $fh   = _open_file( $run, $path ) // return ();
     my $size = ( CORE::stat($fh) )[7]    // 0;
     my $low  = $run->{'ntime'} - $run->{'drift'} * 4200;
     my $high = $run->{'ntime'} + $run->{'drift'} * 4200;
+    my ( $lo, $hi, $map_span ) = ( 0, $size, 0 );
 
-    my ( $first_pos, $first ) = _probe( $run, $fh, 0, $size );
-    if ( not defined $first or $first > $high ) {
-        close($fh);
-        return ();
-    }
+    my ( $map_pos, $map_first, $next_span )
+        = $use_map
+        ? _time_map_start( $run, $path, $fh, $low, TRUE )
+        : ();
+    if ( defined $map_pos ) {
+        if ( $map_first > $high ) {
+            close($fh);
+            return ();
+        }
+        ( $lo, $map_span ) = ( $map_pos, $next_span );
+    } else {
+        my ( $first_pos, $first ) = _probe( $run, $fh, 0, $size );
+        if ( not defined $first or $first > $high ) {
+            close($fh);
+            return ();
+        }
 
-    ## the last offset whose next stamped line is still before low ##
-    my ( $lo, $hi ) = ( 0, $size );
-    while ( $hi - $lo > $PROBE_BYTES and _room($run) ) {
-        my $mid = int( ( $lo + $hi ) / 2 );
-        my ( undef, $ntime ) = _probe( $run, $fh, $mid, $size );
-        if   ( defined $ntime and $ntime < $low ) { $lo = $mid }
-        else                                      { $hi = $mid }
+        ## the last offset whose next stamped line is still before low ##
+        while ( $hi - $lo > $PROBE_BYTES and _room($run) ) {
+            my $mid = int( ( $lo + $hi ) / 2 );
+            my ( undef, $ntime ) = _probe( $run, $fh, $mid, $size );
+            if   ( defined $ntime and $ntime < $low ) { $lo = $mid }
+            else                                      { $hi = $mid }
+        }
     }
 
     ## forward scan [ order is near monotonic : stop well past high ] ##
     my @records;
-    my $pos   = $lo;
-    my $carry = '';
-    my $start = $lo;
-    my $spent = 0;
-    my $past  = 0;
+    my $pos      = $lo;
+    my $carry    = '';
+    my $start    = $lo;
+    my $spent    = 0;
+    my $past     = 0;
+    my $scan_cap = $SCAN_BYTES > $map_span ? $SCAN_BYTES : $map_span;
     sysseek( $fh, $pos, SEEK_SET );
-SCAN: while ( $spent < $SCAN_BYTES and _room($run) ) {
+SCAN: while ( $spent < $scan_cap and _room($run) ) {
         my $block = '';
         my $got   = sysread( $fh, $block, $PROBE_BYTES ) // last;
         last if not $got;
@@ -580,9 +681,9 @@ SCAN: while ( $spent < $SCAN_BYTES and _room($run) ) {
     return _keep(@records);
 }
 
-## an xz containment stream : streamed, decompressed bytes capped ##
+## an xz containment stream : map skip or capped decompressed streaming ##
 sub _scan_xz {
-    my ( $run, $path, $name ) = @ARG;
+    my ( $run, $path, $name, $use_map ) = @ARG;
     return () if not _room($run);
     state $loaded = eval { require IO::Uncompress::UnXz; TRUE } // FALSE;
     if ( not $loaded ) {
@@ -590,6 +691,13 @@ sub _scan_xz {
         _notice( $run, 'p7-log : IO::Uncompress::UnXz missing, xz skipped' )
             if not $told++;
         return ();
+    }
+    my $high = $run->{'ntime'} + $run->{'drift'} * 4200;
+    if ($use_map) {
+        my $map = _time_map( $run, $path, undef, FALSE, FALSE );
+        return ()
+            if defined $map
+            and $map->{'entries'}[0]{'ntime'} > $high + 4200 * 13;
     }
     if ( $run->{'files'} >= $run->{'cap'} ) {
         $run->{'file_cap_hit'} = TRUE;
@@ -600,7 +708,6 @@ sub _scan_xz {
         return ();
     };
     $run->{'files'}++;
-    my $high = $run->{'ntime'} + $run->{'drift'} * 4200;
     my ( @records, $number, $spent );
     while ( defined( my $line = eval { $xz->getline } ) ) {
         $number++;
@@ -674,8 +781,8 @@ sub header_line {
 
 1;
 
-#,,,.,,..,.,,,.,,,,,.,.,,,,,.,.,.,,.,,,.,,...,..,,...,...,...,...,,,.,.,,,...,
-#QQMT7MN4HIEARDCADQFYPFALZSZUY6XTXUVIVVFH5E57VRX3KJ45WGH5CVGPRCEOO5UJSDLDTASR4
-#\\\|L6XBM4YRAXO2QFQY7GAHBZCGL62GG2FGQ3EMDB6O36QAJNGE6PJ \ / AMOS7 \ YOURUM ::
-#\[7]7UXYF2XD7QHX6KGW5FUATCHRBOZBYREJSBUBW6ISBS7X6W4RB6BY 7  DATA SIGNATURE ::
+#,,,.,...,,.,,..,,,..,,,.,.,,,.,,,...,,..,,.,,..,,...,...,.,,,...,,.,,...,.,,,
+#ZSB2YQKNJLBK377AC7QHD44S4R2DFIWREDIMWVY4ADXMW4P7RNO3IJ7QMQOFV4NRGXNDC3BZTWVO4
+#\\\|S7KKXJOWSLNHT67H5D5HR7Q3URZQHYDEVYUYVQIIC6NZN2CO3C2 \ / AMOS7 \ YOURUM ::
+#\[7]6TEID7PR6YLBGMWEQT5V3LYHKQ6XFYTNLQMYZ3RUSS2JZHO276BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

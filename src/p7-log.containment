@@ -33,10 +33,16 @@ state $marker = sub {
     my $plain_fh = $active->{'plain_fh'};
     return FALSE if not defined $plain_fh or not defined fileno $plain_fh;
     my $reason_text = defined $reason ? " : $reason" : '';
-    printf {$plain_fh} "%s %07d 0 containment %s : file %s : lines %d%s\n",
+    my $line        = sprintf "%s %07d 0 containment %s "
+        . ": file %s : lines %d%s\n",
         $active->{'last_timestamp'} // <[base.ntime.b32]>,
         $active->{'instance_id'}    // 0,
         $kind, $active->{'file_name'}, $active->{'count'}, $reason_text;
+    my $offset = tell($plain_fh);
+    print {$plain_fh} $line;
+    $code{'p7-log.time_map'}
+        ->( qw| plain |, $active->{'log_name'}, $plain_fh, $offset, \$line )
+        if defined $code{'p7-log.time_map'} and $offset >= 0;
     return TRUE;
 };
 
@@ -191,6 +197,7 @@ my ( $last_timestamp, $instance_id ) = $line_prefix->($$log_msg_ref);
 $state->{'active'} = {
     'xz'             => $xz,
     'file_name'      => $file_name,
+    'log_name'       => $log_name,
     'pattern'        => $pattern,
     'plain_fh'       => $plain_fh,
     'count'          => 0,
@@ -210,13 +217,20 @@ foreach my $line ( $state->{'candidate_lines'}->@* ) {
     }
     $active->{'count'}++;
 }
+if ( $state->{'candidate_lines'}->@*
+    and defined $code{'p7-log.time_map'} ) {
+    $code{'p7-log.time_map'}->(
+        qw| xz |, $log_name, $active, $xz_path,
+        \$state->{'candidate_lines'}->[0]
+    );
+}
 $state->{'candidate_lines'} = [];
 $marker->( $active, qw| started | );
 $code{'p7-log.containment'}->( qw| arm |, $log_name );
 return TRUE;
 
-#,,.,,..,,,,,,,,.,..,,.,,,.,.,,.,,..,,,.,,,,,,..,,...,...,...,,,,,,..,,..,,.,,
-#ANRCTTBMAJUESAXT2IXYCNZND4AKUSFS4ZXUNHZYIQLOZPUVA3HWPLLN4OZY4S26INDIDM6XLQJKG
-#\\\|AFS2TLBLPGF7EBY42TEOAN5PJBLHKTJC5AMBHEYBY5NLC3LT63V \ / AMOS7 \ YOURUM ::
-#\[7]ZX5MZMJQXEM2UPWVRAK677J7J36BTVX76MWVCCWMZK4AGX4B6WCQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,.,.,,.,,,,,,,.,,..,,...,..,,.,.,..,,...,...,..,,,,.,,,,,,,,,,.,,
+#IQ4TV676WGS3TLEKSER3YC67RRWPVSVOVA66BLFYMDVM2UUPZVQ6F44CF3IAVFELXDSINGNM7P5WM
+#\\\|NXKUFKH6WLYPJ6KXCATDO3NEE3NVUDC5RNAJRLID2KOF7DDHGI5 \ / AMOS7 \ YOURUM ::
+#\[7]RRCQX32HYRXWCKRIQNDUKRUJXLMZ26ADBJEDOAH7ZUVXUKDM3GBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

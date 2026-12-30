@@ -76,7 +76,10 @@ if ( not <log.files>->{$log_name}->{'locked'} ) {
         sprintf( 'cannot lock logfile [ %s ]', <[base.str.os_err]> ) );
     <log.files>->{$log_name}->{'locked'} = TRUE;
     <log.files>->{$log_name}->{'fh'}     = $log_fh;
-    <log.files>->{$log_name}->{'timer'}  = <[event.add_timer]>->(
+    $code{'p7-log.time_map'}
+        ->( qw| open |, $log_name, catfile( $log_path, $log_file ) )
+        if defined $code{'p7-log.time_map'};
+    <log.files>->{$log_name}->{'timer'} = <[event.add_timer]>->(
         {   'after'   => 1.2,
             'handler' => qw| p7-log.handler.close_log |,
             'data'    => $log_name
@@ -98,7 +101,13 @@ utf8::decode($$log_msg_ref) if not utf8::is_utf8($$log_msg_ref);
 my $contained
     = <[p7-log.containment]>
     ->( qw| write |, $log_name, $log_msg_ref, $log_fh );
-print {$log_fh} $$log_msg_ref if not $contained;
+if ( not $contained ) {
+    my $offset = tell($log_fh);
+    print {$log_fh} $$log_msg_ref;
+    $code{'p7-log.time_map'}
+        ->( qw| plain |, $log_name, $log_fh, $offset, $log_msg_ref )
+        if defined $code{'p7-log.time_map'} and $offset >= 0;
+}
 
 ## write-rate telemetry [ sampled by p7-log.handler.rate_tick ] -- used to ##
 ## detect a genuinely settled write rate, not just a momentary event-loop  ##
@@ -108,8 +117,8 @@ print {$log_fh} $$log_msg_ref if not $contained;
 
 return TRUE;
 
-#,,..,..,,...,.,,,,,,,.,.,.,.,,.,,,,.,.,.,,..,..,,...,...,...,.,,,,,.,,..,.,.,
-#GTWUCZY5LJ25EFQTIRJDSNPZ227TFMUOH7CQAQ23I7IFXVS6Y7LXTXAUFGSO4DYAQ7T6MZVP632K6
-#\\\|XMPS3W2G7MZ575XNI22D22EHKKT7RGFT742YVID5IWME44WQQHN \ / AMOS7 \ YOURUM ::
-#\[7]EBWQQSQQXZADAAT6TQ63Z6CQZADIEYT5NL2ULKMNUEIJCBNQLCAA 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,.,.,,..,,,,,...,.,,,,,.,.,.,,..,..,,...,...,...,.,,,...,.,,,...,
+#H7PHNRN2VV6FWZD76GZZVVTFCNEFKJGJFD6UEEOQ6ART2I75SK4OAD4TRQKI26AOGTKNRKUN7P6AS
+#\\\|42BGZASVOTLIR7J53CUOEEEX6YN5MOMUZGNIJ35YVH22A2SWBSB \ / AMOS7 \ YOURUM ::
+#\[7]ZBUHYIDTNFPRGQTSAU2YYI43NY2WVH6DZBBXLQTFDJYB2A3UYUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

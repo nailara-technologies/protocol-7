@@ -275,8 +275,8 @@ already, and each of them holds the current time implicitly. `AMOS7::Console::Re
 |---|---|---|
 | console notes | the note id | `AMOS7::Console::Notes::find_note` on the store, any branch, the archive included. the same ntime written with another precision matches too |
 | console | native ntime in the v7-zenki line ring | the v7-zenki command binary-searches the ring and reads its line range. the standalone fallback uses 1. the visible note line `note <name> <id>` 2. the text of a matched p7-log line, same host + zenka 3. the nearest visible note line, marked `approximate` |
-| p7-log files | `<ntime-b32> <instance> <level> <text>` per line [ `p7-log.add_line` ] | files that ended before the stamp are skipped [ mtime ]. bisection by byte offset on the stamp, then a bounded forward scan. `exact` = the same decoded ntime, `mention` = the stamp in the text [ a note's id and its log line's stamp differ by milliseconds ], `near` = within the drift [ 1.3 s, 13 kept per file ] |
-| xz containment | the same line format | `<log>.containment.<unix open time>.<pid>.<n>.xz` : candidates by open time [ 233 s lead : 13 lines are buffered before the open ] and mtime. streamed, 4 MiB decompressed per file at most |
+| p7-log files | `<ntime-b32> <instance> <level> <text>` per line [ `p7-log.add_line` ] | files that ended before the stamp are skipped [ mtime ]. a valid sparse time map seeks to the last checkpoint before the window, then uses the bounded forward scan. old logs get a reader-built map on demand. absent, disabled or stale maps use the original bisection. `exact` = the same decoded ntime, `mention` = the stamp in the text, `near` = within the drift [ 1.3 s, 13 kept per file ] |
+| xz containment | the same line format | `<log>.containment.<unix open time>.<pid>.<n>.xz` : candidates by open time and mtime. a stream map records its first uncompressed line and lets the resolver skip streams already past the window. streaming remains capped at 4 MiB decompressed per file |
 | todo items | `added`, `done_at`, `references` | `bin/todo show <id>` resolves each reference |
 
 stamps are never compared as strings : the precision differs [ todo 10 characters, p7-log 15 ] and ascii order is
@@ -289,6 +289,24 @@ faces : `bin/console-search -stamp <ntime-b32> [ -window N ] [ -file \ -id ]`, `
 <b32>,.. \ reference \ unreference \ show`. `⌖` in the todo list marks an item with references. the env names
 `P7_NOTES_PATH`, `P7_LOG_DIR`, `P7_CONSOLE_DIR`, `P7_CONSOLE_PATH` point the resolver at other paths
 [ tests, copies from another host ]. the v7-zenki command word is `stamp=` and uses the line ring directly.
+
+## sparse time maps [ built, brief 127b ]
+
+plain p7-log files, xz containment streams and the console's line-map-shaped view use the same hybrid tuple : decoded ntime, byte offset of the **line start**, absolute line number or `-` when that number is unknown. on disk the native format is append-only during normal writes :
+
+```
+source <device> <inode>
+prefix <b32>
+<changing-b32-tail> <line-start-offset> <line-number-or->
+prefix <next-b32>
+<changing-b32-tail> <line-start-offset> <line-number-or->
+```
+
+the prefix is the stamp except its last four characters. a new `prefix` header starts a segment when the stamp leaves that prefix. readers restore the full stamp and compare decoded ntime numbers, never base32 strings. `source` identifies the file whose map this is. plain readers also reject checkpoints beyond the file size and verify the selected checkpoint's stamp. xz offsets address uncompressed lines, so xz validation uses source identity without comparing those offsets to the compressed size.
+
+`p7-log.add_line` writes `<log>.time-map` beside the log. a new log counts from line 1. an existing log without a map starts at the current end on its next append, with `-` for the unknown absolute line number and no legacy-file read. stamp resolution uses the byte offset, so these maps work immediately. a later full reader-built map has absolute line numbers. after the first checkpoint, `p7-log.time-map.seconds` [ default 1 ] or `.bytes` [ default 65536 ] since the last checkpoint triggers the next append. only checkpoints are written, never log payloads. `p7-log.time-map.recent` keeps the newest `.entries` [ default 233 ] in ram as file, stamp, decoded ntime, offset and line, so a recent reader can seek straight to page-cached lines.
+
+containment writes one forced checkpoint per xz stream, naming its first uncompressed line at offset 0 and line 1. this is cheap with the existing stream state and lets resolution jump directly to or skip a stream. when `AMOS7::Console::Resolve` needs an old plain log without a map, `AMOS7::Console::TimeMaps` builds one only when the map directory is writable and the log fits in half the remaining byte budget. other cases use bisection directly. a short or replaced source invalidates its map and resolution falls back to bisection.
 
 ## next layers [ named, not built here ]
 
@@ -341,12 +359,12 @@ group readable for the admin group only ].
 
 ## non-goals
 
-- no on-disk index and no persistent cursor : the in-memory line ring is enough. notes are marks, not a cursor.
+- no persistent cursor : the in-memory line ring and sparse time maps are enough. notes are marks, not a cursor.
 - no rewrite of the console format.
 - no time stamps added to console lines [ p7-log carries the time ].
 
-#,,,,,,.,,.,.,.,.,...,.,,,,..,,..,,.,,.,.,,,.,..,,...,...,,,,,...,,.,,..,,,,.,
-#44R6MSVDFTGYCYJ6ZAPPHYP4UXBOQCVATEWAZRZKLAHBZKM4OGJLUI7RZGKG7MZWXMU3VVLJKMVTE
-#\\\|VFXJLJ5UHAHYKPLG22B352QIWEVHNCRIO7NFQ4HOM4SBQIB72QU \ / AMOS7 \ YOURUM ::
-#\[7]2DJ6GWMXC55ODUEIBE37LBZQMF33JSSHAANMGMVAGRF4Y2BGOOAA 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,.,,,.,,,,,,,..,,,.,,,.,,..,,,.,,..,,...,...,..,,..,,.,,,.,.,,,,,
+#D4PQ3KVVICGKGJTXJTCRI5GWKUIOEBMYUISW7SJP5244LHNONMOYFRXE25G3JQL54LSQ2UY2466K4
+#\\\|QSYKSNWOPBEBR7LEVRSCBNRWECBQHMDK7VBWAWUEHF4AT66CHSH \ / AMOS7 \ YOURUM ::
+#\[7]ZSM6RFCR63NHVZVOOPG63KINZK2WJIVMJ2G5SYQT5C36DFPTPSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
