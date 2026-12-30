@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = base.exec.with_timeout
-# param = <timeout_seconds> <cmd_and_args_array_ref>
+# param = <timeout_seconds> <cmd_and_args_array_ref> [ { log_level } ]
 # descr = run external command, kill + return undef on timeout
 
 ## synchronous drop-in for system()/qx() style calls to external tools that ##
@@ -15,7 +15,9 @@
 ## any other alarm() in the same process. caller must autoload IPC::Open3   ##
 ## itself [ not done here, avoid loading it unused ]                        ##
 
-my ( $timeout, $cmd ) = @_;
+my ( $timeout, $cmd, $opt ) = @_;
+## a caller that expects timeouts [ a probe ] passes a quieter log level ##
+my $log_level = ref $opt eq qw| HASH | ? $opt->{'log_level'} // 0 : 0;
 $timeout //= 7;
 
 return undef if ref($cmd) ne qw| ARRAY | or not @{$cmd};
@@ -55,7 +57,7 @@ while ( not $eof and not $error ) {
 
 if ( not $eof ) {
     <[base.logs]>->(
-        0,
+        $log_level,
         '[exec.with_timeout] %s after %ds, killing [%s]',
         ( $error ? 'read error' : 'timed out' ),
         $timeout, join( ' ', @{$cmd} )
@@ -76,8 +78,8 @@ close($err_fh) if defined $err_fh and defined fileno($err_fh);
 
 return $eof ? $buffer : undef;
 
-#,,..,.,,,...,.,.,...,.,,,.,.,..,,,.,,,..,...,..,,...,...,...,,.,,,,,,,,.,,,,,
-#2NXVIEKYRYGNOCEN5DIBHGKHCTUEYAJJIU2SMFKZMJY73UBFDAEBBE2M7HZM4FN3BVMOSYXTMDPP4
-#\\\|NQYS3MAM37JFQRKAMUCATVEBFCS62QEORWO2R6OKVJFPOFWRRAT \ / AMOS7 \ YOURUM ::
-#\[7]QWC4SNLJRX6JESR33IIXYYKGNVVIQ2E2OE4MCS7Z3TDXALSOKADI 7  DATA SIGNATURE ::
+#,,..,..,,..,,,..,,,.,.,,,...,,.,,...,.,,,.,,,..,,...,...,,,,,,..,.,,,.,.,..,,
+#PU3PQDIP63DDELVHB7K2T3FMM234AAMGJOUBSTLWFHL7Y4HDCAMSUZ3EK45U6CW4WYSFGRTO5O4M2
+#\\\|MBY3KUXCNNSBCD6R3JEZQLP65AWDCY4ODIRSTZS7JQTR5TTTY6S \ / AMOS7 \ YOURUM ::
+#\[7]ASJOEEXFABXJL6MWDZ65EBZ2Q3O6S7F2WPMT2DWC2V2ODTU24KBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

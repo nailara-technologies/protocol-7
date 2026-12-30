@@ -35,18 +35,25 @@ if ( $args->{'host_prefer'} ) {
         $host_probed = TRUE;
     } elsif ( defined $gateway ) {
         $host_server = sprintf qw| tcp:%s:4713 |, $gateway;
+        my $entry = $host_quiet{$host_server} //= { 'rhythm' => {} };
+        ## a host server that never answered is normal [ none set up ] : ##
+        ## log level 2 ; level 0 only when one that answered before goes ##
+        ## silent                                                        ##
         my $host_info;
         {
             local $ENV{'PULSE_SERVER'} = $host_server;
-            $host_info = <[base.exec.with_timeout]>
-                ->( $timeout, [qw| pactl info |] );
+            $host_info = <[base.exec.with_timeout]>->(
+                $timeout, [qw| pactl info |],
+                { 'log_level' => $entry->{'answered'} ? 0 : 2 }
+            );
         }
         $host_probed = TRUE;
         if ( defined $host_info and length $host_info ) {
-            delete $host_quiet{$host_server};
+            $host_quiet{$host_server}
+                = { 'rhythm' => {}, 'answered' => TRUE };
             return { 'server' => $host_server, 'host' => TRUE };
         }
-        my $entry = $host_quiet{$host_server} //= { 'rhythm' => {} };
+        delete $entry->{'answered'};
         my $delay = <[base.interval.next]>->(
             {   'type'  => qw| pulse-host-quiet |,
                 'state' => $entry->{'rhythm'}
@@ -94,8 +101,8 @@ return {
     'host_server' => $host_server
 };
 
-#,,.,,..,,,..,.,,,,,,,...,...,...,,..,..,,,..,..,,...,...,.,.,...,.,,,,,,,,,.,
-#IIYVT2NSLXKTJOZXIBRMEIDEVTY2N66ENDZ3NDQFY2NMDNGS3N4VS23U2B2SHGZDCK6ZZX7NPZA42
-#\\\|T2PQVNXAR5JPWGYV22SI4PGPZNRMMNAFBV6LS656P3THFBJFTQM \ / AMOS7 \ YOURUM ::
-#\[7]UHOTIXN72EQJHG3FHPW4LSCGKRD4AF3RDPVAXNW5HUVKPBBF52CI 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,..,,,.,,,,,,..,,.,.,..,,.,,,..,,..,,...,...,,..,,,.,,,.,,.,,.,.,
+#KGIOV5RDDRMC74CNPBNROIHPDKVV4YWOE5V4YEKA56HWBC6AYPGM535HDWEYKQXIUWLYEZ2SUB7FY
+#\\\|3IJMVWYUSCJ6ADS3GOT4ZWW6NWB73E6Q2OQ45CPEYLU35LAYSTU \ / AMOS7 \ YOURUM ::
+#\[7]TLBOX6NRVIZZZH2LRYYRPYIGUVKSNFCVGYGGCVCEIQN7JS6SHSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
