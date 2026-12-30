@@ -950,6 +950,39 @@ sub client_gone {
 
 ##[ socket + peer gate ]######################################################
 
+## the pid of a live agent on the socket, 0 when its pid is not known, or ##
+## undef : asks with PING and reads the answer, so that agent has nothing ##
+## to complain about                                                      ##
+sub agent_serving {
+    return undef if not -S $socket_path;
+    my $peer = IO::Socket::UNIX->new(
+        'Type' => SOCK_STREAM,
+        'Peer' => $socket_path
+    ) // return undef;
+    my ($pid) = peer_uid_check($peer);
+    print {$peer} "PING\n";
+    $peer->flush;
+    read_line_alarm( $peer, 3 );
+    close $peer;
+    return $pid // 0;
+}
+
+## said before the passphrase is asked for, not after it ##
+sub serving_refuse {
+    my $pid = agent_serving() // return;
+    my $tty = '';
+    if ( $pid and open( my $ps, '-|', qw| ps -o tty= -p |, $pid ) ) {
+        $tty = <$ps> // '';
+        $tty =~ s|\s+||g;
+        close $ps;
+    }
+    my $where = $pid ? "pid $pid" : 'pid unknown';
+    $where .= " on $tty" if $tty =~ m|\d|;
+    say STDERR "p7-sign-agent : one is still running [ $where ]"
+        . ' -- end it there with ctrl-c first';
+    exit 1;
+}
+
 sub socket_set_up {
     if ( -e $socket_path ) {
         my ( undef, undef, undef, undef, $uid ) = CORE::lstat $socket_path;
@@ -961,13 +994,8 @@ sub socket_set_up {
             if $uid != $EUID;
         ## a socket that still ANSWERS belongs to a live agent -- stop ; a
         ## dead one is stale and gets replaced [ crash residue ]
-        if (IO::Socket::UNIX->new(
-                'Type' => SOCK_STREAM,
-                'Peer' => $socket_path
-            )
-        ) {
-            die "p7-sign-agent : $socket_path is already served\n";
-        }
+        die "p7-sign-agent : $socket_path is already served\n"
+            if defined agent_serving();
         unlink $socket_path
             or die "p7-sign-agent : cannot replace "
             . "$socket_path : $OS_ERROR\n";
@@ -1463,8 +1491,11 @@ sub request_handle {
     my ( $client, $peer_pid, $peer_uid ) = @ARG;
 
     my $line = read_line_alarm( $client, $request_timeout );
-    return respond_no( $client, qw| empty | )
-        if not defined $line or not length $line;
+    if ( not defined $line or not length $line ) {
+        ## hung up without a word : nobody there to miss the answer ##
+        print {$client} "NO empty\n";
+        return FALSE;
+    }
     chomp $line;
 
     my ( $op, @args ) = split m| |, $line;
@@ -1744,6 +1775,7 @@ sub restart_agent {
 
 ##[ main ]####################################################################
 
+serving_refuse();
 key_load();
 run_log_open();
 my $server = socket_set_up();
@@ -1783,8 +1815,8 @@ while (TRUE) {
 ## footer note : this file is unsigned until the owner's next
 ## update-signatures run -- no signing happens in the HX4 slice
 
-#,,,.,,..,,.,,..,,,,.,.,,,,.,,.,.,,.,,,..,,..,..,,...,..,,,.,,,,.,,..,.,.,.,,,
-#E34HQDM5P3Y5LC4TFICVY2PMWSRESH6BRM63M6XBG4S2OZHBT3OSPWHAHLNSJ7JDSD3DLPAXDOH7S
-#\\\|7O4KRIYH3TVRL7WYQOOSW6LG6QUY73NOZITYONRGOSFKFPII3BS \ / AMOS7 \ YOURUM ::
-#\[7]ZFTWKASP6QQFWEMCBTMV7YZTN6IUAX4TGJVUYW3UATIJ34LGLUAA 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,..,,...,.,.,,..,,..,..,,,.,,,,.,..,,...,...,.,.,,.,,...,,..,,.,,
+#KNF3QOWAOP2BYV4DQWWFVAFROCHB6UMYKDLVI4AJPZBWVXO5C57CVW5OVQWGR7YGLTYXTEVM3275E
+#\\\|NIVDGMINPYY34TC5BZU24KHFCDNF2KP4MVHRCXR3I744KCXFRGC \ / AMOS7 \ YOURUM ::
+#\[7]PFXULWD4LIJBMMMB4OM4DWUIK6SRYCHZDIIWBAFHBAYW7EUPRUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
