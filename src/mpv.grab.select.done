@@ -64,6 +64,9 @@ if ( not defined $reply ) {
                 : FALSE
             : FALSE;
         $session->{'rhythm_reset'} = TRUE if $moved;
+        ## burst frames are seconds apart, they say nothing about activity ##
+        <[mpv.grab.select.active]>->( $session, $moved )
+            if not defined $session->{'burst'};
         $select->{'last_grab'}
             = { 'cats' => $reply->{'cats'}, 'lift' => $reply->{'lift'} };
         my $areas = $select->{'areas'} //= [];
@@ -219,8 +222,8 @@ if ( defined $session->{'burst'} ) {
 
 0;
 
-#,,..,..,,,.,,.,.,..,,,,,,..,,,..,...,,.,,,,.,..,,...,..,,.,.,,,,,.,.,.,.,,,,,
-#TH5NY5LPSY54FHMAW4S4BYEETEG2BXJQNQAHXD2AVCMOH7N74GG7GA3YKGKWIIPT64TTBZ5JUC3LI
-#\\\|2K3SOLLYRRRBFJM65EEBEYXGW2ZRCYMYMZ2JG6HNZKK5JTBZDMA \ / AMOS7 \ YOURUM ::
-#\[7]MCXWEHZIW434JAJDBJRQ6DZGUY22NZXL64W6PSW72HPUYK3FNACQ 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,,..,,..,..,,,..,...,,.,,,,.,,,,,..,,...,...,...,.,.,..,,,.,,,,.,
+#66NG6B6M7VGTC63VFAHMN3CVOP3ZG5WKAJYUHGZMSZWG2S7HUNBOW6FQOYCEVZ5K34V3OIW4WJGNK
+#\\\|NC4F2L437BIREFCYDYOXDY3NCVMS6VA6RIHT44K6PREXWIT2QTK \ / AMOS7 \ YOURUM ::
+#\[7]FYBVDROYFHVCDZNC4N3ZKIU2DTAA6USKI7USBNXHT4IVZNEJZWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

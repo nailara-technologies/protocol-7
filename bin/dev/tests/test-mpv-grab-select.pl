@@ -135,7 +135,7 @@ load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
     mpv.grab.overlay.parse mpv.grab.overlay.finish mpv.grab.overlay.recrop
     mpv.grab.overlay.handler.reply mpv.grab.overlay.handler.recrop
     mpv.grab.overlay.handler.timeout mpv.grab.select.index_tokens
-    mpv.grab.select.close mpv.grab.burst.next
+    mpv.grab.select.close mpv.grab.select.active mpv.grab.burst.next
     mpv.grab.select.done mpv.grab.select.handler.reply
     mpv.grab.select.handler.timeout mpv.cmd.grab-list |;
 
@@ -652,6 +652,26 @@ ok( $feed->(
     ) =~ m{ kept reason=(?:iou|shift)-} ? 1 : 0,
     'no pile : a normal cat moving is iou- \\ shift-, never pile-'
 );
+## movement at any distance is a moment, a single move is not ##
+{
+    local $data{'mpv'}{'grab'}{'back_mib'} = 89;
+    @moments = ();
+    my $far    = { 'sid' => 'far', 'select' => {} };
+    my $active = $code{'mpv.grab.select.active'};
+    $active->( $far, $ARG ) foreach 5, 0, 0, 0, 0, 5, 0, 5;
+    ok( @moments == 0, 'active : a few moves are no moment' );
+    $active->( $far, 5 );
+    ok( @moments == 1 && "@{$moments[0]}" eq 'far active',
+        'active : three of five are one' );
+    $active->( $far, 0 );
+    ok( @moments == 1, 'active : a still frame adds nothing' );
+    $active->( $far, 5 );
+    ok( @moments == 2, 'active : further movement makes the clip longer' );
+    $data{'mpv'}{'grab'}{'back_mib'} = 0;
+    $active->( $far, 5 );
+    ok( @moments == 2, 'active : no buffer, no moment' );
+}
+
 ok( $code{'mpv.grab.select.usual_area'}->( $ns->{'select'}, {} ) > 150000,
     'no pile : the usual area is a normal cat, not the ginger'
 );
@@ -1061,8 +1081,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,,,.,.,,.,,..,,,.,,.,,,,..,..,,,..,.,.,..,,...,...,...,.,,,.,.,..,,.,,,
-#QTLFV6KHZ7AIGYG6SMH5BW4WBZ57VWKILJXMYTDHXMRNTIA77PNF4ZJYBN26IDVEYQ3NZWUEIQ5D4
-#\\\|CBPV2WRN3IUK6KFAOYVBNW7BUCLHYMG6N53F5JHJC2YEK3MN55F \ / AMOS7 \ YOURUM ::
-#\[7]AHYQLZP7JWP3CAWIZKMMYUIF7MMQEUFWYYARVYRTOX5BLWHZXYDA 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,,,,,,..,..,,,.,,..,,.,,,,.,,,,,,..,,...,...,...,...,..,,,,.,.,.,
+#JXNHK2ZVVOIHQ4IUUJEKBAMCK6SLICRDGWH6H73NQ4W4FPSLTP3O4SDS4GWO2TT6F75IPXK7KGV2S
+#\\\|NOG5SDWI2UDTN33Z4FRP5H2NBCWQDGMLOPXS6MVUU6JKKO32GJ4 \ / AMOS7 \ YOURUM ::
+#\[7]PFC5N7MEZLZGOYREQWKOSB6UE2VQC5QOEIDI3JHTCYIRAZNLQCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

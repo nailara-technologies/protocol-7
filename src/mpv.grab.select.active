@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = mpv.grab.select.active
+# descr = many recent frames moved : a moment, however far away
+# param = <session>, <moved TRUE | FALSE> -> TRUE | FALSE
+
+## a play session at the far end of a room never makes a cat 'close'. once ##
+## .active_moved of the last .active_window compared frames moved, the raw ##
+## stream around it is kept. an open clip gets longer with each further    ##
+## movement [ up to .moment_longest ], what moves does not matter here     ##
+my ( $session, $moved ) = @ARG;
+my $recent = $session->{'select'}->{'moved_recent'} //= [];
+my $window = <mpv.grab.select.active_window> // 5;
+push $recent->@*, $moved ? 1 : 0;
+splice $recent->@*, 0, @{$recent} - $window if @{$recent} > $window;
+
+return FALSE if not $moved or ( <mpv.grab.back_mib> // 0 ) <= 0;
+my $count = grep {$ARG} $recent->@*;
+return FALSE if $count < ( <mpv.grab.select.active_moved> // 3 );
+<[mpv.grab.moment.note]>->( $session->{'sid'}, qw| active | );
+return TRUE;
+
+0;
+
+#,,,.,,..,,..,.,,,...,,..,...,.,,,.,,,,..,,,,,..,,...,...,...,..,,.,.,,,.,.,,,
+#N5MJ6OXSLACA5ZQKEXAEPVVJE6Y5W5XWWZ5M5R245YFEOCR3TBNBG3RRSLV5RNUK5WZS3SJSUA5NG
+#\\\|RVYQ5NQO6K6GSKGPC6GLYQK6O5PBG3MOZZ6BIJ7B7YWXVW7D23T \ / AMOS7 \ YOURUM ::
+#\[7]4GPD6L2YJHDCI7BQ7IZ56D2LAUNWJLI52I7HPRM5TMWSKX4BU6CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

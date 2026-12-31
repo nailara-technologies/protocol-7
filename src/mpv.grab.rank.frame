@@ -92,6 +92,15 @@ if ( not keys %answer ) {
 my $rank = $weights > 0 ? 13 * $sum / $weights : 0;
 $rank *= $cfg->{'strong_factor'} // 0.3
     if ( $answer{'blur'} // '' ) eq qw| strong |;
+## tiny cats far away : sharp open eyes do not make up for the size ##
+my $tiny = $cfg->{'tiny_area'} // 0.05;
+if (    defined $share
+    and ( $ctx->{'from'} // '' ) ne qw| crop |
+    and $tiny > 0
+    and $share < $tiny ) {
+    my $least = $cfg->{'tiny_factor'} // 0.5;
+    $rank *= $least + ( 1 - $least ) * $share / $tiny;
+}
 ## the floor : listed last, never dropped ##
 if ( $by eq qw| floor | ) {
     $rank *= $cfg->{'floor'} // 0.1;
@@ -105,8 +114,8 @@ return {
 };
 0;
 
-#,,.,,.,,,,.,,...,.,.,,,.,...,.,,,,,,,...,,..,..,,...,..,,.,.,...,.,,,,.,,...,
-#WZ4HKS7KHD7ZBXXGXCZ2Z37ERB37HXMVMKL7T5LXACQSDG2IKINT3MBOXBT3X5PCNQWV4KAHMMTWK
-#\\\|XFDRXUPQ5QHK6VGTOMHOVK74QHOY63AVBP2WOKFGEZYTPMILG57 \ / AMOS7 \ YOURUM ::
-#\[7]K3XRAIO5YRTS6V45E3KES2UPAST5VEM6LXN5PMHERN43C3BQMSBQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,,.,,..,,,,.,,.,,,,.,,.,,,..,...,..,,...,...,,,,,...,,,.,.,,,.,.,
+#MHE4IZNAT3XQE4WTHTEFW32HPSGX2IEKEPK42VMU6ZZFPPWWUTLXE6PQBPYTETNOVX5VUADE7PWFE
+#\\\|UT5YM3PSU3ZRXE7B73KPEXQT7ZBILISYB2SM4BIZAI5OU7QIXYI \ / AMOS7 \ YOURUM ::
+#\[7]TLUGRYASKUF6ZVAFBC3RF7NOZKUOWIYHBU6TO7DG6WPKWWMPSKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
