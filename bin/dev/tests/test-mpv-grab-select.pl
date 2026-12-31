@@ -133,6 +133,7 @@ load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
     mpv.grab.overlay.parse mpv.grab.overlay.finish mpv.grab.overlay.recrop
     mpv.grab.overlay.handler.reply mpv.grab.overlay.handler.recrop
     mpv.grab.overlay.handler.timeout mpv.grab.select.index_tokens
+    mpv.grab.select.close
     mpv.grab.select.done mpv.grab.select.handler.reply
     mpv.grab.select.handler.timeout mpv.cmd.grab-list |;
 
@@ -148,6 +149,7 @@ $data{'mpv'}{'grab'}{'select'}{'pile_area'}   = 0.38;
 $data{'mpv'}{'grab'}{'select'}{'single_area'} = 0.05;
 $data{'mpv'}{'grab'}{'select'}{'vision_auto'} = 0;
 $data{'mpv'}{'grab'}{'select'}{'back_grabs'}  = 3;
+$data{'mpv'}{'grab'}{'select'}{'close_share'} = 1;      ## off, own block ##
 $data{'base'}{'interval'}{'cfg'}{'type'}{'mpv-grab-vision-presence'}
     = { 'start' => 8, 'factor' => 1.3, 'cap' => 13, 'cap_jitter' => 3 };
 $data{'base'}{'interval'}{'cfg'}{'type'}{'mpv-grab-vision-wait'}
@@ -328,6 +330,64 @@ my $list = $code{'mpv.cmd.grab-list'}->()->{'data'};
 ok( $list =~ m|kept 2 dropped 2 unscored 2 best [\d.]+ F03| ? 1 : 0,
     'grab-list : kept \ dropped \ best' );
 delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
+
+## a close cat : a fast series beside count=, sharp frames stay ##
+{
+    my $dir = tempdir( CLEANUP => 1 );
+    local $data{'mpv'}{'grab'}{'select'}{'close_share'}  = 0.09;
+    local $data{'mpv'}{'grab'}{'select'}{'close_frames'} = 4;
+    local $data{'mpv'}{'grab'}{'select'}{'close_total'}  = 5;
+    my ( $keep_session, $keep_tmp ) = ( $session, $tmp );
+    $tmp     = $dir;
+    $session = $data{'mpv'}{'grab'}{'sessions'}{$sid} = {
+        'sid'       => $sid,
+        'dir'       => $dir,
+        'frames'    => 0,
+        'bytes'     => 0,
+        'max_count' => 6,
+        'max_bytes' => 1e9,
+        'select'    => {
+            'seq'        => 0,
+            'kept'       => 0,
+            'dropped'    => 0,
+            'unscored'   => 0,
+            'handed_out' => {}
+        },
+    };
+    @finished = ();
+    my $big   = '100,100,300,200';
+    my $small = '100,100,60,40';
+    my $see   = sub {
+        my ( $rect, $sharp ) = @ARG;
+        delete $session->{'close_next'};
+        my ($path) = $round->( sprintf $one, 0, $sharp // 100, $rect );
+        return ( -e $path ? 1 : 0, $session->{'close_next'} ? 1 : 0 );
+    };
+    my @first = $see->($small);
+    ok( $first[0] && !$first[1], 'close : a small cat starts no series' );
+    my @run = map { [ $see->($big) ] } 1 .. 4;
+    ok( ( grep { $ARG->[0] && $ARG->[1] } @run ) == 4,
+        'close : unchanged sharp frames of the series stay'
+    );
+    ok( $session->{'close_frames'} == 3,
+        'close : all but the first are extra to count=' );
+    my @spent = $see->($big);
+    ok( !$spent[0] && !$spent[1],
+        'close : a spent series drops still frames again' );
+    $see->($small);
+    ok( ( $see->($big) )[1], 'close : after a small one a new series' );
+    my @blur = $see->( $big, 1 );
+    ok( !$blur[0] && $blur[1],
+        'close : blur is dropped, the series goes on' );
+    ok( @finished == 0 && $session->{'frames'} == 9,
+        'close : 9 frames are under a count of 6'
+    );
+    $see->($big);
+    ok( ( $see->($big) )[1] == 0 && $session->{'close_frames'} == 5,
+        'close : the total per session holds' );
+    delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
+    ( $session, $tmp ) = ( $keep_session, $keep_tmp );
+}
 
 ## brief 79b : quality gates -- blur, flicker hysteresis, piles, vision ##
 my $gate_dir    = tempdir( CLEANUP => 1 );
@@ -930,8 +990,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,.,,...,,,.,,.,,,,.,,,.,,,.,,,,,,,,,.,,,..,,...,...,...,,,,,.,,,.,.,...,
-#Z6QXJHPXGJ3QI4ZN4V5OMMQUI6NJ7BSA3LWLA3FMY6RD2MOJTRFZPW2S6QRPVKFEPTAQVY6VKACAW
-#\\\|TC5EOHNNQU26N54WTRVSUEHFKMVIEGSNHWF6IFYXFFJL3N5B33W \ / AMOS7 \ YOURUM ::
-#\[7]MWDDK3PVK7YFEM3A3UCTRE356DT6B4JVSB746GEQERTGNHFHNIBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,.,,,,..,,,.,,,,,.,,,,,.,,.,,,.,,..,,...,...,.,,,,,.,..,,..,,,,,,
+#3RWQGRUCFYCS2WUQH5CXGCHTQNPWDCSWVFYRDVTFBNGG3Z6WW37WBVC4SUA3GUJICGA5KWQEG3TO4
+#\\\|DT2IX27XQZQTEZ3HBWOVY3XHW766F7RWY7VIPW2DKG4K3ADR65J \ / AMOS7 \ YOURUM ::
+#\[7]3ZKXXSW25VEMOMNKXI7LV4Q3LEYB2YAJV4Q77JSJCFYXQHO6DKCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

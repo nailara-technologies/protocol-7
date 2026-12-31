@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = mpv.grab.select.close
+# descr = a cat close to the camera starts a fast series
+# param = <session>, <parsed reply> -> TRUE | FALSE
+
+## close : the largest cat rect covers .close_share of the frame. while it  ##
+## lasts, the next rounds come at the close rhythm and an unchanged scene   ##
+## is no reason to drop a sharp frame. a series ends after .close_frames,   ##
+## the next one needs a frame without a close cat in between. series frames ##
+## do not use up count=, all series together end at .close_total            ##
+my ( $session, $reply ) = @ARG;
+my $select = $session->{'select'};
+my $size   = $reply->{'size'};
+my $share  = 0;
+if ( defined $size and $size->[0] * $size->[1] > 0 ) {
+    foreach my $cat ( $reply->{'cats'}->@* ) {
+        my $own
+            = $cat->{'rect'}->[2]
+            * $cat->{'rect'}->[3]
+            / ( $size->[0] * $size->[1] );
+        $share = $own if $own > $share;
+    }
+}
+if ( $share < ( <mpv.grab.select.close_share> // 0.09 ) ) {
+    delete $select->{'close_series'};
+    return FALSE;
+}
+my $series = $select->{'close_series'} //= { 'frames' => 0, 'rhythm' => {} };
+return FALSE
+    if $series->{'frames'} >= ( <mpv.grab.select.close_frames> // 13 )
+    or ( $session->{'close_frames'} // 0 )
+    >= ( <mpv.grab.select.close_total> // 89 );
+
+## the frame that found the cat is a normal one, those after it are extra ##
+$session->{'close_frames'}++ if $series->{'frames'}++;
+$session->{'close_next'} = TRUE;
+return TRUE;
+
+0;
+
+#,,,.,.,,,...,,,.,,,,,,..,,..,,,.,.,.,,.,,.,.,..,,...,.,,,..,,,,,,,,,,,..,...,
+#JYQZULF7JKKWSDIBJQGTCXMWX44Z3CXAFEFRRCD2WYS7XNBPBCLZ3ZBN3FHWOGTHCDH2SMU4E6GS6
+#\\\|FUS76WBHSL2CPRIBK226VQUKTYB42UVIW4YS3Y66VBFPAMHLPDK \ / AMOS7 \ YOURUM ::
+#\[7]W62Q5ZIXM5HTKXQ2ACFIBKFSH2OAJEKJP7GJVEB46LV26SQJRGCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -151,6 +151,16 @@ mpv.grab.select.pile_ratio   = 2.1
 mpv.grab.select.pile_area    = 0.38
 mpv.grab.select.single_area  = 0.05
 mpv.grab.select.back_grabs   = 3    # a gone cat back within these grabs is no movement
+## a cat over close_share of the frame starts a fast series              ##
+## [ a look into the camera lasts a second or two ] : up to close_frames ##
+## per visit, close_total per session, beside count=                     ##
+mpv.grab.select.close_share  = 0.09
+mpv.grab.select.close_frames = 21
+mpv.grab.select.close_total  = 89
+base.interval.cfg.type.mpv-grab-close.start      = 0.13
+base.interval.cfg.type.mpv-grab-close.factor     = 1.13
+base.interval.cfg.type.mpv-grab-close.cap        = 0.34
+base.interval.cfg.type.mpv-grab-close.cap_jitter = 0.13
 ## vision prefilter : kept crops go to lm-vision one at a time beside the ##
 ## grab, only while lm-vision is online                                   ##
 ## [ it is on-demand, the grab never starts it ]. absent \ busy \ silent  ##
@@ -358,8 +368,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,.,,,..,,.,,..,,,,,,...,,,.,...,..,,.,.,.,,,..,,...,...,,..,,.,,..,,,.,,,.,,
-#UXVY3YY5PDVSXSLNWE7SRM26TNNOPCBSGS4IXJ2P6MTEVGROE4JPECWPC3VT62RMKQ2XQ2C2RSIUE
-#\\\|D3TR7GFXVPA4UEM3ROJPXN65H43VGYA6LHQ2UA3I2RTUX3BKHLZ \ / AMOS7 \ YOURUM ::
-#\[7]OSSB3HGGOK66VIZWZQCJZI6CBBEQOWVAL4O7RSLTERGJ2NIJ66AI 7  DATA SIGNATURE ::
+#,,.,,,,,,...,,..,..,,.,.,,..,..,,.,,,,..,,..,..,,...,...,,..,...,.,,,.,.,..,,
+#ZKFK2JJPYYDYYUQYC7B7NN7YR2J3A3IQ7X5OFRCGWXF7W4GV4Q55RLQHASKMHZTXWASUSSB6FO5GE
+#\\\|HQQ7POJMAU6VVLV5ERBCQPSCZQ5C7R7UPFCETHNTCGVOSCOBG7T \ / AMOS7 \ YOURUM ::
+#\[7]IC7KC2YLKLHP23R66FKVOL2ZKUQHHBOLC4VHFQQLTZHLVO3D46BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

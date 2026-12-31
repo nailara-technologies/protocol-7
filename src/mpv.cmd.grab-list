@@ -35,14 +35,16 @@ foreach my $sid ( sort keys %{$sessions} ) {
     push @rows, sprintf "%s\t%s\t%u/%u\t%.1fM\t%s%s\t%s",
         $sid, $s->{'state'}, $s->{'frames'}, $s->{'max_count'},
         $s->{'bytes'} / 1048576,
-        $s->{'vo'} . ( defined $s->{'display'} ? "\@$s->{'display'}" : '' ),
+        $s->{'vo'}
+        . ( defined $s->{'display'} ? "\@$s->{'display'}"            : '' )
+        . ( $s->{'close_frames'}    ? " close +$s->{'close_frames'}" : '' ),
         $select, $s->{'source'};
 }
 
 return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) };
 
-#,,,,,,.,,.,,,,.,,,.,,..,,..,,,..,,,.,.,.,...,..,,...,...,..,,...,..,,.,.,.,.,
-#2BKQ3TCPYRGM4U5BUPL4DY2T6LLXGJV4B74VA35BNT2VC4ZK3WNVDDMGOXK73CUDMLQ2AWOPE45MY
-#\\\|2A5OQY3UOF4LFHYXQUBVJYQZX3OV6LUXJ34VBZLEJGV75CT2D47 \ / AMOS7 \ YOURUM ::
-#\[7]P3NK3Z7UKXH26SQTD2GPYEUI6EUN44S4QSUJMIKIW4XASQQANADA 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,.,,,,,,,..,,,,,.,,,.,.,.,,,,,,,..,,...,...,...,,.,,,..,...,..,,
+#H22FDOJMZ7OBKAEZHR7363SGDG564SHFCTMFRT7MFI4GHA6QNVKL2INCEXMGBOHZV27VVOY3BLFBO
+#\\\|QIUWAYHHTD5FS226ZTMOPWGFASUDR6XBQKLNFQFEALQORDWGJWP \ / AMOS7 \ YOURUM ::
+#\[7]46I4UBAZSRTBGD7PQX6QDXP3NAVMK2GQ3V6ISXHK4FOKV4DPFODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -31,6 +31,12 @@ if ( not defined $reply ) {
     $line = sprintf '%s unscored reason=%s', $name, $why;
 } else {
     my $decision = <[mpv.grab.select.decide]>->( $select, $reply );
+    ## a close cat : sharp frames of the series stay although the scene is ##
+    ## the same, the baseline of the normal comparison does not move       ##
+    my $extra
+        = (     <[mpv.grab.select.close]>->( $session, $reply )
+            and not $decision->{'keep'}
+            and not $decision->{'blur'} ) ? TRUE : FALSE;
     ## a blurred frame [ camera move ] touches no baseline, no rhythm ##
     if ( not $decision->{'blur'} ) {
         my $previous = $select->{'last_grab'};
@@ -99,14 +105,16 @@ if ( not defined $reply ) {
         splice $sharp->@*, 0, @{$sharp} - $window if @{$sharp} > $window;
     }
     my $verdict;
-    if ( $decision->{'keep'} ) {
+    if ( $decision->{'keep'} or $extra ) {
         $verdict = qw| kept |;
         $select->{'kept'}++;
+        $decision->{'reason'}  = "close $decision->{'reason'}" if $extra;
         $select->{'last_kept'} = {
             'cats' => $reply->{'cats'},
             'lift' => $reply->{'lift'},
             'name' => $name
-        };
+            }
+            if $decision->{'keep'};
     } else {
         $verdict = qw| dropped |;
         $select->{'dropped'}++;
@@ -194,8 +202,8 @@ if ( $line =~ m|^\S+ kept | ) {
 
 0;
 
-#,,..,.,.,,.,,.,,,,.,,,,,,.,.,..,,...,,..,..,,..,,...,..,,,..,..,,,,,,...,...,
-#TI5F4RMFVBNEQ6ZR54EUGVB2UKTJQJ33Q4FWATPJTVCW6ZASY54NIYWSEENMDQ2632ARXDWX56IS6
-#\\\|44XNTQYVEM43JDT46UCPBJFR767P6Y4WPLC2UOUYJXNTX3RIV7N \ / AMOS7 \ YOURUM ::
-#\[7]7ZONYWYLCUM6QC6LPYU7JNBZFTVQGK5RVBJKH5ZY3ZWZUREWTADY 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,,,,,.,.,.,.,,,,,,.,,.,.,..,,,,.,..,,...,...,...,.,,,.,.,.,,,,,,,
+#DGWQH6WYSAKVFHZGKBELMPZEQRWTJKQR6LOBEQCGW3KAV4EYMDLEJVKFXVJSHNHMOGJQUM4W25DHO
+#\\\|ALCVQRG6RWH4SABKPQTY7TRYYRLRXI2PSA3HMIJIRB66SMALDS5 \ / AMOS7 \ YOURUM ::
+#\[7]TUNI5ATVBQBMZ4GCVHJ2Q3AM6GQPI6FLBWXD3M2SNLABTZKMKWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
