@@ -14,7 +14,7 @@ return {
         'data' => 'usage : opencv.grab-select <frame> [ min=N ] [ '
             . 'lift=auto|0|1 ] [ crop=<path>|0 ] [ score=F ] [ '
             . 'mask=x,y,w,h[;..] ] [ overlay=x,y,w,h[,1][;..]|- ] '
-            . '[ rects=x,y,w,h[;..] ]'
+            . '[ rects=x,y,w,h[;..] ] [ what=cat|animal|bird|.. ]'
     }
     }
     if not defined $frame
@@ -71,6 +71,11 @@ foreach my $option (@option_list) {
             push @rects, [ map { $ARG + 0 } @rect ];
         }
         $settings{'rects'} = \@rects;
+    } elsif ( $key eq qw| what |
+        and $value
+        =~ m{^(?:animal|bird|cat|dog|horse|sheep|cow|elephant|bear|zebra|giraffe)$}
+    ) {
+        $settings{'what'} = $value;
     } elsif ( $key eq qw| crop | and ( $value eq '0' or $value =~ m{^/} ) ) {
         $settings{'crop_path'} = $value;
     } else {
@@ -91,8 +96,8 @@ return { 'frame' => $frame, 'settings' => \%settings };
 
 0;
 
-#,,..,,.,,.,.,.,.,..,,,,,,,,,,.,.,..,,..,,..,,..,,...,...,..,,...,,..,..,,.,.,
-#V34NONKAYWF5O45IO4BTLQAFKLK2WCK7EFMHDJ3E4OBT3B7ZR3YTFSMLSOPL2NNX5DMKJZJ2375KK
-#\\\|Z32QUFWNN7BU2WSULNDPJGR3TOTKGGLO4CURLTOMBBVZYIY6VRF \ / AMOS7 \ YOURUM ::
-#\[7]VASJAEVTRT2JHH2XQNA6IXGHQI3YBJ5DNVDPDPRMSFDJAXREYYBY 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,..,,,..,,,.,.,,,,.,,,,.,.,.,,,,,..,,...,..,,..,,..,,,,.,,,,,,,.,
+#ESY7EUWHJVZNENBTER6KFWRUYXM5QQMPWBFDXAA53DDE4NG36AN77PDR7E7YIUHYJAVZJUPBPCTNK
+#\\\|XTVDFJSS5WMAG64NJN5LBIBQSUX3MP4AYORDJEY4EVMUHQT3Q77 \ / AMOS7 \ YOURUM ::
+#\[7]5UVKQOQGEHODNVH4M3PP66FDEY6VEGSOMQHEIYQK5P2HMQQVOSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

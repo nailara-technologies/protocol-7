@@ -14,7 +14,7 @@ my @words = split m|\s+|, $args;
 my %opt;
 
 while ( @words > 1
-    and $words[-1] =~ m{^(every|count|display|select|mask)=(\S*)$} ) {
+    and $words[-1] =~ m{^(every|count|display|select|mask|what)=(\S*)$} ) {
     my ( $key, $value ) = ( $1, $2 );
     return { 'error' => "option $key given twice" } if exists $opt{$key};
     $opt{$key} = $value;
@@ -23,7 +23,7 @@ while ( @words > 1
 
 return {  'error' => 'expected <url|path> [ every=<s|Nm> ] [ count=N ] [ '
         . 'display=@|:N ] [ select=1 ] [ mask=x,y,w,h[;..] '
-        . ']' }
+        . '] [ what=animal|cat|bird|.. ]' }
     if @words != 1
     or not length $words[0];
 
@@ -66,10 +66,18 @@ if ( exists $opt{'mask'} ) {
         !~ m|^$fraction(?:,$fraction){3}(?:;$fraction(?:,$fraction){3})*$|;
     $result->{'mask'} = $opt{'mask'};
 }
+
+## what : the detector class select looks for, animal = any of them ##
+if ( exists $opt{'what'} ) {
+    return { 'error' => 'what : expected animal, cat, bird, dog, ..' }
+        if $opt{'what'}
+        !~ m{^(?:animal|bird|cat|dog|horse|sheep|cow|elephant|bear|zebra|giraffe)$};
+    $result->{'what'} = $opt{'what'};
+}
 return $result;
 
-#,,,.,,.,,.,,,,..,.,,,...,.,.,.,.,..,,...,,..,..,,...,...,...,..,,.,.,,..,,.,,
-#ORHLE5E6GUIHZQUZ7LPIGDWZVZCMIPDDTIIUSFLQAZV6FAOQSRV6R7DIOPMQE6577CJL2WKLMCQLQ
-#\\\|VZO6I5DEDCHFYH6ZH4FHW2SITK3VJO6HZZZXPPBAGKGA73VK7X6 \ / AMOS7 \ YOURUM ::
-#\[7]5RJSBR4CQ55IIV3S6YJ662BDZQEEHM46TM5FX2VVFFUJJE6L7IBY 7  DATA SIGNATURE ::
+#,,..,,..,.,,,,.,,.,.,,..,.,.,.,,,,,.,.,,,.,.,..,,...,...,.,,,,.,,...,...,,..,
+#OQO2SPQO6BI54GI73JSADKMZ33OIW7BUIEXHT2MDMTNXOP63YULME7DFH7SQC3Q6Y27LW7NAAUFV4
+#\\\|FADCAD5DY73H4HX5L6CA26PNRNLXVMHVJBIECLAIBC4F72XKB4Q \ / AMOS7 \ YOURUM ::
+#\[7]H52DJNMDACX2W6WATTQJSJSE46OV4M3XB5D4UGDGBBCHT4WEUYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

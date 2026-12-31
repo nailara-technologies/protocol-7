@@ -163,6 +163,12 @@ my $opt = $code{'mpv.grab.parse_args'}
 ok( $opt->{'select'} && $opt->{'every'} == 30,
     'parse_args : select=1 beside every='
 );
+ok( $code{'mpv.grab.parse_args'}->('/x.mkv what=animal')->{'what'} eq
+        'animal'
+        && defined $code{'mpv.grab.parse_args'}->('/x.mkv what=ufo')
+        ->{'error'},
+    'what : a class the detector knows'
+);
 ok( defined $code{'mpv.grab.parse_args'}->('/x.mkv select=2')->{'error'},
     'parse_args : select=2 refused' );
 ok( !exists $code{'mpv.grab.parse_args'}->('/x.mkv')->{'select'},
@@ -711,7 +717,7 @@ $code{'mpv.grab.vision.handler.presence'}->(
 my ($vreq) = grep { $ARG->{'command'} eq 'lm-vision.analyze_image' } @sent;
 ok( $vreq
         && $vreq->{'call_args'}{'args'}
-        =~ m|^/\S+p7-mpv-vision-\S+\.png Look at the cats| ? 1 : 0,
+        =~ m|^/\S+p7-mpv-vision-\S+\.png Look at the animals| ? 1 : 0,
     'vision : a kept frame sends its crop copy + the question'
 );
 my ($vcopy) = $vreq->{'call_args'}{'args'} =~ m|^(\S+)|;
@@ -1081,8 +1087,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,.,,..,,,,,,..,..,,,.,,..,,.,,,,.,,,,,,..,,...,...,...,...,..,,,,.,.,.,
-#JXNHK2ZVVOIHQ4IUUJEKBAMCK6SLICRDGWH6H73NQ4W4FPSLTP3O4SDS4GWO2TT6F75IPXK7KGV2S
-#\\\|NOG5SDWI2UDTN33Z4FRP5H2NBCWQDGMLOPXS6MVUU6JKKO32GJ4 \ / AMOS7 \ YOURUM ::
-#\[7]PFC5N7MEZLZGOYREQWKOSB6UE2VQC5QOEIDI3JHTCYIRAZNLQCDI 7  DATA SIGNATURE ::
+#,,..,,..,.,.,...,,..,,,,,.,,,.,,,,,,,..,,,,,,..,,...,...,.,,,,,.,,.,,,,.,...,
+#ZYTEKI47LLV6ZXBPQXB6XFUJ6C6XRZANJYNYQGQYAEMTMVHPWKP554SIDWYGMFRRU2GSBBXJISB7O
+#\\\|JL2PBCKQ43ZXBFMPBKDDX3OEAGRZKF2AJOF6UXOVAHQUA3CMPU7 \ / AMOS7 \ YOURUM ::
+#\[7]JPSXK4MQLFYGKGKUIH7R6AGURUR2M4PKSEIJ64Z24FR7VFQSCIDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -16,7 +16,12 @@ my $args
     = defined $last
     ? sprintf( '%s min=%u lift=auto', $path, scalar $last->{'cats'}->@* )
     : "$path lift=1";
+## the lift searches dark corners for dark cats : leaves and shadows of an ##
+## outside view look like some animal there                                ##
+$args =~ s{ lift=\S+}{ lift=0}
+    if ( $select->{'what'} // qw| cat | ) ne qw| cat |;
 $args .= " mask=$select->{'mask'}" if defined $select->{'mask'};
+$args .= " what=$select->{'what'}" if defined $select->{'what'};
 ## found stream overlays [ mpv.grab.overlay.* ] : '-' when checked, none ##
 $args .= " overlay=$select->{'overlay'}" if defined $select->{'overlay'};
 $select->{'in_flight'} = {
@@ -53,8 +58,8 @@ return TRUE;
 
 0;
 
-#,,,,,,,,,,,.,.,.,,,,,.,,,.,,,,,,,,.,,,..,,.,,..,,...,...,...,,.,,.,.,...,...,
-#Z3WY4GDJTWNQQOQMXIJB6FOR65DND6OSWUFNKXVKJBLC5H2ITXKPUHM7WRTDOUUR2FYMN5UN3XXWC
-#\\\|6LJSPXRCC5JAXXJJEK4WKIUQIFOL3F5ZKWL6LQLW5Q3LYV5DEJX \ / AMOS7 \ YOURUM ::
-#\[7]BSJCZIAGVTFYL3RKCBSCWG4XCYYKZOIQ7XGE7DRPU6FWKUUPTQDQ 7  DATA SIGNATURE ::
+#,,.,,,,,,...,..,,.,.,,,,,,,.,,,.,.,.,,..,.,.,..,,...,..,,.,,,...,..,,,..,.,,,
+#UKVXYBFZXTB7GQXLQ53CO6VH5ISTGCZI5QMN3TATEEO3VEZVRBXAVIP7FEKEHTJUD33WI34MUYP2I
+#\\\|UNLNJ4GCV3BYMKQBTCBXSFTPFPL2H7MUA5FKR5PVLTGD273Z2CC \ / AMOS7 \ YOURUM ::
+#\[7]YKZRKU6XTGP3PKYCYCE27C4UVNA55Q7253FCXZ7MYNZYPVFIAQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -221,6 +221,12 @@ COCO_LABELS = [
 ]
 
 
+# any of them is an 'animal' : bird cat dog horse sheep cow elephant bear
+# zebra giraffe. others [ squirrel, mouse ] have no class of their own and
+# show up as the closest one, if at all
+ANIMAL_LABELS = COCO_LABELS[14:24]
+
+
 def _cats_yolo(image, model_dir, score_threshold, model_override=None,
                class_name='cat'):
     path = model_override or _model_path(model_dir, 'yolo')
@@ -247,12 +253,13 @@ def _cats_yolo(image, model_dir, score_threshold, model_override=None,
     strides = np.concatenate(strides, 0)
     prediction[:, :2] = (prediction[:, :2] + grids) * strides
     prediction[:, 2:4] = np.exp(prediction[:, 2:4]) * strides
-    if class_name not in COCO_LABELS:
+    if class_name != 'animal' and class_name not in COCO_LABELS:
         raise RuntimeError('unknown yolox class : ' + class_name)
-    class_id = COCO_LABELS.index(class_name)
+    names = ANIMAL_LABELS if class_name == 'animal' else [class_name]
+    columns = [5 + COCO_LABELS.index(name) for name in names]
     rects, scores = [], []
     for row in prediction:
-        score = float(row[4] * row[5 + class_id])
+        score = float(row[4] * max(row[column] for column in columns))
         if score < score_threshold:
             continue
         center_x, center_y, box_width, box_height = [float(value) / ratio for value in row[:4]]
@@ -1383,12 +1390,12 @@ def _overlap(a, b):
     return inter / float(area_a + area_b - inter), inter / float(area_a or 1)
 
 
-def _region_cats(image, model_dir, score, level, minimum):
+def _region_cats(image, model_dir, score, level, minimum, what='cat'):
     found = []
     for x, y, width, height in _dark_regions(image, level, minimum):
         part = image[y:y + height, x:x + width]
         for variant in (part, _lift_dark(part)):
-            detected = _cats_yolo(variant, model_dir, score)
+            detected = _cats_yolo(variant, model_dir, score, class_name=what)
             if detected is None:
                 return []
             for cat in detected[0]:
@@ -2779,9 +2786,11 @@ def grab_select(image_path, model_dir, settings):
     height, width = image.shape[:2]
     score = float(settings.get('score', 0.25))
     given = settings.get('rects')
+    # cat [ default ] \\ animal \\ one coco class : 'cats' below are what it finds
+    what = str(settings.get('what', 'cat'))
     # rects given [ a re-crop of a kept frame ] : no detection, same cats
     detected = None if given else _cats_yolo(image, model_dir, score,
-                                             settings.get('yolo_model'))
+                                             settings.get('yolo_model'), what)
     if given:
         found, detector = [{'rect': list(rect), 'score': 0.0} for rect in given], 'given'
     elif detected is None:
@@ -2798,7 +2807,7 @@ def grab_select(image_path, model_dir, settings):
         lifted_run = 1
         lifted = _region_cats(image, model_dir, float(settings.get('lift_score', 0.15)),
                               int(settings.get('dark_level', 70)),
-                              int(settings.get('dark_minimum', 20)))
+                              int(settings.get('dark_minimum', 20)), what)
         cats = _merge_cats(plain, lifted)
     # fragments below a share of the frame are no cat [ paws, lift noise ]
     smallest = float(settings.get('min_area', 0.006)) * width * height
@@ -2882,8 +2891,8 @@ PYTHON_END
 
 0;
 
-#,,..,.,.,.,.,,,,,,,,,,,.,.,,,.,.,,..,,,,,,.,,..,,...,...,,.,,...,.,,,.,,,.,,,
-#AWQTBWX2VBCIR35VZOCWMLTKF32DUPIMHI4H5HYPGM5ZHUMCFBULOZ7I6IWH5JGXOR5ZATMLG6ZS6
-#\\\|JJCSU6AOVBIOYWI2KLOGWAIBZL63LUWFDLVO3ERZE5SVDPZYQTB \ / AMOS7 \ YOURUM ::
-#\[7]WIYEGLLHMHH6LQLDSZSHZDMSWDCCQDJ4F6F5W6KCBVFQBDORFICQ 7  DATA SIGNATURE ::
+#,,,.,,.,,...,,.,,,..,,,.,,,.,,.,,..,,,..,..,,..,,...,...,...,,,.,...,.,,,,,.,
+#ZEADJE2R3JMYLNOS3KENQN24EWPQOHDI2W4X23ABESEMVT7HRP2X6VIYNFR4EYYAE7OKL3DTZRPAY
+#\\\|N7HGKCTIRL44A6LQJMK37FRHA5DYB3VFSCU3LA7ZY4M2OAWEKUN \ / AMOS7 \ YOURUM ::
+#\[7]2WODO4F3H6FOHNJ3RDWELBWD4SNB2P57VY3PYURLV6SVFOZ2VSCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

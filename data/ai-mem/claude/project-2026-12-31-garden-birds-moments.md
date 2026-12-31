@@ -52,12 +52,21 @@ in the living room or similar.
     slow fan with fluorescent blades under the feeder that starts smoothly : movement works in full sun, uv blinking at dusk.
     stands still without a cat, wind must not turn it
 
+- detection [ Taeki ] : catch-all question "is an animal in the picture" instead of one species, crops show only the animals.
+  measured : all coco animals together found 22 of 24 bird pictures. on kittens it also finds black cats that 'cat' misses, but a
+  blanket tent \ tunnel scores 0.6 .. 0.75 as an animal : needs "differs from the usual scene" first. grab-start what=animal, default cat
+- next ideas [ Taeki ] : lock in to the main animal type a camera observes, load extra questions for known types. from that reasoning
+  chains that trigger events and follow-up assertions : is there still food in the bowl, does it still have water, if visible
+
+- use case [ Taeki ] : defend the cat food bowl on the veranda from other animals, with nuances : no complaint if they only take water.
+  so the assertion is who + at which bowl + doing what, the reaction follows from that
+
 **Why:** a fixed camera, rare short visits, long empty time : the same problem as the kitten streams, and useful to many.
 **How to apply:** keep the chain species neutral [ detector class, close share, wording as config ], test it on this video.
 See [[kitten-auto-grab-pipeline]].
 
-#,,,.,..,,,,,,,,,,,..,...,,,.,..,,..,,...,,,.,..,,...,..,,..,,,..,...,.,.,,..,
-#6TDO3VJVLIUXB4PWJY336UBGNMOKKHFVDMDE34ZT6A7OS3M6KPQAD5IQYQ2SWTB6LFSXMDIVXXDXU
-#\\\|YFOIN5FTQ7MSPQGRMBE6ZMSA7QXMCSCRN5IWNTM6D2CD3FSP6NX \ / AMOS7 \ YOURUM ::
-#\[7]P55BKPIWBRLQGDNVVW2JT3YEYS3CLJ34NAAYH4OETCSNW4WY42CY 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,.,,,,..,...,,.,,,.,,...,,,.,,,.,..,,...,...,,..,.,.,,.,,.,,,,..,
+#CSLRAHLZMYA7DXGD6OBLLRGG7J5REOEPIBSHW3F5SEO6JCJ6CRZMCG7FGND5FYFA52FZ4GVPR3O2O
+#\\\|QUU46DEGMNIBZDTFYFNQX26QTPMGKKOETAQEO2W4E4SMFGHDXCK \ / AMOS7 \ YOURUM ::
+#\[7]CZIGHV5QVWK4WVVJYZ4C6GEJGMRVW7RWGFYU4UIBBEAFO3F4JCCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

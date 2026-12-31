@@ -133,6 +133,9 @@ $code{'opencv.grab-select.run'} = sub {
     };
 };
 
+$code{$ARG} //= sub { return TRUE }
+    for qw| opencv.matte.idle.arm base.zenki.pause_ondemand_timeout
+    base.zenki.resume_ondemand_timeout |;
 load_module($ARG) for qw| opencv.grab-select.parse opencv.grab-select.state
     opencv.grab-select.queue_max opencv.cmd.grab-select
     opencv.cmd.grab-select-batch opencv.grab-select.batch_reply
@@ -326,8 +329,8 @@ ok( $gone, 'worker exits on parent pipe close' );
 say sprintf '%d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,,.,,..,,.,,,,.,,,,,.,,,...,..,,,..,,,.,.,.,..,,...,..,,.,,,..,,,.,,,,.,.,,,
-#H3WS4P3IQMAJLSC2ARH6Z2YDF2EBV5MQGNEK3GRPRMQCWLJJCZVF26D3LKOZVIWU2Q5MS25WOFJWI
-#\\\|2HVBQDACYO6Z32Z462V72KCW3SEWZFSQQJET2GVGUGLOE7QFTNC \ / AMOS7 \ YOURUM ::
-#\[7]KO7FZOLENEUJZLNV6YJB22G6ICVIFUXQ2CYGWVQU27PK6XZKKUAY 7  DATA SIGNATURE ::
+#,,.,,...,,..,,..,...,...,.,,,,,.,..,,,,,,.,,,..,,...,...,...,.,,,,,,,.,,,,..,
+#2GEPLMM4LOHZEP5O22JKZQ7WBU4VDJN4KLKYTT5MJ3RXHFTBJ7L32VQ33IMQFLZNTA5YFYADXFUIA
+#\\\|7EBQYJGIWMWLUUNF4UGO6HPXE3HRXHHON5PK6ZXDKLXW5K2NACJ \ / AMOS7 \ YOURUM ::
+#\[7]2PY333RGKY3WY33YD24BS42ESMOUQ5G33ANKNXVBFKXGAWFRUGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
