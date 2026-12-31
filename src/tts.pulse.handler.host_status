@@ -10,12 +10,12 @@ if ( not <tts.cfg.pulse_host_autostart> ) {
     <[base.logs]>->(
         1,
         'tts : windows host pulse status : %s',
-        $reply->{'data'} // 'status unavailable'
+        $reply->{'call_args'}->{'args'} // 'status unavailable'
     );
     return TRUE;
 }
 
-if ( ( $reply->{'data'} // '' ) =~ m|process : not running| ) {
+if ( ( $reply->{'call_args'}->{'args'} // '' ) =~ m|process : not running| ) {
     <[protocol-7.route-send]>->(
         {   'command'   => qw| powershell.pulse-start |,
             'call_args' => { 'args' => '' },
@@ -26,13 +26,13 @@ if ( ( $reply->{'data'} // '' ) =~ m|process : not running| ) {
     <[base.logs]>->(
         0,
         'tts : windows host pulse is not reachable : %s',
-        $reply->{'data'} // 'status unavailable'
+        $reply->{'call_args'}->{'args'} // 'status unavailable'
     );
 }
 return TRUE;
 
-#,,,.,.,,,.,,,,,,,..,,,..,...,...,...,..,,,,,,..,,...,..,,.,.,.,,,.,,,,,,,...,
-#2PKZNEKKUJ72WUL3CSHSFALZUOTLQ7IGZJ5DFWVD3OJRSW267TRSE2IVFCB4DCCJABB2EFRXMOO4K
-#\\\|GGK57K6FKHFA4P6BSWDPQSOCCP5UX2VSTBSCMJXP7ZLEQLVHERY \ / AMOS7 \ YOURUM ::
-#\[7]XKKLNL3IW54T6Q6WDB3VBA2D2IQKFZ7T7A5SXNTWX6N3FLA2UECA 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,.,,,,.,,,,,,...,,.,,..,,.,,,...,..,,...,...,...,...,,.,,,.,,,,.,
+#W3SBFC4TNXAFGBA3OCLHCVMESCSXJNXNYSNYRW5ETXTGLH7O2OMRTQHLRTYGHKSJAHXHH5YD7MKGK
+#\\\|V4LJOT5VKR4773C4QJSB6ZSP67PWVJMMFEGOR7U63RM65RCFTTW \ / AMOS7 \ YOURUM ::
+#\[7]QHRL55GWZIYGXRYTS4SVJQLXVHJ3LFXCNNJBZCPOCW6ZWOPPIECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

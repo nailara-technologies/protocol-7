@@ -116,16 +116,22 @@ is( $routes[0]->{'command'},
     'powershell.pulse-status', 'status request uses the powershell zenka' );
 
 $code{'tts.pulse.handler.host_status'}->(
-    {   'cmd'  => 'FALSE',
-        'data' => 'process : not running : tcp 192.0.2.13:4713 : unreachable'
+    {   'cmd'       => 'FALSE',
+        'call_args' => {
+                  'args' => 'process : not running ; tcp '
+                . '192.0.2.13:4713 : unreachable'
+        }
     }
 );
 is( scalar @routes, 1, 'default configuration never starts host pulse' );
 
 $data{'tts'}{'cfg'}{'pulse_host_autostart'} = TRUE;
 $code{'tts.pulse.handler.host_status'}->(
-    {   'cmd'  => 'FALSE',
-        'data' => 'process : not running : tcp 192.0.2.13:4713 : unreachable'
+    {   'cmd'       => 'FALSE',
+        'call_args' => {
+                  'args' => 'process : not running ; tcp '
+                . '192.0.2.13:4713 : unreachable'
+        }
     }
 );
 is( scalar @routes, 2, 'configured autostart requests host pulse' );
@@ -187,8 +193,8 @@ sub w { return $_[0]->{'w'} }
 package test_event;
 sub data { return $_[0] }
 
-#,,,.,,,,,.,,,..,,,..,.,.,.,,,.,.,...,,,,,...,..,,...,...,.,.,.,,,...,.,.,,.,,
-#7K2ROBJSP3BMHRAXBWQCWIRXH36HJJ2PZS36SJWBMBISKG4WPMYJ5JS7VOYEYLX6VVPAMV22GEKUI
-#\\\|QYG4YF4XF4WS5R53E6MHPL4Z4CFRH2UZEVIJRRDYF7QC423SATB \ / AMOS7 \ YOURUM ::
-#\[7]J4SPBS3VP5IAYRTTZFWRC5WJCN7AYKYGTVYQEPA2C7LAFPPAIYAI 7  DATA SIGNATURE ::
+#,,..,,.,,...,,,,,,,,,...,...,,,.,.,.,.,,,.,,,..,,...,...,...,.,.,.,.,.,,,,.,,
+#ERZFWMXEFL2S566N7ZBZWJMMMZBAY6BFWCKW7IYDHOLXLQ2R5QBQCHPPMLWFBSXD7QY2Z6364DTGC
+#\\\|I6NPPKVMHQOYWXOD263X7AYMTK3EPSWNX4XSPHH65OTCPASGFF2 \ / AMOS7 \ YOURUM ::
+#\[7]SQMWKHKIRX3F4GIT45D3CNAEBB2I4T5OTC5TBJWVPZ3ZBVCJ4KBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
