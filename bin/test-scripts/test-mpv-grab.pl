@@ -158,7 +158,8 @@ load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
     mpv.grab.parse_args mpv.grab.choose_output mpv.grab.params mpv.grab.spawn
     mpv.grab.send mpv.grab.handler.ipc mpv.grab.video_ready
     mpv.grab.handler.start_timeout mpv.grab.handler.tick mpv.grab.arm_tick
-    mpv.grab.request_frame mpv.grab.frame_done mpv.grab.next_round mpv.grab.stop_process
+    mpv.grab.request_frame mpv.grab.frame_done mpv.grab.next_round
+    mpv.grab.burst.next mpv.grab.stop_process
     mpv.grab.start_output mpv.grab.start_xvfb mpv.grab.handler.xvfb_ready
     mpv.grab.finish mpv.cmd.grab-start mpv.cmd.grab-stop mpv.cmd.grab-list
     mpv.cmd.grab-now |;
@@ -506,8 +507,8 @@ if ( $ENV{'MPV_GRAB_LIVE'} ) {
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,,,,.,,..,,,.,,,..,.,.,.,.,,..,,,,,...,..,,...,...,.,.,,.,,,,,,,,,,,.,,
-#RPBYZ6ADMFQ7WFWCUGMP2BOZCNFIFSS367XH5KTN5K2RXHB24XC4CMIRJWFM6HHI5M3ZESPYPHUQG
-#\\\|IXTILH33YRFWWXC4GJKG2UI4G7CUMOP2NMD7XS6UT6YDYVRV2ET \ / AMOS7 \ YOURUM ::
-#\[7]7YV4S7YWZCSATKMG3BZWAJEKUXGVHV2LXYNTPPKZ3DVQMZEF6OBY 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,,,.,..,,,,,,,,,,,,.,,..,...,,,,,..,,...,..,,.,,,.,.,.,.,...,.,.,
+#MQPVY6MJZ62XBNARWOCVHBPJ44RG22DKK7ZD4ZDMJQ6AK55UV4NCWJ3BFHZPWE3WPKI4S2SJNXENE
+#\\\|YWDEMYKV2M5ZNYIM6753T3QRTTP6AOMIPRODS7FJY5RFYHQDNVU \ / AMOS7 \ YOURUM ::
+#\[7]5CTDL5VD5RQKZKSFHPJTCO5Q6RTHRBADWD4A3PA5725DIE5ERSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

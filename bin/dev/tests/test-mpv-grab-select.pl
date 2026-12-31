@@ -133,7 +133,7 @@ load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
     mpv.grab.overlay.parse mpv.grab.overlay.finish mpv.grab.overlay.recrop
     mpv.grab.overlay.handler.reply mpv.grab.overlay.handler.recrop
     mpv.grab.overlay.handler.timeout mpv.grab.select.index_tokens
-    mpv.grab.select.close
+    mpv.grab.select.close mpv.grab.burst.next
     mpv.grab.select.done mpv.grab.select.handler.reply
     mpv.grab.select.handler.timeout mpv.cmd.grab-list |;
 
@@ -331,22 +331,29 @@ ok( $list =~ m|kept 2 dropped 2 unscored 2 best [\d.]+ F03| ? 1 : 0,
     'grab-list : kept \ dropped \ best' );
 delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
 
-## a close cat : a fast series beside count=, sharp frames stay ##
+## a close cat : a burst beside count=, only its sharpest frames stay ##
 {
     my $dir = tempdir( CLEANUP => 1 );
-    local $data{'mpv'}{'grab'}{'select'}{'close_share'}  = 0.09;
-    local $data{'mpv'}{'grab'}{'select'}{'close_frames'} = 4;
-    local $data{'mpv'}{'grab'}{'select'}{'close_total'}  = 5;
-    my ( $keep_session, $keep_tmp ) = ( $session, $tmp );
-    $tmp     = $dir;
-    $session = $data{'mpv'}{'grab'}{'sessions'}{$sid} = {
-        'sid'       => $sid,
-        'dir'       => $dir,
-        'frames'    => 0,
-        'bytes'     => 0,
-        'max_count' => 6,
-        'max_bytes' => 1e9,
-        'select'    => {
+    my $cfg = $data{'mpv'}{'grab'}{'select'};
+    local $cfg->{'close_share'}  = 0.09;
+    local $cfg->{'burst_frames'} = 5;
+    local $cfg->{'burst_keep'}   = 2;
+    local $cfg->{'close_frames'} = 8;
+    local $cfg->{'close_total'}  = 9;
+    $data{'base'}{'interval'}{'cfg'}{'type'}{'mpv-grab-close'}
+        = { 'start' => 0.13, 'cap' => 0.34, 'cap_jitter' => 0.13 };
+    my $csid = 'burst';
+    my $s    = $data{'mpv'}{'grab'}{'sessions'}{$csid} = {
+        'sid'           => $csid,
+        'dir'           => $dir,
+        'frames'        => 0,
+        'bytes'         => 0,
+        'max_count'     => 6,
+        'max_bytes'     => 1e9,
+        'vo'            => 'null',
+        'interval_type' => 'mpv-grab-close',
+        'rhythm'        => {},
+        'select'        => {
             'seq'        => 0,
             'kept'       => 0,
             'dropped'    => 0,
@@ -354,39 +361,98 @@ delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
             'handed_out' => {}
         },
     };
-    @finished = ();
-    my $big   = '100,100,300,200';
-    my $small = '100,100,60,40';
-    my $see   = sub {
-        my ( $rect, $sharp ) = @ARG;
-        delete $session->{'close_next'};
-        my ($path) = $round->( sprintf $one, 0, $sharp // 100, $rect );
-        return ( -e $path ? 1 : 0, $session->{'close_next'} ? 1 : 0 );
+    my $stub_arm = $code{'mpv.grab.arm_tick'};
+    load_module($ARG) foreach qw| mpv.grab.arm_tick mpv.grab.frame_done
+        mpv.grab.handler.tick |;
+    my $no = 0;
+    my @asked;
+    local $code{'mpv.grab.request_frame'} = sub {
+        my $path = sprintf '%s/B%02u.png', $dir, ++$no;
+        push @asked, $path;
+        return $path;
     };
-    my @first = $see->($small);
-    ok( $first[0] && !$first[1], 'close : a small cat starts no series' );
-    my @run = map { [ $see->($big) ] } 1 .. 4;
-    ok( ( grep { $ARG->[0] && $ARG->[1] } @run ) == 4,
-        'close : unchanged sharp frames of the series stay'
+    @finished = ();
+    @timers   = ();
+    my $save = sub {    ## mpv saved the asked frame ##
+        my $path = shift @asked;
+        foreach my $file ( $path, $path =~ s|\.png$|.cats.png|r ) {
+            open my $fh, '>', $file;
+            print {$fh} 'png';
+            close $fh;
+        }
+        $code{'mpv.grab.frame_done'}
+            ->( $csid, { 'path' => $path, 'reply_ids' => [] }, 1 );
+    };
+    my $answer = sub {    ## opencv answers the frame in work ##
+        my ( $rect, $sharp ) = @ARG;
+        my $crop
+            = $s->{'select'}{'in_flight'}{'path'} =~ s|\.png$|.cats.png|r;
+        my $text = sprintf $one, 0, $sharp, $rect;
+        $text =~ s|CROP|$crop|;
+        $code{'mpv.grab.select.done'}->(
+            $csid,
+            $s->{'select'}{'seq'},
+            $code{'mpv.grab.select.parse_reply'}->($text), undef
+        );
+    };
+    my $tick = sub {      ## the armed round ##
+        delete $s->{'tick_timer'};
+        $code{'mpv.grab.request_frame'}->();
+    };
+    my ( $big, $small ) = ( '100,100,300,200', '100,100,60,40' );
+
+    $tick->();
+    $save->();
+    $answer->( $small, 100 );
+    ok( !defined $s->{'burst'}, 'burst : none for a small cat' );
+    $tick->();
+    $save->();
+    $answer->( $big, 100 );
+    ok( defined $s->{'burst'} && $s->{'burst'}{'want'} == 5,
+        'burst : a close cat starts one' );
+    $tick->();
+    $save->() foreach 1 .. 5;
+    ok( $no == 7 && !@asked && defined $s->{'select'}{'in_flight'},
+        'burst : all frames are saved before the first is analysed'
     );
-    ok( $session->{'close_frames'} == 3,
-        'close : all but the first are extra to count=' );
-    my @spent = $see->($big);
-    ok( !$spent[0] && !$spent[1],
-        'close : a spent series drops still frames again' );
-    $see->($small);
-    ok( ( $see->($big) )[1], 'close : after a small one a new series' );
-    my @blur = $see->( $big, 1 );
-    ok( !$blur[0] && $blur[1],
-        'close : blur is dropped, the series goes on' );
-    ok( @finished == 0 && $session->{'frames'} == 9,
-        'close : 9 frames are under a count of 6'
+    $answer->( $big, $ARG ) foreach 90, 1, 130, 110, 120;
+    my @left = map {m|/(B\d+)\.png$|} sort glob "$dir/B0[3-7].png";
+    ok( "@left" eq 'B05 B07' && !-e "$dir/B06.cats.png",
+        'burst : only the two sharpest stay' )
+        or say "# @left";
+    open my $bfh, '<', "$dir/select.index";
+    my @lines = readline $bfh;
+    close $bfh;
+    ok( ( grep {m|^B06 dropped reason=burst-close-still |} @lines ) == 1
+            && ( grep {m|^B04 dropped reason=blur|} @lines ) == 1
+            && ( grep {m|^B0[3-7] kept |} @lines ) == 2,
+        'burst : the index says what went and why'
     );
-    $see->($big);
-    ok( ( $see->($big) )[1] == 0 && $session->{'close_frames'} == 5,
-        'close : the total per session holds' );
-    delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
-    ( $session, $tmp ) = ( $keep_session, $keep_tmp );
+    ok( $s->{'select'}{'kept'} == 4 && $s->{'bytes'} == 12,
+        'burst : counters and size are of what stayed'
+    );
+    ok( $s->{'close_frames'} == 5 && !@finished,
+        'burst : its frames are extra to count='
+    );
+    ok( defined $s->{'burst'} && $s->{'burst'}{'want'} == 3,
+        'burst : still close, the next one up to the limit of the visit'
+    );
+    $tick->();
+    $save->() foreach 1 .. 3;
+    $answer->( $big, 100 ) foreach 1 .. 3;
+    ok( !defined $s->{'burst'}, 'burst : the visit is spent' );
+    $tick->();
+    $save->();
+    $answer->( $small, 100 );
+    $tick->();
+    $save->();
+    $answer->( $big, 100 );
+    ok( defined $s->{'burst'} && $s->{'burst'}{'want'} == 1,
+        'burst : after a small one again, up to the total of the session'
+    );
+    delete $data{'mpv'}{'grab'}{'sessions'}{$csid};
+    $code{'mpv.grab.arm_tick'} = $stub_arm;
+    @timers = @sent = ();
 }
 
 ## brief 79b : quality gates -- blur, flicker hysteresis, piles, vision ##
@@ -990,8 +1056,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,.,,,.,.,,,,..,,,.,,,,,.,,,,,.,,.,,,.,,..,,...,...,.,,,,,.,..,,..,,,,,,
-#3RWQGRUCFYCS2WUQH5CXGCHTQNPWDCSWVFYRDVTFBNGG3Z6WW37WBVC4SUA3GUJICGA5KWQEG3TO4
-#\\\|DT2IX27XQZQTEZ3HBWOVY3XHW766F7RWY7VIPW2DKG4K3ADR65J \ / AMOS7 \ YOURUM ::
-#\[7]3ZKXXSW25VEMOMNKXI7LV4Q3LEYB2YAJV4Q77JSJCFYXQHO6DKCI 7  DATA SIGNATURE ::
+#,,,.,...,...,.,.,,,.,...,,,.,.,.,.,,,...,...,..,,...,...,.,,,..,,.,,,,..,.,,,
+#MB7MV3CFFIULRA4EP4BT6TATZQOH3BHDKC3XWPBLE5NCW427URB2XNJS5ZPGDQHMJCDPMK4QYCFKY
+#\\\|JDFP5UGZVJ7NUDPVCHQANPSI2ZA3OJKNX7TJ5F6HJ5VMQVT2OGO \ / AMOS7 \ YOURUM ::
+#\[7]BGN3HAUSZYOBONO5H6WIYN6ELBR5IRWQ3Q22NGYURVCY6YWRJEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

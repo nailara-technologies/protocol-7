@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = mpv.grab.burst.next
+# descr = analyse the next burst frame, or end the burst
+# param = <session id> -> TRUE : busy with it | FALSE : no burst
+
+## a burst : frames as fast as mpv saves them [ mpv.grab.frame_done ], then ##
+## one after the other through opencv. at the end only the sharpest .keep   ##
+## of the kept ones stay : a sequence is taken so that one of it is sharp   ##
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return FALSE if not defined $session or not defined $session->{'burst'};
+my $burst = $session->{'burst'};
+return FALSE if $burst->{'want'} > 0;
+
+if ( defined( my $path = shift $burst->{'queue'}->@* ) ) {
+    <[mpv.grab.select.request]>->( $sid, $path );
+    return TRUE;
+}
+delete $session->{'burst'};
+
+my @sorted = sort {
+           $b->{'sharp'} <=> $a->{'sharp'}
+        or $a->{'name'} cmp $b->{'name'}
+} $burst->{'kept'}->@*;
+my $keep = <mpv.grab.select.burst_keep> // 3;
+my @rest = @sorted > $keep ? splice( @sorted, $keep ) : ();
+my %gone = map { $ARG->{'name'} => TRUE } @rest;
+
+if ( @rest and open my $fh,
+    '+<:encoding(UTF-8)', "$session->{'dir'}/select.index" ) {
+    ## in place : same inode, owner and mode ##
+    my @lines = readline $fh;
+    foreach my $line (@lines) {
+        my ($name) = split m| |, $line, 2;
+        $line =~ s|^(\S+) kept reason=|$1 dropped reason=burst-|
+            if $gone{$name};
+    }
+    seek $fh, 0, 0;
+    truncate $fh, 0;
+    print {$fh} @lines;
+    close $fh;
+    foreach my $frame (@rest) {
+        $session->{'select'}->{'kept'}--;
+        $session->{'select'}->{'dropped'}++;
+        next
+            if <mpv.grab.select.keep_dropped>
+            or $frame->{'handed_out'};
+        unlink grep {defined} $frame->@{qw| path crop |};
+    }
+    my $ranked = <[mpv.grab.rank.session]>
+        ->( $session->{'dir'}, { 'write' => TRUE } );
+    $session->{'select'}->{'best'} = {
+        'rank' => $ranked->[0]->{'ranked'}->{'rank'},
+        'name' => $ranked->[0]->{'name'}
+        }
+        if defined $ranked and $ranked->@*;
+}
+$session->{'bytes'} += -s $ARG->{'path'} // 0 foreach @sorted;
+if (<mpv.grab.select.vision_auto>) {
+    my @jobs = grep {defined} map { $ARG->{'vision_job'} } @sorted;
+    <[mpv.grab.vision.enqueue]>->( \@jobs, { 'auto' => TRUE } ) if @jobs;
+}
+return FALSE;
+
+0;
+
+#,,..,,,,,..,,.,.,,.,,.,,,..,,..,,,.,,...,,.,,..,,...,...,,,.,.,,,.,.,.,.,,,.,
+#AT345BSOW43YCXUXD52JVKEZ5UKNF3QWXACCRXJXWS3WJSQYKQABJPFAKFC56ZF2HHYDNW5OL7LF6
+#\\\|XBXD5JWEMV5TF6D6XDSTRHMZ3AX6CRICFXM7ZQDEZKCATTL36KZ \ / AMOS7 \ YOURUM ::
+#\[7]W7FLXP3JVSKNFNA4BVRGRQDBANCPCQTYRECNTNTBFTGLVB2GUMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

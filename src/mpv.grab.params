@@ -22,6 +22,8 @@ my @argv = (
     qw| --no-input-terminal --msg-level=all=error --ytdl=yes |,
     qw| --cache=yes --demuxer-max-back-bytes=0 --cache-pause=no |,
     qw| --demuxer-readahead-secs=8 |,
+    ## 0.14 s per 1080p png instead of 1 s, 12 % larger, still lossless ##
+    qw| --screenshot-png-compression=1 |,
     sprintf( '--demuxer-max-bytes=%uMiB', $max_mib ),
     '--ytdl-format=' . $format,
     '--vo=' . $p->{'vo'},
@@ -35,8 +37,8 @@ push @argv, qw| -- |, $p->{'source'};
 
 return \@argv;
 
-#,,,.,,,.,.,,,,..,,..,,.,,.,,,,..,,,.,.,.,,,,,..,,...,...,..,,...,.,.,...,.,.,
-#4BFBPGGIVFHHVMDFAM2NSJMGVCIN47GQ5YIV3SCIIV47MKHHAG7XZCBK54M65CR2IABG4C5ASAUHI
-#\\\|V5X5D3QSHDTMGMQ2WGYLHKO2AZBQA2PMXEQBNCKJO3G2B4DMV2X \ / AMOS7 \ YOURUM ::
-#\[7]IZUE6A7SRS2WE5CZOMBLARZIRBI3TCSCA5Y3R6KXLKIYGCDE2KCY 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,.,,,.,.,...,.,,,.,,,,..,...,.,,,..,,...,...,,..,,.,,,..,,..,...,
+#3YEFEIHFXQEVKV6YPKYFJRCXI5QQ37PT5ORGNJNRIVL5ONJJ7LMU4JEHMX5KDPNE45EY5CSHYYOYS
+#\\\|KJZCLS3PEJCRGYZCWCCL7KW7OQ452NPR7CUHF3UIBKL5RKVYGIC \ / AMOS7 \ YOURUM ::
+#\[7]GZCBGTPBQDNDBTVNYEBA6T37HSL5CSAERPOQDHUQBCM6FQZCVEBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

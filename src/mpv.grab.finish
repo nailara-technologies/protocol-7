@@ -25,6 +25,9 @@ foreach my $pending ( values $open->%* ) {
     ) foreach ( $pending->{'reply_ids'} // [] )->@*;
 }
 
+## burst frames nobody looked at ##
+unlink $session->{'burst'}->{'queue'}->@* if defined $session->{'burst'};
+
 delete $sessions->{$sid};
 delete $data{'base'}{'interval'}{'cfg'}{'type'}{ $session->{'interval_type'} }
     if $session->{'own_interval_type'};
@@ -44,8 +47,8 @@ delete $data{'base'}{'interval'}{'cfg'}{'type'}{ $session->{'interval_type'} }
     $session->{'dir'}
 );
 
-#,,.,,..,,,,,,...,,,,,,,,,...,,,.,..,,..,,,,.,..,,...,...,,..,...,,..,,.,,,,,,
-#CI2IOHI7VAAKEPKVFTXJISTRC7VR57NQ67GVBARNILEYZ2OQOYW4ZC66BVIUTIGFI6MSGBKIUX2EG
-#\\\|USXODFETI3WTYIQJTAYEWOSXL4PVTTQJJIBLYBZFI3WQEASHHII \ / AMOS7 \ YOURUM ::
-#\[7]WBAVJLWVHCB6A5L3XR2R2WEPDP4UH2AFJPTQ4I2HK232YOOCU6AY 7  DATA SIGNATURE ::
+#,,,.,...,.,.,,,.,...,.,.,,..,,.,,,.,,,..,,.,,..,,...,..,,,..,..,,,,.,.,.,,.,,
+#36BNI76S5NBWBJXVXMOEZW2GPQD7NYPE7D4KWFMHJJYKSHOK67CU6UIP5474CGRNJZGIXET5FBKGQ
+#\\\|C2NPF5LBX6OB23OJGGAJWA2LOY6AB74MVGV7EIT5UB7GH45ZHFK \ / AMOS7 \ YOURUM ::
+#\[7]SECOV2MNA6R3WJRUPTEUUIDBT7HIZLTCIVWRPPE5JEBBYLCDKADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -7,12 +7,13 @@ my $sid     = shift;
 my $session = ( <mpv.grab.sessions> // {} )->{$sid};
 return if not defined $session or defined $session->{'tick_timer'};
 
-## a cat close to the camera : the fast rhythm of its series, the normal ##
-## one waits unchanged                                                   ##
-my $series
-    = delete $session->{'close_next'}
-    ? ( $session->{'select'} // {} )->{'close_series'}
-    : undef;
+## a cat close to the camera : a burst next, after the short pause of its ##
+## series. the normal rhythm waits unchanged                              ##
+my $series;
+if ( my $want = delete $session->{'burst_next'} ) {
+    $session->{'burst'} = { 'want' => $want, 'queue' => [], 'kept' => [] };
+    $series = ( $session->{'select'} // {} )->{'close_series'};
+}
 my $delay = <[base.interval.next]>->(
     defined $series
     ? { 'type' => qw| mpv-grab-close |, 'state' => $series->{'rhythm'} }
@@ -32,8 +33,8 @@ $session->{'tick_timer'} = <[event.add_timer]>->(
     }
 );
 
-#,,.,,,.,,,,,,.,,,.,,,...,,.,,..,,.,.,..,,,.,,..,,...,...,,,,,..,,,.,,.,.,.,,,
-#4EBLY6CA7PHCH2HNYN7B77F4MRYLPUM5ICQ7EBKIWBJKWMXPVJTLLHCBJT7BHA3S2PIKFGUIELZR2
-#\\\|6VZX7U6V4POJKYBDQBQUBMTVC53KCEQQBS36NY5UW4MEXHN4ME6 \ / AMOS7 \ YOURUM ::
-#\[7]EIQNU2MTL4Y7JQZREAQ2VS7BIX6CWDYBST3B6PNUV7VPFEV2HOBI 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,..,,.,.,,.,,,,.,,..,.,.,,,,,.,,,..,,...,...,,,.,,.,,.,.,,..,.,.,
+#GCPBOL3MUJGQGSAGBJ55UGG64SOG7NSDS3ZENZ2R4TQ5WIDUNEFHQE5UZUTOTWUHHNS7EDV7YP3DI
+#\\\|WV36RK5W2XHBPNFWGFPKNBB3Y3LAWY5EXZWAOELXMRODPYDW4X7 \ / AMOS7 \ YOURUM ::
+#\[7]AXBQVLELS6UH6GZ5XZW6GJCAV5FDVKLJWX7U2ZKP6HB3W73A2WBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

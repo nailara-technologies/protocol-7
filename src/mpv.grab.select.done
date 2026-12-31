@@ -31,8 +31,8 @@ if ( not defined $reply ) {
     $line = sprintf '%s unscored reason=%s', $name, $why;
 } else {
     my $decision = <[mpv.grab.select.decide]>->( $select, $reply );
-    ## a close cat : sharp frames of the series stay although the scene is ##
-    ## the same, the baseline of the normal comparison does not move       ##
+    ## a close cat : sharp frames of a burst stay although the scene is the ##
+    ## same, the baseline of the normal comparison does not move            ##
     my $extra
         = (     <[mpv.grab.select.close]>->( $session, $reply )
             and not $decision->{'keep'}
@@ -96,7 +96,8 @@ if ( not defined $reply ) {
         }
         $select->{'gone_recent'} = \@recent;
     }
-    if ( $reply->{'cats'}->@* ) {
+    ## one burst would fill the whole window ##
+    if ( $reply->{'cats'}->@* and not defined $session->{'burst'} ) {
         my $sharp = $select->{'sharp'} //= [];
         push $sharp->@*, $reply->{'sharpness'};
         ## a short window : a scene change [ room view -> close-up ] moves ##
@@ -158,7 +159,7 @@ if ( not defined $reply ) {
         $line .= " overlay=$avoided" if defined $avoided;
     }
 }
-delete $select->{'handed_out'}->{$path};
+my $handed_out = delete $select->{'handed_out'}->{$path};
 my $vision_job;
 $vision_job = {
     'sid'   => $sid,
@@ -193,17 +194,33 @@ if ( $line =~ m|^\S+ kept | ) {
 }
 ## overlay detection : kept frames feed it, a camera cut starts again ##
 <[mpv.grab.overlay.track]>->(
-    $sid, $reply, $line =~ m|^\S+ kept | ? $path : undef
+    $sid, $reply,
+    ( $line =~ m|^\S+ kept | and not defined $session->{'burst'} )
+    ? $path
+    : undef
 ) if defined $reply;
 ## the vision prefilter queue runs beside the grab, never in its way ##
-<[mpv.grab.vision.enqueue]>->( [$vision_job], { 'auto' => TRUE } )
-    if defined $vision_job and <mpv.grab.select.vision_auto>;
+## [ burst frames : only those that stay, at its end ]               ##
+if ( defined $session->{'burst'} ) {
+    push $session->{'burst'}->{'kept'}->@*,
+        {
+        'name'       => $name,
+        'path'       => $path,
+        'crop'       => ( $reply->{'crop'} // {} )->{'path'},
+        'sharp'      => $reply->{'sharpness'},
+        'handed_out' => $handed_out,
+        'vision_job' => $vision_job
+        }
+        if defined $reply and $line =~ m|^\S+ kept |;
+} elsif ( defined $vision_job and <mpv.grab.select.vision_auto> ) {
+    <[mpv.grab.vision.enqueue]>->( [$vision_job], { 'auto' => TRUE } );
+}
 <[mpv.grab.next_round]>->($sid);
 
 0;
 
-#,,,,,,.,,..,,,,,,.,.,.,.,,,,,,.,,.,.,..,,,,.,..,,...,...,...,.,,,.,.,.,,,,,,,
-#DGWQH6WYSAKVFHZGKBELMPZEQRWTJKQR6LOBEQCGW3KAV4EYMDLEJVKFXVJSHNHMOGJQUM4W25DHO
-#\\\|ALCVQRG6RWH4SABKPQTY7TRYYRLRXI2PSA3HMIJIRB66SMALDS5 \ / AMOS7 \ YOURUM ::
-#\[7]TUNI5ATVBQBMZ4GCVHJ2Q3AM6GQPI6FLBWXD3M2SNLABTZKMKWDA 7  DATA SIGNATURE ::
+#,,..,..,,,.,,.,.,..,,,,,,..,,,..,...,,.,,,,.,..,,...,..,,.,.,,,,,.,.,.,.,,,,,
+#TH5NY5LPSY54FHMAW4S4BYEETEG2BXJQNQAHXD2AVCMOH7N74GG7GA3YKGKWIIPT64TTBZ5JUC3LI
+#\\\|2K3SOLLYRRRBFJM65EEBEYXGW2ZRCYMYMZ2JG6HNZKK5JTBZDMA \ / AMOS7 \ YOURUM ::
+#\[7]MCXWEHZIW434JAJDBJRQ6DZGUY22NZXL64W6PSW72HPUYK3FNACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

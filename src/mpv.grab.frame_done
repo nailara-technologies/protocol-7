@@ -63,14 +63,29 @@ if ( defined $session->{'watch_probe'} ) {
 if ( defined $session->{'select'} ) {
     $session->{'select'}->{'handed_out'}->{$path} = TRUE
         if $pending->{'reply_ids'}->@*;
+    ## a burst : save all its frames first, analyse them afterwards ##
+    my $burst = $session->{'burst'};
+    if ( defined $burst and $burst->{'want'} > 0 ) {
+        push $burst->{'queue'}->@*, $path;
+        ## the size cap counts what stays, at the end of the burst ##
+        $session->{'bytes'} -= $size;
+        $session->{'close_frames'}++;
+        $session->{'select'}->{'close_series'}->{'frames'}++;
+        return
+            if --$burst->{'want'} > 0
+            and defined <[mpv.grab.request_frame]>->( $sid, undef );
+        $burst->{'want'} = 0;
+        <[mpv.grab.burst.next]>->($sid);
+        return;
+    }
     <[mpv.grab.select.request]>->( $sid, $path );
     return;
 }
 
 <[mpv.grab.next_round]>->($sid);
 
-#,,,,,,.,,,.,,.,.,,,.,..,,.,,,...,.,.,..,,.,.,..,,...,...,,,.,,.,,.,.,...,,..,
-#AUZHAQLIFZ5RW4ELPWUXEW7FV6DIX3QT45EQ6N7TXY4GYKE3WN3K6T62GWOA4YDXB47WRS5HYDC3U
-#\\\|XBCOQWJU23TWADZG44I6ZMR7EL2PF3FJBCJ64J6VZUBSAMPNAAB \ / AMOS7 \ YOURUM ::
-#\[7]SIVN2GWKFYN4CGLX42UOFCTNXJDN46HSU7XFVW2K432LZUW5EYCY 7  DATA SIGNATURE ::
+#,,,.,,..,...,.,,,,,,,,,.,,,,,,.,,,..,.,.,..,,..,,...,...,,.,,.,,,...,,,.,.,.,
+#MWISHACZIKD74XS3XT6W3X6QWKOE6F6YXII64GVA55Q4YFVMV5AJA5BDK7IS4APDEFNK7CAVPEZ7E
+#\\\|DPDQQKOGPQT7MJPNQW3V44HOCRNUGDHOYJKBFESYWIS4RCDHECA \ / AMOS7 \ YOURUM ::
+#\[7]EZNU5N2E3TBDPPH33DJT7I2MWW6Q5BKEV4223F2RPNIL4S4AKECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

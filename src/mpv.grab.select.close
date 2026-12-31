@@ -1,14 +1,13 @@
 ## [:< ##
 
 # name  = mpv.grab.select.close
-# descr = a cat close to the camera starts a fast series
+# descr = is a cat close to the camera : a burst comes next
 # param = <session>, <parsed reply> -> TRUE | FALSE
 
-## close : the largest cat rect covers .close_share of the frame. while it  ##
-## lasts, the next rounds come at the close rhythm and an unchanged scene   ##
-## is no reason to drop a sharp frame. a series ends after .close_frames,   ##
-## the next one needs a frame without a close cat in between. series frames ##
-## do not use up count=, all series together end at .close_total            ##
+## close : the largest cat rect covers .close_share of the frame. bursts  ##
+## follow each other while it lasts, up to .close_frames per visit : the  ##
+## next series needs a frame without a close cat in between. burst frames ##
+## do not use up count=, all of a session together end at .close_total    ##
 my ( $session, $reply ) = @ARG;
 my $select = $session->{'select'};
 my $size   = $reply->{'size'};
@@ -22,25 +21,28 @@ if ( defined $size and $size->[0] * $size->[1] > 0 ) {
         $share = $own if $own > $share;
     }
 }
+delete $session->{'burst_next'};
 if ( $share < ( <mpv.grab.select.close_share> // 0.09 ) ) {
-    delete $select->{'close_series'};
+    ## inside a burst one missed detection is no end of the visit ##
+    delete $select->{'close_series'} if not defined $session->{'burst'};
     return FALSE;
 }
 my $series = $select->{'close_series'} //= { 'frames' => 0, 'rhythm' => {} };
-return FALSE
-    if $series->{'frames'} >= ( <mpv.grab.select.close_frames> // 13 )
-    or ( $session->{'close_frames'} // 0 )
-    >= ( <mpv.grab.select.close_total> // 89 );
-
-## the frame that found the cat is a normal one, those after it are extra ##
-$session->{'close_frames'}++ if $series->{'frames'}++;
-$session->{'close_next'} = TRUE;
-return TRUE;
+my $want   = <mpv.grab.select.burst_frames> // 13;
+foreach my $left (
+    ( <mpv.grab.select.close_frames> // 39 ) - $series->{'frames'},
+    ( <mpv.grab.select.close_total>  // 144 )
+    - ( $session->{'close_frames'} // 0 )
+) {
+    $want = $left if $left < $want;
+}
+$session->{'burst_next'} = $want if $want > 0;
+return ( $want > 0 or defined $session->{'burst'} ) ? TRUE : FALSE;
 
 0;
 
-#,,,.,.,,,...,,,.,,,,,,..,,..,,,.,.,.,,.,,.,.,..,,...,.,,,..,,,,,,,,,,,..,...,
-#JYQZULF7JKKWSDIBJQGTCXMWX44Z3CXAFEFRRCD2WYS7XNBPBCLZ3ZBN3FHWOGTHCDH2SMU4E6GS6
-#\\\|FUS76WBHSL2CPRIBK226VQUKTYB42UVIW4YS3Y66VBFPAMHLPDK \ / AMOS7 \ YOURUM ::
-#\[7]W62Q5ZIXM5HTKXQ2ACFIBKFSH2OAJEKJP7GJVEB46LV26SQJRGCI 7  DATA SIGNATURE ::
+#,,,.,...,,,.,,,,,,,,,,,.,..,,.,.,...,.,.,,.,,..,,...,...,,.,,.,,,.,.,..,,..,,
+#4J6NZ3TDGEH6BRTQG3GPNLBT2QILZYQYXY2CW7I3OQF4TFYEGDUZOU55RZKER4HJSNEGLXPSYNFWW
+#\\\|PPMSIZXANQT6QG57Y7MCKUFHTI5EMF26VWIIRVLZSC4X7D5KS6P \ / AMOS7 \ YOURUM ::
+#\[7]7XNZ7GI3GUSRABHFBXQTQX64TG73BAQJVHBOVLNOYD6UAOKJIECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

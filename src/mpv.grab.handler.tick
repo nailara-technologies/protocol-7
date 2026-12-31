@@ -7,11 +7,13 @@ my $sid     = shift->w->data;
 my $session = ( <mpv.grab.sessions> // {} )->{$sid};
 return if not defined $session;
 delete $session->{'tick_timer'};
+## a burst being analysed goes on by itself ##
+return if defined $session->{'burst'} and not $session->{'burst'}->{'want'};
 
 <[mpv.grab.request_frame]>->( $sid, undef );
 
-#,,..,..,,.,.,.,,,,,,,,,.,..,,...,,,,,.,,,...,..,,...,...,.,,,.,,,,,,,...,.,,,
-#Q5KR5VGLPBOJYHQQR2CA6ID4NCBCSYY5RQ4RJ5EI2LZPZXYO4PQGKAQMVKS2ACERLYVCRPB6BNZKK
-#\\\|OBTUIBWMOEEENMHREEV4H55IAMU5VE7KNBP3YI3FMBQCLH3JS5D \ / AMOS7 \ YOURUM ::
-#\[7]JUAJL43S4O3GNHFG3WYDCFGXM43KCNWJH5JZ4Y5OB2JQINDJIMCY 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,...,,,,,,.,,.,,,,,,,.,.,...,,.,,..,,...,...,.,.,...,,.,,,,.,.,.,
+#5TDWJAFJYFEU2BMEZYN4T4S7M2CZLNWFF22KPLNESKD6BFNU3WOPDVB7SVWDJAAPOYUQOUHULEGJQ
+#\\\|EJFOS5KWVUZA72WG7STJSOEM43GLJTDB45GD2XKGDRPLSZKQNXQ \ / AMOS7 \ YOURUM ::
+#\[7]4TVD6FN3SDM7GZTSBR6D2TLQXYKXFQF22BMJ6R7DV3GD2XCZP4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
