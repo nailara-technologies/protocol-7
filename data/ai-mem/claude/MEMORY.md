@@ -113,6 +113,7 @@ of their section, never below the signature. handovers and finished work belong 
 - [use-window-tokens-before-reset](feedback-use-window-tokens-before-reset.md) — near the weekly reset unused 5h capacity is lost : fill the current window ..
 
 ## IN PROGRESS
+- [garden-birds-moments](project-2026-12-31-garden-birds-moments.md) — idea : the kitten moment chain for garden birds -> picture frame ; surviving test video
 - [data-order-redundancy-first](project-2026-12-30-data-order-redundancy-first.md) — Taeki : redundancy first, then index + categories, then contextual n7fs trees
 - [oracle-pattern-engine](project-2026-12-30-oracle-pattern-engine.md) — idea : pattern engine + model as intuition [ context = magnet ] + harmonic visualizer
 - [workbench-zenka](project-2026-12-30-workbench-zenka.md) — decided : workbench zenka manages the scratchpad [ lifecycle, ownership, backup + sync ], later desktop sessions
@@ -161,8 +162,8 @@ of their section, never below the signature. handovers and finished work belong 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,.,,,.,,,,..,.,,,,,,,...,..,,...,..,,.,.,..,,...,...,.,,,.,,,,.,,,..,,,,,
-#GEXMJCDFWKI6UGLQCL3AGFHM2G573VZFK4N3PJLFQ5DZMBGKVM3DPWHKN7AMIKXSSUL3B25J3DTQE
-#\\\|K2D5INNY2UVSTLY7IZHEURUPYGC6DEUGF4S7HUFH5P4ZC4KNN2C \ / AMOS7 \ YOURUM ::
-#\[7]RTKI6OZHMNIYUOEOESZ2RIYXOBCCMROEKB23MPHB5KASAV4U4AAI 7  DATA SIGNATURE ::
+#,,..,...,,.,,,..,,,,,,,.,.,,,,..,.,.,,,,,,,.,..,,...,...,...,..,,.,,,,.,,,.,,
+#7TSXFVFLAX3BMJKY7SICFUFSO4L6FZKUKUU4IDH4GIEW25ZW2EL55L6V7DABXYINFUJQZHAWZLQLW
+#\\\|TK46TLKTZUNBXAZAZYMTCM76IANRH6GQW2C2F53RMKTQIVN6ULW \ / AMOS7 \ YOURUM ::
+#\[7]PAHLK6YUXGPAJGATAXWVMYT2IGAPK5RBYAOYKMQLNOZC6Z4EWICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

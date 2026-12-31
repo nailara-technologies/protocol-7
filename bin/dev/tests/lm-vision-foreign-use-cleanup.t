@@ -103,6 +103,7 @@ $code{'lm-vision.pending.check'}    = sub {TRUE};
 $code{'lm-vision.handler.coding_online_reply'} = sub {TRUE};
 
 load_module($ARG) for qw| coding.cmd.inference-use coding.gpu_lease.has_work
+    coding.mode.loaded_model_wanted
     lm-vision.scaled_cleanup lm-vision.pending.check
     lm-vision.handler.http_analyze lm-vision.handler.check_completion
     lm-vision.init_code |;
@@ -164,6 +165,26 @@ ok( $code{'coding.gpu_lease.has_work'}->(), 'a plain use heartbeat is work' );
 $now += 301 * 4200;
 ok( !$code{'coding.gpu_lease.has_work'}->(),
     'a plain use heartbeat expires' );
+
+## the same use holds a model switch back [ queue grouping ] ##
+{
+    local $data{'coding'}{'inference_servers'}
+        = { 'gpu' => { 'model' => 'VISION' } };
+    my $wanted = $code{'coding.mode.loaded_model_wanted'};
+    is( $wanted->('gpu'), 0, 'no use : a model switch may go' );
+    local $call = { 'args' => 'lm-vision start request-3' };
+    $code{'coding.cmd.inference-use'}->();
+    $now += 200 * 4200;
+    is( $wanted->('gpu'), 1, 'a running request holds the loaded model' );
+    is( $wanted->('cpu'), 0, 'the other backend is free' );
+    $call = { 'args' => 'lm-vision done request-3' };
+    $code{'coding.cmd.inference-use'}->();
+    $now += 80 * 4200;
+    is( $wanted->('gpu'), 1, 'and a short time after it' );
+    $now += 10 * 4200;
+    is( $wanted->('gpu'), 0, 'then a switch may go' );
+    $now += 301 * 4200;
+}
 
 ## guarded scaled cleanup and queued-request failure ##
 my $guarded = scaled_file('000000000000001');
@@ -287,8 +308,8 @@ ok( -e $outside,    'init leaves unrelated old files alone' );
 
 done_testing();
 
-#,,..,,,.,..,,,.,,,,.,..,,..,,,,.,,,.,,,,,,,,,..,,...,...,..,,,,.,,.,,...,..,,
-#YFGOFN2LZSJDGYVTDEDN6VOJWYH6FCKZMAA6RF7TLVH6MRFL6YOE7UKQMR2NAJ4HNOKBFYRKMMYHE
-#\\\|RF7COZ6F3JSLW2LI2YHICDACFBHVCYPSJ5U6RT44EP5SYN4R5MN \ / AMOS7 \ YOURUM ::
-#\[7]BZKJLXS2CDG62G4SPAMYETMFGV3VNMP7LJVO6YKT5QNPFIT6ACAY 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,..,,,.,,..,,.,.,...,,,,,,,.,,,,,..,,...,...,.,,,,..,...,.,,,,,,,
+#B5UBDPNR2RUWL7FWL5C6R6SKVLPP2X7AL35O5L3G5FQPFAAU46KGX6PBUS7EEQE27AKGPZALZVNVU
+#\\\|KBHFJKN2K6SILJMMDGZH2CVEZZNF6YZEE5MSSKX2PZXMQRHMTOV \ / AMOS7 \ YOURUM ::
+#\[7]J4BOGWBSV2EMKM3BVWTHGKSLFHPIN6GN2Y77IYTIY54JBJQSUOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

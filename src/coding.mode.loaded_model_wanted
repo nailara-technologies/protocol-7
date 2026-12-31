@@ -19,6 +19,31 @@ my $loaded
 return 0 unless length $loaded;
 
 my $wanted = 0;
+
+## another zenka uses the loaded model directly                             ##
+## [ lm-vision rates pictures, one after the other ] : no task in the       ##
+## queue, but a switch would kill its request. counted while one runs and a ##
+## short time after the last ; mode_switch_max_wait still bounds how long a ##
+## pinned task waits                                                        ##
+if ( $backend eq qw| gpu | ) {
+    my $grace = <coding.cfg.mode_foreign_use_seconds> // 89;
+    foreach my $user ( values %{ <coding.gpu_lease.foreign> // {} } ) {
+        next if ref $user ne qw| HASH |;
+        my $in_use = FALSE;
+        foreach my $request ( values %{ $user->{'inflight'} // {} } ) {
+            next if not defined $request->{'since'};
+            my $age = <[base.ntime.delta_seconds]>->( $request->{'since'} )
+                // 0;
+            $in_use = TRUE if $age < ( $request->{'seconds'} // 0 );
+        }
+        if ( not $in_use and defined $user->{'last_use'} ) {
+            my $age = <[base.ntime.delta_seconds]>->( $user->{'last_use'} );
+            $in_use = TRUE if defined $age and $age < $grace;
+        }
+        $wanted++ if $in_use;
+    }
+}
+
 for my $task_id ( keys %{ <coding.task.queue> // {} } ) {
     my $task = <coding.task.queue>->{$task_id};
     next unless ref $task eq qw| HASH |;
@@ -34,8 +59,8 @@ for my $task_id ( keys %{ <coding.task.queue> // {} } ) {
 
 return $wanted;
 
-#,,.,,...,.,.,,,.,,,.,...,,,.,.,.,..,,,..,..,,..,,...,...,...,,.,,.,,,..,,...,
-#PACU6JBQ5N3MCFDTHWK2IKL5M6AGFELAUL66J5HERYOC5XWWPERTSWVCRWPSKN455HHPHOUAIVSYY
-#\\\|LHYZTAPUQOSSEKGSREM2T5RNHNCZEBQPQHN4UV7KZFMVPGXJ3QH \ / AMOS7 \ YOURUM ::
-#\[7]LPUBMFRQUAVM64RTG7GCI4JTAJCKZRVKN4BKESGTKUSPH2TL2OBA 7  DATA SIGNATURE ::
+#,,.,,..,,,..,...,,..,,,,,.,,,.,.,.,.,...,,..,..,,...,..,,,,,,.,.,..,,,.,,,.,,
+#OXANXNG7P6EYLPIAT6HCONRO6XKCWLU2MMV2TZJPOS46TLIC4YE6NNBREXID3IAPPKEXN3H4KM6LU
+#\\\|PD26R53FY6BY3QB2KEJEWOF7S2DHND3FNRNWD25UKK24BF6FBLW \ / AMOS7 \ YOURUM ::
+#\[7]CELQXW3N3HHGU5DLPBMPRF4375HQV34CUC2NUC24UIPPSKI3UKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -303,6 +303,9 @@ coding.cfg.mode.review.template  = code-review
 ## a deferred mode switch fires anyway after this many seconds          ##
 ## [ a stale task must never block it for good ] ; drain timer interval ##
 coding.cfg.mode_switch_max_wait = 1800
+## a zenka using the loaded model directly [ lm-vision ] holds a switch ##
+## back until this long after its last request                          ##
+coding.cfg.mode_foreign_use_seconds = 89
 coding.cfg.mode_drain_interval  = 5
 
 ## hybrid/partial gpu+cpu layer offload : when a model doesn't fit fully in ##
@@ -696,8 +699,8 @@ plugins.load = plugin.storage.inference plugin.storage.util.inference
 
 [zenka.loop]
 
-#,,,,,.,,,,.,,.,,,...,,..,.,.,..,,...,..,,,.,,.,.,...,..,,.,.,...,,.,,.,,,,,.,
-#5CEZLQL6BX4ZTVX7GSR45XK7D4CL5WTVK2MZD3BC3SC7RNYG6TFETVWOV4MOTU2ORJDLIPLFEXLXI
-#\\\|ANPNVDJP5GLELSO7CLO7MYYYSQ3JFCHMJFOBDP4IO34TREFOR47 \ / AMOS7 \ YOURUM ::
-#\[7]ZS7UTBEIA2GYFUHPA4ZXETUO4CMBBNXX6AAGRFV44J2GVOWMQYAI 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,.,,,..,,...,,,,,,,.,.,,,,..,,,,,.,.,...,..,,.,.,,..,...,.,.,,.,,
+#BXNVIKFRSLJLZAD4OWUTNGEACXVAFM54BXFT7U3F27SS5O2MBJM2PYMZZ6XBLYZZUQ2YUN2GPJK74
+#\\\|JYZU7WB5ITG6JU46EYCK5ANMR53VCLQNVXBWDXCN46YOTPLH6QT \ / AMOS7 \ YOURUM ::
+#\[7]MGWD2B2PHS234HV6CEWYYKV4DIIW73WF32RP3UTPVN3VF2JMBSCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
