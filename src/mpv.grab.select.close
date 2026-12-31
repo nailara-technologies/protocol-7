@@ -27,6 +27,10 @@ if ( $share < ( <mpv.grab.select.close_share> // 0.09 ) ) {
     delete $select->{'close_series'} if not defined $session->{'burst'};
     return FALSE;
 }
+## the raw stream around the visit, from before it was noticed ##
+<[mpv.grab.moment.note]>->( $session->{'sid'}, qw| close-cat | )
+    if not defined $select->{'close_series'}
+    and ( <mpv.grab.back_mib> // 0 ) > 0;
 my $series = $select->{'close_series'} //= { 'frames' => 0, 'rhythm' => {} };
 my $want   = <mpv.grab.select.burst_frames> // 13;
 foreach my $left (
@@ -41,8 +45,8 @@ return ( $want > 0 or defined $session->{'burst'} ) ? TRUE : FALSE;
 
 0;
 
-#,,,.,...,,,.,,,,,,,,,,,.,..,,.,.,...,.,.,,.,,..,,...,...,,.,,.,,,.,.,..,,..,,
-#4J6NZ3TDGEH6BRTQG3GPNLBT2QILZYQYXY2CW7I3OQF4TFYEGDUZOU55RZKER4HJSNEGLXPSYNFWW
-#\\\|PPMSIZXANQT6QG57Y7MCKUFHTI5EMF26VWIIRVLZSC4X7D5KS6P \ / AMOS7 \ YOURUM ::
-#\[7]7XNZ7GI3GUSRABHFBXQTQX64TG73BAQJVHBOVLNOYD6UAOKJIECY 7  DATA SIGNATURE ::
+#,,..,,,,,...,,,,,...,.,,,.,.,,.,,..,,,,,,,..,..,,...,...,.,,,,.,,..,,.,.,..,,
+#B53PF4B7UAD7IXPCTPR4MNPA2K7FMN4JJLKILEABR5YJKFRWPQYPPH2GHIB6RQ2W2ORWWJARMSHXS
+#\\\|TXD4RC6X6VDCYM3VE6H5DDK52T22PFIEKMB4X3NUW47DUOUEJAL \ / AMOS7 \ YOURUM ::
+#\[7]NBDWWND5OK7Z6JV4NEI5V75O5N3X7CZRNUOBX3YEEOEFI5IKOYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

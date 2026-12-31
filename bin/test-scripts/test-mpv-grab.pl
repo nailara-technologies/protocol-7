@@ -159,7 +159,9 @@ load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
     mpv.grab.send mpv.grab.handler.ipc mpv.grab.video_ready
     mpv.grab.handler.start_timeout mpv.grab.handler.tick mpv.grab.arm_tick
     mpv.grab.request_frame mpv.grab.frame_done mpv.grab.next_round
-    mpv.grab.burst.next mpv.grab.stop_process
+    mpv.grab.burst.next mpv.grab.moment.note mpv.grab.moment.reply
+    mpv.grab.moment.close mpv.grab.moment.handler.write mpv.cmd.grab-moment
+    mpv.grab.stop_process
     mpv.grab.start_output mpv.grab.start_xvfb mpv.grab.handler.xvfb_ready
     mpv.grab.finish mpv.cmd.grab-start mpv.cmd.grab-stop mpv.cmd.grab-list
     mpv.cmd.grab-now |;
@@ -257,7 +259,7 @@ $o = $code{'mpv.grab.choose_output'}->(':7');
 ok( $o->{'display'} eq ':7' && !$o->{'xvfb'}, 'display=:7 : that display' );
 my $argv = $code{'mpv.grab.params'}
     ->( { 'vo' => 'null', 'fd' => 9, 'source' => '-x' } );
-ok( ( grep { $ARG eq '--demuxer-max-back-bytes=0' } @$argv )
+ok( ( grep { $ARG eq '--demuxer-max-back-bytes=0MiB' } @$argv )
         && ( grep { $ARG eq '--cache-pause=no' } @$argv ),
     'live edge : no back buffer, no cache pause'
 );
@@ -374,6 +376,69 @@ ok( $data{'mpv'}{'socket'} eq 'player-socket' && $data{'mpv'}{'pid'} == 4242,
 );
 ok( ( grep { $ARG->[0] == 77 } @replies ),
     'pending grab-now got its answer' );
+
+## [ 5b ] a moment : position, the time after it, one clip ##
+reset_state();
+{
+    my @sent;
+    local $code{'mpv.grab.send'}
+        = sub { push @sent, [@ARG]; return 100 + @sent };
+    ok( $code{'mpv.cmd.grab-moment'}->( {} )->{'mode'} eq 'false',
+        'moment : no session, no clip' );
+    mkdir "$tmp/moment";
+    my $s = $data{'mpv'}{'grab'}{'sessions'}{'mo'} = {
+        'sid'     => 'mo',
+        'dir'     => "$tmp/moment",
+        'state'   => 'grabbing',
+        'started' => 1,
+        'pending' => {}
+    };
+    my $answer = sub {
+        my ( $ok, $value ) = @ARG;
+        my ($id) = keys $s->{'pending'}->%*;
+        $code{'mpv.grab.moment.reply'}
+            ->( 'mo', delete $s->{'pending'}{$id}, $ok, $value );
+    };
+    my $noted = $code{'mpv.cmd.grab-moment'}->( { 'args' => '' } );
+    ok( $noted->{'mode'} eq 'true' && $sent[0][2] eq 'time-pos',
+        'moment : the playing session is asked for its position'
+    );
+    $answer->( 5, 100 );
+    my ($t) = grep { $ARG->{'handler'} =~ m|moment| } @timers;
+    ok( $t && $t->{'after'} == 24, 'moment : waits the time after it' );
+    $code{'mpv.cmd.grab-moment'}->( { 'args' => 'mo key' } );
+    $answer->( 5, 110 );
+    ok( $s->{'moment'}{'from'} == 76
+            && $s->{'moment'}{'to'} == 134
+            && $s->{'moments'} == 1,
+        'moment : a second one makes the same clip longer'
+    );
+    $code{'mpv.cmd.grab-moment'}->( { 'args' => 'mo' } );
+    $answer->( 5, 160 );
+    ok( $s->{'moment'}{'to'} == 165, 'moment : up to the longest clip' );
+    $code{'mpv.grab.moment.handler.write'}->( $s->{'moment'}{'timer'} );
+    my $dump = $sent[-1];
+    ok( $dump->[1] eq 'dump-cache'
+            && $dump->[2] eq '76.000'
+            && $dump->[3] eq '165.000',
+        'moment : the clip is written from the buffer'
+    );
+    open my $fh, '>', $dump->[4];
+    print {$fh} 'x' x 100;
+    close $fh;
+    $answer->( 5, undef );
+    open $fh, '<', "$tmp/moment/moments.index";
+    my $line = readline $fh;
+    close $fh;
+    ok( $line =~ m|^\S+ cause=asked seconds=89\.0 end=\d+ bytes=100$|
+            && !defined $s->{'moment'},
+        'moment : listed with its cause, time and length'
+    );
+    $code{'mpv.cmd.grab-moment'}->( { 'args' => 'mo' } );
+    $answer->( 5, 5 );
+    ok( $s->{'moment'}{'from'} == 0, 'moment : never before the start' );
+    delete sessions()->{'mo'};
+}
 
 ## pending grab-now answered when the session ends under it ##
 reset_state();
@@ -507,8 +572,8 @@ if ( $ENV{'MPV_GRAB_LIVE'} ) {
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,..,,,,.,..,,,,,,,,,,,,.,,..,...,,,,,..,,...,..,,.,,,.,.,.,.,...,.,.,
-#MQPVY6MJZ62XBNARWOCVHBPJ44RG22DKK7ZD4ZDMJQ6AK55UV4NCWJ3BFHZPWE3WPKI4S2SJNXENE
-#\\\|YWDEMYKV2M5ZNYIM6753T3QRTTP6AOMIPRODS7FJY5RFYHQDNVU \ / AMOS7 \ YOURUM ::
-#\[7]5CTDL5VD5RQKZKSFHPJTCO5Q6RTHRBADWD4A3PA5725DIE5ERSDI 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,,..,..,,,..,,..,,,.,...,.,.,,..,..,,...,...,.,.,..,,..,,,..,.,,,
+#F7KD5ZRC6UCKVYSIB7L2KCS3PIYUWOFJH5J6HDHZ6E6YSVRXC5RTOFEMGAMZAFSU4BKLKDQ4RJGPC
+#\\\|3ZKNGIUBR4YOATVQVBWZXKA5XKBXQH37HFVB3FYEK66DE4FFO3N \ / AMOS7 \ YOURUM ::
+#\[7]2GGMZHT3VFGKB2HTYN6IGV6YMNULJEN37FIMACPROMH5EOOYY2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

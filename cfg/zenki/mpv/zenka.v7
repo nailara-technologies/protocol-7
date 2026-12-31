@@ -28,7 +28,7 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       buffer-erase buffer-erase-level cur-pid \
                       clear-profile reposition snapshot-save snapshot-restore \
                       src-ver src-age quality screenshot \
-                      grab-start grab-stop grab-list grab-now \
+                      grab-start grab-stop grab-list grab-now grab-moment \
                       grab-vision grab-best grab-rank grab-render grab-overlay grab-ground \
                       grab-watch-add grab-watch-list grab-watch-remove
 
@@ -241,7 +241,15 @@ base.interval.cfg.type.mpv-grab-start-wait.cap_jitter = 8
 mpv.grab.max_count    = 377   # frames per session [ count=N lowers it ]
 mpv.grab.max_mib      = 233   # total MiB per session
 mpv.grab.max_sessions = 5
-mpv.grab.cache_mib    = 21    # forward demuxer cache, no back buffer
+mpv.grab.cache_mib    = 21    # forward demuxer cache
+## the raw stream of the last minutes stays in memory : a moment of      ##
+## interest [ a close cat, mpv.grab-moment ] keeps moment_seconds before ##
+## and after it as a clip, moments close together one of up to           ##
+## moment_longest                                                        ##
+mpv.grab.back_mib       = 89    # over 2 minutes at 4.6 Mbit/s
+mpv.grab.moment_seconds = 24
+mpv.grab.moment_longest = 89
+mpv.grab.moments_max    = 21    # clips per session
 mpv.grab.display_vo   = x11   # vo for display=@ \ display=:N
 # mpv.grab.xvfb_screen = 1920x1080x24
 
@@ -372,8 +380,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,,.,..,,,,.,.,.,,,,,..,,..,,,..,...,,..,.,,,..,,...,..,,,,,,,.,,,,.,.,.,.,.,
-#DK4L52ZFQG4ZNJ7XSZVWHTETGMFZEFQQJD3S5WKKYJC7JRMQCJ3JO7MMNN7OHAGRBNS2FODCG3CEI
-#\\\|T72AIUZDIMFURV6TGOHW6BY2WLHTTUXOPNYF5ICPZKA4NBKK47D \ / AMOS7 \ YOURUM ::
-#\[7]2BB2N7XUWPL4ZZ65ZRNXXW7PNFX4BYC3YPMQILVP6SYROYRJJQCA 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,.,,,...,..,,,.,,...,,,.,,.,,,,.,..,,...,...,...,,.,,..,,,,.,.,,,
+#XAHQ6DCIG54IXFKFWMYMBMQ266NI6KAXJLFOJFNCLWYCQAKSK27TJBLH4TWIB23GK3NPK3M7EDK3Q
+#\\\|4YAC5QEDPX3CLSJ2DCXIKG5ZSOP2WL4LY7CW6XGTBOHBFTBQJIQ \ / AMOS7 \ YOURUM ::
+#\[7]TW32O5JLJYV3IYLFIVUGOWIIIBHE7HHCCILYCLTEVFME467AM6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

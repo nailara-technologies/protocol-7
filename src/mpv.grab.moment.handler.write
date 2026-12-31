@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = mpv.grab.moment.handler.write
+# descr = the time after a moment has passed : write its clip
+
+my $sid     = shift->w->data;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session or not defined $session->{'moment'};
+my $moment = $session->{'moment'};
+delete $moment->{'timer'};
+
+## .ts : mpv writes no matroska from this buffer. the end is always given, ##
+## without one it would go on recording                                    ##
+my $path = sprintf qw| %s/%s.moment.ts |, $session->{'dir'},
+    $moment->{'name'};
+$moment->{'end'} = time;
+my $request_id = <[mpv.grab.send]>->(
+    $sid,
+    qw| dump-cache |,
+    sprintf( '%.3f', $moment->{'from'} ),
+    sprintf( '%.3f', $moment->{'to'} ), $path
+);
+return <[mpv.grab.moment.close]>->($sid) if not defined $request_id;
+$session->{'pending'}->{$request_id}
+    = { 'kind' => qw| moment-clip |, 'path' => $path };
+return;
+
+0;
+
+#,,,,,...,.,,,..,,,,.,..,,...,..,,,,,,.,.,,,,,..,,...,..,,..,,...,,,,,,..,,..,
+#4BRCOIQEBKEWPJ3HJ4GZYXXM6V2GE2D764RMUAKCAJ65H4MK6X7HICUF5VZPBEAYZJTIA6ODWFRBU
+#\\\|QOOP4GMPBYJDBPECC2AQBDI22IM5IEBO62UC6FK2QUU3VRFFUXP \ / AMOS7 \ YOURUM ::
+#\[7]45VNVHDNJAD2V4P5XSVHDN4SGJRLTZ5UFLYR2A22ZEQOCRXZIWCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

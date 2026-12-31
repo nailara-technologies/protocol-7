@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = mpv.grab.moment.close
+# descr = a moment is done : the session may end if it waited for it
+# param = <session id>
+
+my $sid     = shift;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session;
+my $moment = delete $session->{'moment'};
+$moment->{'timer'}->cancel
+    if defined $moment and defined $moment->{'timer'};
+<[mpv.grab.finish]>->( $sid, $session->{'end_after_moment'} )
+    if defined $session->{'end_after_moment'};
+return;
+
+0;
+
+#,,.,,...,,,,,.,.,..,,,,.,...,,,.,.,.,.,.,,,,,..,,...,...,.,,,..,,,,.,...,...,
+#OBD2YJYMG6GMCHZOUXYP4I74PGUBVJIZIIWNYFF5DMXJ4HYGIPFARR3GQE2PVLV6MJ7WANJ5JGHPM
+#\\\|3SDHZWPYDVYQYXKIYDR6D2L4ESTYCGKQFMICT7Z3QU3RHFHHOXM \ / AMOS7 \ YOURUM ::
+#\[7]54QQEZLOS3R2Q5XABUJFQOG2IQI72RBAXP4T2O4KRH7ZILGLLIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

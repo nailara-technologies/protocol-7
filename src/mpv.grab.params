@@ -4,14 +4,18 @@
 # descr = argv of a grab mpv [ own instance, ipc on an inherited fd ]
 # param = { vo, fd, source } -> [ argv ]
 
-## a live stream stays near its edge : a small forward cache, no back       ##
-## buffer, never pause to refill [ --cache-pause=no ] -- old cache drops on ##
-## its own. urls resolve through mpv's own yt-dlp hook [ --ytdl ]           ##
+## a live stream stays near its edge : a small forward cache, a back buffer ##
+## for mpv.grab.moment.* [ .back_mib, 0 : none ], never pause to refill     ##
+## [ --cache-pause=no ] -- old cache drops on its own. urls resolve through ##
+## mpv's own yt-dlp hook [ --ytdl ]                                         ##
 
 my $p = shift;
 
 my $max_mib = <mpv.grab.cache_mib> // 21;
 $max_mib = 21 if $max_mib !~ m{^\d+$} or $max_mib < 1;
+
+my $back_mib = <mpv.grab.back_mib> // 0;
+$back_mib = 0 if $back_mib !~ m{^\d+$};
 
 my $format = <mpv.grab.ytdl_format>
     // 'bestvideo[height<=?1080]/best[height<=?1080]/best';
@@ -20,11 +24,12 @@ my @argv = (
     <mpv.bin_path> // qw| mpv |,
     qw| --no-config --no-audio --hwdec=no --idle=no --keep-open=no |,
     qw| --no-input-terminal --msg-level=all=error --ytdl=yes |,
-    qw| --cache=yes --demuxer-max-back-bytes=0 --cache-pause=no |,
+    qw| --cache=yes --cache-pause=no |,
     qw| --demuxer-readahead-secs=8 |,
     ## 0.14 s per 1080p png instead of 1 s, 12 % larger, still lossless ##
     qw| --screenshot-png-compression=1 |,
-    sprintf( '--demuxer-max-bytes=%uMiB', $max_mib ),
+    sprintf( '--demuxer-max-bytes=%uMiB',      $max_mib ),
+    sprintf( '--demuxer-max-back-bytes=%uMiB', $back_mib ),
     '--ytdl-format=' . $format,
     '--vo=' . $p->{'vo'},
     sprintf( '--input-ipc-client=fd://%u', $p->{'fd'} ),
@@ -37,8 +42,8 @@ push @argv, qw| -- |, $p->{'source'};
 
 return \@argv;
 
-#,,.,,..,,,.,,.,,,.,.,...,.,,,.,,,,..,...,.,,,..,,...,...,,..,,.,,,..,,..,...,
-#3YEFEIHFXQEVKV6YPKYFJRCXI5QQ37PT5ORGNJNRIVL5ONJJ7LMU4JEHMX5KDPNE45EY5CSHYYOYS
-#\\\|KJZCLS3PEJCRGYZCWCCL7KW7OQ452NPR7CUHF3UIBKL5RKVYGIC \ / AMOS7 \ YOURUM ::
-#\[7]GZCBGTPBQDNDBTVNYEBA6T37HSL5CSAERPOQDHUQBCM6FQZCVEBQ 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,,,.,,,,..,,..,,.,,.,.,..,,.,,,..,,...,.,.,...,,.,,.,.,...,.,.,
+#XKTCB75QY5UM6QP5M5RJMQDOZUBDMJGVA3UDLKEYIYDRLPRSVP7NTA6PBQPMAJAKPOLFOXIHDGZSI
+#\\\|NIVVRRGOMP4P76MYRZRWRMITA7BQSXF642VZCR6QCCUBLMQXAS5 \ / AMOS7 \ YOURUM ::
+#\[7]7O54T44D2JBJZD2U63YSV4FS4LZTOAJGZFYTAUYCSYPAYX6YGYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

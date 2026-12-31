@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = mpv.grab.moment.note
+# descr = something was here : keep the raw stream around it
+# param = <session id> <cause> -> undef | error text
+
+## the grab mpv holds the last minutes of the stream as it came           ##
+## [ back buffer ]. a moment asks for the play position, waits            ##
+## .moment_seconds and writes the time before and after it in one clip. a ##
+## further moment inside that time makes the open clip longer, up to      ##
+## .moment_longest                                                        ##
+my ( $sid, $cause ) = @ARG;
+my $session = ( <mpv.grab.sessions> // {} )->{ $sid // '' };
+return 'no such grab session' if not defined $session;
+return 'grab not playing yet' if $session->{'state'} ne qw| grabbing |;
+return 'the clips of this session are used up'
+    if not defined $session->{'moment'}
+    and ( $session->{'moments'} // 0 ) >= ( <mpv.grab.moments_max> // 21 );
+
+my $request_id
+    = <[mpv.grab.send]>->( $sid, qw| get_property |, qw| time-pos | );
+return 'grab mpv not reachable' if not defined $request_id;
+$session->{'pending'}->{$request_id} = {
+    'kind'  => qw| moment-position |,
+    'cause' => $cause
+};
+if ( not defined $session->{'moment'} ) {
+    $session->{'moments'}++;
+    $session->{'moment'} = { 'name' => <[base.ntime.b32]>->( 5, TRUE ) };
+}
+return undef;
+
+0;
+
+#,,..,,..,.,,,.,.,,,.,,..,..,,.,.,...,...,,..,..,,...,..,,,.,,.,,,,..,,,.,...,
+#7SIXHRRPHVOBCWXN2NDUC32Z5JJYHX3AY7NB7HRQ3IZBJANBKSIYCALI6MPEAA66WS4FK7QVEKBTO
+#\\\|QURMKMXGONUAQ7M77HIPJGMP4EJGWYI53XMWJ2VLWOV52LQ465R \ / AMOS7 \ YOURUM ::
+#\[7]3NXKESQO2M63IIQSGODHO67JXPVFQXEDQHXKM27IZLZNJLUA52DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

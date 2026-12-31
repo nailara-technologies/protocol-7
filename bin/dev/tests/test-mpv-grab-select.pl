@@ -115,6 +115,8 @@ $code{'mpv.grab.finish'} = sub {
     return;
 };
 $code{'mpv.grab.arm_tick'} = sub { push @armed, $ARG[0]; return };
+my @moments;
+$code{'mpv.grab.moment.note'} = sub { push @moments, [@ARG]; return };
 
 load_module($ARG) for qw| base.interval.next base.interval.rhythm.non-linear
     base.reply.mode_text mpv.grab.select.usual_area mpv.grab.select.session_dir
@@ -335,11 +337,12 @@ delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
 {
     my $dir = tempdir( CLEANUP => 1 );
     my $cfg = $data{'mpv'}{'grab'}{'select'};
-    local $cfg->{'close_share'}  = 0.09;
-    local $cfg->{'burst_frames'} = 5;
-    local $cfg->{'burst_keep'}   = 2;
-    local $cfg->{'close_frames'} = 8;
-    local $cfg->{'close_total'}  = 9;
+    local $cfg->{'close_share'}            = 0.09;
+    local $cfg->{'burst_frames'}           = 5;
+    local $cfg->{'burst_keep'}             = 2;
+    local $data{'mpv'}{'grab'}{'back_mib'} = 89;
+    local $cfg->{'close_frames'}           = 8;
+    local $cfg->{'close_total'}            = 9;
     $data{'base'}{'interval'}{'cfg'}{'type'}{'mpv-grab-close'}
         = { 'start' => 0.13, 'cap' => 0.34, 'cap_jitter' => 0.13 };
     my $csid = 'burst';
@@ -410,6 +413,8 @@ delete $data{'mpv'}{'grab'}{'sessions'}{$sid};
     $answer->( $big, 100 );
     ok( defined $s->{'burst'} && $s->{'burst'}{'want'} == 5,
         'burst : a close cat starts one' );
+    ok( @moments == 1 && $moments[0][1] eq 'close-cat',
+        'moment : a close cat is one' );
     $tick->();
     $save->() foreach 1 .. 5;
     ok( $no == 7 && !@asked && defined $s->{'select'}{'in_flight'},
@@ -1056,8 +1061,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,...,...,.,.,,,.,...,,,.,.,.,.,,,...,...,..,,...,...,.,,,..,,.,,,,..,.,,,
-#MB7MV3CFFIULRA4EP4BT6TATZQOH3BHDKC3XWPBLE5NCW427URB2XNJS5ZPGDQHMJCDPMK4QYCFKY
-#\\\|JDFP5UGZVJ7NUDPVCHQANPSI2ZA3OJKNX7TJ5F6HJ5VMQVT2OGO \ / AMOS7 \ YOURUM ::
-#\[7]BGN3HAUSZYOBONO5H6WIYN6ELBR5IRWQ3Q22NGYURVCY6YWRJEBY 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,,.,,..,,,.,,.,,,,..,..,,,..,.,.,..,,...,...,...,.,,,.,.,..,,.,,,
+#QTLFV6KHZ7AIGYG6SMH5BW4WBZ57VWKILJXMYTDHXMRNTIA77PNF4ZJYBN26IDVEYQ3NZWUEIQ5D4
+#\\\|CBPV2WRN3IUK6KFAOYVBNW7BUCLHYMG6N53F5JHJC2YEK3MN55F \ / AMOS7 \ YOURUM ::
+#\[7]AHYQLZP7JWP3CAWIZKMMYUIF7MMQEUFWYYARVYRTOX5BLWHZXYDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

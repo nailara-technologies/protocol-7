@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = mpv.cmd.grab-moment
+# param = [ session ] [ cause ]
+# descr = keep the raw video around this moment
+
+## no session : the newest one that plays. the clip is written when the ##
+## time after the moment has passed : '<dir>/<ntime>.moment.ts'         ##
+my ( $sid, $cause ) = split m|\s+|, ( $call->{'args'} // '' ) =~ s|^\s+||r, 2;
+my $sessions = <mpv.grab.sessions> // {};
+if ( not length( $sid // '' ) ) {
+    ($sid)
+        = sort { $sessions->{$b}{'started'} <=> $sessions->{$a}{'started'} }
+        grep {
+        $sessions->{$ARG}{'state'} eq qw| grabbing |
+            and not defined $sessions->{$ARG}{'watch_probe'}
+        }
+        keys %{$sessions};
+    return { 'mode' => qw| false |, 'data' => 'no grab session plays' }
+        if not defined $sid;
+}
+return { 'mode' => qw| false |, 'data' => 'no such grab session' }
+    if not defined $sessions->{$sid};
+return { 'mode' => qw| false |, 'data' => 'cause : letters, digits, - only' }
+    if length( $cause // '' )
+    and $cause !~ m|^[a-z0-9-]{1,34}$|;
+
+my $error = <[mpv.grab.moment.note]>->(
+    $sid, length( $cause // '' ) ? $cause : qw| asked |
+);
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+return { 'mode' => qw| true |,  'data' => "moment noted : $sid" };
+
+0;
+
+#,,,,,,,.,.,,,,..,.,.,,..,...,.,.,,,,,,.,,,..,..,,...,...,...,.,,,.,.,..,,.,,,
+#CR4PWEWJBIJS3LENDRJKDQGFMGNTXAHLWNXJ4IK6RIXT45R2LXA676TAKEXUTVLE6VO7KJABTZ2T4
+#\\\|EPF4L5YJNAFXPO5BMYTIDOOK75XWSA3U274JCAUQLWJHZ5Z7S4N \ / AMOS7 \ YOURUM ::
+#\[7]WCFFVHBMKPFOKEXKTSR2WOZ2Z6JVPUL7GMJ57CM25DVQB7TK3QDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

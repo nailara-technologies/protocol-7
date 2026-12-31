@@ -1,0 +1,75 @@
+## [:< ##
+
+# name  = mpv.grab.moment.reply
+# descr = a grab mpv answered a moment : position known, or clip written
+# param = <session id> <pending> <ok> <value \ mpv error>
+
+my ( $sid, $pending, $ok, $value ) = @ARG;
+my $session = ( <mpv.grab.sessions> // {} )->{$sid};
+return if not defined $session or not defined $session->{'moment'};
+my $moment = $session->{'moment'};
+my $around = <mpv.grab.moment_seconds> // 24;
+
+if ( $pending->{'kind'} eq qw| moment-position | ) {
+    if ( $ok and ( $value // '' ) =~ m|^\d+(?:\.\d+)?$| ) {
+        my $from = $value > $around ? $value - $around : 0;
+        $moment->{'from'}  //= $from;
+        $moment->{'cause'} //= $pending->{'cause'};
+        my $last = $moment->{'from'} + ( <mpv.grab.moment_longest> // 89 );
+        my $to   = $value + $around;
+        $to               = $last if $to > $last;
+        $moment->{'to'}   = $to   if $to > ( $moment->{'to'} // 0 );
+        $moment->{'wait'} = $moment->{'to'} - $value;
+    } elsif ( not defined $moment->{'from'} ) {
+        <[base.logs]>->( 0, '[%s] moment without a position', $sid );
+        <[mpv.grab.moment.close]>->($sid);
+        return;
+    } else {
+        return;
+    }
+    $moment->{'timer'}->cancel if defined $moment->{'timer'};
+    $moment->{'timer'} = <[event.add_timer]>->(
+        {   'after'   => $moment->{'wait'} > 0.13 ? $moment->{'wait'} : 0.13,
+            'handler' => qw| mpv.grab.moment.handler.write |,
+            'data'    => $sid,
+            'desc'    => 'mpv : grab moment, time after it'
+        }
+    );
+    return;
+}
+
+## the clip ##
+my $path  = $pending->{'path'};
+my $bytes = -s $path // 0;
+if ( not $ok or not $bytes ) {
+    unlink $path;
+    <[base.logs]>->(
+        0,    '[%s] moment clip failed [ %s ]',
+        $sid, $value // 'empty file'
+    );
+} else {
+    <[base.logs]>->(
+        1,    '[%s] moment kept : %s : %.1f s, %.1f MiB',
+        $sid, $moment->{'cause'},
+        $moment->{'to'} - $moment->{'from'},
+        $bytes / 1048576
+    );
+    ## <name> <cause> <seconds before the end of the clip> <its end, unix> ##
+    if ( open my $fh,
+        '>>:encoding(UTF-8)', "$session->{'dir'}/moments.index" ) {
+        printf {$fh} "%s cause=%s seconds=%.1f end=%u bytes=%u\n",
+            $moment->{'name'}, $moment->{'cause'},
+            $moment->{'to'} - $moment->{'from'}, $moment->{'end'}, $bytes;
+        close $fh;
+    }
+}
+<[mpv.grab.moment.close]>->($sid);
+return;
+
+0;
+
+#,,,,,..,,,,,,,,.,..,,,.,,.,,,,,,,...,.,.,,.,,..,,...,...,.,,,...,,..,,,.,,,,,
+#3MRLIPZOP7RMP7DCQXLTE2BYRO7UWOKPVZXM5FZVR5ORB7XH5ZJQ5NF3A2OUNLU2ICZ6S4GZMMTQO
+#\\\|3JGT4N4I23L6SJR52J2ZIA322M7VYKVGUHJLIOINUX7OLQI354F \ / AMOS7 \ YOURUM ::
+#\[7]3GGS5V7UQZB2Y62OAINK3SZMAEYFLVEPPIYCRZKTI5QXASBXBABI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

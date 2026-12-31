@@ -18,6 +18,11 @@ $cap = sprintf '%u frames', $session->{'max_count'}
 $cap //= sprintf '%.1f MiB', $session->{'max_bytes'} / 1048576
     if $session->{'bytes'} >= $session->{'max_bytes'};
 
+if ( defined $cap and defined $session->{'moment'} ) {
+    ## an open moment clip first [ mpv.grab.moment.close ends it then ] ##
+    $session->{'end_after_moment'} = "cap reached [ $cap ]";
+    return;
+}
 if ( defined $cap ) {
     <[mpv.grab.finish]>->( $sid, "cap reached [ $cap ]" );
     return;
@@ -26,8 +31,8 @@ if ( defined $cap ) {
 
 0;
 
-#,,,.,...,.,,,,..,.,,,,,.,,..,.,.,,..,...,.,,,..,,...,..,,.,.,.,.,...,,.,,,.,,
-#PTHZGLJIWZ6CN4GDM56IGTYNH2V7P3PB4HF52OKEKUQIQG5L3I2NDY7T5XTJIJB6JTKBT7JJC5TOW
-#\\\|GXK3DBICVOZVIWSMBONSACIEMDW7ESSV4IFNHQ4BH37V6JSB3HB \ / AMOS7 \ YOURUM ::
-#\[7]JWBWDMM3FOJIFMW2GHNVJVVLIZZZ2YPNM66FB55UXA4CEQK2MIBI 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,.,.,..,,.,,,.,,,...,,,,,...,.,.,..,,...,...,,,,,,..,.,.,..,,.,.,
+#B5BS5URJUCTG6SWOXKYYWHLVNFYRNASENQE44JIEZJHTQ7WUVERK5NFP2CSCTZXJ24ZZTJGS6WQ5C
+#\\\|CUQZTFZNHC57P4CFB3AQZU74EXVEWLTGPVRJZKGTBT67KVY3FEV \ / AMOS7 \ YOURUM ::
+#\[7]3VUSWJIFJ2N4FIY4ARGAHJCQE2BDQKHSSGNCB5LQANAKHYNUOEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

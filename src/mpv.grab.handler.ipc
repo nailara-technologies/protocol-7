@@ -54,12 +54,17 @@ while ( $session->{'buffer'} =~ s|^([^\n]*)\n|| ) {
         $sid, $pending, ( $decoded->{'error'} // '' ) eq qw| success |,
         $decoded->{'error'}
     ) if $pending->{'kind'} eq qw| frame |;
+    <[mpv.grab.moment.reply]>->(
+        $sid, $pending,
+        ( $decoded->{'error'} // '' ) eq qw| success |,
+        $decoded->{'data'} // $decoded->{'error'}
+    ) if $pending->{'kind'} =~ m|^moment-|;
 }
 
 return;
 
-#,,,.,..,,..,,,.,,,,.,,,,,,,.,...,,..,,,,,,.,,..,,...,...,,,.,,,,,,.,,.,.,,.,,
-#ZA37YGF4XSB6VLR3D6PFBSSW7EDBG4FBWTK5SOZPNSQN2I7DTVLKLCQPNSZE3LQTNCQE5VAUJLIRG
-#\\\|OVX5M54ZPU5XYZNTS2HNKKK7CL5BTJNP54GTIZUDYS6SNCFKLOT \ / AMOS7 \ YOURUM ::
-#\[7]3FBIVNKCFN34NUFRJ3FRLSA722MYU2L3EI6PIWFN256BQQ5IOUAA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,..,..,,.,.,,,.,.,.,.,,,...,.,.,..,,...,...,,,.,,.,,,.,,...,,,.,
+#54P3QBWEWBJV6B6O5ZVZZRJHVBETGRYODLQSQB4RB6YOV4CB3ILFD6B6EBZVXDWFQNBOGAJUOHUJY
+#\\\|PDUAREKGWXXRJLJFPEWRCXSMOTM7CWY3EE3PPM4XDPXRS3JDHSG \ / AMOS7 \ YOURUM ::
+#\[7]CIZJIOXDISUAXL6PAO56HBQWR3ODT2QKTZ6CCWRKS6SWUNSY3GCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

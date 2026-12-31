@@ -18,6 +18,10 @@ if ( defined( my $path = shift $burst->{'queue'}->@* ) ) {
     return TRUE;
 }
 delete $session->{'burst'};
+## still close : the clip gets longer ##
+<[mpv.grab.moment.note]>->( $sid, qw| close-cat | )
+    if defined $session->{'burst_next'}
+    and defined $session->{'moment'};
 
 my @sorted = sort {
            $b->{'sharp'} <=> $a->{'sharp'}
@@ -65,8 +69,8 @@ return FALSE;
 
 0;
 
-#,,..,,,,,..,,.,.,,.,,.,,,..,,..,,,.,,...,,.,,..,,...,...,,,.,.,,,.,.,.,.,,,.,
-#AT345BSOW43YCXUXD52JVKEZ5UKNF3QWXACCRXJXWS3WJSQYKQABJPFAKFC56ZF2HHYDNW5OL7LF6
-#\\\|XBXD5JWEMV5TF6D6XDSTRHMZ3AX6CRICFXM7ZQDEZKCATTL36KZ \ / AMOS7 \ YOURUM ::
-#\[7]W7FLXP3JVSKNFNA4BVRGRQDBANCPCQTYRECNTNTBFTGLVB2GUMAQ 7  DATA SIGNATURE ::
+#,,..,.,.,..,,,..,.,.,.,.,...,..,,,,.,,..,,,.,..,,...,...,.,.,.,,,,,,,.,,,,.,,
+#UT4BYWIYQTUBKOLLCFMDLD66RPJ5FASTDUYAZSYF4BFNTFQELGOTHVSCJVNT35R5GEFXA5HHEGW4Q
+#\\\|M7O36BVIPCDVXV5EVOPNHT4QBZBD72HLYTNAJVFI2OU2NGGNYML \ / AMOS7 \ YOURUM ::
+#\[7]SROLCPPTK2KQMPYQR7CIMRVYV34BHADGPWBKPZBHU2SUM7XR3SAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
