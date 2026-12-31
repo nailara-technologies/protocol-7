@@ -1,29 +1,56 @@
 ## [:< ##
 
 # name  = mpv.grab.select.active
-# descr = many recent frames moved : a moment, however far away
-# param = <session>, <moved TRUE | FALSE> -> TRUE | FALSE
+# descr = cats at new places in recent frames : a moment, however far
+# param = <session>, <parsed reply> -> TRUE | FALSE
 
-## a play session at the far end of a room never makes a cat 'close'. once ##
-## .active_moved of the last .active_window compared frames moved, the raw ##
-## stream around it is kept. an open clip gets longer with each further    ##
-## movement [ up to .moment_longest ], what moves does not matter here     ##
-my ( $session, $moved ) = @ARG;
-my $recent = $session->{'select'}->{'moved_recent'} //= [];
+## a play session at the far end of a room never makes a cat 'close'. a   ##
+## frame moved when a cat is where none was in the last .active_window    ##
+## frames : the detector finds a sleeping cat, misses it, finds it again, ##
+## always at the same place. .active_moved such frames within the window  ##
+## keep the raw stream, an open clip gets longer with each further one    ##
+## [ up to .moment_longest ]                                              ##
+my ( $session, $reply ) = @ARG;
+my $select = $session->{'select'};
 my $window = <mpv.grab.select.active_window> // 5;
-push $recent->@*, $moved ? 1 : 0;
-splice $recent->@*, 0, @{$recent} - $window if @{$recent} > $window;
+my $places = $select->{'recent_places'} //= [];
+my $flags  = $select->{'moved_recent'}  //= [];
+
+my $moved = FALSE;
+if ( $places->@* >= 3 ) {
+    my @known = map { $ARG->@* } $places->@*;
+CAT: foreach my $cat ( $reply->{'cats'}->@* ) {
+        my ( $x, $y, $w, $h ) = $cat->{'rect'}->@*;
+        next if $w <= 0 or $h <= 0;
+        foreach my $old (@known) {
+            my ( $ox, $oy, $ow, $oh ) = $old->@*;
+            my $right  = $x + $w < $ox + $ow ? $x + $w : $ox + $ow;
+            my $bottom = $y + $h < $oy + $oh ? $y + $h : $oy + $oh;
+            my $wide   = $right -  ( $x > $ox ? $x : $ox );
+            my $high   = $bottom - ( $y > $oy ? $y : $oy );
+            next if $wide <= 0 or $high <= 0;
+            my $small = $w * $h < $ow * $oh ? $w * $h : $ow * $oh;
+            next CAT if $small > 0 and $wide * $high / $small > 0.5;
+        }
+        $moved = TRUE;
+        last;
+    }
+}
+push $places->@*, [ map { $ARG->{'rect'} } $reply->{'cats'}->@* ];
+shift $places->@* while $places->@* > $window;
+push $flags->@*, $moved ? 1 : 0;
+shift $flags->@* while $flags->@* > $window;
 
 return FALSE if not $moved or ( <mpv.grab.back_mib> // 0 ) <= 0;
-my $count = grep {$ARG} $recent->@*;
-return FALSE if $count < ( <mpv.grab.select.active_moved> // 3 );
+my $count = grep {$ARG} $flags->@*;
+return FALSE if $count < ( <mpv.grab.select.active_moved> // 2 );
 <[mpv.grab.moment.note]>->( $session->{'sid'}, qw| active | );
 return TRUE;
 
 0;
 
-#,,,.,,..,,..,.,,,...,,..,...,.,,,.,,,,..,,,,,..,,...,...,...,..,,.,.,,,.,.,,,
-#N5MJ6OXSLACA5ZQKEXAEPVVJE6Y5W5XWWZ5M5R245YFEOCR3TBNBG3RRSLV5RNUK5WZS3SJSUA5NG
-#\\\|RVYQ5NQO6K6GSKGPC6GLYQK6O5PBG3MOZZ6BIJ7B7YWXVW7D23T \ / AMOS7 \ YOURUM ::
-#\[7]4GPD6L2YJHDCI7BQ7IZ56D2LAUNWJLI52I7HPRM5TMWSKX4BU6CY 7  DATA SIGNATURE ::
+#,,.,,,..,..,,...,..,,..,,,,.,.,.,.,.,.,,,..,,..,,...,..,,.,,,,..,,.,,,,,,..,,
+#6GSI6ZIMYRVOTFFVVNYD5DNS2ZPQ4MM3TQWHPQL5YCSQ3SDI4FE3XWNDJSEZAZZK32WR4GZNL4RDO
+#\\\|5ZRCHO5D4UXWPEPEAG3SYHRQ3LYCXOY3CSAKWHAYQPTBGX3GN4Z \ / AMOS7 \ YOURUM ::
+#\[7]ZXKJ7N4IHUYLO5MNUQKXUAT3NKG27IDB2S73KQCSUJP3CJ46MYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

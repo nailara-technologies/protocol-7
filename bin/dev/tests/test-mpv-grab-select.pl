@@ -658,23 +658,32 @@ ok( $feed->(
     ) =~ m{ kept reason=(?:iou|shift)-} ? 1 : 0,
     'no pile : a normal cat moving is iou- \\ shift-, never pile-'
 );
-## movement at any distance is a moment, a single move is not ##
+## movement at any distance is a moment, a flickering detection is not ##
 {
     local $data{'mpv'}{'grab'}{'back_mib'} = 89;
     @moments = ();
-    my $far    = { 'sid' => 'far', 'select' => {} };
-    my $active = $code{'mpv.grab.select.active'};
-    $active->( $far, $ARG ) foreach 5, 0, 0, 0, 0, 5, 0, 5;
-    ok( @moments == 0, 'active : a few moves are no moment' );
-    $active->( $far, 5 );
+    my $far = { 'sid' => 'far', 'select' => {} };
+    my $see = sub {
+        $code{'mpv.grab.select.active'}->(
+            $far,
+            {   'cats' =>
+                    [ map { { 'rect' => [ $ARG, 300, 100, 90 ] } } @ARG ]
+            }
+        );
+    };
+    $see->( $ARG % 2 ? ( 100, 900 ) : 100 ) foreach 1 .. 12;
+    ok( @moments == 0, 'active : found, missed, found again is asleep' );
+    $see->(300);
+    ok( @moments == 0, 'active : one new place is no moment' );
+    $see->(500);
     ok( @moments == 1 && "@{$moments[0]}" eq 'far active',
-        'active : three of five are one' );
-    $active->( $far, 0 );
-    ok( @moments == 1, 'active : a still frame adds nothing' );
-    $active->( $far, 5 );
+        'active : a second one is' );
+    $see->(505);
+    ok( @moments == 1, 'active : staying there adds nothing' );
+    $see->(700);
     ok( @moments == 2, 'active : further movement makes the clip longer' );
     $data{'mpv'}{'grab'}{'back_mib'} = 0;
-    $active->( $far, 5 );
+    $see->(1300);
     ok( @moments == 2, 'active : no buffer, no moment' );
 }
 
@@ -1087,8 +1096,8 @@ LIVE:
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,..,.,.,...,,..,,,,,.,,,.,,,,,,,..,,,,,,..,,...,...,.,,,,,.,,.,,,,.,...,
-#ZYTEKI47LLV6ZXBPQXB6XFUJ6C6XRZANJYNYQGQYAEMTMVHPWKP554SIDWYGMFRRU2GSBBXJISB7O
-#\\\|JL2PBCKQ43ZXBFMPBKDDX3OEAGRZKF2AJOF6UXOVAHQUA3CMPU7 \ / AMOS7 \ YOURUM ::
-#\[7]JPSXK4MQLFYGKGKUIH7R6AGURUR2M4PKSEIJ64Z24FR7VFQSCIDY 7  DATA SIGNATURE ::
+#,,..,..,,...,..,,.,.,.,,,.,,,.,.,,..,,,,,,,,,..,,...,...,.,.,..,,,,.,..,,...,
+#UHCDRJXQX5UC2DA4TYKHDBU7SXHQJNOVSCFMNQKICZGWP7EG24KF6G5QA7MCU7B4XFFEFKI54EKWO
+#\\\|SG7DGRJ4KJND75LOPBYATPLF4CLGDK2WUNUPTKDNMZWFY6PH2OT \ / AMOS7 \ YOURUM ::
+#\[7]2KMCDPPDXTJ2CD7QSKYV2ZYBZQGL6UULM3FS5736Q2ZIDUFMFOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

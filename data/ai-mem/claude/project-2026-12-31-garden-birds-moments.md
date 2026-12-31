@@ -58,15 +58,23 @@ in the living room or similar.
 - next ideas [ Taeki ] : lock in to the main animal type a camera observes, load extra questions for known types. from that reasoning
   chains that trigger events and follow-up assertions : is there still food in the bowl, does it still have water, if visible
 
-- use case [ Taeki ] : defend the cat food bowl on the veranda from other animals, with nuances : no complaint if they only take water.
-  so the assertion is who + at which bowl + doing what, the reaction follows from that
+- use cases [ Taeki ], one chain + a small rule table per camera : something moves, who, doing what, fine here ?, tell someone
+  - veranda bowl : the food is FOR stray cats, every cat is welcome [ own cat included ], other animals get a gentle signal,
+    water is for everyone. the signal stays off while any cat is in view
+  - cat door : behaviour decides, not identity. own cat inviting another that behaves is fine, chasing \ fighting alerts.
+    the clip before and after tells them apart, one picture does not
+  - the door opens by itself when a cat approaches, rfid not needed. a normal flap always works without electricity, the
+    automatic part is comfort only. never locks while a cat is chased. meowing detection improves the decision
+
+  - night mode [ Taeki ] : two cat eyes flare up in the infrared view. two bright dots side by side, blinking \ moving together, are a
+    cheap first detector, only then wake the large one
 
 **Why:** a fixed camera, rare short visits, long empty time : the same problem as the kitten streams, and useful to many.
 **How to apply:** keep the chain species neutral [ detector class, close share, wording as config ], test it on this video.
 See [[kitten-auto-grab-pipeline]].
 
-#,,.,,,,.,,,,,.,,,,..,...,,.,,,.,,...,,,.,,,.,..,,...,...,,..,.,.,,.,,.,,,,..,
-#CSLRAHLZMYA7DXGD6OBLLRGG7J5REOEPIBSHW3F5SEO6JCJ6CRZMCG7FGND5FYFA52FZ4GVPR3O2O
-#\\\|QUU46DEGMNIBZDTFYFNQX26QTPMGKKOETAQEO2W4E4SMFGHDXCK \ / AMOS7 \ YOURUM ::
-#\[7]CZIGHV5QVWK4WVVJYZ4C6GEJGMRVW7RWGFYU4UIBBEAFO3F4JCCA 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,..,,.,,,.,.,,.,,..,,..,,.,.,...,..,,...,...,.,,,...,.,,,..,,..,,
+#RZCDPIQHOLKEPWQSXQ5H7Y3ETYUFFMRDTHWAGRJ5X36P242CQXIDQBPEYWAO4Z7UZ6JODHC2JBE4I
+#\\\|MV3OTZBOYLB3XGD56VILZZ4D5PVQBLTEFR7YXNMNW6IY224POHM \ / AMOS7 \ YOURUM ::
+#\[7]KSNZBXFWTTFSAVJT6PWY5SP2KHZQV7UHOLLQ3SALENBIDAJT5YBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
