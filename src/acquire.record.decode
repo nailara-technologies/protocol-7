@@ -70,13 +70,16 @@ if ( $decoded->{'inline_path'} =~ m{^acquire\.(?:new|queue)$} ) {
         ? $values{'published'}
         : undef,
         'length' => length( $values{'length'} // '' ) ? $values{'length'}
-        : undef
+        : undef,
+        length( $values{'url'} // '' )
+        ? ( 'url' => $values{'url'}, 'artist' => $values{'artist'} // '' )
+        : ()
     };
 }
 
 return undef if not length( $values{'address'} // '' );
 return undef
-    if ( $values{'target'} // qw| content | ) !~ m{^(?:content|log)$};
+    if ( $values{'target'} // qw| content | ) !~ m{^(?:content|log|mixes)$};
 my $channel = {
     'address'       => $values{'address'},
     'label'         => $values{'label'}       // $values{'address'},
@@ -114,8 +117,8 @@ my $channel = {
 };
 return $channel;
 
-#,,,.,,.,,,..,,,.,.,.,,,.,,..,.,,,,.,,,,,,,,,,..,,...,.,.,.,,,,,.,,,,,.,.,...,
-#XKC4364ROWVCTJRBGNASMKETA3COT2M5JRHWKTW2USAOO5W3E23S7FO54KWV727P62OZEJNTU3TKE
-#\\\|4LSAIO2FQEINA3MVGVT6XYLVCNJSWAUSATVJB5QRMB6SRZF3PVD \ / AMOS7 \ YOURUM ::
-#\[7]LVILMOBQI62ZL4RGYMJV3UW6RIAIAC7I7MV5OQP6DM6VM3KZFKAA 7  DATA SIGNATURE ::
+#,,..,,.,,..,,,.,,.,.,.,,,,,,,...,.,,,,,.,...,..,,...,...,,.,,..,,,..,,..,.,,,
+#4TXA4RGMIUY7NTJIQBKZKBAUDHGYMDXEKPX7J73PUZSMXU4J5WL6YDSBXT5SG2GM47WVZUUK5IXA4
+#\\\|BZ3TBJGBFDHES34AARP7MGKLO66BKTBUQUPBLDTPGWA46XATF23 \ / AMOS7 \ YOURUM ::
+#\[7]CVJL6B46TDMUNM4UB4LTEADLARHOLPY5ENNETB4QUUN5D3XTTWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

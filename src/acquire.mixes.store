@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = acquire.mixes.store
+# descr = download the active mix with curl, rate limited
+
+my $active = <acquire.mixes.active> // return FALSE;
+
+my $name = lc join '-', grep {length} $active->{'artist'} // '',
+    $active->{'title'} // '';
+$name =~ s{[^a-z0-9]+}{-}g;
+$name = substr( $name, 0, 89 );
+$name =~ s{^-+|-+$}{}g;
+$name = qw| mix | if not length $name;
+$active->{'file'} = sprintf '%s/%s-%s.mp3', <acquire.cfg.mixes.path>, $name,
+    $active->{'key'};
+$active->{'part'} = "$active->{'file'}.part";
+
+my @proxy
+    = length( <media.cfg.proxy> // '' )
+    ? ( qw| --proxy |, <media.cfg.proxy> )
+    : qw| --noproxy * |;
+my $started = <[stream_child.start]>->(
+    {   'cmd' => [
+            qw| curl --disable --silent --fail --location |,
+            qw| --proto =https --proto-redir =https --max-redirs 5 |,
+            qw| --connect-timeout 21 --speed-limit 1000 --speed-time 89 |,
+            qw| --continue-at - --limit-rate |,
+            <acquire.cfg.mixes.rate>,
+            @proxy,
+            '--write-out',
+            "%{http_code} %{exitcode}\n",
+            qw| --output |,
+            $active->{'part'},
+            qw| --url |,
+            $active->{'url'}
+        ],
+        'group'    => TRUE,
+        'on_line'  => qw| acquire.mixes.handler.line |,
+        'on_gone'  => qw| acquire.mixes.handler.gone |,
+        'stop'     => 'TERM | KILL | gone',
+        'interval' => {
+            'stop' => qw| media-ytdl-stop |,
+            'reap' => qw| media-ytdl-reap |
+        },
+        'data' => { 'id' => $active->{'id'} }
+    }
+);
+return <[acquire.mixes.done]>->("download : $started->{'error'}")
+    if not $started->{'ok'};
+<[base.logs]>->( 1, 'mix : fetching %s', $active->{'file'} );
+return TRUE;
+
+#,,.,,..,,.,,,,.,,...,..,,.,,,..,,,,.,,,,,.,,,..,,...,...,.,.,.,,,...,,..,.,,,
+#ZSSFLROR7QFKEAP267XQWTRTQ2OBLXSWORO2L6IHENVRGUAJYGSJ7XYC3Q6BA226E7YCIYV7YZFKU
+#\\\|7ZIBHUBQC4D3BRXQW2MRNP6VNZNDPVIVYVVWIR3C3XJ2TWLYEAG \ / AMOS7 \ YOURUM ::
+#\[7]MZSFMXEBYX2ULILIZ242A3QFVM37PEDJ4WHQBCPW75BN7EVWBCBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

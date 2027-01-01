@@ -1,0 +1,71 @@
+## [:< ##
+
+# name  = acquire.mixes.fetch
+# descr = fetch the next queued mix, one at a time
+
+## the queues of all channels with target 'mixes' take turns, oldest visit ##
+## of a download first. a feed gives the address meant for programs, only  ##
+## without it the page of the mix is asked                                 ##
+
+return TRUE if defined <acquire.mixes.active>;
+my $dir = <acquire.cfg.mixes.path>;
+if ( not -d $dir or not -w $dir ) {
+    <[base.logs]>->( 0, 'mixes : cannot write to %s', $dir )
+        if not <acquire.mixes.closed>;
+    <acquire.mixes.closed> = TRUE;
+    return FALSE;
+}
+<acquire.mixes.closed> = FALSE;
+my ($channel) = sort {
+    ( $a->{'last_fetch'} // 0 ) <=> ( $b->{'last_fetch'} // 0 )
+        || $a->{'label'} cmp $b->{'label'}
+    }
+    grep { $ARG->{'target'} eq qw| mixes | and @{ $ARG->{'queue'} // [] } }
+    values %{ <acquire.channels> // {} };
+return TRUE if not defined $channel;
+
+my $entry = $channel->{'queue'}->[0];
+$channel->{'last_fetch'} = <[base.ntime]>;
+<acquire.mixes.active> = {
+    'address' => $channel->{'address'},
+    'id'      => $entry->{'id'},
+    'title'   => $entry->{'title'} // '',
+    'key'     => scalar <[chk-sum.amos]>->( $entry->{'id'} )
+};
+my $active = <acquire.mixes.active>;
+
+## the same mix may be listed in several genres ##
+my ($present)
+    = grep {m|-\Q$active->{'key'}\E\.mp3$|}
+    @{ <[file.match_files]>->( $dir, '*.mp3' ) // [] };
+return <[acquire.mixes.done]>->() if defined $present;
+
+if ( defined $entry->{'url'} ) {
+    $active->{$ARG} = $entry->{$ARG} foreach qw| url artist length page_url |;
+    return <[acquire.mixes.store]>->();
+}
+
+my $id = $active->{'id'};
+<[media.resolve]>->(
+    $entry->{'page_url'},
+    sub {
+        my $mix = shift;
+        my $now = <acquire.mixes.active>;
+        return if not defined $now or $now->{'id'} ne $id;
+        return <[acquire.mixes.done]>->('no usable answer')
+            if ref $mix ne qw| HASH |;
+        return <[acquire.mixes.done]>->( $mix->{'error'} )
+            if defined $mix->{'error'};
+        $now->{$ARG} = $mix->{$ARG} // $now->{$ARG}
+            foreach qw| url artist title length page_url |;
+        return <[acquire.mixes.store]>->();
+    }
+) or return <[acquire.mixes.done]>->('could not be asked for');
+
+return TRUE;
+
+#,,..,.,.,...,,..,.,.,,.,,,.,,,..,..,,,.,,,,.,..,,...,..,,.,.,...,,,.,..,,...,
+#4M4LNWO424VHIPADXR3YSMGSH5WP6MRR45IAGTQ54C3XOGXVJJIH7P6OWMYASZ26GPICNLGIPHENC
+#\\\|IZ6I6UW4PNDMP4FOT5ZAQ2UXYI7J33U46E6JSJYF5CIZFGRMCQB \ / AMOS7 \ YOURUM ::
+#\[7]RDJ4AVUWMC7SCLDOZE4TTO5FRHCN3WGL62ELWQKA7VPQECE7ZYCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

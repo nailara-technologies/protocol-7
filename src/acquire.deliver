@@ -7,6 +7,9 @@ my $channel = shift;
 return TRUE if ref $channel ne qw| HASH |;
 $channel->{'queue'} //= [];
 
+## a library of its own : fetched, measured, no transcript ##
+return <[acquire.mixes.fetch]>->() if $channel->{'target'} eq qw| mixes |;
+
 if ( $channel->{'target'} eq qw| log | ) {
     foreach my $entry ( @{ $channel->{'queue'} } ) {
         <[base.log]>->(
@@ -54,8 +57,8 @@ if ( not $sent ) {
 $channel->{'delivery_in_flight'} = $entry->{'id'};
 return TRUE;
 
-#,,.,,...,.,,,,..,..,,..,,,,.,.,.,,.,,.,,,,..,..,,...,...,..,,,,,,...,.,,,,,,,
-#UFDXO7ALPYGVSHXNWFB7NQ62WNFS3H46MVMA32I7FI7PIMYOPVBNGVEFDAJBP2HZ5PGQW7XBMJJWY
-#\\\|SQX7WO5NKNVE3NVYRCGRX6TKIGRAUNBOFLH42AHJBDDQMLRUPP5 \ / AMOS7 \ YOURUM ::
-#\[7]FLT4DILUGMCE36DO5GNTLQT4DBYKBVTM2BAYBVD5HZH6GJ26ICDI 7  DATA SIGNATURE ::
+#,,,,,...,,.,,...,..,,,..,.,.,..,,,,.,.,.,,..,..,,...,.,.,..,,,,,,,,.,..,,,.,,
+#6YEKDEWZR3CN7SAKHVUIJJ3MXVY6TD32KTTXVO6WNTHCUWXY652KESHF355IJXU373E2JW25M7XVK
+#\\\|NVNF6OY4EMTWJAP5YTEMLXADNXYA4JGYV7BFBUSPKKMIXNQN4OA \ / AMOS7 \ YOURUM ::
+#\[7]XKPBNLRVEGVTQKQ544BHJBJDZZOJJUHCHPBQLH3QVBOC5SMP72CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

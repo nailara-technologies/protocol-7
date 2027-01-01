@@ -48,6 +48,12 @@ while ( $body =~ m{<item\b[^>]*>(.*?)</item>}gsi ) {
         $artist =~ s{&(lt|gt|quot|apos|amp);}{chr $plain{$1}}eg;
         $detail{'artist'} = $artist;
     }
+    my @tags;
+    while ( $item =~ m|<category\b[^>]*>\s*([\w .\-]{1,64}?)\s*</|gi ) {
+        push @tags, $1;
+        last if @tags >= 21;
+    }
+    $detail{'tags'} = \@tags if @tags;
     push @details, \%detail;
 }
 
@@ -94,8 +100,8 @@ foreach my $entry ( $feed->entries ) {
 } @results;
 return [ map { $ARG->[1] } splice( @results, 0, 20 ) ];
 
-#,,,.,,,.,,..,,,.,,..,...,,..,,..,,..,..,,.,,,..,,...,...,,.,,,.,,...,,,.,...,
-#EAZA55MMHBVAQS5FZNOLT6X5F4TRTMKOJQRX6YN54MXIM4UPGVRO4C2N2AP3PDBLUVQGE4K4BVKDA
-#\\\|B3JCLGBC54IQ6ZGIUV2L3DRSD5ZWPPAMHYJJGW6B7TRUQ43UQUM \ / AMOS7 \ YOURUM ::
-#\[7]F3ERKB7YRB5LJHCUBNKHRMVYLIUMR6SZ56K3FK7TPQRDRAIFHMAA 7  DATA SIGNATURE ::
+#,,,,,..,,,..,,,,,,..,,,,,,,.,,..,.,.,.,.,,..,..,,...,...,..,,,,,,...,.,.,,,,,
+#LJ2ZZQH6PRHHPPY5UNPVSGKELMDJN6ZJOK5RJN6WG34HVGAG5NIRHEQKUM4UNSH5CBEIJQOWEZJM2
+#\\\|7BF3QIASBONSRCJIZPDPVGAD52R7SJ2WNYPLKEEQEQV7PEJLVMA \ / AMOS7 \ YOURUM ::
+#\[7]X73ZFITX6WQQCXGNRRBB3BP5XETW52IDI6I7BU62WUHODYL7S6CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

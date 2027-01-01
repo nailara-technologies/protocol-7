@@ -1,0 +1,75 @@
+## [:< ##
+
+# name  = acquire.mixes.handler.gone
+# descr = take a finished download into the library
+
+my ( $reason, $handle ) = @ARG;
+my $active = <acquire.mixes.active> // return;
+return if $active->{'id'} ne $handle->{'data'}->{'id'};
+
+my $part   = $active->{'part'};
+my $status = $active->{'status'} // 0;
+if ( ( $active->{'exit'} // 1 ) != 0 ) {
+    ## a cut connection goes on from there, a refused one starts anew ##
+    unlink $part if $status >= 400;
+    return <[acquire.mixes.done]>->(
+        sprintf(
+            'download ended [ http %d, curl %s ]',
+            $status, $active->{'exit'} // qw| ? |
+        ),
+        $status >= 400 && $status < 500
+    );
+}
+
+my $head = '';
+if ( CORE::open( my $fh, '<:raw', $part ) ) {
+    CORE::read( $fh, $head, 3 );
+    CORE::close($fh);
+}
+if ( $head ne qw| ID3 | and $head !~ m|^\xFF[\xE0-\xFF]|s ) {
+    unlink $part;
+    return <[acquire.mixes.done]>->( 'what came is not an mp3 file', TRUE );
+}
+
+chmod 0644, $part;
+return <[acquire.mixes.done]>->("rename failed : $OS_ERROR")
+    if not CORE::rename( $part, $active->{'file'} );
+
+## the note beside it marks the file as ours, only those make room later ##
+my $note = <[format.inline-nested.encode]>->(
+    [   [ 'id',      $active->{'id'} ],
+        [ 'title',   $active->{'title'}    // '' ],
+        [ 'artist',  $active->{'artist'}   // '' ],
+        [ 'length',  $active->{'length'}   // '' ],
+        [ 'page',    $active->{'page_url'} // '' ],
+        [ 'fetched', <[base.ntime]> ]
+    ],
+    { 'inline_path' => qw| acquire.mix | }
+);
+if ( not <[file.write]>->( "$active->{'file'}.p7", $note ) ) {
+    unlink $active->{'file'};
+    return <[acquire.mixes.done]>->('its note could not be written');
+}
+<[base.logs]>->( 1, 'mix : stored %s', $active->{'file'} );
+<[acquire.mixes.make-room]>->( $active->{'file'} );
+
+## measured at once, so that its disc is there before the first play.  the ##
+## list gets it also when that fails, it can be played anyway              ##
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| audio.mix-disc |,
+        'call_args' => { 'args' => $active->{'file'} },
+        'reply'     => {
+            'handler' => qw| acquire.mixes.measured |,
+            'params'  => { 'id' => $active->{'id'} }
+        }
+    }
+);
+<[acquire.mixes.measured]>->( { 'params' => { 'id' => $active->{'id'} } } )
+    if not $sent;
+return;
+
+#,,..,,..,,.,,,..,.,.,.,,,,,.,,.,,,.,,...,,.,,..,,...,...,...,,,.,,,.,..,,..,,
+#2UJAYX3YNETEBJFKLFX3JPOFMRUH7NKDQ3TOVCDFZJRQA5KAWAALBMYDVGL2OHVNMFYXO7O45IFYQ
+#\\\|XAUER25TWNUFJVYPDELTKV43Q6COLXVK6WZOPHV7YAA4YLLDUSM \ / AMOS7 \ YOURUM ::
+#\[7]44GKATG3D2HFR5HKOITBZMFDC2Y3QMEIEAFMQ37QM6MYFFIO5YBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

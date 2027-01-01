@@ -18,6 +18,7 @@ access.cmd.usr.cube = verify-instance commands heart working reload validate \
                       acquire.transcripts-compress \
                       list acquire.play acquire.page-url \
                       acquire.segments acquire.respoken acquire.respoken-stop \
+                      acquire.mixes \
                       * # <-- <<< ! >>>
 
 base.interval.cfg.type.acquire-channel.start = 780
@@ -169,6 +170,17 @@ modules.load = net protocol io.unix io.ip ui auth acquire media clients.https \
                clients.http format.json format.yaml stream_child \
                channels.segments ## devmod
 
+## music : channels added with ':mixes:' are fetched into a library, one at ##
+## a time, measured for their disc and put into a media index. above the    ##
+## limit the ones not played for longest go                                 ##
+acquire.cfg.mixes.limit_gb = 57
+acquire.cfg.mixes.rate = 4M
+acquire.cfg.mixes.index = psytrance
+acquire.cfg.mixes.skip = progressive
+base.interval.cfg.type.acquire-mixes.start = 13
+base.interval.cfg.type.acquire-mixes.factor = 1.7
+base.interval.cfg.type.acquire-mixes.cap = 1597
+
 ## the whole media plugin namespace : a new site plugin is covered ##
 plugins.load = plugin.media
 [load_plugins:<plugins.load>]
@@ -183,8 +195,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,..,,..,,..,.,,,..,,,,,,,,.,.,,,..,,.,,,.,,,..,,...,...,,,,,...,,,,,.,,,,.,,
-#5GFWF3S2MRKISJZ7PUAIUSC4GVJAIOAOY3B6IBUFDHYL5SAPVJCDKHLRX7CS3JPBV7D5DOQBRCIW6
-#\\\|6RTDYUUHFNJP3UJPUZWPIQQQTR7ZLLCL53T4YHDA56FLZVVNWA7 \ / AMOS7 \ YOURUM ::
-#\[7]NFOZI5T22G4GIYZRMBBPEWKC5HGWSVL5QXKL5B7PB55DRQW5TICY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,.,,.,,,,..,..,,...,,,,,,,,,,,.,..,,...,...,.,.,,,.,,..,...,,,.,
+#A7DVEAC6UELEYJJ3M6XGEOXC742IP4R5LHFW53HRMQTSJ7Q2ADMGNIA5VFSMBHCOLWVMELCYF7EMI
+#\\\|6MT45ZZWRMQYBGY53IX57P3O255IY4LJMP2TVVFMX2F3QSRQNI3 \ / AMOS7 \ YOURUM ::
+#\[7]6CFJHQYPH5MCKJF6JHFTDX7FSBPK4BYRJPGKFDVU43NTH4OEJEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = acquire.mixes.handler.line
+# descr = note the closing report of a mix download
+
+my ( $line, $handle ) = @ARG;
+my $active = <acquire.mixes.active> // return;
+return if $active->{'id'} ne $handle->{'data'}->{'id'};
+@{$active}{qw| status exit |} = ( $1, $2 )
+    if $line =~ m{^(\d+) (\d+)\s*$};
+return;
+
+#,,.,,.,.,..,,,,.,.,,,,,.,..,,,..,..,,...,,,,,..,,...,...,,,.,,,,,,..,.,.,,,,,
+#Z23MQDIAQI4XIPDICMIRT66CHQAQYZEDYNRR2LKG7DQVQ3U6L6WZWND5IUHPBCCBNEG7U6DZWVBXK
+#\\\|ON3GUU74XUIZXP72JILRAVITD7F7ZNCNWRZG3IFOAZ2NDZBDSLC \ / AMOS7 \ YOURUM ::
+#\[7]WIYCESG2ORFXZGPA25Z2VTS6BMFTPIPE2VMVZVAMX4BH4X5MTGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

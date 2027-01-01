@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = acquire.cmd.mixes
+# descr = the library of mixes : stored, waiting, running
+
+my ( $count, $size ) = ( 0, 0 );
+foreach my $file (
+    @{ <[file.match_files]>->( <acquire.cfg.mixes.path>, '*.mp3' ) // [] } ) {
+    next if not -f "$file.p7";
+    $count++;
+    $size += -s $file // 0;
+}
+my @lines = sprintf 'stored : %d mixes, %.1f of %s GB', $count, $size / 1e9,
+    <acquire.cfg.mixes.limit_gb>;
+foreach my $channel (
+    sort { $a->{'label'} cmp $b->{'label'} }
+    grep { $ARG->{'target'} eq qw| mixes | }
+    values %{ <acquire.channels> // {} }
+) {
+    push @lines, sprintf '%s : %d waiting', $channel->{'label'},
+        scalar @{ $channel->{'queue'} // [] };
+}
+if ( defined( my $active = <acquire.mixes.active> ) ) {
+    my $part = $active->{'part'};
+    push @lines, sprintf 'running : %s [ %s ]', $active->{'title'},
+          !defined $part ? 'asking for its address'
+        : -f $part       ? sprintf( '%.0f MB so far', ( -s $part ) / 1e6 )
+        :                  'measuring';
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+#,,.,,.,,,,,.,...,,..,..,,,..,,,,,.,,,.,.,,,.,..,,...,...,.,.,.,.,,,.,.,.,.,.,
+#AQPH5VJX5BEA7N2LCIQTCINIB6WEUSAAH5QJMGYULZXTHZN3GAI3NRBJS2FG2T4JYNOABPBXWBCTQ
+#\\\|K2SBV3H2JDUARJXXKGJ5DPRG2AZRLCMEHOR2I3G6XMDOJ2RE6UX \ / AMOS7 \ YOURUM ::
+#\[7]VEMBXJI5L4UVXUKBQV4QJQAB64N6IGWS7UGMJS2YCUPTAAHYF2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

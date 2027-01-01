@@ -53,7 +53,14 @@ foreach my $entry ( @{ $channel->{'queue'} // [] } ) {
             [ 'page',      $entry->{'page_url'} ],
             [ 'title',     $entry->{'title'}     // '' ],
             [ 'published', $entry->{'published'} // '' ],
-            [ 'length',    $entry->{'length'}    // '' ]
+            [ 'length',    $entry->{'length'}    // '' ],
+            ## a mix is fetched from the address its feed gave ##
+            defined $entry->{'url'}
+                && ( $channel->{'target'} // '' ) eq qw| mixes |
+            ? ( [ 'url',    $entry->{'url'} ],
+                [ 'artist', $entry->{'artist'} // '' ]
+                )
+            : ()
         ],
         { 'inline_path' => qw| acquire.queue | }
     );
@@ -82,8 +89,8 @@ foreach my $entry ( @{ $channel->{'backfill'} // [] } ) {
 }
 return $record;
 
-#,,,,,...,,,,,.,.,,.,,,.,,...,.,,,.,.,,..,,.,,..,,...,.,.,,.,,,.,,.,,,.,,,.,,,
-#A3U6PEY5JMCMRUHWZMFKKOF2PNFROXBHMN4U55STDHIV3TTHRQ2A3YYZWS4IK62KJNLHSA4PWGM3I
-#\\\|7XG3SISMAKGPCQSFL3BXZX4TTIF5K774ZFRU4XBFHYVH33QXOXI \ / AMOS7 \ YOURUM ::
-#\[7]O5S7FDYC4XIVFRR6AX5J2ZB2SAYWS3NWYQPM2BCHVTW2KP7CIMAI 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,..,,,..,,,.,.,.,,..,,..,,,,,.,.,..,,...,...,,..,..,,,.,,.,.,,,,,
+#LEMBOLIFXK4QOFD5TG2FJFBFHNUTQ6VHA6CQLJ47WMEPOBDAMBEYDBMS2HXUAH2RVP2J3Y7TH4QKE
+#\\\|HEHO3BL77KXNCQZQMQHK6VZPQVRYXGV5TXAKVY6555O3A7RO73A \ / AMOS7 \ YOURUM ::
+#\[7]677NO7WZUBQVNGNMS7NKMPY3D54ZMLSOETI6RERTUKOMS6EWHQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

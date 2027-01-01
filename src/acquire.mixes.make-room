@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = acquire.mixes.make-room
+# descr = remove the mixes not played for longest above the limit
+# param = [ $keep_path ]
+
+## only files with our note beside them count and go : what someone put     ##
+## there by hand stays. the access time tells when one was played last, the ##
+## discs are small and stay                                                 ##
+
+my $keep  = shift // '';
+my $dir   = <acquire.cfg.mixes.path>;
+my $limit = <acquire.cfg.mixes.limit_gb> * 1_000_000_000;
+
+my ( @mixes, $total );
+foreach my $file ( @{ <[file.match_files]>->( $dir, '*.mp3' ) // [] } ) {
+    next if not -f "$file.p7";
+    my ( $size, $played, $stored ) = ( CORE::stat $file )[ 7, 8, 9 ];
+    next if not defined $size;
+    $total += $size;
+    push @mixes, [ $file, $size, $played > $stored ? $played : $stored ];
+}
+
+my $removed = 0;
+foreach my $mix ( sort { $a->[2] <=> $b->[2] } @mixes ) {
+    last if $total <= $limit;
+    my ( $file, $size ) = @{$mix};
+    next if $file eq $keep;
+    next if not unlink $file;
+    unlink "$file.p7";
+    $total -= $size;
+    $removed++;
+    <[base.logs]>->( 1, 'mix : made room, removed %s', $file );
+    my ($key) = $file =~ m|-([A-Z2-7]+)\.mp3$| or next;
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| content.index-remove |,
+            'call_args' =>
+                { 'args' => join( ' ', <acquire.cfg.mixes.index>, $key ) }
+        }
+    );
+}
+return $removed;
+
+#,,.,,...,.,.,.,,,.,,,,,,,...,,.,,,,.,..,,.,,,..,,...,...,.,.,,.,,,,,,.,,,.,.,
+#HE3FQVEFBM566BBOZSLI6VB6XL2J2KOLHRAQGJAM32IVJ65NBPVGCLLVUP7UGRSJDMSZRD7E5A6HE
+#\\\|45G2FWL5GIE2T2EPMAWHXSXFVB7GCV4PFLEZNUBUED5MLEN6MK5 \ / AMOS7 \ YOURUM ::
+#\[7]KZ55M2GLBIWM7S3HZA24BTTFF5KFG26SV3F6VLQFS56QQU7MUEDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

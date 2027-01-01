@@ -34,6 +34,34 @@ my @entries = grep {
         and length( $ARG->{'page_url'} // '' )
 } @{$reply};
 
+## mixes : tagged or titled with a word we leave out, or longer than wanted ##
+my $mixes = ( $channel->{'target'} // '' ) eq qw| mixes |;
+if ($mixes) {
+    my $skip = join '|', map {quotemeta} split m{[\s,]+},
+        <acquire.cfg.mixes.skip> // '';
+    @entries = grep {
+        ( $ARG->{'length'} // 0 ) <= <acquire.cfg.mixes.max_length>
+            and ( not length $skip
+            or join( ' ', $ARG->{'title'} // '', @{ $ARG->{'tags'} // [] } )
+            !~ m{$skip}i )
+    } @entries;
+}
+
+if ( $mixes and not $channel->{'initialized'} ) {
+    ## the newest few at once, the rest counts as known ##
+    my $last = <acquire.cfg.mixes.first> - 1;
+    $last = $#entries if $last > $#entries;
+    $channel->{'queue'} = [ @entries[ 0 .. $last ] ];
+    $channel->{'seen'}
+        = [ map { $ARG->{'id'} } @entries[ $last + 1 .. $#entries ] ];
+    $channel->{'initialized'} = TRUE;
+    $channel->{'last_change'} = $channel->{'last_visit'};
+    <[acquire.records.save]>;
+    <[acquire.deliver]>->($channel);
+    <[acquire.schedule]>->( $channel, TRUE );
+    return TRUE;
+}
+
 if ( not $channel->{'initialized'} ) {
     $channel->{'seen'} = [ map { $ARG->{'id'} } @entries ];
     splice @{ $channel->{'seen'} }, <acquire.cfg.seen_limit> // 500;
@@ -61,15 +89,15 @@ if (@new) {
     push @{ $channel->{'new'}   //= [] }, map { $ARG->[2] } @new;
     $channel->{'last_change'} = $channel->{'last_visit'};
 }
-<[acquire.backfill.collect]>->( $channel, \@entries );
+<[acquire.backfill.collect]>->( $channel, \@entries ) if not $mixes;
 <[acquire.records.save]>;
 <[acquire.ticker.update]>;
 <[acquire.deliver]>->($channel);
 <[acquire.schedule]>->( $channel, @new ? TRUE : FALSE );
 return TRUE;
 
-#,,..,,,.,.,,,,.,,.,,,,.,,,,,,..,,,,,,...,.,.,..,,...,...,.,.,...,.,.,.,,,,.,,
-#IUV5SSZLGGVGMLMO5XXY36FYS62OSI6EFM373PESLK7HBNBEPDNLQ3DDMZXE6HNSJ6YND46VCYK5A
-#\\\|T6NWCF24XIUZSS6RO4CZUQ76SWK55YW5JUXEOTAFIX6KLAYY4YB \ / AMOS7 \ YOURUM ::
-#\[7]T7IQMQMFG2RXDT4H5QCISDPPS7Y2Q2ZBES5DFU5UNN72JZAWQMBQ 7  DATA SIGNATURE ::
+#,,..,,..,,,.,.,,,...,,..,,.,,.,.,.,,,,,,,...,..,,...,...,..,,.,,,.,.,...,..,,
+#IYALVQUGU5QOTGEQYDCFPNDUIREQEMYFZFAIDM3X3LWRSJBD3HDPWT7VRFKT3FLOPIJPV7BPFP5HM
+#\\\|TDHI4OH4NVCGV5G7WJTIE4GL2NY2EI2XJK6OZPDH5RBM6GW53I4 \ / AMOS7 \ YOURUM ::
+#\[7]W77V3RYH3A3PQNMYHIPP232DOTAMK5Z57ESBOGECLGR4YTGVHSCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

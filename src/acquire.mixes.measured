@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = acquire.mixes.measured
+# descr = put a measured mix into the media index
+
+my $reply  = shift                  // {};
+my $params = $reply->{'params'}     // {};
+my $active = <acquire.mixes.active> // return;
+return if $active->{'id'} ne ( $params->{'id'} // '' );
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+my $step = $params->{'step'} // qw| disc |;
+my $send = sub {
+    my ( $command, $args, $next ) = @ARG;
+    return <[protocol-7.route-send]>->(
+        {   'command'   => "content.$command",
+            'call_args' => { 'args' => $args },
+            'reply'     => {
+                'handler' => qw| acquire.mixes.measured |,
+                'params'  => { 'id' => $active->{'id'}, 'step' => $next }
+            }
+        }
+    ) || <[acquire.mixes.done]>->('content zenka not reachable');
+};
+my $index = <acquire.cfg.mixes.index>;
+my $add   = "$index $active->{'key'} $active->{'file'}";
+
+if ( $step eq qw| disc | ) {
+    <[base.logs]>->( 0, 'mix : no disc for it [ %s ]', $text // '' )
+        if ( $mode // '' ) ne qw| true |;
+    return $send->( qw| index-add |, $add, qw| added | );
+}
+return <[acquire.mixes.done]>->()
+    if $mode eq qw| true | and $step ne qw| named |;
+return $send->( qw| index-register |, $index, qw| named | )
+    if $step eq qw| added | and $text =~ m|^index not found|;
+return $send->( qw| index-add |, $add, qw| last | )
+    if $step eq qw| named | and $mode eq qw| true |;
+return <[acquire.mixes.done]>->("not in the index : $text");
+
+#,,,,,.,,,,,.,..,,...,,,,,.,.,,.,,...,...,,.,,..,,...,...,,,.,,..,,,.,..,,,,.,
+#L4AD6COZT6VF542K5WLMPLSO3CUUMWIP77CH7JFCZHNYQEUZ5OAYYEKBOXNOWJGRXE2RBICDZXVLE
+#\\\|6WZJFIUR5OIDOVSYCTA43TXFDMLVL5KJCI6BVX7IR42TVS3JFPM \ / AMOS7 \ YOURUM ::
+#\[7]N7DH4DAH7A45DWLHQW573OY23FNH4FRWHZ2JRS43VOAJR4QLNODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

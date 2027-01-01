@@ -1,10 +1,13 @@
 ## [:< ##
 
 # name  = acquire.cmd.channel-add
-# param = <address> [ <label> ]
+# param = [:mixes:] <address> [ <label> ]
 # descr = add one media list and establish its unseen baseline
 
-my ( $address, $label ) = split m{\s+}, $call->{'args'} // '', 2;
+## :mixes: : its entries are music for the library, not episodes ##
+my $args   = $call->{'args'} // '';
+my $target = $args =~ s{^\s*:mixes:\s+}{} ? qw| mixes | : qw| content |;
+my ( $address, $label ) = split m{\s+}, $args, 2;
 return { 'mode' => qw| false |, 'data' => 'expected media list address' }
     if not length( $address // '' );
 return { 'mode' => qw| false |, 'data' => 'channel already exists' }
@@ -43,7 +46,7 @@ $label = $base_label . q|-| . ++$suffix while $used_labels{$label};
 my $channel = <acquire.channels>->{$address} = {
     'address'     => $address,
     'label'       => $label,
-    'target'      => qw| content |,
+    'target'      => $target,
     'kind'        => $media->{'kind'},
     'site'        => $media->{'site'},
     'initialized' => FALSE,
@@ -56,8 +59,8 @@ return { 'mode' => qw| false |, 'data' => 'could not save channel record' }
 <[acquire.visit.request]>->($channel);
 return { 'mode' => qw| true |, 'data' => "added channel [ $label ]" };
 
-#,,.,,,,.,,,.,,,.,.,.,,,,,,,.,,.,,..,,,,,,..,,..,,...,..,,.,.,,,.,,,,,,,.,,..,
-#ZCTTMEP6FH2JZOLG4UKJGXHK5UPFTTAKR57QX5DD3TSBPAPQ6MYE2LPQKZQ4PC5AO2SLADQBVKP6W
-#\\\|DUDAMM2KTPACJTFRSOHB3JKKTDYZHWHM75F3HMWJPQ7I2FMJLVS \ / AMOS7 \ YOURUM ::
-#\[7]T6E3W75VW56IUSAXKG5MU3OQPIFYNKSQ3V7663SU542OTX2E2YAQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,,,,,,.,,,..,..,,.,,,,..,,,,,.,.,..,,...,..,,.,.,..,,...,.,,,...,
+#6QUNIFRKDV652T7TTN63YVTA6MW6DM6CZTS6OY63T7MSZ3KM2D2GUWXIQP7546E7YDGGNZPPRU55K
+#\\\|EMITHQCOT4ANV6E3NSJIXDGNGDZJMK5GJUENZRBSKGG2PTBLRZF \ / AMOS7 \ YOURUM ::
+#\[7]GFFEJ2ANSNHVFZXVKJND5UV5XS6JWPRS2QFILKS23MBOYTSXJSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

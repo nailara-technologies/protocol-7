@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = acquire.mixes.done
+# descr = end the active mix, try it again later or go on
+# param = [ $error, $refused ]
+
+## refused : the site said no or sent something else. anything else can be ##
+## the network, that gets far more tries                                   ##
+
+my ( $error, $refused ) = @ARG;
+my $active  = delete <acquire.mixes.active> // return TRUE;
+my $channel = <acquire.channels>->{ $active->{'address'} };
+my $state   = <acquire.mixes.retry> //= {};
+
+if ( defined $error ) {
+    my $tries = ++<acquire.mixes.tries>->{ $active->{'id'} };
+    <[base.logs]>->(
+        0, 'mix %s : %s [ try %d ]',
+        $active->{'title'}, $error, $tries
+    );
+    if ( $tries < ( $refused ? 3 : 55 ) ) {
+        ## to the end of its queue : one bad address holds up nothing ##
+        push @{ $channel->{'queue'} }, shift @{ $channel->{'queue'} }
+            if defined $channel and @{ $channel->{'queue'} // [] } > 1;
+    } else {
+        $error = undef;
+        <[base.logs]>->( 0, 'mix %s : given up', $active->{'title'} );
+    }
+}
+if ( not defined $error ) {
+    delete <acquire.mixes.tries>->{ $active->{'id'} };
+    if ( defined $channel ) {
+        $channel->{'queue'} = [ grep { $ARG->{'id'} ne $active->{'id'} }
+                @{ $channel->{'queue'} // [] } ];
+        <[acquire.seen.add]>->( $channel, $active->{'id'} );
+    }
+}
+<[acquire.records.save]>;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| acquire-mixes |,
+        'state' => $state,
+        'reset' => defined $error ? FALSE : TRUE
+    }
+) // 13;
+eval { <acquire.mixes.timer>->cancel } if defined <acquire.mixes.timer>;
+<acquire.mixes.timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.mixes.fetch |
+    }
+);
+return TRUE;
+
+#,,..,,,.,,.,,..,,,.,,...,,,,,...,...,.,.,.,,,..,,...,...,..,,,..,,,.,,..,...,
+#WO4K4BQDTRZ2AMWPSFD2ZFAZURL2EPSOEJ7XRYXG3KD52P7EDSXNOAA355KJPNUA2YXK5DEQ35XCG
+#\\\|CN7HDTLKDEUKSTCCFOZ4CP5T4TQF2W4QZDRRCRXHPYCA2MTDEZC \ / AMOS7 \ YOURUM ::
+#\[7]6BXCE65E2AZMIS3K53AEWVRQL7B4GH5JD76RSYWD7XBZXXB5IGBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

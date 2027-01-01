@@ -15,9 +15,18 @@ my $reinit = shift;
 <acquire.channels_path> //= <[file.zenka_dir.data_path]> . qw| /channels.p7 |;
 <acquire.transcripts_path>
     //= <[file.zenka_dir.data_path]> . qw| /transcripts |;
-<acquire.transcript.jobs>  //= {};
-<acquire.transcript.order> //= [];
-<acquire.episodes>         //= {};
+## library of mixes [ channels with target 'mixes' ] ##
+<acquire.cfg.mixes.path>
+    //= <system.path.zenka-dirs.var_P7> . qw| /audio/mixes |;
+<acquire.cfg.mixes.index>      //= qw| psytrance |;
+<acquire.cfg.mixes.limit_gb>   //= 57;
+<acquire.cfg.mixes.rate>       //= qw| 4M |;
+<acquire.cfg.mixes.first>      //= 3;
+<acquire.cfg.mixes.max_length> //= 18000;
+<acquire.mixes.tries>          //= {};
+<acquire.transcript.jobs>      //= {};
+<acquire.transcript.order>     //= [];
+<acquire.episodes>             //= {};
 
 ## shown through the generic 'list' command : 'acquire.list episodes' ##
 <list.episodes> = {
@@ -68,6 +77,13 @@ if ($reinit) {
         'handler' => qw| acquire.pump |
     }
 );
+## and so do the mixes still waiting ##
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.mixes.fetch |
+    }
+);
 ## pending backfill entries from the records go on after a start ##
 <[event.add_timer]>->(
     {   'after'   => 0,
@@ -78,8 +94,8 @@ if ($reinit) {
 
 0;
 
-#,,,,,..,,..,,.,.,..,,,,,,.,.,,..,...,,..,,,,,..,,...,...,.,.,,.,,,.,,,,,,..,,
-#QOMT335U64CMQI5KSR3DYNPKFDCT2XU5ZMXRRICHYCYKE3QIBBM4K3OFS5NTAJTNYNB6NF27J7GGW
-#\\\|V4OG7RECGOWGDT4MDMNSHPM4KE3NFAWBODMFPYTEITYDHRFWN5R \ / AMOS7 \ YOURUM ::
-#\[7]YYGNCNXOFVDN6DFXZAWIZ3M3NKUNYA6ASCVICYE5OVU4DOZ2SKAI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,..,,..,,,.,,.,,,..,,..,,,,.,,,.,..,,...,..,,...,,,.,,,,,.,.,,,.,
+#3IE7CZBQA54ZIUQSUJXIFEPJOZJUCYZE62KUC2YOKY4SO4TM6NFCOZXJTRXWOCCOSYOD2TWRVLUZU
+#\\\|LBRH3R6D3TAYHHBINRJN5UBGI6ZXNKSBDDRT7OQ5H2DINND7TZI \ / AMOS7 \ YOURUM ::
+#\[7]3LE2MDQZRAQWDL6NCTR33G5USOIEAKRTE45NEYDMP7LZNNHA4MBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
