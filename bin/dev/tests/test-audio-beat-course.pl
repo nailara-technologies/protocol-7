@@ -60,7 +60,7 @@ my $dir = tempdir( 'beat-course-XXXXXX', 'TMPDIR' => 1, 'CLEANUP' => 1 );
 ( $data{'audio'}{'path'}{'ffmpeg_bin'} )
     = grep { -x $ARG } map {"$ARG/ffmpeg"} split m|:|, $ENV{'PATH'};
 $data{'audio'}{'cfg'}{'output_dir'}     = $dir;
-$data{'audio'}{'beat-course'}{'format'} = 'protocol-7 beat course v1';
+$data{'audio'}{'beat-course'}{'format'} = 'protocol-7 beat course v2';
 $code{'chk-sum.bmw.ctx'}                = sub { Digest::BMW->new(shift) };
 $code{'chk-sum.bmw.filesum'}            = sub {
     my ( $bits, $path ) = @ARG;
@@ -70,6 +70,7 @@ $code{'chk-sum.bmw.filesum'}            = sub {
 load_module($ARG) for qw| audio.beat-course.features audio.analyze.beat-course
     audio.beat-course.grid audio.beat-course.load audio.beat-course.save
     audio.beat-course.summary audio.beat-course.job
+    audio.beat-course.seams
     audio.render_phrase_spiral.v1 |;
 
 ## :[ signals ]: ##
@@ -239,6 +240,39 @@ ok( $rising =~ m|^tempo   : 0:00 146\.0 \.\. 1:00 150\.0 \.\. 1:30 154\.5$|m,
     'summary shows a rising tempo'
 );
 
+## a break after which the kick returns one beat further on in the phrase : ##
+## taken back when the tempo leaves the count open, kept when it does not   ##
+foreach my $case (
+    [ 0.5, 1, 'seam : an open count follows the phrase' ],
+    [ 0.0, 0, 'seam : music that moved on is left alone' ]
+) {
+    my ( $open, $seams, $name ) = $case->@*;
+    my $frames = 86 * 600;
+    my $count  = sequence( double(), $frames ) / 86 * 140 / 60;
+    $count += $open * ( ( $count - 700 ) / 20 )->clip( 0, 1 );
+    my $beats  = int( $count->at(-1) );
+    my $phrase = zeroes( ushort(), 3, 32 * $beats ) + 30000;
+    my $mute   = sub {
+        my ( $from, $to ) = @ARG;
+        $phrase->slice( '(0),' . 32 * $from . ':' . ( 32 * $to - 1 ) ) .= 0;
+    };
+    $mute->( 700, 724 );
+    foreach my $turn ( 2 .. 40 ) {
+        my $return = 32 * $turn + ( $turn < 22 ? 19 : 20 );
+        $mute->( $return - 2, $return )
+            if $return < 700
+            or $return > 740 and $return < $beats - 1;
+    }
+    my $track = { 'beat' => $count };
+    my $last  = $count->at(-1);
+    my @found = $code{'audio.beat-course.seams'}->( $phrase, $track, 86, 32 );
+    my $moved = $last - $track->{'beat'}->at(-1);
+    ok( @found == $seams && abs( $moved - $seams ) < 0.01,
+        sprintf '%s [ %d seams, moved %.2f ]',
+        $name, scalar @found, $moved
+    );
+}
+
 ## only the first quarter of every turn sounds : ccw it lies top left ##
 my $quarter = zeroes( ushort(), 3, 32 * 4 * 20 );
 $quarter->slice( ",$ARG:" . ( $ARG + 31 ) ) .= 40000
@@ -279,8 +313,8 @@ ok( !defined eval {
 say sprintf '%d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,.,,.,,..,,...,,,.,,,,,,..,,..,..,,...,..,,...,...,...,,..,.,,,,,.,,,,,
-#EXORO7HKL73HZCENW6JGTX2MAH77EQWEE4FEVHZN76QDTEQKBAHVYZCXFRFMIDK3LPZMJHFVXORKU
-#\\\|NKQMVPMTZM4LIXTRS2HWXOSPXK52BPFMLBPZMYMNMDO7HW4Y4UI \ / AMOS7 \ YOURUM ::
-#\[7]UO5RTTC4N4PA3OQHCA2KDJPWHJCXK55TD3T2PF655AZRDOBCKADA 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,,,.,,,,,...,,,,,.,.,,,.,..,,.,.,..,,...,...,,..,,..,,.,,...,.,,,
+#VZ6M6W72J7RUM3W2PHG45ICOJWCBZIEPL3OFVURGGAMWP6GI2NGD33C64HU2WTPJ7EYHQ324A2ETG
+#\\\|4WMTCDBTMVRFZ4VVHZA5MJKJT4GEW4YPFXMQHCNP4NJGDWCC2BD \ / AMOS7 \ YOURUM ::
+#\[7]NDQF6BW7EHCLBMENSKXU6NC2KVSF66JGGRD2A243CPKSNYKWYWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

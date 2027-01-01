@@ -274,8 +274,22 @@ the remix engine, the goa party use case and the event displays combined
     the upper bands follow. the idea of treble sinking into the bass is not
     confirmed on that scale ; gliding lines within a sound are not tested
 - phrase anchor as key frame [ user ] : find it anew after every break, from
-  where things change, not from what repeats. case to settle : forest mix at
-  26:04, two calculations differ by one beat from there on
+  where things change, not from what repeats
+  . built for breaks [ `audio.beat-course.seams`, record v2 ] : the tempo
+    decides, the shared angle of the returns only where the tempo leaves the
+    count open by about half a beat. forest mix at 26:04 : one beat taken out,
+    likely right, not proven. the morning mix moves on by a beat near 27:00
+    while the count is right, so an angle alone must never correct
+  . open : the start of the phrase itself, track changes
+  . found by the user on the running spiral : silent spots keep their angle
+    from turn to turn. counted from one kick return to the next, after breaks
+    of five beats and more : an exact multiple of 32 beats in 45 percent of
+    cases [ forest ], 31 [ morning ], 17 [ goa ], 5 [ darkpsy ], chance 3 ; a
+    multiple of 8 in 45 to 51 percent in all four, chance 12. the return is
+    strict, the start of a break is much freer
+  . so 32 beats is no repeating pattern but the grid of changes. anchor : take
+    the grid that most returns of a stretch share. a jump of that angle may be
+    a track change, not checked yet
 - backwards echo [ user ] : a slow rise with a sudden end, its end marks the
   entry. direct, or translated into another sound \ pitch, which an exact
   pattern comparison counts as new. the user's reading : the rise collects
@@ -318,10 +332,41 @@ the remix engine, the goa party use case and the event displays combined
   return. the forest mix is mono, so stereo may add but never be required
 - the spiral turns counter clockwise seen from the front, music from the
   middle outwards
-- first live view [ user ] : two parallel tracks of light for the heels, left
-  and right in turn with the kick, dark in a silence. start with one, add the
-  second, then the spiral around both. soft pulses, no hard flashes [ both
-  sides together come close to three per second ]
+- first live view, trial running as mpv script outside the repo, liked by the
+  user. to move into the audio and mpv zenki for any measured mix :
+  . two tracks of light for the heels, both strike with the kick. one alone,
+    after 32 struck beats the second joins half a beat off, drifts and locks
+    on. a start out of step is the honest state. soft pulses, dark in silence
+  . the spiral opens as far as the two have found each other, stays dim, and
+    runs from the rim to the middle, counter clockwise [ option inward ]
+  . thin trail between blue and violet that decays, a faint line 24 beats
+    ahead, so the eye need not search the next arm
+  . dj view by key only, the audience keeps the surprise : one turn ahead in
+    the colours of the coming sound, wide with the kick, thin without, a gap
+    in silence, an ice blue dot where the kick returns. markers stand out by
+    light, never by a foreign colour
+  . next : beats left beside the dot, a second path for a second mix, later
+    sensors at the heels so the two meet when the dancer has found the beat
+- two mpv as decks, trial outside the repo : audio-pitch-correction=no, the
+  second steers its speed from the beat times of both records until the beats
+  meet [ from 160 ms apart to below 5 ms in about 25 s, then within 6 ms over
+  the real sound server by the positions mpv reports ]. speed moves by about
+  2 percent without a jump. open : bar and phrase [ it meets on the nearest
+  beat ], heard quality, a mpv as external deck beside another player
+  . magnetic to each other [ user ] : the quieter deck gives way. silent, the
+    second does all the correcting ; while it fades in the first leans towards
+    it in proportion, and the common tempo moves from one to the other, so the
+    new one ends at its own speed [ 150.9 to 146.0 bpm, within 3 ms ]
+  . on one ray : equal angle is equal place in the phrase, so two lights at the
+    same angle show that the phrase fits as well, not only the beat. the silent
+    deck jumps there once. as good as the phrase count, see the anchor above
+  . both run from the rim inwards : the old mix ends in the dark middle while
+    the new one enters at the rim
+- visual cross fader [ user ] : one fader value drives both volumes and the
+  opacity of two stacked windows, as the universal zenka fades on a switch
+  [ `X-11.set_opacity`, needs a compositor ; its fade steps are not time based
+  yet ]. without a compositor one overlay draws both paths and blends them.
+  mpv embedded in a gtk window only if neither fits
 - views from one record : 64 beat spiral [ built ], share per divider step,
   layers growing after a break, gliding lines, echo behind \ ahead in two
   colours. a view shows what was measured, never the assumption itself
@@ -346,8 +391,8 @@ the remix engine, the goa party use case and the event displays combined
   [ phase 3 ]. only the sum of the present users enters, never a person.
   the sensors correct the guess over phrases, not over beats
 
-#,,,,,,,.,,,,,,,,,.,.,.,,,...,...,,..,...,..,,..,,...,..,,...,.,,,,,.,,..,...,
-#OLYUZFVMEP6RL235WUGJVMRINHT5CP34E7HNA3CVW3TXYHZMMPYA6CFMTWK6B2ZHANTE44QD5KQTC
-#\\\|KK5JQMFYXPRTJA6TBZ7WXASBZMFSAVEKD73BGN7WJULLERWMDIC \ / AMOS7 \ YOURUM ::
-#\[7]EPTZPE44LHGAXRPTXGXXRTSWI74A7MA3NDSHK6IDUBGWLM7H52BA 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,..,,,.,,,.,,...,,,,,..,,...,,..,..,,...,...,..,,,,.,,,,,,,.,,.,,
+#COWY25O5A4HPD6UN2KMNVX7MOCE5IYH5QJDEDNXY2FXT4RAM2RMVMSDVRRSBTMMOOBQFGQ3M6KPAI
+#\\\|A6B2KGBBQN5HQVPZ2ZNMIW6Y6MBKVY6H3VONMW4ZZJRGXWVNXTP \ / AMOS7 \ YOURUM ::
+#\[7]VPIZCO6HFU4OVRWMXU2WJ7LM5KUXFDKVH53Y5HS4RRQXQMMUTICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

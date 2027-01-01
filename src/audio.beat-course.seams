@@ -1,0 +1,118 @@
+## [:< ##
+
+# name  = audio.beat-course.seams
+# descr = settle a beat count left open by a break
+# param = $grid, \%course, $frame_rate [, $per_beat ]
+
+## returns the list of seams [ seconds, shift ], the course is corrected in ##
+## place. after a break the kick mostly comes back at the same place of a   ##
+## 32 beat phrase. the music may move on by a beat as well, so the tempo    ##
+## decides first : only when it leaves the count open by about half a beat  ##
+## does the shared place of the returns choose                              ##
+
+my ( $grid, $course, $rate, $per_beat ) = @ARG;
+$per_beat //= 32;
+
+my $beat  = $course->{'beat'};
+my $beats = int( $grid->dim(1) / $per_beat );
+my @bass
+    = $grid->slice('(0)')
+    ->slice( ':' . ( $beats * $per_beat - 1 ) )
+    ->float->reshape( $per_beat, $beats )->average->list;
+
+## kick missing : far below the usual bass around it ##
+my @out = map {
+    my ( $from, $to ) = ( $ARG - 64, $ARG + 64 );
+    $from = 0      if $from < 0;
+    $to   = $#bass if $to > $#bass;
+    my @near = sort { $a <=> $b } @bass[ $from .. $to ];
+    $bass[$ARG] < 0.35 * $near[ @near / 2 ] ? 1 : 0;
+} 0 .. $#bass;
+
+my ( @gaps, $start );
+foreach my $i ( 0 .. $#out ) {
+    $start //= $i if $out[$i];
+    next          if $out[$i] or not defined $start;
+    push @gaps, [ $start, $i ] if $start > 0;
+    $start = undef;
+}
+
+## frame where the count reaches a beat ##
+my $frame_of = sub {
+    my $wanted = shift;
+    my ( $low, $high ) = ( 0, $beat->nelem - 1 );
+    while ( $high - $low > 1 ) {
+        my $middle = int( ( $low + $high ) / 2 );
+        if   ( $beat->at($middle) < $wanted ) { $low  = $middle }
+        else                                  { $high = $middle }
+    }
+    return $high;
+};
+
+## place in the phrase most returns share ##
+my $shared = sub {
+    my %count;
+    $count{ $ARG % 32 }++ foreach @ARG;
+    my ($top) = sort { $count{$b} <=> $count{$a} or $a <=> $b } keys %count;
+    return ( $top, $count{$top} );
+};
+
+## how many beats the count jumps at a break, one tempo on both sides ##
+my $jump = sub {
+    my ( $from, $to ) = @ARG;
+    my ( $xx,   $xy ) = ( 0, 0 );
+    my @sides;
+    my $span = int( 100 * $rate );
+    foreach my $side ( [ $from - $span, $from ], [ $to, $to + $span ] ) {
+        my ( $low, $high ) = $side->@*;
+        $low  = 0                if $low < 0;
+        $high = $beat->nelem - 1 if $high > $beat->nelem - 1;
+        return undef if $high - $low < 40 * $rate;
+        my $y = $beat->slice("$low:$high:16")->double;
+        my $x = $y->xvals * 16 + $low;
+        push @sides, [ $x->avg, $y->avg ];
+        $xx += ( ( $x - $x->avg )**2 )->sum;
+        $xy += ( ( $x - $x->avg ) * ( $y - $y->avg ) )->sum;
+    }
+    my $slope = $xy / $xx;
+    return ( $sides[1][1] - $sides[0][1] )
+        - $slope * ( $sides[1][0] - $sides[0][0] );
+};
+
+my @seams;
+foreach my $gap ( grep { $ARG->[1] - $ARG->[0] >= 5 } @gaps ) {
+    my ( $from, $to ) = $gap->@*;
+    my @returns = map  { $ARG->[1] } @gaps;
+    my @before  = grep { $ARG <= $from and $ARG > $from - 640 } @returns;
+    my @after   = grep { $ARG >= $to   and $ARG < $to + 640 } @returns;
+    next if @before < 4 or @after < 4;
+
+    my ( $old, $old_count ) = $shared->(@before);
+    my ( $new, $new_count ) = $shared->(@after);
+    my $shift = ( $new - $old + 16 ) % 32 - 16;
+    next
+        if abs($shift) != 1
+        or $old_count < 0.4 * @before
+        or $new_count < 0.4 * @after;
+
+    my ( $first, $last ) = map { $frame_of->($ARG) } $from, $to;
+    my $open = $jump->( $first, $last ) // next;
+    next if abs( $open - 0.5 * $shift ) > 0.3;
+
+    ## the surplus beat is taken out evenly over the break ##
+    my $ramp
+        = ( ( $beat->xvals - $first ) / ( $last - $first ) )->clip( 0, 1 );
+    $beat -= $shift * $ramp;
+    $ARG->[0] -= $shift, $ARG->[1] -= $shift
+        foreach grep { $ARG->[0] >= $to } @gaps;
+    $gap->[1] -= $shift;
+    push @seams, [ $first / $rate, -$shift ];
+}
+
+return @seams;
+
+#,,,.,.,,,,,,,,,,,,..,,.,,.,.,,.,,,,,,,,.,.,.,..,,...,...,,..,,.,,..,,.,.,,..,
+#UZMTJ6W7Q6FPGXKC5SROHZUQIU7HAFURFFW7APRL5JMTS46BWJYZHYUBQ364GQ7YXZDSOPMW5T7N4
+#\\\|SU7OQ6EDP2CFTCIESXWHDMCE77Z4MYQIP526AJ3UM5QRVARBXBZ \ / AMOS7 \ YOURUM ::
+#\[7]G4P55K2Q367KW7DON5S6AC4ZY5LD6YSO2S4WWFFKTBA7ZGWY7EDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

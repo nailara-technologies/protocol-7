@@ -28,6 +28,13 @@ if ( not defined $record ) {
     my ( $grid, $times )
         = <[audio.beat-course.grid]>->( $energy, $course, $rate, $per_beat );
     die "$times\n" if not defined $grid;
+    my @seams
+        = <[audio.beat-course.seams]>->( $grid, $course, $rate, $per_beat );
+    ( $grid, $times )
+        = <[audio.beat-course.grid]>->( $energy, $course, $rate, $per_beat )
+        if @seams;
+    die "$times\n" if not defined $grid;
+    $tick->(0);
 
     ## beat.times : playback position <-> place on the spiral ##
     my $list = sub {
@@ -46,6 +53,8 @@ if ( not defined $record ) {
         'tempo.clear'    => $list->( '%.0f', $course->{'clear'}->@* ),
         'breaks'         => join( ' ',
             map { sprintf '%.1f-%.1f', $ARG->@* } $course->{'breaks'}->@* )
+            || qw| - |,
+        'seams' => join( ' ', map { sprintf '%.1f:%+d', $ARG->@* } @seams )
             || qw| - |,
         'grid.per-beat' => $per_beat,
     };
@@ -72,8 +81,8 @@ die "$result\n" if not $ok;
 CORE::rename( $temporary, $out ) or die "rename failed : $OS_ERROR\n";
 return $out;
 
-#,,,.,...,.,,,,,.,.,.,...,.,.,...,,..,.,,,.,.,..,,...,...,.,,,,,,,,.,,,..,.,.,
-#2NPRUQIZHGMD7LVDJGYSPVVTABUC4KCVLTGRNADN7NYPLQYBTGQOSOXD7LWOLOWKS3OG7XSRTNGUO
-#\\\|EXPG67QHQ3UPPRWA6LPJCSUEG3HS6EJZHC3T37FSUVKSZO4M7VU \ / AMOS7 \ YOURUM ::
-#\[7]DXGZIFEUXDXQW6O3VCMDPJPKS23GLUOIV5OLIC2WD6KNR6YK26AY 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,,,,,,,.,,,,,,,,,,..,,..,,.,,...,..,,...,...,..,,...,..,,,.,,,..,
+#QIGLERTB35U5HHDUQFK5OYQSA7GW3E2WKDTNCKKSMBOQ6E3XCV2YBU5SN4PB2R7AJ7HTRJLMQ6R5C
+#\\\|TCQJ4V5GVJYEXXLZ7I3GMJWYGRHMOC255NOVUWZPGN37J7NMMUP \ / AMOS7 \ YOURUM ::
+#\[7]R4VE5YYQUQ2BSFBLD2GLOTW6I2HF7IVUQ32RHEPVJNMI24FJ7QAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
