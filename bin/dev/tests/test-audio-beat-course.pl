@@ -60,7 +60,7 @@ my $dir = tempdir( 'beat-course-XXXXXX', 'TMPDIR' => 1, 'CLEANUP' => 1 );
 ( $data{'audio'}{'path'}{'ffmpeg_bin'} )
     = grep { -x $ARG } map {"$ARG/ffmpeg"} split m|:|, $ENV{'PATH'};
 $data{'audio'}{'cfg'}{'output_dir'}     = $dir;
-$data{'audio'}{'beat-course'}{'format'} = 'protocol-7 beat course v2';
+$data{'audio'}{'beat-course'}{'format'} = 'protocol-7 beat course v3';
 $code{'chk-sum.bmw.ctx'}                = sub { Digest::BMW->new(shift) };
 $code{'chk-sum.bmw.filesum'}            = sub {
     my ( $bits, $path ) = @ARG;
@@ -146,6 +146,25 @@ check_beats(
     write_wav( 'ramp', 180, $ramp_kicks, 0.05 ),
     $ramp_kicks, 180
 );
+
+## an intro at another tempo, then a steady beat : loose hits are no tempo, ##
+## clear ones are                                                           ##
+foreach my $case (
+    [ 0.08, 146, 'an unclear intro takes the tempo that follows' ],
+    [ 0.02, 192, 'a clear intro keeps its own tempo' ]
+) {
+    my ( $loose, $expected, $name ) = $case->@*;
+    my @hits = map { $ARG + $loose * ( rand() - 0.5 ) }
+        grep { $ARG < 46 } kicks( 150, sub {192} )->@*;
+    my $path = write_wav( 'intro', 150,
+        [ @hits, grep { $ARG > 48 } kicks( 150, sub {146} )->@* ], 0.05 );
+    my $intro = $code{'audio.analyze.beat-course'}
+        ->( $code{'audio.beat-course.features'}->($path) );
+    ok( abs( $intro->{'tempo'}[1] - $expected ) < 1,
+        sprintf '%s [ %.1f ]',
+        $name, $intro->{'tempo'}[1]
+    );
+}
 
 my $all      = kicks( 150, sub {146} );
 my $gap      = [ grep { $ARG < 60 or $ARG > 76 } $all->@* ];
@@ -313,8 +332,8 @@ ok( !defined eval {
 say sprintf '%d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,.,.,,,.,,,,,...,,,,,.,.,,,.,..,,.,.,..,,...,...,,..,,..,,.,,...,.,,,
-#VZ6M6W72J7RUM3W2PHG45ICOJWCBZIEPL3OFVURGGAMWP6GI2NGD33C64HU2WTPJ7EYHQ324A2ETG
-#\\\|4WMTCDBTMVRFZ4VVHZA5MJKJT4GEW4YPFXMQHCNP4NJGDWCC2BD \ / AMOS7 \ YOURUM ::
-#\[7]NDQF6BW7EHCLBMENSKXU6NC2KVSF66JGGRD2A243CPKSNYKWYWAY 7  DATA SIGNATURE ::
+#,,..,,..,,..,.,,,.,,,.,.,,,,,,.,,..,,..,,,,,,..,,...,...,.,.,,..,.,.,,,,,..,,
+#ZBVOIB75A6MZQUAPITMDKWIZDDWVQJK4B5YOZWR3IYSCMVTL44KV75EMRM64PCQH46TFOKOP2QYBO
+#\\\|RF7QXE2VTKSK3PTFPUJRGNORVIQJJLTRUJEHPD75UJ6FQJVCYF7 \ / AMOS7 \ YOURUM ::
+#\[7]UVYW65R6GHQ5OKNX5G5P6PBDUAT245ORXROQ4ZDSYQ6HMX3EBWAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

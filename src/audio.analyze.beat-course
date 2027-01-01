@@ -105,6 +105,20 @@ unshift @path, $back[$ARG]->at( $path[0] ) for reverse 1 .. $steps - 1;
 my @tempo  = map { $grid->at($ARG) } @path;
 my @strong = map { $score->at( $path[$ARG], $ARG ) } 0 .. $steps - 1;
 
+## an unclear start or end is counted from the nearest clear place, a guess ##
+## made there would bend the tempo of a whole intro                         ##
+my $sure = 12;
+my ($head)
+    = grep { $strong[$ARG] >= $sure and $strong[ $ARG + 1 ] >= $sure }
+    0 .. $#strong - 1;
+my ($tail) = grep { $strong[$ARG] >= $sure and $strong[ $ARG - 1 ] >= $sure }
+    reverse 1 .. $#strong;
+
+if ( defined $head and defined $tail ) {
+    $tempo[$ARG] = $tempo[$head] for 0 .. $head - 1;
+    $tempo[$ARG] = $tempo[$tail] for $tail + 1 .. $#tempo;
+}
+
 ## :[ beat position ]: ##
 
 my $time   = PDL::Basic::sequence($n) / $fr;
@@ -220,8 +234,8 @@ return {
     'breaks' => \@breaks,
 };
 
-#,,..,.,.,,,,,...,,.,,..,,...,,.,,,.,,,..,.,.,..,,...,...,...,,,.,,,.,,..,.,,,
-#J7ABF45R3KB4TGWS6G2YAHWPOYFWVYEGMX6V24NW43ZX4Z6CRRZGRP3G2LOQLFOLXMBBFGOKL3RKM
-#\\\|CGJTJYCZHGCNOBV42TNGTJJIKKGRLLWF53GUBGPC3JC4ZSRFGSA \ / AMOS7 \ YOURUM ::
-#\[7]SNN72YY2Y6AUR7DFJBG32EYCKHRHHX2RQE274F5MB272IHZRQGBA 7  DATA SIGNATURE ::
+#,,..,...,,..,,.,,,,,,,..,.,.,,..,...,,,,,,,.,..,,...,...,...,...,..,,,..,,.,,
+#UZMUNYETELIUGSFTU6IRVGDK5PLX7A42FHHP3OHFM4D2KKFGKBVFCKNQJS4NZT5FML7MG2M3O3DWG
+#\\\|GSETBGOWJT3IZ6CEROEKSMUSUU54C5XMU2AC5DUFQ6OP5WMZLIY \ / AMOS7 \ YOURUM ::
+#\[7]BP7DS2MSPFQFNMSORA6NUNNGACI2G2DOKEYIWLY2TUXENZWF5CAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

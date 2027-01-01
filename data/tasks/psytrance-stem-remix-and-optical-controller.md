@@ -280,6 +280,9 @@ the remix engine, the goa party use case and the event displays combined
     count open by about half a beat. forest mix at 26:04 : one beat taken out,
     likely right, not proven. the morning mix moves on by a beat near 27:00
     while the count is right, so an angle alone must never correct
+  . an unclear start or end is counted from the nearest clear place [ record
+    v3 ] : the morning mix had been guessed at 192 bpm in its first 40 seconds,
+    it starts at 146. a clear intro keeps its own tempo
   . open : the start of the phrase itself, track changes
   . found by the user on the running spiral : silent spots keep their angle
     from turn to turn. counted from one kick return to the next, after breaks
@@ -345,6 +348,17 @@ the remix engine, the goa party use case and the event displays combined
     the colours of the coming sound, wide with the kick, thin without, a gap
     in silence, an ice blue dot where the kick returns. markers stand out by
     light, never by a foreign colour
+  . tried by the user on a large screen with a compositor : 60 frames per
+    second, none dropped. left track blacklight, right one blue [ the first is
+    the one the inner rings belong to, unfocused both merge into one colour ]
+  . the way ahead is deep blue and follows light and dark of the disk, the
+    brightest spot is the present. rule for other displays : the store stays
+    still and dark, only the present glows
+  . the radius shows the time left without a number. the end needs no end card,
+    the path runs out and the display goes dark
+  . dj view reach 8 to 512 beats, by keys or a midi fader [ 0 to 127, equal
+    ways double it ] : one turn in full, beyond it only returns after long
+    breaks
   . next : beats left beside the dot, a second path for a second mix, later
     sensors at the heels so the two meet when the dancer has found the beat
 - two mpv as decks, trial outside the repo : audio-pitch-correction=no, the
@@ -391,8 +405,8 @@ the remix engine, the goa party use case and the event displays combined
   [ phase 3 ]. only the sum of the present users enters, never a person.
   the sensors correct the guess over phrases, not over beats
 
-#,,,.,,,,,..,,..,,,.,,,.,,...,,,,,..,,...,,..,..,,...,...,..,,,,.,,,,,,,.,,.,,
-#COWY25O5A4HPD6UN2KMNVX7MOCE5IYH5QJDEDNXY2FXT4RAM2RMVMSDVRRSBTMMOOBQFGQ3M6KPAI
-#\\\|A6B2KGBBQN5HQVPZ2ZNMIW6Y6MBKVY6H3VONMW4ZZJRGXWVNXTP \ / AMOS7 \ YOURUM ::
-#\[7]VPIZCO6HFU4OVRWMXU2WJ7LM5KUXFDKVH53Y5HS4RRQXQMMUTICA 7  DATA SIGNATURE ::
+#,,..,...,.,.,.,.,..,,...,...,,.,,.,.,,..,...,..,,...,...,..,,,.,,,..,.,,,...,
+#KZPRS4ZFUROYUNOW6IBOLMJHZZOJW5XUKKMMS5J4XTB2L5AYITGUGOU3EQHBDA5WPIPI6SICYIRRU
+#\\\|LPBLPVU4TR4ZIT7QWR6GGUCBUZHXJGWNVSHROIUEOQ55G2QSFIN \ / AMOS7 \ YOURUM ::
+#\[7]3OKSZVNGSZHZTJCX5DMWD7UWS6H3IYQYZS3TTTJF7FTOB7A73KDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
