@@ -170,15 +170,31 @@ foreach my $turn ( 1 .. 5 ) {
 }
 ok( defined $follow->{'state'}{'error'}, 'an answer is remembered' );
 ok( !$follow->{'state'}{'silent'},       '.. and the sound asked again' );
-$code{'mpv.follow.handler.no_position'}->('property unavailable');
+my $missing = sub {
+    $code{'mpv.follow.handler.no_position'}->('property unavailable');
+};
+my $hears = sub {
+    $follow->{'asked'} = $clock;
+    $code{'mpv.follow.handler.position'}->( 20 + $clock - 1000 );
+};
+$missing->();
 ok( $follow->{'state'}{'silent'}, 'without sound the picture is asked' );
-ok( !defined $follow->{'state'}{'error'}, '.. and nothing is playing' );
+ok( defined $follow->{'state'}{'error'}, '.. and nothing forgotten yet' );
+$hears->() for 1 .. 12;
+ok( $follow->{'state'}{'silent'}, '.. for a while' );
+$hears->();
+ok( !$follow->{'state'}{'silent'}, '.. then it looks for the sound again' );
+$missing->();
+$hears->();
+ok( defined $follow->{'state'}{'error'}, 'a film without sound goes on' );
+$missing->() for 1 .. 2;
+ok( !defined $follow->{'state'}{'error'}, 'neither : nothing is playing' );
 
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,,..,,.,,,..,,,,,,.,,...,.,.,,,.,,..,...,..,,...,..,,..,,...,.,,,,.,,.,,,
-#NX5UXEGCQLG2CZSVDTKGG7KTRAWA245EPRZHHTZKEVDAHGXWGD7JQIJYNHMFM4JTRHDTYMQCJT2TK
-#\\\|YT6N46G3BICH7PZYVTWOK7DIFMVE4WMBH7QASH3ENA7PTS57ZS7 \ / AMOS7 \ YOURUM ::
-#\[7]YGI2JEFXDNW4L3AS3LL5L4OATDKRTG6GQXONWS6ER5QM5C3IV2BY 7  DATA SIGNATURE ::
+#,,.,,..,,...,..,,...,,,,,,,.,.,,,,..,,.,,...,..,,...,...,...,.,,,.,,,,,.,,..,
+#FRSSZVVMWFZDYTWLFJMUHA7AA3NL7FC2UDWGZFBFJELJ4MNIE4F5YVBQSAQQ2ZKKHFZVNTMJLWCXE
+#\\\|VI3Q2IV2NGBB6UZD44GOHNKPZRCZURUXHQBTHFTBOQEKUFP5QVI \ / AMOS7 \ YOURUM ::
+#\[7]E37GZE7DEH6HA3PMUU2BJFALJ63INNBQOR6QDGSS25ZOY7RSBQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

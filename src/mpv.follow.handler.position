@@ -14,7 +14,15 @@ my $now = <[base.time]>->(6);
 return if $now - $asked > 0.1;    ## too vague ##
 
 my $state = <mpv.follow.state>;
-my $next  = <[mpv.follow.correct]>->(
+delete $state->{'missed'};
+
+## the place of the picture is a stopgap, of a sound alone it is off by 15 ##
+## to 40 ms : look again now and then whether there is sound after all     ##
+if ( $state->{'silent'} and ++$state->{'stopgap'} >= 13 ) {
+    delete $state->@{qw| silent stopgap |};
+}
+
+my $next = <[mpv.follow.correct]>->(
     $line, $state, $position, ( $asked + $now ) / 2
 );
 
@@ -37,8 +45,8 @@ if ( defined $next->{'seek'} ) {
 
 return;
 
-#,,,,,.,.,.,,,,,.,,..,..,,...,..,,.,,,...,,,.,..,,...,...,.,,,...,...,,..,..,,
-#XIBCTG5C6MCBQRK7HYYNST2KXODW2I3O6HRZWDM5MQISBSYTYA46ASRAWK73MDKOVGYJYXXRICGT6
-#\\\|62FLTWTL7EF5KCTQRCGUWUAR2OQJETZRIP2C46XBPSBWOKBGZ77 \ / AMOS7 \ YOURUM ::
-#\[7]RKE4AVTOKC2QNKK3DROQR7B7GPH7KLCTIOAPX2JUPG3MGQCO3AAA 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,..,,,,.,.,.,...,..,,,,.,,,,,..,,..,,...,...,.,.,,..,,..,..,,,,,,
+#FPDUQU3LOO4K6DRAFKEK52PF2CFNFQOAJIZQZZ5XQTDJ2QTQU6Q7BAXK5DHKVUEWST3PHU6N7R5UI
+#\\\|LI3UHIIOX7SGSKBD6S2ARQVBOUYCWK754L4N7QV5QNEOHSON6RR \ / AMOS7 \ YOURUM ::
+#\[7]QSZI23DXSUBUPHYWDUXDIOCRG4AVGBUQIKHLOK725FS655HBD4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

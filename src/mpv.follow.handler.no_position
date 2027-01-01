@@ -6,17 +6,20 @@
 
 return if ( shift // '' ) eq qw| success |;
 
-## without sound there is no audio position, while it loads there is none ##
 delete <mpv.follow.asked>;
-delete <mpv.follow.state>->@{qw| at error speed heard |}
-    if defined <mpv.follow.state>;
-<mpv.follow.state>->{'silent'} = not <mpv.follow.state>->{'silent'}
-    if defined <mpv.follow.line>;
+return if not defined <mpv.follow.line>;
+my $state = <mpv.follow.state>;
+
+## without sound there is no audio position, while it loads there is none ##
+$state->{'silent'} = not $state->{'silent'};
+
+## neither of both : nothing is playing ##
+delete $state->@{qw| at error speed heard |} if $state->{'missed'}++;
 
 return;
 
-#,,..,,,,,...,...,,..,,,.,..,,,,.,,.,,...,,..,..,,...,...,.,,,,,.,,,,,..,,...,
-#7VJ4LTH6ZGUGRD2TSB2JBVIRCEY4R3QDKXXKKEQ5KO3UKTOLRZDQNLKP2JGQPXQVWPD5MMJLK4HFE
-#\\\|NVJ2QX7H7T5DXEK3EI2QMPNCDE3CLRKBKTD65LWDH64VRAW23BG \ / AMOS7 \ YOURUM ::
-#\[7]C7J777AENG6OOXIWHVWKZP53XWD7Y5EE5EZOOF25QEUAG2VKCCBA 7  DATA SIGNATURE ::
+#,,..,,,,,..,,..,,,.,,,,.,,,,,.,.,,,.,..,,,,,,..,,...,...,...,.,.,...,...,,.,,
+#JKHQTHBBOHECMVQ7N6IVW24CJNB7S6GI5LLS5FHOK3D6PGIZUW3DETKS7JYGYW2464UDYR7KRHWX4
+#\\\|LLVHMV3A4RZCBJK6UYSUDO3IVLZIEKZDEB3DQWCAH3ZNI3S2R32 \ / AMOS7 \ YOURUM ::
+#\[7]22PC6JHEZJHSTPSM56MJL3CKMTNQX44JX5AXFZHKHGJPGC6ZCMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
