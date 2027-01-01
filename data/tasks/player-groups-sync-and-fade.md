@@ -29,7 +29,7 @@ a group shares one line of time, every player follows it by itself :
 
 ## how the line reaches the players [ user, 2027-01-01 ]
 
-one command to a group target, `mpv[[<group>]].<command>` : the cube walks over
+one command to a group target, `mpv[.:<group>:.].<command>` : the cube walks over
 all sessions of that name and subname in one loop and puts the line into the
 output buffer of each [ base.handler.command.route_to_target, group mode ]. no
 other event is handled in between, nothing can go between two players
@@ -43,12 +43,14 @@ the members are in the session data of the cube, beside the subname [ user ] :
 `cube.session-groups decks wall` sets the groups of the own session, always the
 whole list, `:none:` leaves them all. it ends with the connection
 
-  . `mpv[[decks]]` reaches every mpv in that group, nobody in it is an answer
+  . `mpv[.:decks:.]` reaches every mpv in that group, nobody in it is an answer
     and starts no zenka
-  . double brackets, because a subname is a security context [ user ] : access
-    rules name `mpv[audio-0]` as a receiver. with one form for both, any mpv
-    could have called its group `audio-0` and got a copy of what is meant for
-    the real one. a subname cannot contain brackets
+  . a form of its own, because a subname is a security context [ user ] :
+    access rules name `mpv[audio-0]` as a receiver. with one form for both, any
+    mpv could have called its group `audio-0` and got a copy of what is meant
+    for the real one. a subname neither starts nor ends with a dot or colon
+  . an access rule has to name the group form, or be `**`. `mpv[*]` does not
+    include groups, `*` takes no dot
   . for the same reason a session cannot change its subname at the cube.
     `mpv.change-subname` works inside mpv only and fetches the playlist of the
     other tile, the cube keeps the old name
@@ -60,6 +62,24 @@ whole list, `:none:` leaves them all. it ends with the connection
     subname, declared from outside
   . the caller of a command closes it with the first reply : a group command
     goes out without a reply id, players report by themselves
+
+who decides what, after the start of a player :
+
+  . where the window is : tile zenka, read by mpv at its start
+  . what it plays       : content zenka, asked with the subname inside mpv
+  . who receives        : the cube, by the subname of the login, fixed
+  . when                : the group, can change at any time
+
+measured in the running cube, two connections in one group, 300 commands :
+0.22 ms between both arrivals [ worst 0.47 ], 0.52 ms to the first one
+
+the two forms [ user ], they differ in where the lookup happens :
+
+  . outward `[.:decks:.]` : one to all. the cube looks up who is in the group
+    and hands the command to each
+  . inward `[:.mux.:]` : many to one. the cube only needs the one place, which
+    member or stream gets through is looked up there : a filter, a multiplexer,
+    a tunnel. reserved, the reader takes it, nothing answers to it yet
 
 ## what falls out of it
 
@@ -113,8 +133,8 @@ of groups, the subname of their players
   . a fade goes out as one message with the shares of all players, each takes
     its own by session id : both sides start from the same message
 
-#,,,,,,..,.,,,,,,,,.,,..,,...,.,.,,..,.,.,.,.,..,,...,...,,..,,,.,,,,,...,,..,
-#35VGHJS2EKTDECKB6XOTB2U5MHZ7FU2RWYIBZFF7CENX7MYRTVRPLQRRHIBHMZT4YFOVPIXX5EAN6
-#\\\|RBJKOJHXRLN25UOIEGQXA5GH7536IEDVDFNLYU5BUK3KIJO3WXA \ / AMOS7 \ YOURUM ::
-#\[7]AKCMHCMSVA3NWZMCIRY7A3ZQTRDBTCIJMGFER4T7RKFRUHSLNYBY 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,..,,..,,,,,,.,,,..,.,.,..,,..,,..,,...,...,..,,...,,..,.,.,..,,
+#FGHGQMWRIKIKNKVJD7HZ63JJSBIQSHQP3JJWVN2G4ZTRWZ7PAD2MXMTXCMV3BKRKG2Q2JNJG4QAGI
+#\\\|OZ5ISTXTNSJUGE7J5K5ETTRPICAPG72CWM6QEHE7KNTKQAX33LD \ / AMOS7 \ YOURUM ::
+#\[7]XDJLDW6GSWSRDFTXCTGGO673KBMKN4H4CHNZNVWSG5ADDY66HMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

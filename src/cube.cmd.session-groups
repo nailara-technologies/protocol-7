@@ -5,9 +5,9 @@
 # param = [ <group> .. | :none: ]
 # note  = always the whole list, each call replaces the last one
 
-## a command to '<name>[[<group>]]' reaches every session of that name in ##
-## the group, in one pass. a group is no subname : those are receivers in ##
-## access rules, a session must not become one by itself                  ##
+## a command to '<name>[.:<group>:.]' reaches every session of that name in ##
+## the group, in one pass. a group is no subname : those are receivers in   ##
+## access rules, a session must not become one by itself                    ##
 
 my $sid     = $call->{'session_id'};
 my $session = defined $sid ? $data{'session'}{$sid} : undef;
@@ -28,13 +28,12 @@ if ( not @groups ) {
 return { 'mode' => qw| false |, 'data' => 'not more than 13 groups' }
     if @groups > 13;
 
-## the same form as in base.handler.command.route_to_target ##
 foreach my $group (@groups) {
     return {
         'mode' => qw| false |,
         'data' => sprintf( "not a valid group name '%s'", $group )
         }
-        if $group !~ m|\A[0-9A-Za-z][0-9A-Za-z_-]{0,16}\z|;
+        if $group !~ m|\A<regex.base.group>\z|;
 }
 
 my %seen;
@@ -51,8 +50,8 @@ $session->{'groups'} = $list;
 
 return { 'mode' => qw| true |, 'data' => $list };
 
-#,,,.,,.,,,.,,.,,,.,,,,,,,.,,,,..,..,,.,,,...,..,,...,...,.,.,..,,,..,,..,.,.,
-#2YT6HWUWP66P4SM6QCRMXHJSX2NRXC5VO75VZDI3BTUBCHPSRE2RTLYFE2KSNUWFINWPLHRU5DIQK
-#\\\|TQJB76K36ZORVQL2Z7XZXQVU3KR2U2I7W6WVPOCE7YR7S5GW6OH \ / AMOS7 \ YOURUM ::
-#\[7]YGARBVYWBU2IHB5MJ2T5QCERB4RHUHMXYBSH6USMOX5JWFQQ7MCQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,.,,,...,,,.,,,.,,.,,,..,,..,..,,..,,...,..,,.,,,,,.,.,.,.,.,,..,
+#QRJ4MG2O256IGWJMCMPT5H75JE55OJAC4JCS44GLIIO5X7MKF5PFD264OIBYARTFCGDZ2RNRQPH5O
+#\\\|HVNE7B333EHGVPVEA7AAZO2IO4SNWI7XSZ5UKD5UZM26WGHIAXL \ / AMOS7 \ YOURUM ::
+#\[7]JDJNJFWF4TDX5NRVUZOAYVD3QIPRNCXLT45RFYBSWRLJLZG6CCAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -12,11 +12,20 @@
 my $anum       = qr|0-9A-Za-z|;
 my $anum_lc    = qr|0-9a-z|;
 my $usr_str_re = qr|(?:unix-)?[$anum][$anum\-_]{0,31}|;    ## 32 chars + unix-
-my $sn_str_re  = qr|[$anum\-\+\.:_]{1,17}|; ## subname string limit : 18 chars
-my $cmd_re     = qr|[a-z][$anum\-_]{1,22}|; ## command [name] string: LEN=1-23
+## no dot or colon at either end : '[.:name:.]' is a group, outward, one to ##
+## all. '[:.name.:]', inward, is reserved for a filter, multiplexer,        ##
+## tunnel.  a subname is a receiver in access rules and must never look     ##
+## like those                                                               ##
+my $sn_str_re    = qr{(?![.:])[0-9A-Za-z\-\+\.:_]{1,17}(?<![.:])};
+my $group_str_re = qr|[0-9A-Za-z][0-9A-Za-z\-_]{0,16}|;
+my $cmd_re    = qr|[a-z][$anum\-_]{1,22}|;  ## command [name] string: LEN=1-23
 my $rep_id_re = qr|(\(\d{1,9}\))|; ## reply_id length limit 1..9 + 2: [ (, ) ]
 my $cmd_str_re = qr|[$anum_lc][$anum_lc\-_\.]{0,}|;
-my $cmd_rp_str = qr|[0-9a-zA-Z\-_\[\]\.]{1,}|;
+## a colon only inside of the group and the inward form ##
+my $path_re    = qr|[0-9a-zA-Z\-_\[\]\.]|;
+my $cmd_rp_str = qr{$path_re+(?:
+      (?: (?<=\[\.) : $group_str_re : (?=\.\])
+        | (?<=\[) :\. $group_str_re \.: (?=\]) ) $path_re* )*}x;
 
 # TODO: Hierarchical command path validation (see data/yaml/coding-tasks/command-path-regex-validation-hierarchy.yaml)
 # Deferred implementation that validates complete zenka[subname].command structure
@@ -35,6 +44,7 @@ return {
     'usr_str'    => $usr_str_re,                    # user \ zenka name string
     'system-usr' => qr|^[a-zA-Z][$anum-\_]{0,31}$|, # unix system username
     'subname'    => $sn_str_re,                     # '[<subname>]'-string
+    'group'      => $group_str_re,                  # '[.:<group>:.]'-string
     'usr_subn'   => qr|^$sn_str_re\[$sn_str_re\]$|, # user + subnme [exact]
     'usr_subn_str' => qr|$sn_str_re\[$sn_str_re\]|,  # user + subbane [string]
     'cmd'     => qr|^[a-z][$anum\-_]{1,22}$|,  # nailara command string syntax
@@ -48,8 +58,8 @@ return {
     qw| backup_files | => qr{(?<![^\w/])(DEADJOE|.+~)$}  # editor backup files
 };
 
-#,,,,,...,,,.,,,,,,,,,,..,,.,,,..,,,,,...,,,,,..,,...,...,...,,.,,,.,,...,,.,,
-#TLZE66W64SY6OEFBIJVMR5EIAKAC7EU44QKYFIXSOVZZQQRJNJRMWYGWX5ZXHHYLL6ZCHHW7PVNU4
-#\\\|GPSHHR53ZVHLVQZ2CSIXWWHVWGTWU7JLCQ2YRB3MMP7RADFWGXS \ / AMOS7 \ YOURUM ::
-#\[7]EVY3KXORFQFAOA3NCTPU3K2VN3QZ2OCINYIQ65UGBLYIHQT5ZGDQ 7  DATA SIGNATURE ::
+#,,..,...,,.,,,.,,,,.,,,.,,,.,,,,,,,.,,,,,.,,,..,,...,..,,,.,,...,.,.,,,.,..,,
+#2JL32DP2I3NHEFE225BHCFY7EIEMYQG776YWKOSRK2JTUK5GN5SUAN6ULKPWJLE4OEVK4N2OPZTEW
+#\\\|MM44KV2APORG3SBXZPN44UOOV5EOOYHWKMFIEWMTGHOUFYRPSPE \ / AMOS7 \ YOURUM ::
+#\[7]LMZRRUGHVKNZBD2EC57H7AJ4PIIPAGPWYMPKV3MUEDX6N7GPS6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

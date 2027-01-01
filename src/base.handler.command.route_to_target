@@ -22,11 +22,11 @@ my $output       = $arg->{'output'};
 my $re = <regex.base>;
 my $refusal_type;
 
-## '<name>[[<group>]]' : every session of that name in the group. a subname ##
-## has no brackets, so no group can take what is meant for a subname,       ##
-## access rules name those as receivers [ cube.cmd.session-groups ]         ##
-my $group_re  = qr{[0-9A-Za-z][0-9A-Za-z_-]{0,16}};
-my $target_re = qr{$re->{usr_str}\[\[$group_re\]\]
+## '<name>[.:<group>:.]' : every session of that name in the group. no      ##
+## subname can look like it [ base.regex ], so no group takes what is meant ##
+## for a subname, access rules name those as receivers                      ##
+my $group_re  = $re->{'group'};
+my $target_re = qr{$re->{usr_str}\[\.:$group_re:\.\]
                   |$re->{sid_str}|$re->{usr_str}|$re->{usr_subn_str}}x;
 my $is_cube = ( <system.zenka.type> // '' ) eq qw| cube |;
 
@@ -72,7 +72,7 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
     my $target_name = ${^CAPTURE}[0];    # usr|sid
     my $command_str = ${^CAPTURE}[1];    # [ deeper targets + ] command
     my $target_group
-        = $target_name =~ s|\[\[($group_re)\]\]$||
+        = $target_name =~ s|\[\.:($group_re):\.\]$||
         ? $LAST_PAREN_MATCH
         : undef;
     my $target_subname
@@ -523,8 +523,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
 return undef;    ##  fell through : caller handles unknown-command  ##
 
-#,,.,,,..,,,.,,.,,.,.,,,.,.,,,,..,,..,,,,,,.,,..,,...,...,...,.,.,...,,.,,,..,
-#5FYKUW3IODKBRIPFTTJ4DLZBRNXNXPRTVPWVMD4SGSXYVNZ2ALEWS6ELWM2NGRAFV3I64CIE7RRWK
-#\\\|UGFGVMSSL6YM7GP3IXLM27QE3FFPGTQSVQ6EJYXGLYD77IXNRCR \ / AMOS7 \ YOURUM ::
-#\[7]SS5GTPPMKF6MMNCNMSAH35WSAAFK3ABRD5VSDO7OJ2V43HEONICI 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,,,,,...,..,,,,,,..,,.,,,...,..,,..,,...,...,,.,,.,.,,..,,..,.,,,
+#6DBSEXRZIQUYGJLVGGVU75EBH7RW5COSSVBMIV3XM375OO6RLWPR4ORRVRIVXMP5Z3C5EVITFKCLK
+#\\\|APXKQDKGOI6GDAAWVWAGYPHK7YFMXL5PKUG7A5JAG5ABK4NEGIV \ / AMOS7 \ YOURUM ::
+#\[7]ZESGSNT2U2AA3CFTIVTK3PZCVA346OYZUKJP34LMPJABFDNJ2MAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
