@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = audio.beat-course.save
+# descr = store a beat course as native record and raw grid
+# param = $record_path, \%record, $grid pdl ; dies on failure
+
+## the grid is the picture source for every later reader                   ##
+## [ spiral, povray, graphics-matrix ] : little endian ushort, bass mid    ##
+## high per cell, in playing order. it is written first, so a record never ##
+## lacks its grid                                                          ##
+
+my ( $path, $record, $grid ) = @ARG;
+
+( my $grid_path = $path ) =~ s|\.p7$|.grid|;
+my $bytes = ${ $grid->copy->get_dataref };
+my $bmw   = <[chk-sum.bmw.ctx]>->(384);
+$bmw->add($bytes);
+
+my $temporary = sprintf '%s.tmp.%d', $grid_path, $PID;
+CORE::open( my $fh, '>:raw', $temporary )
+    or die "cannot write $temporary : $OS_ERROR\n";
+CORE::print {$fh} $bytes or die "cannot write $temporary : $OS_ERROR\n";
+CORE::close($fh)         or die "cannot write $temporary : $OS_ERROR\n";
+CORE::rename( $temporary, $grid_path )
+    or die "cannot rename $temporary : $OS_ERROR\n";
+
+$record->{'format'}        = <audio.beat-course.format>;
+$record->{'grid.cells'}    = $grid->dim(1);
+$record->{'grid.layout'}   = 'ushort little endian : bass mid high per cell';
+$record->{'grid.checksum'} = encode_b32r( $bmw->digest );
+
+AMOS7::Config::Writer::write_file( $path, $record,
+    { 'title' => 'beat course', 'mode' => 0644 } );
+
+return TRUE;
+
+#,,,,,,..,,..,.,,,,.,,,,,,,,,,...,...,..,,,,.,..,,...,...,,..,..,,,.,,..,,,,.,
+#RWTULFVBZF336D7IXZGJA2PV76P5RNF32XYXNFL34ZHEYSNDNAL6R6NPMSE5LQGRSLQIEO2MPAVJA
+#\\\|N6GPBQMNPOSGN3FGTODUSDMCPP3AXLX62BAZUPE2JM2YIYNFBTD \ / AMOS7 \ YOURUM ::
+#\[7]L4S2WHAQRLL773BZCON7DFNBBWMQ4GSRLIXQI5OIMTS3IEHMD4DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

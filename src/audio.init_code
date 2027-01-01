@@ -11,6 +11,8 @@
 <[base.perlmod.load]>->(qw| Symbol |);
 <[base.perlmod.load]>->(qw| Fcntl |);
 <[base.perlmod.load]>->(qw| POSIX |);
+<[base.perlmod.load]>->(qw| Socket |);
+<[base.perlmod.load]>->(qw| AMOS7::Config::Writer |);
 
 <audio.cfg.output_dir>
     //= catdir( <system.path.zenka-dirs.var_P7>, <system.zenka.name> );
@@ -48,10 +50,16 @@ if ( not -x <audio.path.ffmpeg_bin> ) {
 
 <audio.decode> //= {};
 
+## beat course : the format line carries the version of the calculation, a ##
+## record of another version is calculated again                           ##
+<audio.beat-course.format> = 'protocol-7 beat course v1';
+<audio.beat-course.queue>     //= [];
+<audio.cfg.beat_course_stall> //= 233;    ## seconds without progress ##
+
 0;
 
-#,,.,,.,.,..,,,,,,,..,,..,,.,,.,,,..,,,.,,...,..,,...,...,.,.,,,,,..,,.,,,,.,,
-#NJ5YJNWNYHRX3ZIUSZI2LBDNOMIRR45VCA45PKSVOOVMMCCKCM7Y4N3E2E7HFE5MFG7DPU6P6JJBM
-#\\\|GDOGSD7TBIW7CXETRPXKVUCPXU2QBVAKQVFPYBKABJQHTCCT2WO \ / AMOS7 \ YOURUM ::
-#\[7]OGHZQHPOEFUFEJNQPJXRDYP43IDXVSYOMMIF4B7BAINWPERLJSBA 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,.,,.,,,.,,,,,.,.,.,,.,,.,.,.,.,..,,...,..,,..,,.,,,,..,.,,,,..,
+#PAVWSTXFXMBXIMM7YU5BBSKLESFRT7TGUXWXCPZYJ4RQNIGHLJGDCQEJR5EOT6XELQ7HBAFP2K45G
+#\\\|HJ3XXM4HFIS6HPKMCI5A44HVNXO5OOBN2M3QBUIFCWXHK2VWBW6 \ / AMOS7 \ YOURUM ::
+#\[7]LC2SQIDGDX6DFVL4NU4ZQ5662MGUC3RQ3UL6RBS75I66RNHLZAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -78,17 +78,20 @@ without it : refuse with a clear message, never leave the leg out silently.
 
 ## first meeting
 
-optional, for people who meet in person [ mobile devices ] :
+optional, for people who meet in person [ mobile devices ]. the base is the
+meeting handshake of 2026-12-07, `FLOW-HOME-MEDIA-AND-MEETING-NETWORK.md`
+section 5 : both or nothing, commit to the own key and intent before seeing
+the other's, and shares over separate channels [ radio, sound, screen to
+camera, motion ], confirmed each and then combined. its result is the first
+`exchange` of the chain.
 
-- radio [ nfc \ bluetooth ] or a manual step only starts the exchange mode and
-  carries the large parts. it proves nothing by itself
-- optical : each screen shows a code the other camera reads. it holds the
-  fingerprint of the own keys and transcript, and a random secret for the
-  chain. strongest of the three : you see whose screen it is
-- acoustic : reaches everyone in the room, so only fingerprints or check
-  values, never a secret
+- whoever overhears one channel holds one share, which opens nothing
+- radio or a manual step starts the mode and carries the large parts. it
+  proves nothing by itself
+- optical shows whose screen it is, so it carries the key fingerprint too
 - the mode is started by hand on both devices, lasts a short time, takes one
   peer, and both people confirm at the end
+- C25519 and ML-KEM-768 run below all of it, never replaced by the shares
 
 ## opening : zenki talk first
 
@@ -160,8 +163,8 @@ choice.
   worth the extra states ?
 - several devices of one user : a chain per device ?
 
-#,,,,,..,,,..,...,,,.,,,,,...,,,,,,.,,..,,,,,,..,,...,...,,.,,,..,.,,,,..,.,.,
-#3RWK66CI3QC2PNXZBOKLKRZ6SWF5VRLE5RAL2IXVQXNOZKLVYBXDR4FQGNZCWDJKJKEKVFQOUN7H6
-#\\\|ZTPRQSPJEOLK53IDY3SNV5AVWFOVGLHDSNQF2SMU6TCLRMVV3EX \ / AMOS7 \ YOURUM ::
-#\[7]MJMETQGCVGEDVFE7AJ3VA6OFKXUOTCLGKT7ZUDUDSTF3C77ZZEAI 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,...,,,.,,..,.,.,.,,,,,.,.,,,,..,..,,...,...,..,,,..,.,,,.,.,.,,,
+#4A7ZPU2K3HADM3Q4XAAVLRR6MVVQXMUYBDK74UA2BHYKZW6UZZ4IWL7IOHMC2ZFDIIFJIXRNAW4DO
+#\\\|Y2DVABPWE46P32KG22VBOQUZ64GLOY7M6C7DPHUK6ZQJW44TBBS \ / AMOS7 \ YOURUM ::
+#\[7]TZRRXA4SAON7YZQJQRLAONPEFWSQLBXG3KLM7ZQVLGDDRRCUJQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = audio.beat-course.submit
+# descr = check the audio path and queue one beat course job
+# param = $audio_path, $reply_id [, $bars ] ; returns the command reply
+
+my ( $path, $reply_id, $bars ) = @ARG;
+
+return { 'mode' => qw| false |, 'data' => 'audio file path required' }
+    if not length( $path // '' );
+return { 'mode' => qw| false |, 'data' => 'expected absolute path' }
+    if $path !~ m|^/|;
+return { 'mode' => qw| false |, 'data' => "not readable : $path" }
+    if not -f $path or not -r $path;
+return { 'mode' => qw| false |, 'data' => 'too many jobs waiting' }
+    if <audio.beat-course.queue>->@* >= 89;
+
+push <audio.beat-course.queue>->@*,
+    { 'path' => $path, 'reply_id' => $reply_id, 'bars' => $bars };
+<[audio.beat-course.pump]>;
+
+return { 'mode' => qw| deferred | };
+
+#,,,.,..,,,,,,,..,,..,,,,,,,,,.,.,,..,,,.,...,..,,...,...,...,,..,..,,.,.,...,
+#AILWS4HMX53ZCPJGYEQTHKMXZJMI77LA5C4PF5DYNBURTEO5IWKA35HWKPEAHTMHFO4AEEYDNW5O6
+#\\\|ZW2L76EWN2ESUUQBFKNZBPVIJWPHMWZYSCXVGRH5BBQGT6ZY2WS \ / AMOS7 \ YOURUM ::
+#\[7]OKDHM2CNOM64OYFCWX2JV7WY6WSJJHZ5JJGUB7VENTRCU2ZO5KCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

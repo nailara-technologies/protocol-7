@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = audio.handler.beat-course_stall
+# descr = stop a beat course child that reports nothing any more
+
+my $event   = shift;
+my $wdata   = eval { $event->w->data }    // {};
+my $current = <audio.beat-course.current> // return;
+return if $current->{'pid'} != ( $wdata->{'pid'} // 0 );
+
+my $left = <audio.cfg.beat_course_stall> - ( time() - $current->{'seen'} );
+if ( $left > 1 ) {    ## it was heard since : wait for the rest only ##
+    $current->{'timer'} = <[event.add_timer]>->(
+        {   'after'   => $left,
+            'handler' => qw| audio.handler.beat-course_stall |,
+            'data'    => { 'pid' => $current->{'pid'} }
+        }
+    );
+    return;
+}
+$current->{'error'} = 'stopped : no progress';
+kill( 'KILL', -$current->{'pid'} );    ## its end closes the socket ##
+return;
+
+#,,.,,..,,,,,,,..,,,.,...,,..,,..,...,..,,,,.,..,,...,..,,..,,,,,,,..,...,,,,,
+#TWTD65XFPFKZSCNZB25WB4X2SXE6QXUSLVR3OVRJGNGLTE4IQGSEPHMDXUGE7PYR3MAKMKLBP6SNA
+#\\\|SY5MUE37DAYIQGUVIQSPMJC3JUSZ7NW7E2DOR4EGOVERRCIRANZ \ / AMOS7 \ YOURUM ::
+#\[7]ZTEM3PWVSNAOIJH27ACA7A2XSTKD7X5M45FLS6GBVTZCPHKT7YDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

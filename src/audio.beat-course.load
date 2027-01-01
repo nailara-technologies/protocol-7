@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = audio.beat-course.load
+# descr = read a stored beat course, undef when not usable
+# param = $record_path
+
+## returns the flat record plus 'grid' [ pdl ushort : 3, cells ]. a record ##
+## of another version, or one whose grid does not match its checksum,      ##
+## counts as missing and is calculated again                               ##
+
+my $path = shift // return undef;
+return undef if not -f $path;
+
+my %record;
+CORE::open( my $fh, '<:encoding(UTF-8)', $path ) or return undef;
+while ( my $line = <$fh> ) {
+    $record{$1} = $2 if $line =~ m|^([\w.-]+)\s+=\s+'?(.*?)'?\s*$|;
+}
+CORE::close($fh);
+return undef
+    if ( $record{'format'} // '' ) ne <audio.beat-course.format>
+    or ( $record{'grid.cells'} // '' ) !~ m|^[1-9]\d*$|;
+
+( my $grid_path = $path ) =~ s|\.p7$|.grid|;
+return undef if ( -s $grid_path // 0 ) != $record{'grid.cells'} * 6;
+CORE::open( $fh, '<:raw', $grid_path ) or return undef;
+local $INPUT_RECORD_SEPARATOR = undef;
+my $bytes = <$fh>;
+CORE::close($fh);
+my $bmw = <[chk-sum.bmw.ctx]>->(384);
+$bmw->add($bytes);
+return undef
+    if encode_b32r( $bmw->digest ) ne ( $record{'grid.checksum'} // '' );
+
+my $grid = PDL::Core::zeroes( PDL::ushort(), 3, $record{'grid.cells'} );
+${ $grid->get_dataref } = $bytes;
+$grid->upd_data;
+$record{'grid'} = $grid;
+return \%record;
+
+#,,,,,,.,,.,,,.,,,,,,,,,.,.,,,.,,,,,,,,..,,.,,..,,...,...,.,,,...,,,,,,,.,.,,,
+#VHKSJQFM3N5XKIYAI67KBTB7ES5TSX7SZKPLVDZDL3Z7M752PSCVY7LUCHIYBRANQ7JGNWWLT7S3G
+#\\\|G3JPMDOVTYG3PLWCUP6UIQDUFWFAQVNXAIXDAMUBSVAMQASG6KB \ / AMOS7 \ YOURUM ::
+#\[7]XO3HQPFMHKVLBUV5E6SSUW7OEYTUXO47C4GPSVLKUB6HORO3FECQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

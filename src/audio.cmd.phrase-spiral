@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = audio.cmd.phrase-spiral
+# param = [bars=<n>] <audio_path>
+# descr = draw a mix as spiral, one turn per phrase
+
+my $args = $call->{'args'} // '';
+my $bars = $args =~ s{^\s*bars=(\S*)\s+}{} ? $1 : 16;
+return { 'mode' => qw| false |, 'data' => 'bars : expected 1 to 64' }
+    if $bars !~ m|^[1-9]\d?$|
+    or $bars > 64;
+$args =~ s{^\s+|\s+$}{}g;
+return <[audio.beat-course.submit]>->( $args, $call->{'reply_id'}, $bars );
+
+#,,,.,..,,.,,,,..,,..,.,.,,,.,.,.,...,.,,,.,,,..,,...,...,...,...,...,,..,,,.,
+#IWJUP4DRIZISNJNJCGW5Z3W4QJQFPXNNJ2GWW5HQ5MOWHVMTOFJ67ZG4IWK77Q5P3KHYCPNC4FJGC
+#\\\|X2CDK7NOM5JKCJXZEJCMPN24SNBK7FNNA3MDULEQYBMQYP4XXS2 \ / AMOS7 \ YOURUM ::
+#\[7]B23TZ7PUFYD6CWRGLZD35WN55KHZGEXD5WGECRDD6WH5KPIQVACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

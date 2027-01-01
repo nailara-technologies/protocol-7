@@ -1,0 +1,227 @@
+## [:< ##
+
+# name  = audio.analyze.beat-course
+# descr = tempo course and beat positions from band energies
+# param = $energy pdl [ frames, 3 ], $frame_rate [, \%opts ]
+
+## pure calculation, no zenka access. returns ( \%course ) or ( undef,      ##
+## $error ). course : beat                                                  ##
+## [ pdl, beat position per frame, whole numbers are kicks ], step, tempo \ ##
+## clear [ lists, one value per step seconds ], breaks [ list of            ##
+## [ start, end ] seconds ]                                                 ##
+##                                                                          ##
+## the tempo may change and jump. only places with a clear kick correct the ##
+## beat position, unclear ones carry the tempo through : correcting         ##
+## everywhere put visible jags into an exactly steady mix                   ##
+
+my ( $energy, $fr, $opts ) = @ARG;
+$opts //= {};
+my $bpm_min = $opts->{'bpm_min'} // 100;
+my $bpm_max = $opts->{'bpm_max'} // 200;
+my $step    = 10;
+my $span    = 24;
+my $clear   = 0.15;
+my $pi2     = 8 * atan2( 1, 1 );
+
+my $bass = $energy->slice(':,(0)')->double;
+my $n    = $bass->nelem - 2;
+return ( undef, 'audio too short for a tempo' ) if $n < $span * $fr;
+
+my $mean_around = sub {    ## centred moving average, zero outside ##
+    my ( $x, $width ) = @ARG;
+    my $len = $x->nelem;
+    my $sum = PDL::Core::zeroes( $len + 1 );
+    $sum->slice('1:-1') .= $x->cumusumover;
+    my $pos = PDL::Basic::sequence( PDL::long(), $len );
+    my $hi  = ( $pos + int( $width / 2 ) + 1 )->clip( 0, $len );
+    my $lo  = ( $pos - ( $width - 1 - int( $width / 2 ) ) )->clip( 0, $len );
+    return ( $sum->index($hi) - $sum->index($lo) ) / $width;
+};
+
+## onset : rise of the bass against its surroundings ##
+my $onset = ( $bass->slice('2:-1') - $bass->slice('0:-3') )->clip( 0, undef );
+$onset = ( $onset / ( $mean_around->( $onset, int( 4 * $fr ) ) + 1e-9 ) )
+    ->clip( undef, 8 );
+
+## :[ tempo course ]: ##
+
+my $grid_n = int( ( $bpm_max - $bpm_min ) * 10 + 0.5 );
+my $grid   = $bpm_min + PDL::Basic::sequence($grid_n) / 10;
+my $len    = int( $span * $fr );
+my $hann
+    = 0.5 - 0.5 * ( PDL::Basic::sequence($len) * $pi2 / ( $len - 1 ) )->cos;
+my $time_l = PDL::Basic::sequence($len) / $fr;
+my ( @cos, @sin );
+foreach my $harmonic ( 1, 2, 4 ) {
+    my $arg = $time_l->dummy( 1, 1 )
+        * ( $grid * $harmonic * $pi2 / 60 )->dummy( 0, 1 );
+    push @cos, $arg->cos;
+    push @sin, $arg->sin;
+}
+my $steps = POSIX::ceil( $n / $fr / $step );
+my $score = PDL::Core::zeroes( $grid_n, $steps );
+foreach my $q ( 0 .. $steps - 1 ) {
+    my $from  = int( $q * $step * $fr ) - int( $len / 2 );
+    my $first = $from < 0         ? 0      : $from;
+    my $last  = $from + $len > $n ? $n - 1 : $from + $len - 1;
+    my $part  = PDL::Core::zeroes($len);
+    my $cut   = $onset->slice("$first:$last");
+    $part->slice( ( $first - $from ) . ':' . ( $last - $from ) )
+        .= $cut - $cut->avg;
+    $part = $part * $hann;
+    my $sum = PDL::Core::zeroes($grid_n);
+
+    foreach my $h ( 0 .. 2 ) {
+        $sum += ( ( $cos[$h] * $part )->sumover**2
+                + ( $sin[$h] * $part )->sumover**2 )->sqrt;
+    }
+    my $median = $sum->median;
+    $score->slice(":,($q)") .= $sum / $median if $median > 0;
+}
+
+## best path : small drift is cheap, a jump costs the same at any distance ##
+my $reach = 30;
+my $from_idx
+    = PDL::Basic::xvals( PDL::long(), $grid_n, 2 * $reach + 1 )
+    + PDL::Basic::yvals( PDL::long(), $grid_n, 2 * $reach + 1 );
+my $penalty = 0.25
+    * ( PDL::Basic::sequence( 2 * $reach + 1 ) - $reach )->abs->dummy( 0, 1 );
+my $cost = $score->slice(':,(0)')->copy;
+my @back;
+foreach my $q ( 1 .. $steps - 1 ) {
+    my $pad = PDL::Core::zeroes( $grid_n + 2 * $reach ) - 1e9;
+    $pad->slice( $reach . ':' . ( $reach + $grid_n - 1 ) ) .= $cost;
+    my $all  = ( $pad->index($from_idx) - $penalty )->xchg( 0, 1 );
+    my $best = $all->maximum;
+    my $prev = $all->maximum_ind + PDL::Basic::sequence($grid_n) - $reach;
+    my $jump = $cost->max - 12;
+    my $far  = $best < $jump;
+    $prev     = $prev * ( 1 - $far ) + $cost->maximum_ind * $far;
+    $cost     = $score->slice(":,($q)") + $best * ( 1 - $far ) + $jump * $far;
+    $back[$q] = $prev->long;
+}
+my @path = ( $cost->maximum_ind->sclr );
+unshift @path, $back[$ARG]->at( $path[0] ) for reverse 1 .. $steps - 1;
+my @tempo  = map { $grid->at($ARG) } @path;
+my @strong = map { $score->at( $path[$ARG], $ARG ) } 0 .. $steps - 1;
+
+## :[ beat position ]: ##
+
+my $time   = PDL::Basic::sequence($n) / $fr;
+my $interp = sub {                             ## linear, the ends are held ##
+    my ( $at, $x, $y ) = @ARG;
+    return $at->zeroes + $y->at(0) if $x->nelem < 2;
+    return $at->clip( $x->at(0), $x->at(-1) )->interpol( $x, $y );
+};
+my $course_t = PDL::Basic::sequence($steps) * $step;
+my $beat
+    = $interp->( $time, $course_t, PDL::Core::pdl( \@tempo ) )->cumusumover
+    / 60 / $fr;
+
+my $phase_step = 4;
+my $marks_n    = POSIX::ceil( $n / int( $phase_step * $fr ) );
+my $marks      = PDL::Basic::sequence( PDL::long(), $marks_n ) *
+    int( $phase_step * $fr );
+my $marks_t = $marks / $fr;
+my $reach_f = int( 8 * $fr );
+my $lo      = ( $marks - $reach_f )->clip( 0,     undef );
+my $hi      = ( $marks + $reach_f )->clip( undef, $n - 1 );
+my $flat    = $onset - $onset->avg;
+my $weight  = $onset->cumusumover;
+my $norm    = $weight->index($hi) - $weight->index($lo) + 1e-9;
+
+foreach my $round ( 1 .. 2 ) {
+    my $c     = ( $flat * ( $beat * $pi2 )->cos )->cumusumover;
+    my $s     = ( $flat * ( $beat * $pi2 )->sin )->cumusumover * -1;
+    my $re    = ( $c->index($hi) - $c->index($lo) ) / $norm;
+    my $im    = ( $s->index($hi) - $s->index($lo) ) / $norm;
+    my @size  = ( $re**2 + $im**2 )->sqrt->list;
+    my @angle = atan2( $im, $re )->list;
+
+    my ( @at, @rest, @trust );
+    foreach my $i ( grep { $size[$ARG] > $clear } 0 .. $#size ) {
+        my $value = $angle[$i] / $pi2;
+        $value -= POSIX::floor( $value - $rest[-1] + 0.5 ) if @rest;
+        push @at,    $i * int( $phase_step * $fr ) / $fr;
+        push @rest,  $value;
+        push @trust, $size[$i];
+    }
+    return ( undef, 'no steady beat found' ) if @at < 5;
+
+    my @correct;
+    foreach my $x ( $marks_t->list ) {
+        my $width = 32;
+        my @near;
+        while (TRUE) {
+            @near = grep { abs( $at[$ARG] - $x ) < $width } 0 .. $#at;
+            last if @near >= 5 or $width > 99999;
+            $width *= 1.5;
+        }
+        my @base = map {
+            $trust[$ARG] * ( 1 - ( ( $at[$ARG] - $x ) / $width )**2 )
+        } @near;
+        my @use = @base;
+        my ( $offset, $slope ) = ( 0, 0 );
+        foreach ( 1 .. 4 ) {    ## line through the neighbours, robust ##
+            my ( $w, $wx, $wy, $wxx, $wxy ) = ( 1e-6, 0, 0, 1e-6, 0 );
+            foreach my $k ( 0 .. $#near ) {
+                my ( $dx, $y )
+                    = ( $at[ $near[$k] ] - $x, $rest[ $near[$k] ] );
+                $w   += $use[$k];
+                $wx  += $use[$k] * $dx;
+                $wy  += $use[$k] * $y;
+                $wxx += $use[$k] * $dx * $dx;
+                $wxy += $use[$k] * $dx * $y;
+            }
+            my $det = $w * $wxx - $wx * $wx;
+            last if abs($det) < 1e-12;
+            $offset = ( $wy * $wxx - $wx * $wxy ) / $det;
+            $slope  = ( $w * $wxy - $wx * $wy ) / $det;
+            foreach my $k ( 0 .. $#near ) {
+                my $miss
+                    = $rest[ $near[$k] ]
+                    - $offset
+                    - $slope * ( $at[ $near[$k] ] - $x );
+                $use[$k] = $base[$k] / ( 1 + ( $miss / 0.04 )**2 );
+            }
+        }
+        push @correct, $offset;
+    }
+    $beat += $interp->( $time, $marks_t, PDL::Core::pdl( \@correct ) );
+}
+
+## the position never runs backwards ##
+if ( ( $beat->slice('1:-1') - $beat->slice('0:-2') )->min < 0 ) {
+    my ( $top, @rising ) = ( $beat->at(0) );
+    push @rising, $top = $ARG > $top ? $ARG : $top for $beat->list;
+    $beat = PDL::Core::pdl( \@rising );
+}
+
+## :[ breaks : the bass is gone for more than four seconds ]: ##
+
+my $smooth = $mean_around->( $bass, int( 4 * $fr ) );
+my $quiet  = ( $smooth < 0.35 * $smooth->median )->long;
+my @edges
+    = PDL::Primitive::which( $quiet->slice('1:-1') != $quiet->slice('0:-2') )
+    ->list;
+unshift @edges, -1 if $quiet->at(0);
+push @edges, $quiet->nelem - 1 if @edges % 2;
+my @breaks;
+while ( my ( $start, $end ) = splice @edges, 0, 2 ) {
+    push @breaks, [ ( $start + 1 ) / $fr, ( $end + 1 ) / $fr ]
+        if ( $end - $start ) / $fr > 4;
+}
+
+return {
+    'beat'   => $beat,
+    'step'   => $step,
+    'tempo'  => \@tempo,
+    'clear'  => \@strong,
+    'breaks' => \@breaks,
+};
+
+#,,..,.,.,,,,,...,,.,,..,,...,,.,,,.,,,..,.,.,..,,...,...,...,,,.,,,.,,..,.,,,
+#J7ABF45R3KB4TGWS6G2YAHWPOYFWVYEGMX6V24NW43ZX4Z6CRRZGRP3G2LOQLFOLXMBBFGOKL3RKM
+#\\\|CGJTJYCZHGCNOBV42TNGTJJIKKGRLLWF53GUBGPC3JC4ZSRFGSA \ / AMOS7 \ YOURUM ::
+#\[7]SNN72YY2Y6AUR7DFJBG32EYCKHRHHX2RQE274F5MB272IHZRQGBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

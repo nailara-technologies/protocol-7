@@ -1,0 +1,88 @@
+## [:< ##
+
+# name  = audio.beat-course.pump
+# descr = start the next beat course job in a forked child
+
+## one child at a time : a long mix takes a minute of full load. the child  ##
+## has no network session, it reports over a socketpair, one line each : 'p ##
+## <seconds>' progress, 'r <text>' reply, 'e <text>' error                  ##
+
+return if defined <audio.beat-course.current>;
+my $job = shift <audio.beat-course.queue>->@* // return;
+
+my $fail = sub {
+    my $error = shift;
+    <[base.logs]>->( 0, 'beat course : %s', $error );
+    <[base.callback.cmd_reply]>->(
+        $job->{'reply_id'}, { 'mode' => qw| false |, 'data' => $error }
+    );
+    <[audio.beat-course.pump]>;
+    return;
+};
+
+socketpair(
+    my $parent_end,        my $child_end, Socket::AF_UNIX(),
+    Socket::SOCK_STREAM(), Socket::PF_UNSPEC()
+) or return $fail->("socketpair failed : $OS_ERROR");
+binmode($ARG) foreach $parent_end, $child_end;
+
+my $pid = <[base.fork]>;
+return $fail->("fork failed : $OS_ERROR") if not defined $pid;
+
+if ( not $pid ) {
+    ## nothing may unwind into the inherited zenka loop ##
+    eval {
+        close($parent_end);
+        POSIX::setpgid( 0, 0 );
+        POSIX::nice(10);
+        $SIG{$ARG} = qw| DEFAULT | foreach qw| CHLD TERM INT HUP |;
+        my $say = sub {
+            my ( $kind, $text ) = @ARG;
+            utf8::encode($text);
+            foreach my $line ( split m|\n|, $text ) {
+                CORE::syswrite( $child_end, "$kind $line\n" );
+            }
+        };
+        my $reply = eval {
+            <[audio.beat-course.job]>->(
+                $job, sub { $say->( 'p', int shift ) }
+            );
+        };
+        if   ( defined $reply ) { $say->( 'r', $reply ) }
+        else                    { $say->( 'e', $EVAL_ERROR || 'no result' ) }
+    };
+    POSIX::_exit(0);
+}
+
+close($child_end);
+POSIX::setpgid( $pid, $pid );
+<[base.zenki.report_child_pid]>->( $pid, qw| audio-beat-course | );
+<[base.zenki.pause_ondemand_timeout]>->(qw| audio-beat-course |);
+
+<audio.beat-course.current> = {
+    'job'    => $job,
+    'pid'    => $pid,
+    'fh'     => $parent_end,
+    'buffer' => '',
+    'seen'   => time(),
+};
+<audio.beat-course.current>->{'watcher'} = <[event.add_io]>->(
+    {   'fd'      => $parent_end,
+        'handler' => qw| audio.handler.beat-course_io |,
+        'poll'    => qw| re |
+    }
+);
+<audio.beat-course.current>->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => <audio.cfg.beat_course_stall>,
+        'handler' => qw| audio.handler.beat-course_stall |,
+        'data'    => { 'pid' => $pid }
+    }
+);
+<[base.logs]>->( 1, 'beat course started : %s', $job->{'path'} );
+return;
+
+#,,.,,..,,,.,,.,,,.,.,,.,,..,,.,.,,,,,,..,...,..,,...,...,,..,,.,,.,.,,.,,...,
+#6YVOL4724DUE3BYG2BCEGERD2TXLPCZXMFAWTX5MOSFWHCCR7U4ND4JRXA4JU3UWHIRH24VZU5YQS
+#\\\|MSSYGRYRAVAYKSOGDRDNMX2RMFIOA63L2SQDHRN4UWOVM66RKCN \ / AMOS7 \ YOURUM ::
+#\[7]5IUO7PI4ZZL6EDP643BZYMYWXGBBAD7TASWNOW5MBNFMCLTJY4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = audio.handler.beat-course_io
+# descr = read the beat course child, finish its job at the end
+
+my $event   = shift;
+my $current = <audio.beat-course.current>;
+if ( not defined $current ) {
+    eval { $event->w->cancel };
+    return;
+}
+
+my $got = sysread( $current->{'fh'}, $current->{'buffer'}, 65536,
+    length $current->{'buffer'} );
+if ( not defined $got ) {
+    return if $OS_ERROR{'EINTR'} or $OS_ERROR{'EAGAIN'};
+    $got = 0;    ## a broken socket ends the job as well ##
+}
+if ($got) {
+    $current->{'seen'} = time();
+    return;
+}
+return <[audio.beat-course.finish]>;
+
+#,,,,,,..,.,,,.,.,.,,,,..,,,.,.,,,,,.,,,,,,..,..,,...,..,,.,.,.,.,,,,,,..,,,.,
+#6BLQ3JAZ6U5JR2ONCFAAKCNJQVUMI7KHJP7HPS3NMTHPBSG6FBPIBCELYFORO52O4QXOZ67HADEMI
+#\\\|NWC4BTSCK6G2TQVTP27NMPC25FCTD37KFF54W7CT3QET3RQHS6C \ / AMOS7 \ YOURUM ::
+#\[7]HHYIHGOPXEYX4Y5IZG4G54XQI4ZS7JF4NS574OGT4EZ4YVP3KCCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

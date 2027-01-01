@@ -1,0 +1,93 @@
+## [:< ##
+
+# name  = audio.beat-course.features
+# descr = band energies of a whole file, streamed in chunks
+# param = $audio_path [, $tick_sub ] ; runs in a child, this blocks
+
+## returns ( $energy, $frame_rate ) : pdl [ frames, 3 ], the bands are bass ##
+## 35-130, mid 300-1200, high 2500-5400 hz. ( undef, $error ) on failure.   ##
+## ffmpeg is read raw in chunks, a long mix never sits in memory as samples ##
+
+my ( $path, $tick ) = @ARG;
+
+my $rate  = 11025;
+my $hop   = 128;
+my $size  = 512;
+my $batch = 8192;
+my $half  = $size / 2;
+my @bands = ( [ 35, 130 ], [ 300, 1200 ], [ 2500, 5400 ] );
+
+my @cmd = (
+    <audio.path.ffmpeg_bin>, '-nostdin', '-v', 'error', '-i', $path,
+    '-vn', '-ac', 1, '-ar', $rate, '-f', 'f32le', '-'
+);
+my $pid = CORE::open( my $fh, '-|:raw', @cmd );
+return ( undef, "ffmpeg start failed : $OS_ERROR" ) if not $pid;
+
+my $index = PDL::Basic::xvals( PDL::long(), $size, $batch )
+    + PDL::Basic::yvals( PDL::long(), $size, $batch ) * $hop;
+my $window
+    = 0.5 - 0.5 * ( PDL::Basic::xvals( PDL::double(), $size )
+        * 2 * 3.14159265358979
+        / ( $size - 1 ) )->cos;
+my @bins = map {
+    [   POSIX::ceil( $ARG->[0] * $size / $rate ),
+        POSIX::ceil( $ARG->[1] * $size / $rate ) - 1
+    ]
+} @bands;
+
+my $need   = ( $batch - 1 ) * $hop + $size;
+my $buffer = '';
+my $eof    = FALSE;
+my @parts;
+my $frames_total = 0;
+
+while ( not $eof ) {
+    while ( length $buffer < $need * 4 ) {
+        my $got = CORE::sysread( $fh, $buffer, 1 << 20, length $buffer );
+        next if not defined $got and $OS_ERROR{'EINTR'};
+        if ( not $got ) { $eof = TRUE; last }
+    }
+    my $samples = int( length($buffer) / 4 );
+    while ( $samples >= $size ) {
+        my $frames = int( ( $samples - $size ) / $hop ) + 1;
+        last if $frames < $batch and not $eof;
+        $frames = $batch if $frames > $batch;
+        my $take = ( $frames - 1 ) * $hop + $size;
+
+        my $pcm = PDL::Core::zeroes( PDL::float(), $take );
+        ${ $pcm->get_dataref } = substr( $buffer, 0, $take * 4 );
+        $pcm->upd_data;
+        my $re = $pcm->index( $index->slice( ':,0:' . ( $frames - 1 ) ) )
+            ->double * $window;
+        my $im = $re->zeroes;
+        PDL::FFT::fft( $re, $im );
+        push @parts, PDL::Core::cat(
+            map {
+                my $cut = $ARG->[0] . ':' . $ARG->[1];
+                ( $re->slice($cut)**2 + $im->slice($cut)**2 )
+                    ->sumover->sqrt->float
+            } @bins
+        );
+        $frames_total += $frames;
+        substr( $buffer, 0, $frames * $hop * 4 ) = '';
+        $samples = int( length($buffer) / 4 );
+        $tick->( $frames_total * $hop / $rate ) if defined $tick;
+    }
+}
+CORE::close($fh);
+return ( undef, 'no audio decoded' ) if not @parts;
+return ( undef, sprintf 'ffmpeg failed : exit %d', $CHILD_ERROR >> 8 )
+    if $CHILD_ERROR;
+
+my $energy
+    = @parts > 1
+    ? $parts[0]->glue( 0, @parts[ 1 .. $#parts ] )
+    : $parts[0];
+return ( $energy, $rate / $hop );
+
+#,,,,,,..,..,,..,,...,,,.,,,,,.,.,,..,,.,,,,,,..,,...,...,.,,,.,,,,..,,,.,,..,
+#XUXJC2KS6L66EELH2YBMLANZ6LJYEWM42QVC5T5XTG7GHL73AEIGBJBDMZXARSSPJ3XXZ54XEJSOG
+#\\\|MWZBN2AXQR233LDPRIXR2OPZNNXZS2QFO2N6GZIVEVLFFNBP3PV \ / AMOS7 \ YOURUM ::
+#\[7]BVD645TXKYQXCHI5QVPV6BRWTSVZ5WPTNB6QPZCAFNOIRKZC7UDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

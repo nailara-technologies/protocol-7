@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = audio.beat-course.summary
+# descr = readable summary of a beat course record
+# param = \%record, $record_path
+
+my ( $record, $path ) = @ARG;
+
+my $clock = sub {
+    my $s = int( shift() + 0.5 );
+    return sprintf '%d:%02d', int( $s / 60 ), $s % 60;
+};
+
+## a new tempo is listed after three clear steps away from the last one.  a ##
+## steady one counts from its first step, a rising one where it got to      ##
+my @tempo = split m| |, $record->{'tempo.values'};
+my @clear = split m| |, $record->{'tempo.clear'};
+my ( @parts, @candidate );
+foreach my $i ( grep { $clear[$ARG] >= 12 } 0 .. $#tempo ) {
+    if ( @parts and abs( $tempo[$i] - $parts[-1][1] ) < 0.8 ) {
+        @candidate = ();
+        next;
+    }
+    @candidate = ()
+        if @candidate and abs( $tempo[$i] - $candidate[-1][1] ) >= 3;
+    push @candidate, [ $i * $record->{'tempo.step'}, $tempo[$i] ];
+    next if @candidate < 3;
+    my $steady = abs( $candidate[0][1] - $candidate[-1][1] ) < 0.8;
+    push @parts, $steady ? $candidate[0] : $candidate[-1];
+    @candidate = ();
+}
+my @breaks = split m| |, $record->{'breaks'};
+@breaks = () if $record->{'breaks'} eq qw| - |;
+
+return join "\n",
+    sprintf( 'length  : %s', $clock->( $record->{'length'} ) ),
+    sprintf( 'beats   : %d', $record->{'beats'} ),
+    sprintf(
+    'tempo   : %s',
+    join( ' .. ',
+        map { sprintf '%s %.1f', $clock->( $ARG->[0] ), $ARG->[1] } @parts )
+        || 'no clear tempo'
+    ),
+    sprintf( 'breaks  : %s',
+    join( ' ', map { $clock->( ( split m|-| )[0] ) } @breaks ) || 'none' ),
+    sprintf( "record  : %s\n", $path );
+
+#,,,.,,,.,,,.,,.,,.,,,,,,,,.,,,.,,,,.,,.,,,..,..,,...,..,,..,,,,.,,.,,,,.,,,,,
+#3BMIYDBARM6VPV2TQ3V4GC3Y2QH5O3GAXAVIAYEVIWP4YZYI5EPXTDTFBBD4753P2OBKG6YJIP4H6
+#\\\|YHCLQNF5RLGCAODREQH2UIRNSZOTCYLTJCKGE5PHPI4UGYMX4GP \ / AMOS7 \ YOURUM ::
+#\[7]4CIU56X7KCJ25QELB6DOLF65F5G4ITIQMONC52XMQVMMYG7JY2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

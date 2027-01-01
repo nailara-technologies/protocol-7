@@ -29,10 +29,12 @@ input for the n7fs designs, nothing built.
 - related : `SCENARIO-TRAIN-JOURNEY-ADAPTIVE-BUFFERING.md`, social dimension with opt-in by both. showing something is no permission to use it. nobody agrees for a third person
 - mode names are working names
 
+earlier and related, found later the same night : `FLOW-HOME-MEDIA-AND-MEETING-NETWORK.md` [ 2026-12-07 ], section 5 meeting handshake, section 6 routing as deduplication [ next step only, short checksum at the gate and longer with each step, asked \ have \ path per address ]
+
 related : [[contribution-value-ideas]] [[data-order-redundancy-first]]
 
-#,,,.,,,,,,..,.,,,.,.,,,,,,..,,,.,...,,,,,..,,..,,...,...,...,.,,,,,.,,..,,,.,
-#I2K7TAQWBK6UZF4AHWJGPDNDSOZED2CQKISMDCQDQOS32Z5KUF6FCUJIJ5A6JKVPX662ZBZYD3JGY
-#\\\|BWQYBJ7EKGCMQ227DMYZM3MRGETLDALBVXP73FW5EOY2XF6SHXV \ / AMOS7 \ YOURUM ::
-#\[7]Z773G6DHUW42XQOHW3P5M63QF5OOBNBMHMD7OCZH7EFV4M5I5SBQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,,,.,.,,,.,,,,,,,,.,,..,,.,.,.,.,..,,...,...,,,.,.,.,...,,,,,.,.,
+#NBUCBLTMPKBTPDIVWT6YLIG3I3FH3NOJAE7OFV5OHT4SY2P66B5D2WYRJYITA2B5OZRNENL3A6CF6
+#\\\|4TEUSTIADWVATAJHLV7NRSJ4RSC6PC63TMHJRRHASXKEOILPUQM \ / AMOS7 \ YOURUM ::
+#\[7]ABJMBS5Y3RON7ST5SOCP3KQ5S3PAFTUU3AMPRSBR77WU376HFECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

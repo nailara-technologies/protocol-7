@@ -113,6 +113,7 @@ of their section, never below the signature. handovers and finished work belong 
 - [use-window-tokens-before-reset](feedback-use-window-tokens-before-reset.md) — near the weekly reset unused 5h capacity is lost : fill the current window ..
 
 ## IN PROGRESS
+- [kittens-and-dragons](project-2027-01-01-kittens-and-dragons.md) — ZENKI ON A TRAKYU 122420707 and the dragon as a kitten's shadow
 - [prepared-messages](project-2027-01-01-prepared-messages.md) — idea : one tap sends an intention with live data, own sentences as templates, mixed language input
 - [presence-modes-storage](project-2027-01-01-presence-modes-storage.md) — ideas : latency layers, holder rhythm, hot route segments, presence modes for n7fs
 - [contribution-value-ideas](project-2027-01-01-contribution-value-ideas.md) — ideas : loves_it tree, need, alternates, contextual NRD ; input for the resource accounting design
@@ -168,8 +169,8 @@ of their section, never below the signature. handovers and finished work belong 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,...,,..,..,,,,,,,,,,,,.,,.,,.,.,,.,,...,..,,...,...,...,...,,,.,.,.,...,
-#V63W2CNNSJN7LEO4AFID324RNCBODYASCGXEGTMKACKPHAZZS5AJKYGMIMQAVEQYY4E3HUHM5XMME
-#\\\|UVENOP5OGISIIBSQTLRY2HAR4WUVI2T37ARF2OYWDSVZUKD22WG \ / AMOS7 \ YOURUM ::
-#\[7]4563Z7HAJPCBICFLOSOLLY76W4ZEZU2BAWK2W3SFBX2M63CWHSAI 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,,,.,,,.,,..,,..,,.,,,,,,,..,.,.,..,,...,...,,,,,...,...,...,.,.,
+#R3EMIHETUCWAZDIWU7WU3LFBRWDDBAVVLAJY54YTGJESFX3NQBRSA47F57CB7X5GH74QK262SEB4C
+#\\\|23XVP2LHIRWFN34PATIBH6NIOOTYRESBQQCYUXZY5EP7ABZKIVR \ / AMOS7 \ YOURUM ::
+#\[7]3ZVBL5EHPGSTQUWPNC6M2OW6E2MDISPTGJHGV7MFYGYDVHWKDWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

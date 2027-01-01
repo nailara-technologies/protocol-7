@@ -18,6 +18,8 @@ touchscreen interfaces and later midi-style hardware.
   [ `data/ai-mem/claude/project-host-pc-warranty-until-2027-02.md` ]
 - **analysis** : essentia or librosa -> tempo, beat grid, key, phrase
   boundaries [ psytrance : 4/4, ~138-148 bpm, 16 \ 32-bar phrases ]
+  . darkpsy and hi-tech run faster, 169 measured in the first trial : search
+    up to 200 bpm, and check half and double tempo
 - **storage** : stems as content-addressed segments [ checksum per stem,
   dedup across the library ] ; metadata per stem : bpm, key, phrase map,
   source track
@@ -179,8 +181,97 @@ formula hardwired in geometry and materials, finetuned by hand.
 splitting and remixing one's own library for personal use is fine ;
 publishing remixes of other artists' tracks needs their permission.
 
-#,,,.,..,,,..,,.,,,..,,.,,,.,,.,,,,,.,...,,,.,..,,...,...,,..,,,,,,,,,,.,,,..,
-#Y7J62U67PMNILOOFMIKYI4SVRYLDW6NUAPLB4BI3UQ7P62XTRWJWNITLGVDRKKFUNY5ZQCYBW52JE
-#\\\|HNYIP6CSPGHF6XAYMX5VGWPUD3RJCGG6VYLSLTKXN56MRARQKMU \ / AMOS7 \ YOURUM ::
-#\[7]DPUOJ6JJ2KQT3CUGIOB2WOXBOYWCPDZP23LGJVJPP4VXKYEPAQBQ 7  DATA SIGNATURE ::
+## later : the journey through what the present guests love [ user, 2027-01-01 ]
+
+the remix engine, the goa party use case and the event displays combined
+[ `data/ai-mem/claude/project-2026-12-20-festival-base-network.md` ].
+
+- the audio equipment prioritises elements and sequences for which it has an
+  educated guess that many will love them
+- from there it calculates the journey through the pool of loved styles of
+  the users who are present
+- plus the sensor feedback from the floor
+- energetic inertia and phases : even the optimum can not be kept up, calming
+  phases are required. when the floor starts to empty, that is the opportunity
+  to transition into one [ user ]
+- waves of leaving and arriving overlap, for the arrivals it is still the
+  beginning of the party : send off the leaving with a calming phase while
+  newly energized basslines catch the newcomers, the balance a good dj
+  finds [ user ]. separate stems make both possible at the same time
+- a dj can still steer it, on an advanced touch screen interface with dynamic
+  audio flow visualization. the system thinks ahead and offers a calming
+  phase beside a steady one, at the exact matching moment [ user ]
+- worked out by claude, open : the offers are visible branches ahead of the
+  playhead, each can be heard in the headphones first. without a choice the
+  steady one continues, nothing ever stops for a missing answer
+- the sound flows on a spiral into a vortex [ user ]. worked out by claude,
+  open : one turn = one phrase, so the same angle is the same place in the
+  phrase and the change point always lies in the same direction. the future
+  is outside, the present at the rim of the vortex, one thread per stem
+- basslines align on the spiral arms, and a transfer straight outward revives
+  sounds, filters or melodies that have already passed [ user ]. it stays in
+  time by construction : same angle = same place in the phrase, only the turn
+  changes. so the last turns stay visible inside instead of vanishing. key
+  and a changed tempo still have to be matched [ phase 3 ]
+- a return waits for the moment when it is least expected and yet most
+  fitting [ user ]. worked out by claude, open : both values multiplied, so
+  neither alone is enough. it fits the rule of phase 3, the when is
+  predictable, the what is open
+- listeners will feel that they saw it coming. the better returns are those
+  with the shorter felt foreknowledge, down to milliseconds [ user ]. so the
+  measure is the lead time of the recognition, not expected or unexpected
+- hearing a known track as if for the first time [ user, own practice at
+  parties ] : delay the remembered audio until the played one precedes it,
+  then focus on all that sounds different from how it was heard so far
+  . the memory keeps locking on to the same compounding entropy until its
+    noise covers the real experience, even on the best audio system. it
+    works completely when the build-up is muted early, by raising what
+    already feels and sounds different
+  . not fighting it but sabotaging it : it is parasitic and needs the
+    feedback loop, its focus is the resonance, not accuracy or diversity.
+    the resonance of the actual bass and high frequencies, led into that
+    feeding mechanism, dissolves the adapter, and a spiral of the present
+    moment dissolves the recording too : its grip is flatter next time
+- first trial, 2027-01-01, one released 49 minute dj mix at 169.05
+  bpm [ with a stretch at 159.4 from 20:40 to 22:30, seen only later ], one turn = 16 bars, three bands as colours : 128 turns, the
+  beats line up as spokes through the whole mix without any correction.
+  breaks show as rings, repeated accents as fields at the same angle. not
+  tried yet : a mix with changing tempo, separate stems
+- second trial, beat-following, one mix each, so no proof for a style yet :
+  . darkpsy 169.0 bpm with one stretch at 159.4, 11 breaks per hour
+  . forest  164 -> 172 rising slowly, 14 breaks per hour
+  . goa     136 -> 151 rising in steps, 18 breaks per hour, the tracks are
+    visible as separate zones
+  . morning 146.0 constant, 24 breaks per hour
+- built, 2027-01-01 : `audio.beat-course <file>` and `audio.phrase-spiral
+  [bars=<n>] <file>` in the audio zenka. one native record plus a raw grid
+  per mix [ `/var/protocol-7/audio/beat-course/` ], the source for every
+  later reader : povray, graphics-matrix, a live view beside mpv [ beat
+  times <-> playback position ]. open : track boundaries, the phrase start,
+  spokes still wave by about 15 ms with the sound of the bass
+- which styles to use [ user ] : forest, full-on, morning, goa, psytrance.
+  not progressive, essential parts are missing or tamed down. the label is
+  only broad, beats and pattern show what it really is
+- lesson : a test signal with a known tempo first. a step error made every
+  result before that worthless, and only the control showed it
+- input : house-mixes offers a feed per genre with audio links for programs
+  [ `/feeds/genre/<genre>` ], the plugin does not use it yet. the api lists
+  the artist's conditions for a download [ follow, comment ] : respect them
+- a river is still a good view, for one frequency band for example. it flows
+  away from the viewer, becoming history [ user ]. so two views : the spiral
+  for what comes, the river for what was
+- related : loved tracks per crowd in `SCENARIO-TRAIN-JOURNEY-ADAPTIVE-
+  BUFFERING.md`, similarity of rhythm in `CONCEPT-NETWORK-INTUITION-
+  LAYER.md`, course of a night in `CONCEPT-NESTED-TEMPLATE-VISUAL-
+  ABSTRACTION-LAYERS.md` [ all in `data/md/concepts/` ], the unbroken
+  journey in `data/yaml/reasoning-templates/synesthetic-space.yaml`
+- worked out by claude, open : a path, not an average of all tastes. each
+  step a compatible neighbour [ phase 2 ], changed at phrase boundaries
+  [ phase 3 ]. only the sum of the present users enters, never a person.
+  the sensors correct the guess over phrases, not over beats
+
+#,,,.,...,.,.,.,.,.,.,.,,,.,.,,.,,.,,,,,.,..,,..,,...,...,.,.,,,.,,,,,.,.,...,
+#JLXGENARTPYGDGBQZPHZFY4OIP27QNAN4GYOHLIPGGT6YJXJTJ64GZLVGZKCU66NZBKJPFPOR3TYC
+#\\\|AD33KA6N7SO56QPCWPGBKFA7MLUIR4SV4TBLJLSKOF44H2OPKUS \ / AMOS7 \ YOURUM ::
+#\[7]GBWABPMEQSXUKF67P5IAFCLZQQADDRZWXR5IKJBYPQS4CC5ZTGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = audio.beat-course.finish
+# descr = reap the beat course child, reply and start the next
+
+my $current = delete <audio.beat-course.current> // return;
+my $job     = $current->{'job'};
+
+eval { $current->{'watcher'}->cancel };
+eval { $current->{'timer'}->cancel } if defined $current->{'timer'};
+close( $current->{'fh'} );
+kill( 'KILL', -$current->{'pid'} );    ## a left over ffmpeg as well ##
+<[base.waitpid]>->( $current->{'pid'}, 0 );
+<[base.zenki.resume_ondemand_timeout]>->(qw| audio-beat-course |);
+
+utf8::decode( $current->{'buffer'} );
+my ( @reply, @error );
+foreach my $line ( split m|\n|, $current->{'buffer'} ) {
+    push @reply, $1 if $line =~ m|^r (.*)$|;
+    push @error, $1 if $line =~ m|^e (.*)$|;
+}
+my $error = $current->{'error'} // $error[0]
+    // ( @reply ? undef : 'ended without a result' );
+
+<[base.logs]>->(
+    defined $error ? 0 : 1,
+    'beat course %s : %s',
+    $error // 'finished',
+    $job->{'path'}
+);
+<[base.callback.cmd_reply]>->(
+    $job->{'reply_id'},
+    defined $error ? { 'mode' => qw| false |, 'data' => $error }
+    : @reply == 1  ? { 'mode' => qw| true |,  'data' => $reply[0] }
+    :   { 'mode' => qw| size |, 'data' => join( "\n", @reply ) . "\n" }
+);
+<[audio.beat-course.pump]>;
+return;
+
+#,,,.,,,,,,..,,,.,.,.,.,.,,.,,..,,,,,,,,,,.,,,..,,...,...,..,,,,.,,..,,,.,.,.,
+#FPCWLICUQUJD3DIODJMUBQXACY2ATQRRT23MWMEFNRSLM62CGFOEI2B3RBDO6PTQ7JWQLQYECA6TS
+#\\\|BSBLTLD3BA4ILFEI6CJOERUTG2GX5SK3422Z3QPLXL23WM3L5C7 \ / AMOS7 \ YOURUM ::
+#\[7]DCBCHCW55ECNBHP66CDF4VRSZ36BN2NDAD6AIIZJVYJTPMHW44BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

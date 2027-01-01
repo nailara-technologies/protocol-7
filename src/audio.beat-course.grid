@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = audio.beat-course.grid
+# descr = band energies resampled to equal steps per beat
+# param = $energy pdl, $course, $frame_rate [, $per_beat ]
+
+## returns ( $grid, \@beat_times ) : grid is ushort                    ##
+## [ 3, beats * per_beat ], each band scaled so that its 97 % level is ##
+## 40000. beat_times : seconds of every 16th beat, linear in between   ##
+
+my ( $energy, $course, $fr, $per_beat ) = @ARG;
+$per_beat //= 32;
+
+my $beat  = $course->{'beat'};
+my $n     = $beat->nelem;
+my $frame = PDL::Basic::sequence($n);
+my $beats = int( $beat->at(-1) );
+return ( undef, 'no whole beat found' ) if $beats < 16;
+
+## equal positions [ held beat ] are no valid axis : a hair of slope ##
+my $axis = $beat + $frame * 1e-9;
+my $at   = PDL::Basic::sequence( $beats * $per_beat ) / $per_beat;
+my $pos = $at->clip( $axis->at(0), $axis->at(-1) )->interpol( $axis, $frame );
+
+my $grid = PDL::Core::zeroes( PDL::ushort(), 3, $beats * $per_beat );
+foreach my $band ( 0 .. 2 ) {
+    my $line
+        = $pos->interpol( $frame,
+        $energy->slice( '0:' . ( $n - 1 ) . ",($band)" )->double );
+    my $level = $line->qsort->at( int( 0.97 * ( $line->nelem - 1 ) ) );
+    $level = 1 if $level <= 0;
+    $grid->slice("($band),:")
+        .= ( $line / $level * 40000 )->clip( 0, 65535 )->rint->ushort;
+}
+
+## 512 sample window : its middle is the time of a frame ##
+my $sixteen = PDL::Basic::sequence( int( ( $beats - 1 ) / 16 ) + 1 ) * 16;
+my @times
+    = (
+    $sixteen->clip( $axis->at(0), $axis->at(-1) )->interpol( $axis, $frame )
+        / $fr + 256
+        / 11025 )->list;
+
+return ( $grid, \@times );
+
+#,,.,,,..,,..,.,.,,..,,..,,.,,,,,,.,.,,.,,.,.,..,,...,...,,,,,,.,,.,,,,.,,..,,
+#7TNWSM4BIUS6B6XNOQV3RHBA6U6KZRZO2HRPQAO5GSKGNYRYNR6BTLOY6EOFHTYG2J6LWH4RE3QUY
+#\\\|2KFXVJEPL7W2GYH3QMDO3ICHLCO2YJ6D23DIP67PEDTB2OFP4AU \ / AMOS7 \ YOURUM ::
+#\[7]AH5L7B2QR2DOLELP7WGV3BYYNMZ7SAS2R7AHUQTTBIJRHIWYDQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,79 @@
+## [:< ##
+
+# name  = audio.beat-course.job
+# descr = the work of one beat course job, runs in the child
+# param = \%job, $tick_sub ; returns the reply text, dies on failure
+
+my ( $job, $tick ) = @ARG;
+
+my $dir = catdir( <audio.cfg.output_dir>, 'beat-course' );
+make_path($dir) if not -d $dir;
+my $sum = <[chk-sum.bmw.filesum]>->( 384, $job->{'path'} )
+    // die "checksum failed\n";
+$tick->(0);
+
+my $record_path = catfile( $dir, "$sum.p7" );
+my $record      = <[audio.beat-course.load]>->($record_path);
+
+if ( not defined $record ) {
+    my ( $energy, $rate )
+        = <[audio.beat-course.features]>->( $job->{'path'}, $tick );
+    die "$rate\n" if not defined $energy;
+    my ( $course, $error )
+        = <[audio.analyze.beat-course]>->( $energy, $rate );
+    die "$error\n" if not defined $course;
+    $tick->(0);
+
+    my $per_beat = 32;
+    my ( $grid, $times )
+        = <[audio.beat-course.grid]>->( $energy, $course, $rate, $per_beat );
+    die "$times\n" if not defined $grid;
+
+    ## beat.times : playback position <-> place on the spiral ##
+    my $list = sub {
+        my $format = shift;
+        return join( ' ', map { sprintf $format, $ARG } @ARG ) || qw| - |;
+    };
+    my $new = {
+        'audio.checksum' => $sum,
+        'length'         => sprintf( '%.3f', $energy->dim(0) / $rate ),
+        'beats'          => $grid->dim(1) / $per_beat,
+        'beat.first'     => 'not aligned to a phrase',
+        'beat.step'      => 16,
+        'beat.times'     => $list->( '%.3f', $times->@* ),
+        'tempo.step'     => $course->{'step'},
+        'tempo.values'   => $list->( '%.1f', $course->{'tempo'}->@* ),
+        'tempo.clear'    => $list->( '%.0f', $course->{'clear'}->@* ),
+        'breaks'         => join( ' ',
+            map { sprintf '%.1f-%.1f', $ARG->@* } $course->{'breaks'}->@* )
+            || qw| - |,
+        'grid.per-beat' => $per_beat,
+    };
+    <[audio.beat-course.save]>->( $record_path, $new, $grid );
+    $record = { $new->%*, 'grid' => $grid };
+    $tick->(0);
+}
+
+return <[audio.beat-course.summary]>->( $record, $record_path )
+    if not $job->{'bars'};
+
+my $out = catfile(
+    <audio.cfg.output_dir>,
+    sprintf 'phrase-spiral-%s-%d.png',
+    substr( $sum, 0, 13 ),
+    $job->{'bars'}
+);
+my $temporary = sprintf '%s.tmp.%d', $out, $PID;
+my ( $ok, $result ) = <[audio.render_phrase_spiral.v1]>->(
+    $record->{'grid'}, $record->{'grid.per-beat'},
+    $temporary, { 'bars' => $job->{'bars'} }
+);
+die "$result\n" if not $ok;
+CORE::rename( $temporary, $out ) or die "rename failed : $OS_ERROR\n";
+return $out;
+
+#,,,.,...,.,,,,,.,.,.,...,.,.,...,,..,.,,,.,.,..,,...,...,.,,,,,,,,.,,,..,.,.,
+#2NPRUQIZHGMD7LVDJGYSPVVTABUC4KCVLTGRNADN7NYPLQYBTGQOSOXD7LWOLOWKS3OG7XSRTNGUO
+#\\\|EXPG67QHQ3UPPRWA6LPJCSUEG3HS6EJZHC3T37FSUVKSZO4M7VU \ / AMOS7 \ YOURUM ::
+#\[7]DXGZIFEUXDXQW6O3VCMDPJPKS23GLUOIV5OLIC2WD6KNR6YK26AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

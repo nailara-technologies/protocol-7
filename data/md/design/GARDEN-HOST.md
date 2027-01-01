@@ -83,10 +83,23 @@ garden.report.at_once         = leak tank-low sensors-disagree
 - cleaning : reminder by days and by visitors
 - question sets per species
 
+## as an appliance
+
+one of several with the same core : best moments of a camera. a shelter with
+kittens, a garden with birds. offered as a present that runs at their place,
+with a settings file a person or an ai can adjust.
+
+- recipe : `cfg/appliances/<Name>/role.cfg`, one description for image and
+  running host [ `data/tasks/arm-awareness-p7-deps-install-x11.md` ]
+- image : a `p7-host-build` that stopped early and finishes at first boot,
+  keys and identity only there [ `FLOW-HOME-MEDIA-AND-MEETING-NETWORK.md` 4 ]
+- first stage needs no graphics card : the day's best pictures and clips
+- before it is offered : the selection puts faces first, weeks of trial
+
 notes : `data/ai-mem/claude/project-2026-12-31-garden-birds-moments.md`
 
-#,,.,,.,.,.,,,,,.,.,,,.,.,,,,,.,,,,.,,...,..,,..,,...,.,.,...,,.,,,,,,...,...,
-#KZ5SAOGAZ2CTBUM46Y52GAKDYKJFFIWX4XWWS6ZX4OA33LCG24LN62TDGZFNWEKJBII2KSJY34C26
-#\\\|LWLYO2O5DCF5ANBKL223JJB7PBT4UN7C4DFLSN6TNMMZHUJVSIF \ / AMOS7 \ YOURUM ::
-#\[7]UIT5J2GU4DZZP7TUL72OXKUBCII2TRI3K6TM2JGIVST6RYC3E4AA 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,...,,,.,.,.,,..,,.,,,.,,,,,,...,..,,...,...,...,...,,,.,..,,...,
+#UNQENYV6S2HYYIBUNQJDNVD76GOGKL6GJOPM32YTR2C5YAU4KNFYORHKVVN3L5BTSGWPIHRHTCXZS
+#\\\|4ESGE4T5HNQI7422OZJGOSUQ6W4DM544YRCXGWCOPIHDMF3F2VA \ / AMOS7 \ YOURUM ::
+#\[7]XKGQM35ZRTMT77SUOO72DMKUFEHGWC36W7ALKMBOEOC7FI2FUWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

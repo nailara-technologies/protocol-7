@@ -57,8 +57,19 @@ an overarching document with actionable sub-components, written from the
 beginning with styled web templates in mind. consolidates the scattered
 design and planning documents into a single reference.
 
-#,,,.,,,,,.,,,..,,.,,,,..,,,,,,,,,.,.,,.,,,,.,..,,...,...,,..,...,,,,,,.,,..,,
-#DGQOPBDXDFZXRZFBJ2BVLOCZCFELUALU7JRZGQBFMJZQUNTWD23TGL7NMXMFFJI7FHGDZ5NV2GQA6
-#\\\|NOHTZHCQW7YQ2WC62X5WJOG7SFVB3HI3AS7WA7ATAF43XBV27SS \ / AMOS7 \ YOURUM ::
-#\[7]KAOOQHV76XZLPH4EW4ZFIQRXCLUSAPM423BLVM6LS3K66DWGJUCY 7  DATA SIGNATURE ::
+## semantic tree beside the text [ 2027-01-01 ]
+
+- [ Taeki ] the semantic tree runs parallel to the full input text and only holds references into it. the originals are never merged or rewritten
+- measured, paragraphs from 120 characters, white space and case ignored : `data/md` 18624 with 57 repeated, `data/ai-mem` 8107 with none, `data/asc/what-AI-thinks` 8766 with 1070 [ 12 % ]. own documents hold no copies, the overlap is in the meaning
+- so two layers : checksums for the identical, comparison by meaning for the rest, then a person or several models confirm : same thought, addition, contradiction
+- a reference = paragraph checksum + file + time. a changed paragraph gets a new checksum, the old reference shows that it is out of date
+- refinement in the order of the reference count [ Taeki, earlier ]
+- first useful step : a command 'have we had this before ?' that returns the closest paragraphs, for every model. test cases, all missed by word search that night : the meeting handshake [ `FLOW-HOME-MEDIA-AND-MEETING-NETWORK.md` 5 ] asked as first key exchange of mobile devices, signposts that know the next step only [ same file, 6 ], unfinished images that complete at first boot [ same file, 4 ]
+- [ Taeki ] once refined, different documents render from the same paragraphs by context and use, with review and approval, as documentation from comment blocks in the source. always rendered from the building blocks, each statement keeps its status [ built, proposed, idea ]
+- drift between documents [ Taeki : overlooked even when scanned for ] = the claim lineage of [[claim-tracking-contradictions]] applied to our own documents : who said it first, how it changed, what contradicts, a decision propagates to everything built on it. good first test, here the right answers are known : loves_it as checksum score or as reference count, its weight for score 11 [ 75 % \ 0.85 ], lambda reverse as derivation or as string
+
+#,,,.,,.,,,..,,,,,.,,,,.,,,,,,.,.,.,.,.,,,,,.,..,,...,..,,...,.,.,...,,,,,,.,,
+#LPNVU5R6ZTJZBCOUT4UHXNNB2G3WYH5N4NVIIQDU5ZHJ7D75DB3MJ3HRGP6HCKKG5MSG5CNC6JH22
+#\\\|S75FI3QTJOUFLIEWEEJLLGFQ4ATB33K5QWKBKOY5757F2EROIL2 \ / AMOS7 \ YOURUM ::
+#\[7]747FW2FKQ6GRNO74F36YD6OSCYFOQQ5R4XL2CWTBQRQLRRJ2QAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
