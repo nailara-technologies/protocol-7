@@ -144,7 +144,7 @@ ok( set_mode("$ARG group") eq 'false', "refused : '$ARG'" )
 ok( set_mode('mpv[wall] all') eq 'false', 'refused : unknown mode' );
 ok( set_mode('') eq 'false',              'refused : no name' );
 
-## groups : a list of the session itself, beside its subname ##
+## groups : a list of the session itself, never mixed with subnames ##
 sub groups {
     my ( $sid, $list ) = @ARG;
     return $code{'cube.cmd.session-groups'}
@@ -152,29 +152,50 @@ sub groups {
 }
 
 ok( groups( 21, '' )->{'mode'} eq 'false',      'in no group at first' );
-ok( reached('mpv[decks]') eq '',                'an unknown one is nobody' );
+ok( reached('mpv[[decks]]') eq '',              'an unknown one is nobody' );
 ok( groups( 21, 'decks' )->{'data'} eq 'decks', 'one session joins' );
-ok( reached('mpv[decks]') eq '21',              'a group of one' );
-ok( groups( 24, 'wall decks decks' )->{'data'} eq 'decks wall',
+ok( reached('mpv[[decks]]') eq '21',            'a group of one' );
+ok( groups( 24, 'film decks decks' )->{'data'} eq 'decks film',
     'another one joins two, named twice counts once'
 );
-ok( reached('mpv[decks]') eq '21 24', 'the group reaches both' );
-ok( reached('mpv[wall]') eq '21 22 24',
-    'a subname of that name counts as a member'
-);
-ok( reached('mpv[single]') eq '23', 'other subnames untouched' );
-ok( reached('mpv') eq '21',         'the bare name untouched' );
-ok( reached('mpv[deck]') eq '',     'a part of a name is none' );
+ok( reached('mpv[[decks]]') eq '21 24', 'the group reaches both' );
+ok( reached('mpv[[film]]') eq '24',     'the other one just its own' );
+ok( reached('mpv[decks]') eq '',        'a group is no subname' );
+ok( reached('mpv[[single]]') eq '',     'a subname is no group' );
+ok( reached('mpv') eq '21',             'the bare name untouched' );
+ok( reached('mpv[[deck]]') eq '',       'a part of a name is none' );
+
+## a group called like the subname of another one gets nothing of it ##
+groups( 24, 'single decks' );
+ok( reached('mpv[single]') eq '23', 'a subname stays with its session' );
+my $away = delete $data{'session'}{23};
+delete $data{'user'}{'mpv'}{'session'}{23};
+delete $data{'user'}{'mpv'}{'subname'}{'single'};
+ok( reached('mpv[single]') eq '', '.. also while that one is away' );
+$data{'session'}{23}                          = $away;
+$data{'user'}{'mpv'}{'session'}{23}           = TRUE;
+$data{'user'}{'mpv'}{'subname'}{'single'}{23} = TRUE;
+
 groups( 1, 'decks' );
-ok( reached('mpv[decks]') eq '21 24', 'a member of another name stays out' );
+ok( reached('mpv[[decks]]') eq '21 24',
+    'a member of another name stays out' );
 $data{'session'}{24}{'initialized'} = FALSE;
-ok( reached('mpv[decks]') eq '21', 'one not ready is left out' );
+ok( reached('mpv[[decks]]') eq '21', 'one not ready is left out' );
 $data{'session'}{24}{'initialized'} = TRUE;
+
+## a group without members never starts an on-demand zenka ##
+my $asked = 0;
+$code{'base.zenki.ondemand_registered'} = sub { $asked++; return FALSE };
+reached('mpv[[nobody]]');
+ok( $asked == 0, 'an empty group starts nothing' );
+reached('mpv[nobody]');
+ok( $asked == 1, '.. a missing subname asks as before' );
+
 delete $data{'session'}{21};
 delete $data{'user'}{'mpv'}{'session'}{21};
-ok( reached('mpv[decks]') eq '24', 'one that is gone is no member' );
+ok( reached('mpv[[decks]]') eq '24', 'one that is gone is no member' );
 ok( groups( 24, ':none:' )->{'mode'} eq 'true', 'leaving all groups' );
-ok( reached('mpv[decks]') eq '',                'the group is gone with it' );
+ok( reached('mpv[[decks]]') eq '',              'the group is gone with it' );
 ok( reached('mpv[wall]') eq '22',               'the subname is as before' );
 ok( groups( 24, $ARG )->{'mode'} eq 'false',    "refused : '$ARG'" )
     for 'a.b', 'a[b]', ':x', '-x', 'a' x 18, join ' ', 'a' .. 'n';
@@ -182,8 +203,8 @@ ok( groups( 24, $ARG )->{'mode'} eq 'false',    "refused : '$ARG'" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,.,.,.,.,...,.,.,..,,,,,,..,,,,.,,,.,,..,..,,...,..,,.,,,,.,,,,.,.,.,,.,,
-#UVO7EFSIVZSXAX4R4I6TK6BWTXW3YBAIBNI47K6WXRJXU5CR23UT2EDQ5ZOIBGZ4X5QF75RFK35E4
-#\\\|7NGBMDDPTLBXGKVKJ5BLZHDNCT6PEMQZ3HYXDIIMGPOBOWSR2UG \ / AMOS7 \ YOURUM ::
-#\[7]DZWCY6RGSFIF7EXAFN4EJZKBZAPQWPHXIFXG4YRE4EYS4FSN24AQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,..,,,,,,,,,,.,,,.,,,..,,.,.,.,,,..,,...,...,.,,,..,,,.,,,..,,..,
+#JIX6HY66N2WTB2XV7CJWEYLMB6JG4VDTUPCYHMBJSBZE7WLNJYL65BWVWY6VWEXFNYIUSJN5QDV3E
+#\\\|U3IWRMVTPIIY4XDXQKTWRS4PVGWVE4D7JSXJHLYYFPBUB4HVJXQ \ / AMOS7 \ YOURUM ::
+#\[7]7UHWLBNMKS3BBNK22YDLPB255DGXXV7V5YVEUFBQAVSILXGHSWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

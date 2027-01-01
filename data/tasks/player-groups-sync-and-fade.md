@@ -29,7 +29,7 @@ a group shares one line of time, every player follows it by itself :
 
 ## how the line reaches the players [ user, 2027-01-01 ]
 
-one command to a group target, `mpv[<group>].<command>` : the cube walks over
+one command to a group target, `mpv[[<group>]].<command>` : the cube walks over
 all sessions of that name and subname in one loop and puts the line into the
 output buffer of each [ base.handler.command.route_to_target, group mode ]. no
 other event is handled in between, nothing can go between two players
@@ -43,14 +43,19 @@ the members are in the session data of the cube, beside the subname [ user ] :
 `cube.session-groups decks wall` sets the groups of the own session, always the
 whole list, `:none:` leaves them all. it ends with the connection
 
-  . `mpv[decks]` reaches every mpv with that group, and one with that subname.
-    without a group of the name everything is as before, one session
-  . the subname stays free for what it means already, the tile of a player :
-    `mpv.change-subname` also fetches the playlist of the tile, and only inside
-    mpv, the cube is not told and keeps the old one
+  . `mpv[[decks]]` reaches every mpv in that group, nobody in it is an answer
+    and starts no zenka
+  . double brackets, because a subname is a security context [ user ] : access
+    rules name `mpv[audio-0]` as a receiver. with one form for both, any mpv
+    could have called its group `audio-0` and got a copy of what is meant for
+    the real one. a subname cannot contain brackets
+  . for the same reason a session cannot change its subname at the cube.
+    `mpv.change-subname` works inside mpv only and fetches the playlist of the
+    other tile, the cube keeps the old name
+  . every session of the name may join any group : a group command carries
+    times and shares, never a secret
   . a group belongs to one zenka name, so the access rules of that name hold.
     a name for members of several kinds would need its own rules
-  . no own sign for groups : a command path takes no colon in its names
   . `set-routing-mode <name>[<subname>] group` does the same for a plain
     subname, declared from outside
   . the caller of a command closes it with the first reply : a group command
@@ -108,8 +113,8 @@ of groups, the subname of their players
   . a fade goes out as one message with the shares of all players, each takes
     its own by session id : both sides start from the same message
 
-#,,,,,,.,,,,.,,,,,,,.,.,,,..,,...,,..,,,,,,..,..,,...,..,,.,.,,..,,..,,,.,.,,,
-#HHR5XI3SIDJRET7WWCXM442SMDXHUOBGGWJP7WXDNWMYI42FT6NWIQSJJBU7UWI6J3OVENOZ53KGU
-#\\\|IMEJ65EUWKTKFY3AC2C44575EDBUFPQ2EJVZXJHOVXRWYATVIBE \ / AMOS7 \ YOURUM ::
-#\[7]WBSIDGH3FXXJIYGQWPJLT5MQTWBUHV3FO7WBMLLGDGQBFN2XCYAQ 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,,,,,,.,,..,,...,.,.,,..,.,.,.,.,..,,...,...,,..,,,.,,,,,...,,..,
+#35VGHJS2EKTDECKB6XOTB2U5MHZ7FU2RWYIBZFF7CENX7MYRTVRPLQRRHIBHMZT4YFOVPIXX5EAN6
+#\\\|RBJKOJHXRLN25UOIEGQXA5GH7536IEDVDFNLYU5BUK3KIJO3WXA \ / AMOS7 \ YOURUM ::
+#\[7]AKCMHCMSVA3NWZMCIRY7A3ZQTRDBTCIJMGFER4T7RKFRUHSLNYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

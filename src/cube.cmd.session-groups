@@ -5,9 +5,9 @@
 # param = [ <group> .. | :none: ]
 # note  = always the whole list, each call replaces the last one
 
-## a command to '<name>[<group>]' reaches every session of that name in the ##
-## group in one pass. a routing label like the subname, it grants nothing : ##
-## a session only ever gets what is sent to its own name                    ##
+## a command to '<name>[[<group>]]' reaches every session of that name in ##
+## the group, in one pass. a group is no subname : those are receivers in ##
+## access rules, a session must not become one by itself                  ##
 
 my $sid     = $call->{'session_id'};
 my $session = defined $sid ? $data{'session'}{$sid} : undef;
@@ -28,7 +28,7 @@ if ( not @groups ) {
 return { 'mode' => qw| false |, 'data' => 'not more than 13 groups' }
     if @groups > 13;
 
-## dots, colons and the plus sign end a name in a command path ##
+## the same form as in base.handler.command.route_to_target ##
 foreach my $group (@groups) {
     return {
         'mode' => qw| false |,
@@ -51,8 +51,8 @@ $session->{'groups'} = $list;
 
 return { 'mode' => qw| true |, 'data' => $list };
 
-#,,,,,..,,,..,,.,,,,.,.,.,..,,,..,...,.,.,,,,,..,,...,...,.,,,.,.,.,,,,,.,.,,,
-#234UIWEYHP2DZYWSPREF2TNK3CUYJZBVTUPXWN5AJSX4VSJUHBYB2EFV5MJI4ORCZTYZ2R4NCKMJE
-#\\\|IONIBJT56DLWFDVNVQ5NCM735GCW45JXWS4U6TMPZPFCB4QSOC6 \ / AMOS7 \ YOURUM ::
-#\[7]IHVLB3I26F7BN7GFVUAJCKM7X2VIRAN7GUNDLZWANFY322DLKIAI 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,.,,,.,,,,,,,.,,,,..,..,,.,,,...,..,,...,...,.,.,..,,,..,,..,.,.,
+#2YT6HWUWP66P4SM6QCRMXHJSX2NRXC5VO75VZDI3BTUBCHPSRE2RTLYFE2KSNUWFINWPLHRU5DIQK
+#\\\|TQJB76K36ZORVQL2Z7XZXQVU3KR2U2I7W6WVPOCE7YR7S5GW6OH \ / AMOS7 \ YOURUM ::
+#\[7]YGARBVYWBU2IHB5MJ2T5QCERB4RHUHMXYBSH6USMOX5JWFQQ7MCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

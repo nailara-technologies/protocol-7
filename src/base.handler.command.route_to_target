@@ -21,6 +21,13 @@ my $output       = $arg->{'output'};
 
 my $re = <regex.base>;
 my $refusal_type;
+
+## '<name>[[<group>]]' : every session of that name in the group. a subname ##
+## has no brackets, so no group can take what is meant for a subname,       ##
+## access rules name those as receivers [ cube.cmd.session-groups ]         ##
+my $group_re  = qr{[0-9A-Za-z][0-9A-Za-z_-]{0,16}};
+my $target_re = qr{$re->{usr_str}\[\[$group_re\]\]
+                  |$re->{sid_str}|$re->{usr_str}|$re->{usr_subn_str}}x;
 my $is_cube = ( <system.zenka.type> // '' ) eq qw| cube |;
 
 ##[ PARENT BRANCH \ EXTERNAL CORE ]###########################################
@@ -58,12 +65,16 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 ##[ PROCESS \ PREPARE TARGET SIDS ]###########################################
 
 } elsif (
-    $cmd =~ s,^($re->{sid_str}|$re->{usr_str}|$re->{usr_subn_str})\.
-                    ((($re->{sid_str}|$re->{usr_str}|$re->{usr_subn_str})\.)*
+    $cmd =~ s,^($target_re)\.
+                    ((($target_re)\.)*
                     $re->{cmd_str})$,$2,gxo
 ) {
     my $target_name = ${^CAPTURE}[0];    # usr|sid
     my $command_str = ${^CAPTURE}[1];    # [ deeper targets + ] command
+    my $target_group
+        = $target_name =~ s|\[\[($group_re)\]\]$||
+        ? $LAST_PAREN_MATCH
+        : undef;
     my $target_subname
         = $target_name =~ s|\[($re->{subname})\]$||
         ? $LAST_PAREN_MATCH
@@ -71,20 +82,18 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
     my @send_sids;
 
-    ## sessions of that name in a group called like the subname : then it ##
-    ## means them all [ cube.cmd.session-groups ]                         ##
-    my %in_group;
-    %in_group = map { $ARG => TRUE }
-        grep {
-        index( sprintf( ' %s ', $data{'session'}{$ARG}{'groups'} // '' ),
-            " $target_subname " )
-            >= 0
-        } keys $data{'user'}{$target_name}{'session'}->%*
-        if defined $target_subname
-        and exists $data{'user'}{$target_name}
-        and ref $data{'user'}{$target_name}{'session'} eq qw| HASH |;
-
-    if ( $target_name =~ $re->{'sid'} ) {    ## <session_id>.<command> mode
+    if ( defined $target_group ) {       ## nobody in it starts no zenka ##
+        my $sessions = $data{'user'}{$target_name}
+            && $data{'user'}{$target_name}{'session'};
+        foreach my $target_sid ( sort keys %{ $sessions // {} } ) {
+            my $member = $data{'session'}{$target_sid} // next;
+            next if $member->{'mode'} ne qw| client |;
+            push @send_sids,
+                $target_sid
+                if index( sprintf( ' %s ', $member->{'groups'} // '' ),
+                " $target_group " ) >= 0;
+        }
+    } elsif ( $target_name =~ $re->{'sid'} ) {  ## <session_id>.<command> mode
         my $target_sid = $target_name;
         if ( exists $data{'session'}{$target_sid}
             and $data{'session'}{$target_sid}{'mode'} eq qw| client | ) {
@@ -92,11 +101,10 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
         }
     } elsif (
         exists $data{'user'}{$target_name}{'session'}
-        and (  not defined $target_subname
-            or %in_group
+        and ( not defined $target_subname
             or
             defined $data{'user'}{$target_name}{'subname'}{$target_subname} )
-        ) {                                  ## [ online \ present ]
+        ) {                                     ## [ online \ present ]
         foreach
             my $target_sid ( keys $data{'user'}{$target_name}{'session'}->%* )
         {
@@ -105,7 +113,6 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
             #### 'target[subname]' syntax:
             next
                 if defined $target_subname
-                and not $in_group{$target_sid}
                 and ( not defined $data{'session'}{$target_sid}{'subname'}
                 or $data{'session'}{$target_sid}{'subname'} ne
                 $target_subname );
@@ -321,7 +328,7 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
     @send_sids = <[base.zenki.resolve_routing_sids]>->(
         $target_name, $target_subname, \@send_sids, $session
-    ) if not %in_group;
+    ) if not defined $target_group;
 
 ##[ PROCESS \ FILTER HOOKS ]##################################################
 
@@ -516,8 +523,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
 return undef;    ##  fell through : caller handles unknown-command  ##
 
-#,,,,,,,,,,.,,,,,,,..,.,,,,,,,.,,,.,.,.,.,...,..,,...,...,,,.,...,..,,,.,,,,.,
-#7IPZKBERO57PO6QTQZ6PIVQVYUQNJXLDVZF2GBS5UB3G277SFFVO4PDZATSNN7BICLKSKIKZZD7EK
-#\\\|LN5E3ZDFJC4Q5AZWCCYZXVSGNCY2SCOJRV2EDSLAXYVWONJRX23 \ / AMOS7 \ YOURUM ::
-#\[7]TITJMLLDU2S66PV5ILP5Y5ZTJC5J2UTPG7ZZKGSUEFVSTG273ACY 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,,.,,.,.,,,.,.,,,,..,,..,,,,,,.,,..,,...,...,...,.,.,...,,.,,,..,
+#5FYKUW3IODKBRIPFTTJ4DLZBRNXNXPRTVPWVMD4SGSXYVNZ2ALEWS6ELWM2NGRAFV3I64CIE7RRWK
+#\\\|UGFGVMSSL6YM7GP3IXLM27QE3FFPGTQSVQ6EJYXGLYD77IXNRCR \ / AMOS7 \ YOURUM ::
+#\[7]SS5GTPPMKF6MMNCNMSAH35WSAAFK3ABRD5VSDO7OJ2V43HEONICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
