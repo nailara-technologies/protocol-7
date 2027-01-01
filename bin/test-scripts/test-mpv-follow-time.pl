@@ -50,7 +50,7 @@ foreach my $name (
 sub play {
     my (%set) = @ARG;
     my $line = { 'since' => 1000, 'from' => 20, 'rate' => $set{'rate'} // 1 };
-    my $state = {};
+    my $state = { 'lead' => $set{'lead'} };
     my ( $place, $speed, $now, $jumps, $fastest )
         = ( $set{'place'}, 1, 1000, 0, 0 );
     my @errors;
@@ -113,6 +113,14 @@ foreach my $case (
         sprintf '.. speed off by %.2f %% at most',
         100 * $fastest
     );
+}
+
+## learned wrong once : it must not jump past the line for ever ##
+{
+    my ( $errors, $jumps )
+        = play( 'place' => 0, 'lead' => 2, 'seconds' => 100 );
+    ok( $jumps <= 3, "a wrong lead is given up : $jumps jumps" );
+    ok( until_second( $errors, 90 ) < 0.5, '.. and the line is reached' );
 }
 
 foreach my $case ( [ 16, 5 ], [ 50, 12 ] ) {
@@ -193,8 +201,8 @@ ok( !defined $follow->{'state'}{'error'}, 'neither : nothing is playing' );
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,.,,,,,.,.,.,...,.,,,..,,,,,,.,.,,,,,,..,..,,...,...,,..,,,.,,,,,.,,,...,
-#SOR3EDV5FKVRKHTF2LKF27ON2LDGXX5UA4W7OGDKXVUJSEVMLV6ZRFDAYISA2TZDIQDISRTOGFDFC
-#\\\|UL52SSRD2J2HFIM4LIWFP2G4C3MXFSD4TEH7GX6H6BVIKWFI7KQ \ / AMOS7 \ YOURUM ::
-#\[7]JUOKRY7EK3V6PXQJWNK6CXANHT2MEN4NO2OXRQXWTMLDN3RKS2AA 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,..,,,,,,..,,,.,.,.,.,.,,..,...,..,,...,...,.,.,,..,,,,,.,,,,..,
+#E5VPWMKRI6PIA7Y4463H5IXCU3QBE4ERVKYN33WR7VQH3TPIN4Z75EW4NXUFR3Q3CL3L5YLDCUVUM
+#\\\|KG422B64GV7TGZ76ZZV7SU4KE6TQEONXCZ5DDTZWVXKIH5MMNTI \ / AMOS7 \ YOURUM ::
+#\[7]5KV7KNGVZ5CO5IZ5JGDDP6H254WPJVUOLHIJFPIDK4NXVPQBYSCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

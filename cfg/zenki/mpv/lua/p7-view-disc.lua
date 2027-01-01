@@ -30,14 +30,24 @@ local function beat_at(t)
     end
     return (lo - 1) * 16 + 16 * (t - T[lo]) / (T[hi] - T[lo])
 end
--- audio position moves in steps : run on between them
+-- the audio position moves in steps, with a sound server by 50 ms and more, back and
+-- forth. so the disc has its own clock : it runs on evenly, drawn slowly to the sound
+local own, own_wall = nil, nil
 local function now()
     local raw, wall = mp.get_property_number("audio-pts") or mp.get_property_number("time-pos"), mp.get_time()
-    if not raw then return nil end
+    if not raw then own = nil; return nil end
+    if mp.get_property_bool("pause") or mp.get_property_bool("paused-for-cache") then own = nil; return raw end
     if raw ~= last_raw then last_raw, last_wall = raw, wall end
-    if mp.get_property_bool("pause") or mp.get_property_bool("paused-for-cache") then return raw end
-    return raw + math.min(wall - last_wall, 0.1)
+    local speed = mp.get_property_number("speed") or 1
+    local heard = raw + math.min(wall - last_wall, 0.1) * speed
+    local passed = own and wall - own_wall or 0
+    own = own and own + passed * speed or heard
+    if math.abs(heard - own) > 0.3 then own = heard end   -- a jump, not roughness
+    own, own_wall = own + (heard - own) * (1 - math.exp(-passed / 1.5)), wall
+    return own
 end
+mp.register_event("seek", function() own, last_raw = nil, nil end)
+mp.register_event("playback-restart", function() own, last_raw = nil, nil end)
 local function level(b) return (tonumber(d.kick:sub(b + 1, b + 1)) or 0) / 9 end
 -- kicks up to a beat : the finding counts only beats that are really struck
 local struck = { [0] = 0 }

@@ -27,6 +27,15 @@ if ( $state->{'jumped'} and abs($error) <= $far ) {
     $state->{'lead'} = $lead < 0 ? 0 : $lead > 2 ? 2 : $lead;
 }
 
+## landed far beyond the line : what was learned is wrong, and each further ##
+## jump would miss by the same again                                        ##
+elsif ( $state->{'jumped'}
+    and $error < 0
+    and $now >= ( $state->{'hold'} // 0 ) ) {
+    delete $state->{'jumped'};
+    $state->{'lead'} = 0.1;
+}
+
 ## at the start of a line the sound has a break anyway : better a second ##
 ## small jump there than half a minute of echo                           ##
 $far = 0.12
@@ -95,8 +104,8 @@ return {
     'error' => $state->{'error'}
 };
 
-#,,,,,.,.,,.,,,.,,...,..,,,,,,.,.,,.,,.,.,.,.,..,,...,...,.,.,.,.,.,.,..,,,,.,
-#BEOAFW24U2VZIQPYB36LG4Y367U3MB3KZO3MX6HPXQICBRZ2AEI2VUVB6PB6DG66PO32RLBPRDRG4
-#\\\|V2DGRUWB7ECCXKD7YMD4UGDXHVCE4PMH4UPEGORXAQZMFO4OXVF \ / AMOS7 \ YOURUM ::
-#\[7]IDCKMZUBGLKZ2NGPBN4CZEV2RTF4LXRECWCXGAKKZOOKSOW7TIAY 7  DATA SIGNATURE ::
+#,,,,,,..,..,,...,...,.,,,,..,,,.,,..,,..,.,,,..,,...,...,.,.,,..,,..,,..,,,.,
+#DPNLJASNVVZ6YQYGFNTMSWU7JWTIMRL2L6NRZG3RT3IUOKAHS2Y2ZQKY3JXP2YOZRDWNOVYTAX5NS
+#\\\|5ILWMBGGYCUAHCDO7RRCENM7477TLD5SV5XDPN6LAXGUOJMKKO6 \ / AMOS7 \ YOURUM ::
+#\[7]JV7PWQ6TDNIPJO4J7CKH6TOCEY3W7RXAFBQK5DAJOT2MMJ2K3CDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
