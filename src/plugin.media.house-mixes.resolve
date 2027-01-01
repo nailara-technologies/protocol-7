@@ -5,6 +5,8 @@
 
 my ( $url, $classification, $callback ) = @ARG;
 return FALSE if ref $callback ne qw| CODE |;
+return <[media.feed.read]>->( $classification->{'feed'}, $callback )
+    if defined $classification->{'feed'};
 
 my $api_url
     = $classification->{'kind'} eq qw| list |
@@ -49,8 +51,8 @@ if ( not defined $state
 
 return $state // $req_id;
 
-#,,,,,,.,,..,,,,,,,.,,..,,...,..,,.,,,...,...,..,,...,...,,,.,,,.,,,.,,,,,,,,,
-#F65YRIQAXFFOXIZLEH6X5ZTGYT3EKH24HXVT3HWJVDZKNBDVWLNO3IVERL7VWJOL77OOH6QHJWVUU
-#\\\|IBEEPDRBPJ2GNOXYNHFUPSCB5HRFZTTIK7AO53UZIWZV3ETZBNB \ / AMOS7 \ YOURUM ::
-#\[7]MQT55WBZ6XORZUQ2X7OIZPCPJW6CXNAHGCKJJ3K3JD475MVJAQDY 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,.,.,,..,,,,,.,,,...,,.,,,,,,,..,..,,...,...,.,.,,..,,,.,,,,,,,.,
+#5NYXTHIV7IQ7QWFZBPP5DQDXQT2UGHQOKVY6SDCGUFS5IH6J4WHLEX2FAK6BAJATNHSWZYZIASGXM
+#\\\|LTLI3ZMG3LSXPPFOH6XPBD6RZ25IYDKAVNARRVT2HNB4VX7U3NY \ / AMOS7 \ YOURUM ::
+#\[7]BGK6LI5V2TTR33OKBS7X62CDRMIF3QUEFLJMWGRC4ZTVIHUD4MCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

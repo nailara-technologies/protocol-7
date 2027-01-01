@@ -337,6 +337,36 @@ my $episode_553_page
 my $episode_553 = $code{'media.classify'}->($episode_553_page);
 my $matched;
 $code{'media.resolve'}->( $episode_553_page, sub { $matched = shift } );
+{
+    my $item = sub {
+        my ( $nr, $length ) = @ARG;
+        return
+              "<item><title>mix $nr</title>"
+            . "<link>https://media.example/mix-$nr</link>"
+            . "<guid>mix-$nr</guid><itunes:author>A &amp; B</itunes:author>"
+            . "<itunes:duration>$length</itunes:duration>"
+            . "<enclosure url=\"https://media.example/$nr.mp3\" length=\"0\""
+            . ' type="audio/mpeg" /></item>';
+    };
+    my $mixes
+        = $code{'media.feed.parse'}->( '<?xml version="1.0"?><rss '
+            . 'version="2.0" '
+            . 'xmlns:itunes="http://www.itunes'
+            . '.com/dtds/podcast-1.0.dtd"><cha'
+            . 'nnel><title>t</title>'
+            . $item->( 1, '75:31' )
+            . $item->( 2, '1:02:03' )
+            . $item->( 3, '90' )
+            . $item->( 4, '' )
+            . '</channel></rss>' );
+    ok( ref $mixes eq 'ARRAY'
+            && join( ' ', map { $ARG->{'length'} // '-' } $mixes->@* ) eq
+            '4531 3723 90 -',
+        'feed : lengths as m:ss, h:mm:ss and seconds'
+    );
+    ok( $mixes->[0]{'artist'} eq 'A & B', 'feed : the artist as plain text' );
+}
+
 ok( $requests[-1]{'url'} eq
         'https://www.jupiterbroadcasting.com/show/linux-unplugged/553.md'
         && $requests[-1]{'headers'}{'Accept'} eq 'text/markdown',
@@ -427,8 +457,8 @@ $code{'media.feed.read'} = $old_feed_read;
 say "media step 4 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,...,,.,,..,,,.,,,..,..,,,,,,,,,,.,.,,..,..,,...,...,...,,.,,.,,,,,,,,.,,
-#HUZC5EDJGXATVBFRFSROEM5YZMM3DQSDQTNGFTCJQJOCNKXRYQXSZKNG3HZD5IQPC4PL55O2A4AJU
-#\\\|XLSAW3LK774UQIZGUCADYTYPVL2U7AEI42FGUCF5HZEEZCDOPYN \ / AMOS7 \ YOURUM ::
-#\[7]FNYPJK22OPCCEVQXRP6KEDMOHIUWVC5UXQNOG4PARTAFN4GXNCBA 7  DATA SIGNATURE ::
+#,,..,,,.,..,,..,,...,,.,,.,.,,.,,,,.,,,,,...,..,,...,...,...,...,,,.,,..,,.,,
+#U4HKHS5KX5EN37645U2NYZOIOEFPN3Y35F4AWCVAIOQ5PDMFKNZ7C5XSPZ27GMONCSRUJZZ5D4I6A
+#\\\|2IOPNGVPBYJTRKWVDHPRGE76HJQ3UQRG75G7XS5VFCG4YEXNH7D \ / AMOS7 \ YOURUM ::
+#\[7]O66RPXU4TTFXOO3CQSYQV6OVXOKPYTQHDVDZKZVCKHSODQ5A4QDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

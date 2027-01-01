@@ -22,8 +22,8 @@ if (    $classification->{'kind'} eq qw| list |
 
 my $length;
 if ( defined $entry->{'length'} and not ref $entry->{'length'} ) {
-    if ( $entry->{'length'} =~ m{^(\d+):([0-5]\d)$} ) {
-        $length = $1 * 60 + $2;
+    if ( $entry->{'length'} =~ m{^(?:(\d+):(?=\d\d:))?(\d+):([0-5]\d)$} ) {
+        $length = ( $1 // 0 ) * 3600 + $2 * 60 + $3;
     } elsif ( $classification->{'kind'} ne qw| list | ) {
         return { 'error' => 'invalid house-mixes duration' };
     }
@@ -42,8 +42,8 @@ return {
     'live'      => qw| none |
 };
 
-#,,.,,,,.,,,.,,..,,..,.,,,.,.,.,.,,.,,,,,,.,,,..,,...,...,..,,.,.,,,,,,.,,,,.,
-#753YHPBDXBO46N734R3QK27T6WQX3WJ3OVXBBM37QIIFCQGSVIGTDHW64WEDNN5UYLMX4UPRES5D2
-#\\\|GUG7SD4L2D2J6A26AS2S2R5IH6IZRQJIMO6IRB6ALJ7OJ7JYA2C \ / AMOS7 \ YOURUM ::
-#\[7]J7G64SWGFJAO32S7PV3CFR5TNLPPMHJFKIDVQ52HRBVUGXEDFOBQ 7  DATA SIGNATURE ::
+#,,..,,..,,,,,,..,,,,,,..,,,.,.,,,,..,...,,..,..,,...,..,,.,,,,,,,.,.,.,,,,.,,
+#YXMIRG7DOXEAE6XALKBFU2UR2O5CIXCFPPLHBMDNL2HBILP2BQQJSWYQ4QW43UDWWLAH3BQDU7UOU
+#\\\|LCJN4SJXGCT3LTAWCMNYGXY2JQ32MQCDH7UDJV5HDZNYAF3Z4LV \ / AMOS7 \ YOURUM ::
+#\[7]RNBYLWDQU3D6L7UA4W3VNHYE5ZLDSUB22AIPECI5QSQOK7BBTKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

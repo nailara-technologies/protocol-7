@@ -112,12 +112,36 @@ ok( !defined $code{'media.classify'}
         ->( 'https://www.house-mix' . 'es.com/genres/ambient' )
         && !
         defined $code{'media.classify'}
-        ->( 'https://www.house-m' . 'ixes.com/mixes/nova' )
+        ->( 'https://www.house-m' . 'ixes.com/mixes/nova/two' )
         && !
         defined $code{'media.classify'}
-        ->( 'https://example.c' . 'om/nova/deep-orbit' ),
+        ->( 'https://example.c' . 'om/nova/deep-orbit' )
+        && !
+        defined $code{'media.classify'}
+        ->( 'https://example.c' . 'om/mixes/goa-trance' ),
     'classify : reserved paths and other hosts are not artists'
 );
+my $genre = $code{'media.classify'}
+    ->( 'https://www.house-m' . 'ixes.com/mixes/Goa-Trance' );
+ok( $genre->{'kind'} eq 'list'
+        && $genre->{'feed'} eq 'https://www.house-mixes.c'
+        . 'om/feeds/genre/goa-trance',
+    'classify : a genre page is read as its feed'
+);
+ok( $code{'media.classify'}->( $genre->{'feed'} )->{'site'} eq 'house-mixes',
+    'classify : and so is the feed address'
+);
+
+foreach
+    my $case ( [ '59:30', 3570 ], [ '75:31', 4531 ], [ '2:03:04', 7384 ] ) {
+    my $mix = $code{'plugin.media.house-mixes.result'}->(
+        { 'length' => $case->[0], 'mp3Url' => 'https://media.example/a.mp3' },
+        $classification
+    );
+    ok( ( $mix->{'length'} // 0 ) == $case->[1],
+        "result : a mix of $case->[0]"
+    );
+}
 
 $ENV{'HTTPS_PROXY'} = 'http://hostile.invalid:8080';
 my $result;
@@ -296,8 +320,8 @@ ok( $reply->{'url'} eq $sample->{'mp3Url'},
 say "media plugins : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,.,,,,,,,..,,,,,,,..,,,,,.,.,,,,,,.,,..,,...,...,.,,,,,.,.,,,.,,,.,,,
-#XJ25OK6RLSWWMCLM73F3PIDBN4LUXTTQBC4TC2DIUWEWZ2HYN6V6D5D654REMVHNSN5CSA3VEXMXC
-#\\\|T44DYBIHV4NU5HTUUT4BGG5ZV32KGCJBURTKG6LNWAYSVGLASQF \ / AMOS7 \ YOURUM ::
-#\[7]EKZBGCRN3XBPZFYBOPM24FM7ZKWBEK5EUY3MQXJEMCEPLWF42GDI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,..,,...,,..,.,.,..,,..,,...,.,,,..,,...,...,..,,,..,,..,.,,,,,,,
+#LXLV6O3MMZNC5AJRN7QM7E2PILTCPRIGCDGSGHSY2P4W32YFNGIQUJ4ZYFRNGK3O2DQC5M77GI7HA
+#\\\|PB6UFRWIDN7UXETIJUR4LMEEAPMZCA57NSHQRHARCB65XB2BST2 \ / AMOS7 \ YOURUM ::
+#\[7]DRHMMJVPKV7ELEQ6MC2FSDHLC2RINEXJ5FZGBZO5MF7LYS3LDICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
