@@ -65,7 +65,7 @@ if ( defined $override ) {
     }
 }
 
-##[ CONFIGURED ROUTING MODE \ BARE-NAME TARGETS ONLY ]########################
+##[ CONFIGURED ROUTING MODE ]#################################################
 
 if ( not defined $mode and not defined $target_subname ) {
     if ( defined <v7-zenki.start_setup.zenki.config>
@@ -79,6 +79,17 @@ if ( not defined $mode and not defined $target_subname ) {
         ## cube-side mirror [ pushed by 'v7-zenki' on zenka start-up ] ##
         $mode = <cube.zenki.routing_mode>->{$target_name};
     }
+}
+
+## a subname has a mode only when one was declared for just that subname : ##
+## the mode of the bare name never widens 'name[subname]' to several       ##
+if (    not defined $mode
+    and defined $target_subname
+    and defined <cube.zenki.routing_mode> ) {
+    $mode = <cube.zenki.routing_mode>->{
+        sprintf qw| %s[%s] |,
+        $target_name, $target_subname
+    };
 }
 
 $mode //= qw| contact-oldest |;    ## safe default when not declared ##
@@ -125,8 +136,8 @@ map { $data{'session'}{$ARG}{'last_contacted'} = <[base.ntime]> }
 
 return @resolved;
 
-#,,,.,,,.,,,,,,,.,...,.,,,,,.,.,.,...,,,.,..,,..,,...,...,...,,.,,..,,...,,,,,
-#QW7T4ZKWY2FVPZFAE3RR3OVJBIQR63UGM3XKIMVF73MBULT5ABJAZNOUAVM2SVS4QL2WUMJ3ZERAO
-#\\\|SRCWMMKIH76ZD2OWXLP2TKS7XHJC43LARJO4CRX4JYMXJOS3OC6 \ / AMOS7 \ YOURUM ::
-#\[7]HXGAQUCP4H7FVQ27FCFZ2C6KJFPNNPTBI36FAT5JJRD6GTISXQBA 7  DATA SIGNATURE ::
+#,,.,,.,.,...,.,,,.,,,...,,..,..,,,,,,,.,,.,.,..,,...,..,,,..,,.,,..,,.,.,.,.,
+#GZ3DZS4CRBRIKNF6LFPZMDFOJAT6N22CT2WUINTO2Z6GRA57EANPXNP2QRUFUOJAD7HNMENYCZZN2
+#\\\|MJUUBPM2BQTBNELUL7U6T45LMO7OJPARLWO3IWC4736HBSYV44R \ / AMOS7 \ YOURUM ::
+#\[7]HTUIFDQVAOIWDQFMEFRNQ27MIMRLXECAUWYGPSSBAWGU5XX5V2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

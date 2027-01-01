@@ -2,7 +2,7 @@
 
 # name  = cube.cmd.set-routing-mode
 # descr = cube-side routing_mode mirror [ pushed by v7 ]
-# param = <zenka-name> [ routing_mode | blank ]
+# param = <zenka-name>[[subname]] [ routing_mode | blank ]
 # note  = no mode given : reset to default [ contact-oldest ]
 
 my $args = $call->{'args'} // '';
@@ -10,9 +10,15 @@ my ( $zenka_name, $mode ) = split( m| +|, $args, 2 );
 
 return {
     'mode' => qw| false |,
-    'data' => 'expected <zenka-name> [routing-mode]'
+    'data' => 'expected <zenka-name>[[subname]] [routing-mode]'
     }
-    if not length $zenka_name;
+    if not length( $zenka_name // '' );
+
+return {
+    'mode' => qw| false |,
+    'data' => sprintf( "not a valid target name '%s'", $zenka_name )
+    }
+    if $zenka_name !~ m|^[^\[\]]+(\[[^\[\]]+\])?$|;
 
 <cube.zenki.routing_mode> //= {};
 
@@ -44,8 +50,8 @@ return {
         sprintf( "routing_mode for '%s' set to '%s'", $zenka_name, $mode )
 };
 
-#,,,,,,.,,.,,,...,..,,..,,.,.,,.,,..,,.,,,...,..,,...,..,,.,.,,,,,,,,,...,.,.,
-#K3AJLAFAXR5TDZAFK7NXVQPZNYLNG6E7XER4UAS7R6JBXKEPCLD2JDY4B6QXJ2DDVFWSMMHNWFN4S
-#\\\|WMAWGWFSUI57FHM7AQSGLJ66SABATLW2YLNCPA3LSZUXQHEHABK \ / AMOS7 \ YOURUM ::
-#\[7]6PRSJU6QN5BCTSRHNBT6KWQBPADYZQSQ2BKKE5TWHISXGZRP2WAI 7  DATA SIGNATURE ::
+#,,..,...,..,,..,,.,.,.,,,..,,,,,,,.,,,.,,,,,,..,,...,...,...,..,,.,,,.,.,.,.,
+#KHMELL2VUMCNOXWJP4YZANYHOHLYDJHFGFTYCBRIYCJDY2T276ETBM4EUX43VPD6ARP2PLTR3MD3K
+#\\\|NQYPDH5XM377SLNOBGKZRV6Y4RPP53GGJTGGAL2S7DSOQ6UVS52 \ / AMOS7 \ YOURUM ::
+#\[7]4OWJERKB76NA7JCTKZ7EVOQBN5DRARZCMQVBXWHJH55VEUYD6KDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
