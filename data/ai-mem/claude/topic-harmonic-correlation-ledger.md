@@ -421,6 +421,43 @@ happen via the actual `bin/dev/num-rol` tool rather than just stated.
   digit-set match. The original doc's 3-column stop was the actual
   boundary, not an arbitrary truncation.
 
+## the mirror row of `/ 0.7` -- STRONG, whole row checked [ 2027-01-01 ]
+
+why `/ 0.7` gives `329670` [ user's example, from the description document ].
+`k/13` as six digits is `k * 76923 = k * 7 * 10989`, so `/ 7` leaves
+`k * 10989`, and read backwards that is `(10 - k) * 10989` for k = 1 .. 9 :
+
+    k  digits  / 7    backwards        k  digits  / 7    backwards
+    1  076923  10989  98901 = row 9    6  461538  65934  43956 = row 4
+    2  153846  21978  87912 = row 8    7  538461  76923  32967 = row 3
+    3  230769  32967  76923 = row 7    8  615384  87912  21978 = row 2
+    4  307692  43956  65934 = row 6    9  692307  98901  10989 = row 1
+    5  384615  54945  54945 = itself
+
+- complementing pairs that add up to 10, beside those of the remainders
+  that add up to 13. 384615 [ TRUE ] is the fixed point
+- with all six digits `230769 / 0.7 = 329670` is `076923` backwards, the
+  leading zero included. only k = 3 does that : `10 - k` has to be 7
+- its partner k = 7 gives the same ring forwards : `538461 / 0.7 = 769230`
+- this restates the entry `329670 = 230769 "REVERSED"` under
+  REJECTED-ON-CHECK : as a reversal of the literal string it stays wrong, as
+  a reversal of the ring [ `076923`, of which `230769` is a rotation ] the
+  original wording is right
+- from k = 10 on a carry breaks the mirror
+
+## sums of two FALSE remainders -- STRONG, counted [ 2027-01-01 ]
+
+of the 36 ordered pairs of { 1 3 4 9 10 12 } : 18 sums are TRUE, 6 divide
+evenly [ TRUE too, the pairs 1+12 3+10 4+9 ], 12 stay FALSE. so FALSE + FALSE
+is TRUE in two of three cases, and always when a number is added to itself
+[ doubling ]. no fixed step switches : `53 + 4 = 57` turns TRUE, `49 + 4 = 53`
+stays FALSE. in binary a 0 bit appended is a doubling : it flips the state of
+every number not divisible by 13, an even count of them restores it, so
+shifts by 4 or 8 bits never change it. user's observation beside it : many
+numbers are made of two complementing ones, like separator bits between
+segments. numbers in use : library limit 57 [ TRUE ], 53 = 57 - 4 FALSE,
+origin of the 53 not known.
+
 ## design proposal grown from this ledger
 
 `data/md/design/CROSS-READOUT-RING-KEY-ADDRESSING.md` — a speculative,
@@ -505,8 +542,8 @@ not a usable review-priority signal.
   rank-correlate felt strength with chain depth, far less chance-prone than
   a binary match ; needs a quiet harmony mode that prints the depth.
 
-#,,,,,,..,..,,,,.,,,,,,..,.,,,,,.,.,,,..,,...,.,.,...,...,,.,,.,,,,,,,.,.,,,,,
-#CAXJXIWQSPHLVUWT7ABBKXAG4ATIMO5BGLIZLQUEGXGPMXKN3QMPOYLXLEJABSPPSYRNQQCSY7LTK
-#\\\|LESEHKKN6M7CBFADJ4LS67GU5PWOHANK57XEM44WLLCZYNV3WSB \ / AMOS7 \ YOURUM ::
-#\[7]JEZ2QHLDKBKLHV5D4GWDRINOYOF2H5RSRGCA72GDF4WI3ZSRC4DI 7  DATA SIGNATURE ::
+#,,,.,...,,.,,...,.,.,...,,.,,...,,,,,.,,,,.,,.,.,...,...,,..,.,,,.,.,,.,,,,,,
+#D27RNI7ZSO66KLE6PCGL2UNG4B6GVTSBTTCGTSM2724NU54IMRXXUPPOSUXK4XS7C5SSEPLYSSS5G
+#\\\|YVU3KZNXYW367HHHFSKO5TQQYRQ6QQTGRZJNQEQMX6RUM3N4UAR \ / AMOS7 \ YOURUM ::
+#\[7]NK7H2CN3FQ2D6SHBVGELESQF2IL3CORCWCCGF52DXST72L2Y76CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
