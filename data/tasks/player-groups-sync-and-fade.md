@@ -219,7 +219,7 @@ media lie `<name>.disc` [ beats, kicks, silences, colours, read as text ] and
 
   . tried in the zenka : disc and a sound player in one group, cursor keys and
     space in the disc move both
-  . nothing beside the media : `audio.disc <path>` makes both from the beat
+  . nothing beside the media : `audio.mix-disc <path>` makes both from the beat
     course, a few seconds once the mix was measured. they stay in
     `/var/protocol-7/audio/disc/<version>/` by the checksum of the mix. the
     audio zenka has to be able to read the mix, `/var/protocol-7/audio/mixes/`
@@ -239,8 +239,8 @@ media lie `<name>.disc` [ beats, kicks, silences, colours, read as text ] and
   . a player fades to its start volume once : one that shall be silent gets its
     volume after the file runs
 
-#,,..,,..,.,.,.,,,,,,,..,,..,,,..,..,,...,,.,,..,,...,...,,.,,,,,,.,,,,,,,..,,
-#VFINMWUEJ2Z6WHZ53WNB7MVMPRWONV2J5VLHEIUHHUXBJVWSNEB42IIRO7DB6AK7FGUW4NZFOC4XW
-#\\\|KQAKQVORNQ5KBXFEXXITZ4LNV4YBLWPY4QZOBHILD47Y5XM2L4B \ / AMOS7 \ YOURUM ::
-#\[7]AX2DZ25X4WDD46LX72NZ4SZGE6JFL4QRRBB2FWNS3IAFFPQGV2AQ 7  DATA SIGNATURE ::
+#,,..,.,,,...,,.,,.,.,,,,,...,..,,.,,,,..,,,,,..,,...,..,,...,...,,..,...,..,,
+#BQT6LW7K2VRBVTG4RDP7NV3EURJMGFBJ5VYPYOBS2LKNGW27CMMO5P7BATHEJPDTHUP6DALJMR5AW
+#\\\|4IZHJISPNNAL76RIEJ7KDYOITPLPDO67QGZHWMDBIQK4UC7JQEP \ / AMOS7 \ YOURUM ::
+#\[7]U52A44QHGGPJ5JRD7AYXA4VYMJKORTVOCMOCHGUMG4FL6Z27PIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

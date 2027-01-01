@@ -103,7 +103,7 @@ $reply = $view->( "disc $without", 2 );
 ok( $reply->{'mode'} eq 'deferred' && !@sent && @asked == 1,
     'no data : asked for, nothing is played yet'
 );
-ok( $asked[0]{'command'} eq 'audio.disc'
+ok( $asked[0]{'command'} eq 'audio.mix-disc'
         && $asked[0]{'call_args'}{'args'} eq $without,
     'the audio zenka gets the path of the media'
 );
@@ -148,8 +148,8 @@ ok( $reply->{'mode'} eq 'false', 'audio zenka out of reach : said so' );
 say "mpv view : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,..,,..,,.,.,,..,,..,.,.,...,,..,,..,.,,,..,,...,...,.,.,,,.,,,.,,,.,...,
-#GKPRYFWIIB4TLSKPW2ICXWTC37NG6W4M5JIZHS5OZVI2YBIT7IJCK2WNDQQHWXLCV74ABY75PYDXS
-#\\\|BEYUTZWTPHX4Z6NL2PUSS24RB3CTOERSXQQLUE4PIIX5BKE25JH \ / AMOS7 \ YOURUM ::
-#\[7]CCUAOATFMLZEAQYUWQ7ESFMDSYFAKBORQNQTGARLOA6CALKYTWDQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,.,.,,.,,,.,,..,,.,.,...,..,,,,,,..,,...,...,,.,,..,,.,.,..,,..,,
+#5PPVOWZSB5GBTVM6ZVAPKGRY7FSDUB6S7U5ZAXJKZQ6XVSK44AEWKQB4EORGGJS2IRWNNCXUPULYE
+#\\\|44SMMZJMZOHZSQ2FSHDC6W5H7UPU3XSVXRC35N7CRZZQ3W2NHW7 \ / AMOS7 \ YOURUM ::
+#\[7]4ZLAONUOUIYDIS5P2URJGQ4P5NKCU4HCRT46NL6HOBDNTU7ALODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -261,8 +261,8 @@ local function unbind()
 end
 -- , earlier   . later : the sound may reach the ear after mpv sent it
 local function move(ms) opt.shift = opt.shift + ms; mp.osd_message(string.format("light %+d ms", opt.shift), 1.5) end
-key(",", "light-earlier", function() move(-20) end, { repeatable = true })
-key(".", "light-later", function() move(20) end, { repeatable = true })
+key(",", "light-earlier", function() move(-10) end, { repeatable = true })
+key(".", "light-later", function() move(10) end, { repeatable = true })
 key("d", "dj-view", function()
     opt.dj = not opt.dj
     mp.osd_message(opt.dj and "dj view : the way ahead shows breaks and returns" or "dj view off", 1.5)
