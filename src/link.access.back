@@ -42,10 +42,19 @@ foreach my $name ( keys %wanted ) {
 }
 <[base.parser.access_conf]> if $changed;
 
+## commands of others go on to our cube only when its session is marked, as ##
+## the zenki with children do it                                            ##
+if (%wanted) {
+    my $sessions = $data{'user'}{'cube'} && $data{'user'}{'cube'}{'session'};
+    $data{'session'}{$ARG}{'authenticated'} = qw| yes |
+        foreach grep { exists $data{'session'}{$ARG} }
+        keys %{ $sessions // {} };
+}
+
 return scalar keys %wanted;
 
-#,,,.,,,,,,,,,..,,..,,,,,,,,.,...,.,.,.,,,,,,,..,,...,...,.,.,...,,,,,.,.,,,.,
-#NWD2G2YPTOTBWZJOJUBSKYN4KZORJYWGCPI5AWBNNTRTEZVZV7FDWUQE6CZ776ASDHW3GS4ESKL6U
-#\\\|UIG4U2GXIFENFL7WJY3AP46TIRIC3GFDT56U66FMRXFAENWY5JL \ / AMOS7 \ YOURUM ::
-#\[7]6TJV6BOZ2XP745RFQDEELDNMCZE2XLTUQRS742PWCU4GYCWNQSBQ 7  DATA SIGNATURE ::
+#,,,,,...,,.,,,,.,,,.,.,.,,.,,,,.,..,,,.,,,..,..,,...,...,..,,,.,,,,.,.,,,..,,
+#IN5XDUSNXGF3IMJX6G3F6ZEI52JMSRKTQYRMUXYYEODZUBW5BPQBVDHVZ3NH24TTZEFG64II5MZTW
+#\\\|4BOY3T2CUO432OOPP562BIRTJINRPLTV2BY63B7ORXAXHQ4SJFO \ / AMOS7 \ YOURUM ::
+#\[7]BFXWTBWVIFKNKYYLDTWBS5L6V55EO5ER7Q453G24VVSIFZKSOOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

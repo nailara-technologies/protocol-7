@@ -642,10 +642,15 @@ $code{'base.parser.access_conf'} = sub { $parsed++ };
         my ( $name, @roles ) = @ARG;
         return { 'name' => $name, 'fields' => { 'roles' => [@roles] } };
     };
+    local $data{'user'}{'cube'}    = { 'session' => { 4711 => TRUE } };
+    local $data{'session'}{'4711'} = { 'user'    => 'cube' };
     my $back = $code{'link.access.back'};
     $back->( [ $record->( 'host-b', 'link', 'input' ) ] );
     ok( !exists $usr->{'host-b'} && !$parsed,
         'way back : a plain link gets nothing'
+    );
+    ok( !$data{'session'}{'4711'}{'authenticated'},
+        'way back : .. and our cube is not opened for it'
     );
     $back->(
         [   map { $record->( $ARG, 'link', 'follow' ) }
@@ -656,6 +661,9 @@ $code{'base.parser.access_conf'} = sub { $parsed++ };
             'cube.mpv.follow-time cube.mpv[audio-0].follow-time'
             && $parsed == 1,
         'way back : the role opens its list, no more'
+    );
+    ok( ( $data{'session'}{'4711'}{'authenticated'} // '' ) eq 'yes',
+        'way back : our cube takes what is let through'
     );
     ok( $usr->{'cube'} eq 'heart' && $usr->{'host-own'} eq 'heart',
         'way back : own cube and configured lists stay as they are'
@@ -1536,8 +1544,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,.,.,,,,,.,.,.,.,.,.,.,.,,,,,.,,,,..,,.,,..,,...,...,,.,,.,.,,..,..,,..,,
-#6MGSYFOARHPIUUTVD4U5K2RQFTVWSOTSLFTTWB7ROLEP3HWW7G4FWKHEUP5ML5XM4HQY242HYMHCS
-#\\\|QIYWX64PZRIAHGWNSURQHHM4D3SGFH6SZDD7GQ3HXURJBCTNQK4 \ / AMOS7 \ YOURUM ::
-#\[7]JEQCHPTSVHJV3C3BO2ARBPX5LFJ4OIO22LZSQASU7YBSQ6HETIDQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,,,,.,.,..,,,,,,.,.,..,,,..,,,.,..,,...,...,...,.,,,,.,,...,.,.,
+#YUPSOKERVIL6JVJ2DTTSRTQDLMO43TE3GKPISUHICWHE4WNR3BC5NZPYZ4C4B3XWYOD2BDK6UWUYK
+#\\\|UXLFXC5ROQ6I6ZUC7JFF76DVTU2MKQIRR6UBBBKZSE2CE7RQ22J \ / AMOS7 \ YOURUM ::
+#\[7]HLAZFQUYETHI6BIBYCX2BUUJQ7DLN4B43CGDJ2D3WVTIATAHOCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
