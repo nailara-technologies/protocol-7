@@ -29,7 +29,8 @@ in the living room or similar.
   solid part only, then try on kitten clips. cv2.phaseCorrelate changed its input array : pass copies
 
 - what Taeki learned over the years of feeding + filming, the best last known state to start from again :
-  - food : later peanuts and cashews only, shredded to smaller pieces
+  - food : later peanuts and cashews only, shredded to smaller pieces so that a parent feeds an entire row of begging young ones
+    faster [ worked very well ]
   - feet : a hemp string where they land, so that no foot gets caught between the sticks
   - staging area : branches made for bird cages, installed close by in a few places, so that birds wait there for their turn
     instead of fighting over the feeder or crowding the neighbours' balcony
@@ -69,12 +70,25 @@ in the living room or similar.
   - night mode [ Taeki ] : two cat eyes flare up in the infrared view. two bright dots side by side, blinking \ moving together, are a
     cheap first detector, only then wake the large one
 
+- the test video shows a young, still fluffy sparrow [ confirmed by Taeki : 410.7 s, clip-3-12.7s.png ], begging went on a lot.
+  questions for a bird set : young or grown up, begging, feeding, who feeds whom
+- best frames of a clip, trial ~/.n/test-media/clip_best.py : 48 s in 43 s on the cpu, six good pictures, hidden heads still win
+
 **Why:** a fixed camera, rare short visits, long empty time : the same problem as the kitten streams, and useful to many.
 **How to apply:** keep the chain species neutral [ detector class, close share, wording as config ], test it on this video.
 See [[kitten-auto-grab-pipeline]].
 
-#,,.,,,.,,,,.,..,,.,,,.,.,,.,,..,,..,,.,.,...,..,,...,...,.,,,...,.,,,..,,..,,
-#RZCDPIQHOLKEPWQSXQ5H7Y3ETYUFFMRDTHWAGRJ5X36P242CQXIDQBPEYWAO4Z7UZ6JODHC2JBE4I
-#\\\|MV3OTZBOYLB3XGD56VILZZ4D5PVQBLTEFR7YXNMNW6IY224POHM \ / AMOS7 \ YOURUM ::
-#\[7]KSNZBXFWTTFSAVJT6PWY5SP2KHZQV7UHOLLQ3SALENBIDAJT5YBA 7  DATA SIGNATURE ::
+## morning by the first chirp [ Taeki, 2026-12-31 ]
+
+- a chirp wakes the camera for visual confirmation, sound alone decides nothing. stages : microphone, camera, detection, vision model. a motion sensor beside it for quiet visitors
+- first chirp of the day, counted only near dawn : balcony \ veranda leds fade in slowly [ minutes, dim amber, pointing down ], the water pump of the bird bath starts, a small lamp at the desk
+- pump off while the birds sleep, the water itself stays available all night. never without water, not in frost
+- feeder and water need no recognition to be allowed, limits protect the birds : refill by weight, small portions, entrance hole size keeps larger birds out
+- the crest of a blue tit is the feedback : up = too fast or disturbing, flat = fine
+- the autofocus clip `birds.backround_focus.001.webm` shows the bird house on the chestnut where the blue tit and the great tits lived : a blurred bird does not make a clip worthless, originals stay
+
+#,,,.,,.,,,,,,.,.,..,,,.,,,,.,...,,,,,,,,,,..,..,,...,...,,,.,.,,,.,.,...,,,,,
+#BXRZG7FEQZLCQ7SDJFA4X6EGZZIHHZ4AFQ4BYTTWMYYEP2BS4YMOSHWOEQ5OB7SFHTW5KN5HF2KZM
+#\\\|AHN6OPE4IFI3VKUZPETAJRWVL4LOKCVXFBHK3APVWO35NKULBJP \ / AMOS7 \ YOURUM ::
+#\[7]QYDVXOR6SMWOTWMDKE6KVL6YI5FXMOUHALDX25JPXLMR5ZE6MMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

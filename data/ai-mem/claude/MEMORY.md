@@ -113,6 +113,12 @@ of their section, never below the signature. handovers and finished work belong 
 - [use-window-tokens-before-reset](feedback-use-window-tokens-before-reset.md) — near the weekly reset unused 5h capacity is lost : fill the current window ..
 
 ## IN PROGRESS
+- [prepared-messages](project-2027-01-01-prepared-messages.md) — idea : one tap sends an intention with live data, own sentences as templates, mixed language input
+- [presence-modes-storage](project-2027-01-01-presence-modes-storage.md) — ideas : latency layers, holder rhythm, hot route segments, presence modes for n7fs
+- [contribution-value-ideas](project-2027-01-01-contribution-value-ideas.md) — ideas : loves_it tree, need, alternates, contextual NRD ; input for the resource accounting design
+- [session-seed-chain](project-2026-12-31-session-seed-chain.md) — design : each encrypted session derives the next seed from its own history ; exact division by 13
+- [situation-handshake](project-2026-12-31-situation-handshake.md) — idea : coordinate by see \ plan \ options on a shared grid, situation as authorization
+- [render-origin-record](project-2026-12-31-render-origin-record.md) — design : renders reference their originals with roles, refresh by the same \ similar angles of one sweetie
 - [garden-birds-moments](project-2026-12-31-garden-birds-moments.md) — idea : the kitten moment chain for garden birds -> picture frame ; surviving test video
 - [data-order-redundancy-first](project-2026-12-30-data-order-redundancy-first.md) — Taeki : redundancy first, then index + categories, then contextual n7fs trees
 - [oracle-pattern-engine](project-2026-12-30-oracle-pattern-engine.md) — idea : pattern engine + model as intuition [ context = magnet ] + harmonic visualizer
@@ -162,8 +168,8 @@ of their section, never below the signature. handovers and finished work belong 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,...,,.,,,..,,,,,,,.,.,,,,..,.,.,,,,,,,.,..,,...,...,...,..,,.,,,,.,,,.,,
-#7TSXFVFLAX3BMJKY7SICFUFSO4L6FZKUKUU4IDH4GIEW25ZW2EL55L6V7DABXYINFUJQZHAWZLQLW
-#\\\|TK46TLKTZUNBXAZAZYMTCM76IANRH6GQW2C2F53RMKTQIVN6ULW \ / AMOS7 \ YOURUM ::
-#\[7]PAHLK6YUXGPAJGATAXWVMYT2IGAPK5RBYAOYKMQLNOZC6Z4EWICI 7  DATA SIGNATURE ::
+#,,..,...,,..,..,,,,,,,,,,,,.,,.,,.,.,,.,,...,..,,...,...,...,...,,,.,.,.,...,
+#V63W2CNNSJN7LEO4AFID324RNCBODYASCGXEGTMKACKPHAZZS5AJKYGMIMQAVEQYY4E3HUHM5XMME
+#\\\|UVENOP5OGISIIBSQTLRY2HAR4WUVI2T37ARF2OYWDSVZUKD22WG \ / AMOS7 \ YOURUM ::
+#\[7]4563Z7HAJPCBICFLOSOLLY76W4ZEZU2BAWK2W3SFBX2M63CWHSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
