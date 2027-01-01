@@ -495,6 +495,25 @@ checked, with 'clean' read as 'divides evenly by 13' :
 - of the 16 values 13 are needed, three are left over
 - not claimed : that the 4 bits of the old notes were meant this way
 
+## the 1 at the seam -- arithmetic STRONG, the reading is the user's [ 2027-01-01 ]
+
+reading [ user ] : **the +1 usually means 'is a group, seen as one'**.
+
+- 56 + 1 : `1/7 = 14/98`, so its pairs double, 14 28 56 112 .. the 112 does
+  not fit a pair, its hundred moves on as one : 56 + 1 = 57, `14 28 57`. a
+  carry is the reading word for word
+- 13 + 1 : 14 leaves 1 by 13, the count starts again one level up. compare
+  '14 is the container of 13' in EPOCH-CHECKSUM-EXCLUSION-ADDRESSING
+- 57 = 7 * 8 + 1 = 49 + 7 + 1, `111` in base 7 : one group of groups, one
+  group, one unit. 56 is the full page
+- 77 - 1 : `77 * 999 = 77000 - 77 = 076 923`, the same seam from the other
+  side, a one borrowed back from the group and spent as units
+- 7 * 2 = 14 leaves 1 : by 13 dividing by 7 is doubling. 14 28 56 112 leave
+  1 2 4 8. this is why `/ 0.7` and an appended 0 bit both switch TRUE and
+  FALSE, the 10 in 0.7 only moves the ring one digit
+- where the reading does not fit as it is : the + 1 of `1001 = 1000 + 1` is
+  the plain unit, there the 1000 is the group seen as one
+
 ## design proposal grown from this ledger
 
 `data/md/design/CROSS-READOUT-RING-KEY-ADDRESSING.md` — a speculative,
@@ -579,8 +598,8 @@ not a usable review-priority signal.
   rank-correlate felt strength with chain depth, far less chance-prone than
   a binary match ; needs a quiet harmony mode that prints the depth.
 
-#,,.,,..,,..,,..,,..,,,..,.,,,..,,,,.,.,,,.,,,.,.,...,...,,..,,..,.,,,,.,,..,,
-#KFT3ZXXYEQG3GFFXXLHT6CXTZVFRGINPADJVE2OX5Z5CRU5M4RLDAVJZZ2PTAUXPUOPUAPQJT72R2
-#\\\|Y5WDQGYJ6IOHO2XANTZQSPEGPWYIIB2WKBCFEGFU5SFS3EOT5HP \ / AMOS7 \ YOURUM ::
-#\[7]KDYISI2FKGKHAWMDZZVCMHKUMLC37WIQUWVPCR57WTXYRAONWGAA 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,,,,,,..,,.,,...,,.,,.,.,.,.,..,,.,.,...,...,.,,,.,.,,,.,...,,,.,
+#5V4HYGGT3VZXS7PZYXITWXRXKJOKLZ37QREU2OQXBJNEEQCDWDLSOTUNF6YVZRPASPBTP46EDSWTC
+#\\\|MWUFXFPZPPOJPRM2V3NGCC2YOUMNRUKUFXQFBLOSKMFJJMJH5TP \ / AMOS7 \ YOURUM ::
+#\[7]JI4KWCZNV2B6VNS6IBL4YGKVFZGR2MDSUSR3OO6BBIE6K54E2ACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
