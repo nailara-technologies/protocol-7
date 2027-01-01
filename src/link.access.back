@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = link.access.back
+# descr = what a linked host may send back over our link
+# param = <records> [ link.records.list ] -> number of links with a grant
+# note  = a link is dialed from here, but its session takes commands from
+#         both ends. without a grant the other host gets nothing. a role
+#         of the host record opens the list of that name, so the own
+#         record decides and no key of the other host is let in
+
+my $records = shift           // [];
+my $lists   = <link.cfg.back> // {};
+my $granted = <link.access.granted> //= {};
+my %wanted;
+
+foreach my $record ( $records->@* ) {
+    my ( $name, $fields ) = $record->@{qw| name fields |};
+
+    ## a link called like our own cube would change what the cube may ##
+    next if $name eq qw| cube | or $name eq qw| * |;
+    my @commands = map { split ' ', $lists->{$ARG} // '' }
+        ref $fields->{'roles'} eq qw| ARRAY | ? $fields->{'roles'}->@* : ();
+    $wanted{$name} = join ' ', @commands if @commands;
+}
+
+my $changed = FALSE;
+foreach my $name ( keys $granted->%* ) {
+    next if exists $wanted{$name};
+    delete <access.cmd.usr>->{$name};
+    delete $granted->{$name};
+    $changed = TRUE;
+}
+foreach my $name ( keys %wanted ) {
+    next if ( <access.cmd.usr>->{$name} // '' ) eq $wanted{$name};
+
+    ## a list from the configuration of the zenka stays as it is ##
+    next if exists <access.cmd.usr>->{$name} and not $granted->{$name};
+    <access.cmd.usr>->{$name} = $wanted{$name};
+    $granted->{$name} = TRUE;
+    $changed = TRUE;
+    <[base.logs]>->( 1, ': link %s : may send %s', $name, $wanted{$name} );
+}
+<[base.parser.access_conf]> if $changed;
+
+return scalar keys %wanted;
+
+#,,,.,,,,,,,,,..,,..,,,,,,,,.,...,.,.,.,,,,,,,..,,...,...,.,.,...,,,,,.,.,,,.,
+#NWD2G2YPTOTBWZJOJUBSKYN4KZORJYWGCPI5AWBNNTRTEZVZV7FDWUQE6CZ776ASDHW3GS4ESKL6U
+#\\\|UIG4U2GXIFENFL7WJY3AP46TIRIC3GFDT56U66FMRXFAENWY5JL \ / AMOS7 \ YOURUM ::
+#\[7]6TJV6BOZ2XP745RFQDEELDNMCZE2XLTUQRS742PWCU4GYCWNQSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

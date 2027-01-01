@@ -602,6 +602,7 @@ compile_module('link.handler.heartbeat_reply');
 compile_module('link.handler.heartbeat_timeout');
 compile_module('link.handler.session_rip');
 compile_module('link.supervisor.start');
+compile_module('link.access.back');
 compile_module('link.supervisor.transport_next');
 compile_module('link.supervisor.transport_failed');
 compile_module('link.supervisor.cycle_failed');
@@ -625,6 +626,44 @@ sub fire_banner {
         ->( FakeEvent->new( $ARG->{'data'} ) )
         foreach @ready;
     return scalar @ready;
+}
+
+## what the other end of a link may send back : nothing without the role ##
+my $parsed = 0;
+$code{'base.parser.access_conf'} = sub { $parsed++ };
+{
+    local $data{'link'}{'cfg'}{'back'}
+        = {   'follow' => "cube.mpv.follow-time\n  "
+            . "cube.mpv[audio-0].follow-time" };
+    local $data{'access'}{'cmd'}{'usr'}
+        = { 'cube' => 'heart', 'host-own' => 'heart' };
+    my $usr    = $data{'access'}{'cmd'}{'usr'};
+    my $record = sub {
+        my ( $name, @roles ) = @ARG;
+        return { 'name' => $name, 'fields' => { 'roles' => [@roles] } };
+    };
+    my $back = $code{'link.access.back'};
+    $back->( [ $record->( 'host-b', 'link', 'input' ) ] );
+    ok( !exists $usr->{'host-b'} && !$parsed,
+        'way back : a plain link gets nothing'
+    );
+    $back->(
+        [   map { $record->( $ARG, 'link', 'follow' ) }
+                qw| host-b cube host-own |
+        ]
+    );
+    ok( ( $usr->{'host-b'} // '' ) eq
+            'cube.mpv.follow-time cube.mpv[audio-0].follow-time'
+            && $parsed == 1,
+        'way back : the role opens its list, no more'
+    );
+    ok( $usr->{'cube'} eq 'heart' && $usr->{'host-own'} eq 'heart',
+        'way back : own cube and configured lists stay as they are'
+    );
+    $back->( [ $record->( 'host-b', 'link' ) ] );
+    ok( !exists $usr->{'host-b'} && $parsed == 2,
+        'way back : role gone, grant gone'
+    );
 }
 
 ## connect + the banner at once : the old synchronous shape for the failure ##
@@ -1497,8 +1536,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,...,...,,.,,,,.,,.,,,.,,,.,,.,,,,..,,,,,..,,...,...,,,,,,..,...,...,,.,,
-#WYD4FDSGRA7KYUOFOGGMTTEOVL34EOQV2YYSVWCCJZ4ASEXHSFFTKYNTF72CTXKHEHOHMW4GRZZ4I
-#\\\|ISY5FA4YRVWXEEUOT6FYXZIOWOK4YUKGV3X2MD6V2XBCKHVDBQF \ / AMOS7 \ YOURUM ::
-#\[7]6TOWXR6LIXDNYBJ54HWV5OZS5YQ5JJUWX7RLW76Z2Z6PVTSDXIBA 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,.,.,.,.,.,.,.,.,,,,,.,,,,..,,.,,..,,...,...,,.,,.,.,,..,..,,..,,
+#6MGSYFOARHPIUUTVD4U5K2RQFTVWSOTSLFTTWB7ROLEP3HWW7G4FWKHEUP5ML5XM4HQY242HYMHCS
+#\\\|QIYWX64PZRIAHGWNSURQHHM4D3SGFH6SZDD7GQ3HXURJBCTNQK4 \ / AMOS7 \ YOURUM ::
+#\[7]JEQCHPTSVHJV3C3BO2ARBPX5LFJ4OIO22LZSQASU7YBSQ6HETIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
