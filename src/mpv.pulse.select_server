@@ -12,8 +12,16 @@ my $selection = <[pulse.wsl.select_server]>->(
 );
 
 if ( $selection->{'native'} ) {
+    ## the runtime dir of a zenka is not the one of the login session, the ##
+    ## sound server listens there                                          ##
+    my $session_socket = sprintf qw| /run/user/%d/pulse/native |, $EUID;
+    $ENV{'PULSE_SERVER'} = "unix:$session_socket"
+        if not length( $ENV{'PULSE_SERVER'} // '' )
+        and -S $session_socket;
     <[base.logs]>->(
-        2, '[mpv.pulse] native linux : session pulse server kept'
+        2,
+        '[mpv.pulse] native linux : %s',
+        $ENV{'PULSE_SERVER'} // 'session pulse server kept'
     );
     <mpv.pulse.server_selected> = TRUE;
     return <[mpv.open_player]>;
@@ -72,8 +80,8 @@ if ( not defined $host_server ) {
 
 return TRUE;
 
-#,,..,,..,,,,,,,,,,..,...,.,.,,,.,.,,,..,,...,..,,...,...,..,,...,,..,,,,,,,.,
-#WWZXQFNIUEO2T4KXGEYKXLKBAAYOGJIN63RU67KPEWTUUNMTBCYFKOCHGRXMEPPJSEWUSGUQQMB46
-#\\\|277ROZ2WDKSHIDRBKG4YNEL5CMJWMZ6UXUEMKKCLT4B5NGSYGOG \ / AMOS7 \ YOURUM ::
-#\[7]A7Q5ZQ3GDTH4DMMCKYQGNO4HJVWP443QJDQUNECSCBPUEXYH3SCY 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,...,.,.,,,.,.,,,...,.,,,,.,,.,.,..,,...,..,,,.,,.,,,,,.,...,.,,,
+#W7XRIU27CW5LYPDAJWY4HHDDN4LSNLXLATEHZFD3AZ36MH5L3ON5POFTOUP5WNIFQQMX3ALXOXGXQ
+#\\\|LP6YSMKQXBMLEZVR2JOD4RWIZGWIU66G63AEZSMDM2UGTI3N3X4 \ / AMOS7 \ YOURUM ::
+#\[7]O5TSBLNMK4R6M37VEWASZPZO43SXX5B3XG7S7MDF3YB2CB35TWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

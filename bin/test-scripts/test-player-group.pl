@@ -95,7 +95,9 @@ good( 'play', 'film' );
 ok( @sent == 2 && ( told($sound) )[0] == 1050 && ( told($sound) )[1] == 715,
     'on again from there' );
 good( 'play', 'film' );
-ok( !@sent, 'playing already : nothing to tell' );
+ok( @sent == 2 && ( told($sound) )[0] == 1050 && ( told($sound) )[1] == 715,
+    'playing already : the same line again, for a restarted player'
+);
 $clock = 1060;
 good( 'seek', 'film -30' );
 ok( ( told($disc) )[1] == 695, 'back by a distance' );
@@ -155,8 +157,8 @@ ok( @sent == 2 && !good('show'), 'all leave, the group is gone' );
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,.,,..,,,,,,,,,,.,,,,.,..,,,,,,,.,,,.,,..,,...,...,,..,..,,,.,,...,.,.,
-#XIXTXOPI7DFI7VWRAKW2ZBWSGOBBSSLGLTK34BREOYXNK643TW7I5ACSA5CEXTY2PVCMJZNWJ222I
-#\\\|R6YTQNPW6KH64VLACY4OVVUONUGEZ4B7PV7L62MA4LO4KPB3ORH \ / AMOS7 \ YOURUM ::
-#\[7]Z2FDGDEC4AI3LBBHUKVCHOWKC6I2W3Y7WQBPBZLMFFGJOGQDFYDI 7  DATA SIGNATURE ::
+#,,..,.,,,..,,,..,,..,,.,,,.,,,..,,..,,.,,..,,..,,...,...,.,.,,..,,.,,,,.,...,
+#EENJVYX46KFVP72XQXMC7HL6JUTHE7W6MTEJ3BBY2QDBNQYNSTRMNUVCJ42RENOA7DSB7AIKNTMI4
+#\\\|Q2MJLQ525PSRH7XJ73EOW5NVV26NEW3TXNJ65QCGTTXTJXNXBSR \ / AMOS7 \ YOURUM ::
+#\[7]2NOB5D67ZL3TGKWQB3IVJMVD7F2GDURK6ZUHPUZVODKZANAFLMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

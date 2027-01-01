@@ -22,17 +22,20 @@ foreach my $holder (
 my $now = <[base.time]>->(6);
 foreach my $entry ( <[player-group.lines]>->($group) ) {
     my ( $line, @numbers ) = $entry->@*;
-    next if not $line->{'held'} and not defined $from;
-    $line->{'from'}  = $from // $line->{'from'};
-    $line->{'since'} = $now;
-    $line->{'held'}  = FALSE;
+
+    ## it runs already : told once more, a player may have been restarted ##
+    if ( $line->{'held'} or defined $from ) {
+        $line->{'from'}  = $from // $line->{'from'};
+        $line->{'since'} = $now;
+        $line->{'held'}  = FALSE;
+    }
     <[player-group.tell]>->( $name, $line, @numbers );
 }
 
 return { 'mode' => qw| true |, 'data' => 'running' };
 
-#,,.,,,.,,,..,,,,,,,,,.,,,,,.,,,,,.,,,.,.,,,,,..,,...,...,.,,,,,,,..,,,,,,,,.,
-#77RGO3KNWWSIIZKODHBIS7SDA5AGMOAHYUB4XCUDRWD2CPT53CDTPETXYPSXWKEOVZWWC2YNOQEOA
-#\\\|T2EB63NYWDJ2L7322CZL33MTWQ373CUB4RIKV5ZV2QHIZMJMRPS \ / AMOS7 \ YOURUM ::
-#\[7]4JU5YTO4BVWL7C7SWYEOLJ4JOVQOW6YVH4HEZVY36KS2NKUKIQAY 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,,,.,.,.,,,.,...,..,,.,.,,,.,,,,,..,,...,...,...,..,,,..,.,.,...,
+#FNWZMZ35PUOTTFMLSPMT5B3UMTMWMW3I6H6S33LEEWPWQYMJTQ4VDOXL5CLVLCZBA6K2QPCJQSK7S
+#\\\|IMPC246ABE4LJGMP4TNTOZPYRLJ3IFMWB5REXF2CHZ3A45KUVRJ \ / AMOS7 \ YOURUM ::
+#\[7]KUPKWGPZWJTMUNHJFRXARKW7K6MODXNLGDWEYNVDZMIAUV2GD2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
