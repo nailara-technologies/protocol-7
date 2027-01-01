@@ -1,0 +1,88 @@
+## [:< ##
+
+# name  = mpv.cmd.view
+# param = <view> <media file>|off
+# descr = play a file with a drawn view of it
+# note  = view 'disc' reads <file without extension>.disc beside the media,
+#         the picture <..>.disc.png lies below it when there is one
+
+## only views from the own lua directory, the name is never a path : a ##
+## script runs with all rights of this user                            ##
+
+my ( $name, $file ) = split ' ', $call->{'args'} // '', 2;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <view> <media file>|off'
+    }
+    if not length( $file // '' );
+return { 'mode' => qw| false |, 'data' => 'not the name of a view' }
+    if $name !~ m|\A[a-z][a-z0-9]{1,20}\z|;
+
+my $script = sprintf qw| %s/cfg/zenki/mpv/lua/p7-view-%s.lua |,
+    <system.root_path>, $name;
+return { 'mode' => qw| false |, 'data' => "there is no view '$name'" }
+    if not -f $script;
+return { 'mode' => qw| false |, 'data' => 'no window to draw in' }
+    if <mpv.audio_only>;
+
+my $option = sprintf qw| p7-view-%s-data= |, $name;
+if ( $file eq qw| off | ) {
+    return { 'mode' => qw| false |, 'data' => "view '$name' is not shown" }
+        if not <mpv.view.loaded>->{$name};
+    push( <mpv.reply_ids>->@*, $call->{'reply_id'} );
+    <mpv.success_reply_str> = "view $name is off";
+    <[mpv.send_command]>->( qw| change-list script-opts append |, $option );
+    return { 'mode' => qw| deferred | };
+}
+
+return { 'mode' => qw| false |, 'data' => 'expected an absolute path' }
+    if $file !~ m|\A/|;
+return { 'mode' => qw| false |, 'data' => 'cannot read that media file' }
+    if not -f $file
+    or not -r $file;
+
+my $base = $file =~ s|\.[^./]+\z||r;
+my $data = sprintf qw| %s.%s |, $base, $name;
+return { 'mode' => qw| false |, 'data' => "no data for that view : $data" }
+    if not -f $data
+    or not -r $data;
+
+## the view hears of new data by its option, the script stays loaded ##
+<[mpv.send_command]>->(
+    qw| change-list script-opts append |,
+    $option . $data
+);
+if ( not <mpv.view.loaded>->{$name} ) {
+    <[mpv.send_command]>->( qw| load-script |, $script );
+    <mpv.view.loaded>->{$name} = TRUE;
+}
+
+## they hold for this file only. lengths instead of quotes : a path may ##
+## contain anything                                                     ##
+my %options = (
+    'cover-art-auto'   => qw| no |,
+    'background'       => qw| color |,
+    'background-color' => '#09052A'
+);
+my $picture = "$data.png";
+if ( -f $picture ) {
+    $options{'cover-art-files'} = $picture;
+    $options{'audio-display'}   = qw| external-first |;
+}
+my $for_file = join ',', map {
+    sprintf qw| %s=%%%d%%%s |, $ARG,
+        bytes::length( $options{$ARG} ), $options{$ARG}
+} sort keys %options;
+
+push( <mpv.reply_ids>->@*, $call->{'reply_id'} );
+<mpv.success_reply_str> = "view $name is shown";
+<[mpv.send_command]>->( qw| loadfile |, $file, qw| replace -1 |, $for_file );
+<[mpv.send_command]>->(qw| set_property_string pause no |);
+
+return { 'mode' => qw| deferred | };
+
+#,,.,,.,.,.,,,..,,.,,,...,..,,...,,..,,..,.,,,..,,...,...,...,,,,,...,,.,,.,,,
+#LHNDLXH4MPNCJBTL6ED2XMVNFXTKNJMEUEIFINXD7Q5VWG2R3YY3FS5M5Q3OVXIENQBKFWN4EVYRC
+#\\\|HKM4GLJFQCQY32RY5COVN3BFMH6LO56ZDYILEQN2PRYYU4GFSZ3 \ / AMOS7 \ YOURUM ::
+#\[7]APUXTP3HQ523IXXE44TAXULNMRQZLDZTI74NZ5BBDBSABEDPBQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

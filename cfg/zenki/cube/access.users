@@ -51,12 +51,22 @@
                                  task.release link-upgrade task.complete \
                                  task.subscribe
 
+    ## a player group on another host keeps players of this one on its line ##
+    ## of time : only that and the clock, no files and no volume. inert     ##
+    ## unless a key is authorized under the label 'follow-link'             ##
+    ## [ ~/.n/remote-keys/authorized/cube/follow-link.public ]              ##
+    access.cmd.usr.follow-link = ntime-dec link-upgrade mpv.follow-time \
+                                 mpv[audio-3].follow-time \
+                                 mpv[audio-2].follow-time \
+                                 mpv[audio-1].follow-time \
+                                 mpv[audio-0].follow-time
+
     ## one host's link grant [ a label per host, named after it ] : in the  ##
     ## receiving host's /etc/protocol-7/host-config/cube.cfg, never here -- ##
     ## authorize-link keeps ONE key per label [ a re-run replaces it ]      ##
 
-#,,..,.,.,,..,,.,,.,,,.,.,,.,,,,.,,.,,.,,,...,..,,...,...,...,,,.,,.,,,.,,.,.,
-#IZMQAKIUCCBDZZVVFYN37JRNRXUBMNCNKHDXUA2ZODUIDTK5OW7OPCODHEIWJ7PNFNKVAYISONPAG
-#\\\|ANLER45UWOTJDFH7DWRNBQT4JYGSLDLVRGNPGY4DEPH4ZPXIO5Y \ / AMOS7 \ YOURUM ::
-#\[7]KSLJKEBSUEXAQ4HV4LJLOTZJDPIBQ32XPZDULWQYKYNO3S6SOAAI 7  DATA SIGNATURE ::
+#,,.,,,..,,..,,,,,.,.,.,.,,,.,,,,,,..,,.,,.,,,..,,...,..,,,.,,,,.,,,,,,,,,.,,,
+#S3ZXVIJUOB5DND3HTT7ZVRWKBDXOLIFOSBEUNJYUXM64MZ2RBJTMIEQK2RQPECX43JP5ZGJOBQM7C
+#\\\|QIQOHAGOOEXYKPKDTTMXZVAVR77J6WZJGFYIZKQ6YPQP3U3QZCU \ / AMOS7 \ YOURUM ::
+#\[7]V6KUNLSPOQ6AM2KY6Q2YUMLIE4DN6UNSW3VF53CXRH5ZZLQD2ODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

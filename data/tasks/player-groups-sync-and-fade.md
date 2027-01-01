@@ -206,12 +206,33 @@ of groups, the subname of their players
     tells the others, never the one that reported. separate : only that deck
   . who may be a player is listed in the access rules of the cube, by name
   . still missing : speed changed by hand, strength of the pull, shares for a
-    fade, clocks measured by itself, the disc as a player of the zenka
+    fade, clocks measured by itself
   . a fresh `audio-<n>` fetches its own start playlist and throws out a file that
     was given to it too early
 
-#,,..,,..,,,.,,,,,.,.,.,,,..,,,,,,...,..,,,,,,..,,...,...,,,,,,,.,,,.,,.,,,..,
-#AWPRTEPA3UMEXL55NPK5RXX2PEZILKAFFVBFETXZIFI4UMONQXJYOQN42NJM4RJG7LS2E2ZMN3Q6I
-#\\\|V4LZ6AYC4S3J5WTIV6Q4ZZXLL2X7MTZ6RJRFX5CVVTFCV2VQP5L \ / AMOS7 \ YOURUM ::
-#\[7]QBUXTVR5GULZXDB3ZSGPFLVAM344OHHS5UVFU6JAD3W6CCGNXGDQ 7  DATA SIGNATURE ::
+## the disc as a player, and a player on another host [ 2027-01-01 ]
+
+`mpv.view <view> <media file>` plays a file with a view drawn over it, first view :
+`disc`. the script comes from the own lua directory only, by name. beside the
+media lie `<name>.disc` [ beats, kicks, silences, colours, read as text ] and
+`<name>.disc.png`. `mpv.view disc off` or another file hides it, its keys go too
+
+  . tried in the zenka : disc and a sound player in one group, cursor keys and
+    space in the disc move both
+  . the two files are still made by hand, later the audio zenka makes them from
+    its beat record
+  . the group lives where the hand is. a key press reports to the own cube, only
+    the line goes out over the link, so one link in one direction is enough
+  . a distant player is added as `external.<link>.mpv[audio-0]`, with the clock
+    `external.list links` shows for it [ in seconds ]
+  . the other host lets in the role `follow-link` : `follow-time` and its clock,
+    nothing else. the file is loaded there, not over the link
+  . a hand on the distant player does not move the group yet
+  . a player fades to its start volume once : one that shall be silent gets its
+    volume after the file runs
+
+#,,,.,,,.,..,,,,,,,,,,.,,,.,,,.,,,,,.,.,.,,..,..,,...,...,,,.,...,.,.,..,,.,.,
+#UFSK7BEFHFSKHHDDSEGOMWMATKIRUKK4ZQIW4UXOUNUYODROXKU7WLE4X2ASRSQW2F6FI4CT7UIRG
+#\\\|O6ILC6QGXAMKKZFHUHLD7VH3RPWHHJTMWMXEUUOQDLWGQWGLQDZ \ / AMOS7 \ YOURUM ::
+#\[7]I2TINO7LMUVZVGNOERASHM74X5J6VG466BNXW6ICNOAHGED3E4BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
