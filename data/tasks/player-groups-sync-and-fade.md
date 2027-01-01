@@ -135,6 +135,14 @@ connection, not at the loudspeaker or screen [ 2027-01-01 ] :
     the same by the position of the picture   2 to 3.5 ms, worst 50
     picture only, 60 per second               the same one, worst 1.5 apart
 
+in the running zenka the sound server of wsl showed what rough means : its
+positions jump by 20 ms, at worst 70, with nobody following. the follower learns
+how rough the answers are and trusts single ones less, then both players stay
+within about 6 ms of the line by their own reading
+
+an `audio-<n>` instance fetches its own playlist at the start and fades to its
+start volume at the first change : a group has to wait until that is over
+
 ## two hosts : sound here, picture there [ user, 2027-01-01 ]
 
 one player with the sound on the host at the audio system, one with the picture
@@ -177,8 +185,8 @@ of groups, the subname of their players
   . a fade goes out as one message with the shares of all players, each takes
     its own by session id : both sides start from the same message
 
-#,,,.,..,,,,.,.,,,..,,,.,,..,,,.,,,,.,.,.,,..,..,,...,...,,.,,,,,,.,,,.,.,,.,,
-#VMH2VHOV43X3YBTPEB7R32VSBNRASIHMILBMLZJFNUXYOVXSGZH7KE2EEAISBAYQYNQHNAMRAQCA4
-#\\\|HIRPGQGK6NM5QG4YZG7EFNXWLZSG35VPFRQMJF6CTVMOZKFTJPH \ / AMOS7 \ YOURUM ::
-#\[7]VK2YR5VTHRBHIEX7EU3FBNHXXRX633LNDA2DSEOURJ2LC2227KCA 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,,,.,,,.,,,,,.,.,..,,...,,.,,,,.,..,,...,...,,..,,.,,,,.,..,,,,,,
+#TZVTSGMH5EWSJOAZTN7IK3GJNV5F6TG7727PG4IUORV4HW5N7VST4PVZ2AJF2XKOY4IENXCL5GUAW
+#\\\|HZNCQMYILUUKSVEM3H5TUKHU7SRS2PYRJR7W56FCDQJTHNYZWR2 \ / AMOS7 \ YOURUM ::
+#\[7]XVYTAEVNFTXMVZBTVKC33SEHYGFVFM3KABCJBYKOZFBY4SJ63SCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

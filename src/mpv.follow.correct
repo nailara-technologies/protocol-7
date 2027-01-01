@@ -28,7 +28,7 @@ if ( abs($error) > $far ) {
     my $ahead = $place + $rate * $state->{'lead'};
     $state->{'hold'}   = $now + 2;
     $state->{'jumped'} = TRUE;
-    delete $state->@{qw| error at trim |};
+    delete $state->@{qw| error at trim heard |};
     return { 'seek' => $ahead < 0 ? 0 : $ahead, 'error' => $error };
 }
 if ( delete $state->{'jumped'} ) {
@@ -36,10 +36,20 @@ if ( delete $state->{'jumped'} ) {
     $state->{'lead'} = $lead < 0 ? 0 : $lead > 2 ? 2 : $lead;
 }
 
-## positions come in steps, single ones count little ##
+## positions come in steps, single ones count little. how rough they are is ##
+## learned : some sound servers are off by 50 ms and more, back and forth   ##
 my $passed = defined $state->{'at'} ? $now - $state->{'at'} : 0;
 $state->{'at'} = $now;
-my $share = defined $state->{'error'} ? 1 - exp( -$passed / 0.5 ) : 1;
+my $rough = $state->{'rough'} // 0;
+$rough += ( 1 - exp( -$passed / 5 ) )
+    * ( abs( $error - ( $state->{'heard'} // $error ) ) - $rough );
+$state->{'rough'} = $rough;
+$state->{'heard'} = $error;    ## neighbours : catching up is not rough ##
+my $calm = 1 + 200 * ( $rough > 0.004 ? $rough - 0.004 : 0 );
+$pull /= $calm;
+
+my $share
+    = defined $state->{'error'} ? 1 - exp( -$passed / ( 0.5 * $calm ) ) : 1;
 $state->{'error'}
     = ( $state->{'error'} // 0 )
     + $share * ( $error - ( $state->{'error'} // 0 ) );
@@ -69,8 +79,8 @@ return {
     'error' => $state->{'error'}
 };
 
-#,,,,,.,,,..,,...,.,.,,.,,,,.,,..,...,,,.,,..,..,,...,...,...,.,.,.,.,,,.,...,
-#L7HMP6Q2EFEFHZMHNX6WOH6W45S7LXWHE5OQEBANMVOKSKMBDDSAQBBHZ5FTW72SVWTEANX7EL2J4
-#\\\|OOG74A7FP3CFD3VL4QEO6DQUGFEE5F3OEEXAUISRV7HADOVTKNU \ / AMOS7 \ YOURUM ::
-#\[7]EOIM2EMHLPC52JBDVC36IYSTIG5UAMM2Z7JFPXWFXRECLNT2JQBY 7  DATA SIGNATURE ::
+#,,..,,..,.,,,.,.,.,,,,,,,.,.,,..,,.,,,..,,..,..,,...,...,..,,...,.,.,,.,,.,.,
+#TKE6OYZ5Z7UILFL566X2TWRY6S7NG37QLHTKXHT5OT7ZHWJAC27OGZ5SPCJIUSQYOOPDAMJOA2MBI
+#\\\|BAA4CIYGN7AMHUINU33IO23VKDASF5GPPPQL2M4Q6PT4A6NUIAE \ / AMOS7 \ YOURUM ::
+#\[7]4YYCL2Z2VAA4BF7S5K6QXGLNEAGDMOUZQEHKZECXAOVLJ27D5UBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

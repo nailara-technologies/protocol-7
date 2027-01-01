@@ -158,6 +158,31 @@ the weighting above needs something to weigh. the lowest layer is an assertion b
 
 first slice : measure and log deltas between the hosts beside the system clock, change nothing.
 
+### where it is measured [ user, 2027-01-01 ]
+
+no earlier text names a place, the handshake and the link upgrade never mention time. what is there :
+
+- **`external`, link heartbeat** : the place for exact deltas. every link already asks the remote cube
+  each 4.7 s and keeps the time until the answer [ `link.supervisor.heartbeat_send`,
+  `link.handler.heartbeat_reply`, `last_rtt` ]. missing : the two stamps of the other side in the
+  answer. it is encrypted, the host is known, it repeats by itself, and no key calculation is in the
+  travel time as it would be within the handshake
+- **`discover`, lan announcement** : a first value without a link. the signed packet carries the time
+  of the sender, the receiver already keeps `time-delta-seconds`. one way only : the travel time and
+  the waiting of both zenki are in it, its error is not known. good to notice a host far off, and who
+  is worth a link
+- **`nodes`, the table** : who is how far off, error, when measured, by which way. a better value
+  replaces a worse one, three hosts that do not add up to zero become visible here
+- **`system.clock-peers`** stays for hosts without a link, one question per ssh connection
+
+the stamps are ntime and so is the delta [ user ], as in the packets of `discover`. one step is
+0.24 ms, enough for picture and sound, with a fraction for anything finer.
+
+a bare `time` in the heartbeat counts whole seconds unless Time::HiRes replaced it : to check, then
+taken from the steady clock. measured by hand over an open ssh connection : 150 rounds, the fastest
+4.3 ms there and back, the ten fastest agree within 0.1 to 0.6 ms.
+first user : players of one group on several hosts, `data/tasks/player-groups-sync-and-fade.md`
+
 ### two clocks in every zenka
 
 how LONG something takes is counted on a clock nobody sets, WHEN something happens follows the wall
@@ -288,8 +313,8 @@ likely the same as other design seeds in this lineage: fold into a task
 file once enough of the mechanism is nailed down to be actionable,
 distinct from the philosophical framing captured here.
 
-#,,,,,,.,,.,,,,,,,,..,.,.,,..,,,,,,.,,.,.,,,.,..,,...,...,,..,.,,,,,.,.,,,,,,,
-#Z6FVCQSLN7ME73B7GKA7XCYJAK4SNVZISKVIXHN7C5WDNOLUBP2BTBGCK3ZEOHK4KOAKJGBEU46US
-#\\\|FZPE7JF6TXDVTHVLMXPKMNWLAYW3TJYEKD2RTOVYI2W2NDWH3B4 \ / AMOS7 \ YOURUM ::
-#\[7]AI45MJYUV46RYTW672TPGHZDHFXT76RYVMQVY4AINRCZXBYST4BA 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,.,.,.,,,,,,,.,.,,..,,,.,,..,,,.,..,,...,..,,,..,..,,,..,..,,,,.,
+#2HTRC3WZJEZZVELSUQXB6AXKTF5PX7MZCJEMDCQK56ACKPDDPNOYBKZYZ35YPDNKMI3DZRGS4QHMU
+#\\\|G7YUVF4YU7GUHT7OBFE7NNIK5BAOCQOPD3SUFKD5NBALUHA2XQV \ / AMOS7 \ YOURUM ::
+#\[7]7ZBPKOYQQBB5WTBATECHZQJBXAEJBMF6BZLDQR4ZBZ37Y36ZRMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

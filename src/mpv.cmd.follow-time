@@ -12,12 +12,18 @@ if ( not defined $since ) {
     my $line = <mpv.follow.line>;
     return { 'mode' => qw| false |, 'data' => 'following no line' }
         if not defined $line;
+    my $text = sprintf 'since %s from %s rate %s',
+        $line->@{qw| since from rate |};
+    my $state = <mpv.follow.state>;
     return {
         'mode' => qw| true |,
-        'data' => sprintf 'since %s from %s rate %s : %+.1f ms, speed %s',
-        $line->{'since'}, $line->{'from'}, $line->{'rate'},
-        -1000 * ( <mpv.follow.state>->{'error'} // 0 ),
-        <mpv.follow.state>->{'speed'} // qw| unset |
+        'data' => "$text : nothing is playing"
+        }
+        if not defined $state->{'error'};
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf '%s : %+.1f ms, speed %s',
+        $text, -1000 * $state->{'error'}, $state->{'speed'} // qw| unset |
     };
 }
 
@@ -60,8 +66,8 @@ delete <mpv.follow.asked>;
 
 return { 'mode' => qw| true |, 'data' => 'following' };
 
-#,,..,..,,...,..,,..,,,.,,...,.,,,,.,,.,,,,.,,..,,...,...,,,.,...,.,,,.,,,,..,
-#WL5NYIKYDWI5UZP223UD2VEXENPOUM7YCN2YWX722BC2EM5VDQRLJF6TOAOPF2A7KRB2QSV2KHZQM
-#\\\|DHSECGSZLRGURZWPAA4HRQLDAEM33HSH5XLIPL45IZIKK4NMLF4 \ / AMOS7 \ YOURUM ::
-#\[7]FDROQMFM75ATAPHBJKF2VEGTY5OTUFKWRO77T4VT3VBMGOH332BA 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,.,,,.,.,,,.,,,.,,,.,.,.,,.,,,..,..,,...,..,,,..,.,.,...,.,,,,,,,
+#XSRVIXFHFYL7UY7H57PGLGTNHJZMMWNF2MQE65ORQR3V6ND7AZM73424VQ3IMMR5JYFJPU74OWRZO
+#\\\|OCVJD6KND7ETJOCNUCSUN6MXN6YJQ7MVPRF5IHL5SGEMMGA7RWW \ / AMOS7 \ YOURUM ::
+#\[7]2UIBMAQ7ZIAJ3UGU746A53GK4X4Z45YHTFKLOZHDFBLOZUQPHSAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

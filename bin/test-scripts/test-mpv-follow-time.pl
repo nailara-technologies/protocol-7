@@ -33,7 +33,10 @@ sub ok {
     return;
 }
 
-foreach my $name (qw| mpv.follow.correct mpv.cmd.follow-time |) {
+foreach my $name (
+    qw| mpv.follow.correct mpv.cmd.follow-time
+    mpv.follow.handler.position mpv.follow.handler.no_position |
+) {
     my $path = File::Spec->catfile( $main::root_path, 'src', $name );
     open my $fh, '<:raw', $path or die "cannot read $name : $OS_ERROR";
     my $source = do { local $RS = undef; <$fh> };
@@ -112,11 +115,18 @@ foreach my $case (
     );
 }
 
-my ($errors) = play( 'place' => 20.05, 'seconds' => 100, 'rough' => 0.016 );
-ok( until_second( $errors, 90 ) < 8,
-    sprintf 'positions rough by 16 ms, kept within %.1f ms',
-    until_second( $errors, 90 )
-);
+foreach my $case ( [ 16, 5 ], [ 50, 12 ] ) {
+    my ( $rough, $most ) = $case->@*;
+    my ($errors) = play(
+        'place'   => 20.05,
+        'seconds' => 100,
+        'rough'   => $rough / 1000
+    );
+    ok( until_second( $errors, 90 ) < $most,
+        sprintf 'positions rough by %d ms, kept within %.1f ms',
+        $rough, until_second( $errors, 90 )
+    );
+}
 
 ## the command ##
 my @sent;
@@ -134,15 +144,41 @@ ok( command('1000 20 1 0.04')->{'mode'} eq 'true', 'a line is taken' );
 ok( abs( $data{'mpv'}{'follow'}{'line'}{'since'} - 999.96 ) < 1e-6,
     'an output that shows late starts earlier' );
 ok( command('')->{'mode'} eq 'true', 'it tells what it follows' );
+ok( command('')->{'data'} =~ m|nothing is playing|,
+    '.. and says so when nothing plays' );
+$data{'mpv'}{'follow'}{'state'}{'error'} = 0.0123;
+ok( command('')->{'data'} =~ m|-12\.3 ms|, '.. else how far it is off' );
 @sent = ();
 ok( command(':stop:')->{'mode'} eq 'true', 'stopped' );
 ok( "@sent" =~ m|speed 1\b|, '.. at the plain speed of the line' );
 
+## an answer : the handler gets the value, the callback the result, always ##
+my $clock = 1000;
+$code{'base.time'}     = sub { $clock += 0.001 };
+$code{'base.logs'}     = sub { };
+$data{'mpv'}{'follow'} = {
+    'line'  => { 'since' => 1000, 'from' => 20, 'rate' => 1 },
+    'state' => {}
+};
+my $follow = $data{'mpv'}{'follow'};
+@sent = ();
+
+foreach my $turn ( 1 .. 5 ) {
+    $follow->{'asked'} = $clock;
+    $code{'mpv.follow.handler.position'}->( 20 + $clock - 1000 );
+    $code{'mpv.follow.handler.no_position'}->('success');
+}
+ok( defined $follow->{'state'}{'error'}, 'an answer is remembered' );
+ok( !$follow->{'state'}{'silent'},       '.. and the sound asked again' );
+$code{'mpv.follow.handler.no_position'}->('property unavailable');
+ok( $follow->{'state'}{'silent'}, 'without sound the picture is asked' );
+ok( !defined $follow->{'state'}{'error'}, '.. and nothing is playing' );
+
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,.,,,...,..,,,,.,...,,.,,,..,.,,,,,.,,..,..,,...,...,...,.,,,...,,,.,,,,,
-#RGEP6MV4P3FGRXGD2EYV6IXJINJYRHIDJX5YQ5LJL2OPGPTFDYXXTVYIHMGEL776XKJOBJYTPG4SG
-#\\\|JGCEUYECQJBMWDFEBQAB2DXSPW3PWLQGWS4L2CISMJ63KFWDFCS \ / AMOS7 \ YOURUM ::
-#\[7]OIR2RCS3WOCH2EBK4HVYHKC2DQWTFSUSICA4EQ3U5ET2TZ25W6BQ 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,,..,,,,,,.,,...,.,.,,,.,,..,...,..,,...,..,,..,,...,.,,,,.,,.,,,
+#NX5UXEGCQLG2CZSVDTKGG7KTRAWA245EPRZHHTZKEVDAHGXWGD7JQIJYNHMFM4JTRHDTYMQCJT2TK
+#\\\|YT6N46G3BICH7PZYVTWOK7DIFMVE4WMBH7QASH3ENA7PTS57ZS7 \ / AMOS7 \ YOURUM ::
+#\[7]YGI2JEFXDNW4L3AS3LL5L4OATDKRTG6GQXONWS6ER5QM5C3IV2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

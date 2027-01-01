@@ -2,16 +2,21 @@
 
 # name  = mpv.follow.handler.no_position
 # descr = no such position, ask for the other one next time
+# param = <error> : called after every answer, 'success' included
+
+return if ( shift // '' ) eq qw| success |;
 
 ## without sound there is no audio position, while it loads there is none ##
 delete <mpv.follow.asked>;
+delete <mpv.follow.state>->@{qw| at error speed heard |}
+    if defined <mpv.follow.state>;
 <mpv.follow.state>->{'silent'} = not <mpv.follow.state>->{'silent'}
     if defined <mpv.follow.line>;
 
 return;
 
-#,,,.,..,,,..,.,.,..,,...,..,,.,.,,,.,.,.,.,.,..,,...,...,...,...,,,,,.,,,.,,,
-#GXOVUBC4G4MWP4EJIZ4MTTZZ5RVA2XRJDHI3DS3QZ4QMLMTFXWLJZWTN5XTGFR5M3OP6MNUMCYAEM
-#\\\|X2JW2NMT4RPJBQL2AAG5BDU4LMXNIT4NQSR75QRQ6RNPQVD7KR3 \ / AMOS7 \ YOURUM ::
-#\[7]7DJQGGQZHCTUF6WZQE7QZ6FAR2QSIC543IVCSWIT7ATD44AGSIBQ 7  DATA SIGNATURE ::
+#,,..,,,,,...,...,,..,,,.,..,,,,.,,.,,...,,..,..,,...,...,.,,,,,.,,,,,..,,...,
+#7VJ4LTH6ZGUGRD2TSB2JBVIRCEY4R3QDKXXKKEQ5KO3UKTOLRZDQNLKP2JGQPXQVWPD5MMJLK4HFE
+#\\\|NVJ2QX7H7T5DXEK3EI2QMPNCDE3CLRKBKTD65LWDH64VRAW23BG \ / AMOS7 \ YOURUM ::
+#\[7]C7J777AENG6OOXIWHVWKZP53XWD7Y5EE5EZOOF25QEUAG2VKCCBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
