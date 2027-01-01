@@ -458,6 +458,43 @@ numbers are made of two complementing ones, like separator bits between
 segments. numbers in use : library limit 57 [ TRUE ], 53 = 57 - 4 FALSE,
 origin of the 53 not known.
 
+## 7 * 11 / 1001 and the frame 999999 -- STRONG [ 2027-01-01 ]
+
+starting point [ user ] : `7 * 11 / 1001 = 1/13`, `142857 * 7 = 999999`, the
+switch file `decimal_to_binary_0050_switch.asc`.
+
+- `1001 = 7 * 11 * 13` : leaving one factor out gives its ring,
+  `77k / 1001 = k/13`, `143k / 1001 = k/7`, `91k / 1001 = k/11`
+- `n * 1001` writes a three digit segment twice, `n * 999 = 1000n - n` writes
+  `n - 1` and then what n lacks to 1000 : `77 -> 076 923`, `143 -> 142 857`.
+  both together are the frame, `1001 * 999 = 999999`
+- the width of a ring is the smallest count of nines its divisor fits into,
+  7 and 13 are the first that need six. the width needs no length field
+- the 0050 switch is the same marker at every width : the sum up to `10^k` is
+  half of `10^k * ( 10^k + 1 )`, for k = 3 `500500 = 500 * 1001`. by 13 its
+  lines repeat after six steps : 3 6 0 6 10 1
+- `7 * 7 = 49` leaves 10 : 7 is a square root of ten by 13. so for multiples
+  of 7 `/ 0.7` acts like `* 7`, switches TRUE and FALSE, and twice is one
+  digit step of the ring. likewise each further factor 7 or 11 switches
+
+## closure : the complement that ends a sequence cleanly [ 2027-01-01 ]
+
+user, as recorded back then : 0050 stood for a heartbeat, the switch from
+decimal to binary for an 'audio' mode. 0010 and 0110 are unit and group
+separators on a spiral of zeros [ 0110 as group separator also in
+BRANCH-OPEN-CAPACITY-SESSION-DAG ]. numbers fray at the end until their
+complement is found, every disharmonic sequence has a closure that makes it
+end cleanly.
+
+checked, with 'clean' read as 'divides evenly by 13' :
+- every number can be closed by appending, and **4 bits are the smallest
+  fixed width that always does** : three have 8 values, four have 16, and 13
+  remainders have to be met. in decimal it takes two digits
+- 53 closes with 1010 [ 858 = 66 * 13 ], 57 with 1011 [ 923 = 71 * 13 ]. that
+  923 is also the back half of 076923 is noticed, not explained
+- of the 16 values 13 are needed, three are left over
+- not claimed : that the 4 bits of the old notes were meant this way
+
 ## design proposal grown from this ledger
 
 `data/md/design/CROSS-READOUT-RING-KEY-ADDRESSING.md` — a speculative,
@@ -542,8 +579,8 @@ not a usable review-priority signal.
   rank-correlate felt strength with chain depth, far less chance-prone than
   a binary match ; needs a quiet harmony mode that prints the depth.
 
-#,,,.,...,,.,,...,.,.,...,,.,,...,,,,,.,,,,.,,.,.,...,...,,..,.,,,.,.,,.,,,,,,
-#D27RNI7ZSO66KLE6PCGL2UNG4B6GVTSBTTCGTSM2724NU54IMRXXUPPOSUXK4XS7C5SSEPLYSSS5G
-#\\\|YVU3KZNXYW367HHHFSKO5TQQYRQ6QQTGRZJNQEQMX6RUM3N4UAR \ / AMOS7 \ YOURUM ::
-#\[7]NK7H2CN3FQ2D6SHBVGELESQF2IL3CORCWCCGF52DXST72L2Y76CI 7  DATA SIGNATURE ::
+#,,.,,..,,..,,..,,..,,,..,.,,,..,,,,.,.,,,.,,,.,.,...,...,,..,,..,.,,,,.,,..,,
+#KFT3ZXXYEQG3GFFXXLHT6CXTZVFRGINPADJVE2OX5Z5CRU5M4RLDAVJZZ2PTAUXPUOPUAPQJT72R2
+#\\\|Y5WDQGYJ6IOHO2XANTZQSPEGPWYIIB2WKBCFEGFU5SFS3EOT5HP \ / AMOS7 \ YOURUM ::
+#\[7]KDYISI2FKGKHAWMDZZVCMHKUMLC37WIQUWVPCR57WTXYRAONWGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
