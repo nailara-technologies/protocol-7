@@ -21,6 +21,12 @@ foreach my $entry ( grep { ( $ARG->{'event'} // '' ) eq $key }
     <[tts.play.drop]>->( $entry, qw| cancelled | );
     $dropped++;
 }
+## .. and nobody is reminded of it ##
+my $wait = delete( ( <tts.reminders> // {} )->{$key} );
+$wait->{'timer'}->cancel
+    if defined $wait
+    and ref $wait->{'timer'}
+    and eval { $wait->{'timer'}->can('cancel') };
 ## a resolved event that is speaking now stops ##
 my $active = <tts.play.active>;
 <[tts.player.stop]>->(qw| resolved |)
@@ -38,8 +44,8 @@ return {
     'state' => $dropped ? qw| cancelled | : qw| resolved |
 };
 
-#,,..,.,.,,,.,,,.,..,,,..,..,,.,.,,.,,..,,...,..,,...,...,...,.,,,.,,,,,.,..,,
-#7CK7FLDIB7XRJ5ZWBBZS7TDXTBRRSYYHSTZVKHRRQDC2JKST5A7F6HVOTYMRY5O3MCNJ2FLIB6WRQ
-#\\\|KZKFVESD5PJTCHQR5BWKZS2CUN4ES3LWXX7JZBHLSCOICRTUNLX \ / AMOS7 \ YOURUM ::
-#\[7]IT5NCOPYEEBLPNOBIIQGD23THQUY4PSYRJBAKMNLUGDPIEOQIMDI 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,...,..,,.,.,.,.,.,.,...,.,.,..,,..,,...,...,...,.,.,.,.,,,.,,,,,
+#JCR7UQNNHCRLAVUHMHWHIHI6FUPKILXIHASDVBKHCZRIVD4AI7HTLRLROJYISYDIYUPSESKUGKJHS
+#\\\|GQESU7D43NCIYAQYZGLWW33GO2UNXSS7FVJJGELZO7PCA6UPCIK \ / AMOS7 \ YOURUM ::
+#\[7]U2AVDUOSERNG2SGROEPTPKX2LOWZY3ZNHIPTCV5J4IHNCBQEH4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

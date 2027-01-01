@@ -10,12 +10,13 @@ return FALSE if not defined $key or not defined $state;
 my $e = ( <tts.events> // {} )->{$key} // return FALSE;
 return FALSE if $e->{'state'} eq qw| resolved |;
 $e->{'state'} = $state;
+<[tts.event.remind]>->($key) if $state eq qw| spoken |;
 <[tts.event.trim]>;
 <[tts.state.save]>;
 return TRUE;
 
-#,,.,,,,,,...,,..,,.,,..,,,,.,,,.,,.,,...,,.,,..,,...,...,...,..,,..,,,,,,,,,,
-#5NOH2AUBAN2PDY3UKERQB7IP5RX26JQVVBBFJ5EOGDEVVBCPNJ4SE7TVNVOF6XCHGUEU2N4Q72AH6
-#\\\|FCIAU3I5PBP2DUYYKDUITH4XKCWL6MVITZ3KOBVSZRC6IDAAZF7 \ / AMOS7 \ YOURUM ::
-#\[7]XQ3LZ7Q3VTOP75FJICCJYG5H7GS2AYDREBBFF7HMOLO426CPCCBY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,..,,,.,,.,,,,,,,,.,,.,,,.,.,.,.,..,,...,...,,..,.,,,,.,,.,,,.,.,
+#CVWJZOHU3CSMZHKXAEQJKM4P6OGGQRSJEQLJYEWGD4HUZK5XWWKKUF6D2N4FBPXO2HEJWFK5AUL5O
+#\\\|UPPVKAAMC6DTXSWHQLGEYND7ICCUPRGR7EBJJJHMWH2DHOIJX5C \ / AMOS7 \ YOURUM ::
+#\[7]SHH4VBGE4LNSCE6SDVDXG3IS7BBW6FQBHVYBF4YI5WYENVUI3EBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

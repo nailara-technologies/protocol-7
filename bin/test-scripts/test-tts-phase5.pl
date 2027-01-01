@@ -99,7 +99,8 @@ $code{'base.interval.next'} = sub {
     $arg->{'state'}{'calls'}++;
     return $arg->{'type'} eq 'tts-target-lease' ? 2.5 : 1.3;
 };
-$code{'file.which'}      = sub {undef};
+$code{'file.which'}              = sub {undef};
+$code{'pulse.wsl.select_server'} = sub { return { 'native' => TRUE } };
 $code{'event.add_idle'}  = sub { push @IDLE, shift; return { 'idle' => 1 } };
 $code{'event.add_timer'} = sub {
     push @TIMERS, shift;
@@ -841,8 +842,8 @@ say '# audible summary once for several zenki, '
     . 'held requests across an on-demand exit';
 exit( $fail ? 1 : 0 );
 
-#,,,,,.,,,...,,,,,...,...,..,,..,,.,,,,,,,.,,,..,,...,...,,,,,,..,,.,,,,.,,,,,
-#H5DIPQYAI6HMZG3V6KDTDC6IRYDSYS4J5V3ET365WRXS7D2SUWEBRKPOHXHL3PTE4XBACFUQ4M72U
-#\\\|WSAW5JEPORBWUP6YAM3GQX3NZ4DT5JDRPKOL6X74SUS7HUKYRIY \ / AMOS7 \ YOURUM ::
-#\[7]YPQNPIFZNYOM37V3P2ISQAGJ6QBPJZUPT3T4TN5MCH2XYDO5BGCI 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,,,.,,,.,..,,,,,,,..,,,.,,,.,,.,,..,,...,...,...,,.,,,,.,,,,,,.,,
+#74ULYDQJWTPH52JZIV4ICCHTMMHZ6MDGOZ6FHIVJ6KCRTULHLF3AWUU3CKU45FQBCVSOXYCNP4ZO2
+#\\\|DYOPVWDP6XRHAOBDYLAUMYE64CFQBPLLM27Y5MVNDIWPQQGPBUK \ / AMOS7 \ YOURUM ::
+#\[7]3QD5XLKTSHVIP5CGCKBP6B6575OJR2FGRUI3W3HHG4HPTPOTYGDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

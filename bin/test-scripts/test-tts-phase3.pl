@@ -88,6 +88,14 @@ load_module( 'base.chk-sum.bmw.512.B32', 'chk-sum.bmw.512.B32' );
 load_module('base.reply.mode_text');
 ok( scalar(@tts) > 90, 'all tts modules compile [ ' . scalar(@tts) . ' ]' );
 
+{
+
+    package t::Event;
+    sub new  { my ( $c, $d ) = @_; return bless { 'd' => $d }, $c }
+    sub w    { return shift }
+    sub data { return shift->{'d'} }
+}
+
 ##[ stubs ]###################################################################
 
 my $NOW = 4200 * 1_000_000;
@@ -100,11 +108,12 @@ $code{'base.logs'} = sub {
     push @LOG, sprintf( $fmt, map { $ARG // '' } @a );
     return TRUE;
 };
-$code{'base.log'}           = sub { push @LOG, $ARG[1] // ''; TRUE };
-$code{'base.s_warn'}        = sub { push @LOG, $ARG[0] // ''; TRUE };
-$code{'base.ntime'}         = sub {$NOW};
-$code{'base.interval.next'} = sub {1.3};
-$code{'file.which'}         = sub {undef};
+$code{'base.log'}                = sub { push @LOG, $ARG[1] // ''; TRUE };
+$code{'base.s_warn'}             = sub { push @LOG, $ARG[0] // ''; TRUE };
+$code{'base.ntime'}              = sub {$NOW};
+$code{'base.interval.next'}      = sub {1.3};
+$code{'file.which'}              = sub {undef};
+$code{'pulse.wsl.select_server'} = sub { return { 'native' => TRUE } };
 $code{'event.add_idle'} = sub { push @IDLE, shift; return { 'idle' => 1 } };
 $code{'event.add_timer'}
     = sub { push @TIMERS, shift; return { 'timer' => 1 } };
@@ -590,6 +599,56 @@ my $render_all = sub {
     );
 }
 
+##[ a waiting request is said again until it is answered ]####################
+
+{
+    fresh(%P3);
+    $day->();
+    $data{'tts'}{'cfg'}{'event'}{'sign-request'}{'remind'} = 2;
+    $code{'tts.prerender.vocab'}->();
+    $render_all->();
+    my $due = sub {
+        grep { $ARG->{'handler'} eq 'tts.handler.remind' } @TIMERS;
+    };
+    my $fire = sub {
+        my ($timer) = $due->();
+        @TIMERS = grep { $ARG->{'handler'} ne 'tts.handler.remind' } @TIMERS;
+        $code{'tts.handler.remind'}->( t::Event->new( $timer->{'data'} ) );
+        $render_all->();
+        $code{'tts.play.pump'}->();
+    };
+    my $speaks = sub { defined $data{'tts'}{'play'}{'active'} };
+
+    $ev->( 'sign-request', 'sign-a', { 'count' => 2 } );
+    $render_all->();
+    $code{'tts.play.pump'}->();
+    ok( $speaks->() && !$due->(), 'no reminder before it was spoken' );
+    player_end();
+    ok( $due->() == 1, 'spoken and not answered : a reminder waits' );
+    $fire->();
+    ok( $speaks->(), '.. and says it again' );
+    player_end();
+    $fire->();
+    player_end();
+    ok( !$due->(), '.. as often as configured, no more' );
+
+    $ev->( 'sign-request', 'sign-b', { 'count' => 2 } );
+    $render_all->();
+    $code{'tts.play.pump'}->();
+    player_end();
+    ok( $due->() == 1, 'the next request has its own' );
+    $code{'tts.event.resolve'}->( 'sign-request', 'sign-b', $CUBE );
+    $fire->();
+    ok( !$speaks->(), 'an answered request is not said again' );
+
+    delete $data{'tts'}{'cfg'}{'event'}{'sign-request'}{'remind'};
+    $ev->( 'sign-request', 'sign-c', { 'count' => 2 } );
+    $render_all->();
+    $code{'tts.play.pump'}->();
+    player_end();
+    ok( !$due->(), 'without the setting there is no reminder' );
+}
+
 ##[ quiet hours, dnd, overrides, mute ]#######################################
 
 {
@@ -891,8 +950,8 @@ my $render_all = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,..,,.,,,,,.,,.,,.,.,.,,,,,,,.,.,...,...,..,,...,...,,..,,,,,...,,.,,,,.,
-#FPHLSATDWRRMVLEBJENZQ4W6CW6MG342GXBHZX46NKVHHOLD7E6GF4WBI6OGMAICVNYMAP2N2JAT6
-#\\\|ROYBWWHACFMGCNTKZBKJJQBTHMJFW5B5RZCAMGH4ZHCE3A6TVK3 \ / AMOS7 \ YOURUM ::
-#\[7]76TUJEMBS2L7NEZJKZWUCKKDSWB6LLN5TU24WC673URMN4LGT4AI 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,.,.,...,,..,...,,,.,,..,.,.,...,..,,...,..,,,..,,..,,..,.,.,,,,,
+#FLZ5QHRT2AXZK2B4OVYDAC753QCSPQEOHUY6Y4SGMZP6HHQOOOQMIJ4BH7VSSQHI6NS7E6QMWUSDS
+#\\\|XT6ABDYD2VJ4H7JNSP3GIETZBAKKF6EU7YQNS5NOVJBT5YNJH7K \ / AMOS7 \ YOURUM ::
+#\[7]C44CXM5T6GQRW3CVGJ35CIANWG46TI5QRVEY74CBJOOZ6QGCYUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

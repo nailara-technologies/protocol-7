@@ -103,11 +103,17 @@ $code{'base.logs'} = sub {
     push @LOG, sprintf( $fmt, map { $ARG // '' } @a );
     return TRUE;
 };
-$code{'base.log'}           = sub { push @LOG, $ARG[1] // ''; TRUE };
-$code{'base.s_warn'}        = sub { push @LOG, $ARG[0] // ''; TRUE };
-$code{'base.ntime'}         = sub {$NOW};
-$code{'base.interval.next'} = sub {1.3};
-$code{'file.which'}         = sub {undef};
+$code{'base.log'}                = sub { push @LOG, $ARG[1] // ''; TRUE };
+$code{'base.s_warn'}             = sub { push @LOG, $ARG[0] // ''; TRUE };
+$code{'base.ntime'}              = sub {$NOW};
+$code{'base.interval.next'}      = sub {1.3};
+$code{'file.which'}              = sub {undef};
+$code{'pulse.wsl.select_server'} = sub {
+    my $fixed = shift->{'explicit'};
+    return length( $fixed // '' )
+        ? { 'server' => $fixed }
+        : { 'native' => TRUE };
+};
 $code{'event.add_idle'} = sub { push @IDLE, shift; return { 'idle' => 1 } };
 $code{'event.add_timer'}
     = sub { push @TIMERS, shift; return { 'timer' => 1 } };
@@ -1504,8 +1510,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,,,,,.,,.,,...,.,,,,.,,...,...,.,.,...,..,,...,...,...,...,..,,,,,,,.,,
-#7QG7DW6XHRI5GM3KVQEXJ5DKFV4VZZ3PUJSYD7DKEXNJPODZLTZAAJJYHXA7MXJ5F3OHUFTNCDPKG
-#\\\|4CM43NWSH4UIFVLQ7X2JDXWXYZETWMLZQ7ZB56GBZH2MMSQ6IBP \ / AMOS7 \ YOURUM ::
-#\[7]VFTCBLQR24I6SGIZL4MSQLWDEI5UND4E2JENELJWKWVD7ATSUCBY 7  DATA SIGNATURE ::
+#,,,.,.,,,...,,,,,.,,,..,,.,.,,,.,..,,...,...,..,,...,...,,,,,,,,,...,,..,.,.,
+#C2TX4KW6WK2ZJUGYYXKIC6BSXFOMSLMRJQQDTEEVSYG5DMAFSOOHSOKGRAON22R6JLWG7JN2SABVY
+#\\\|GLHOLIKB65CBNIJTYNDFX3L32Z44SWGEWMEMRJCFGOWMMMTLBPO \ / AMOS7 \ YOURUM ::
+#\[7]4ZV65KWJ2GRYFEUZUTZQK5CWTKQRLLHQV5JVI4WUGMM2UCKP5ICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = tts.handler.remind
+# descr = a reminder is due : queue the phrase again, when still open
+
+my $key = shift->w->data->{'key'} // return;
+<tts.reminders> //= {};
+my $wait = <tts.reminders>->{$key} // return;
+delete $wait->{'timer'};
+
+my $e = ( <tts.events> // {} )->{$key};
+if ( not defined $e or $e->{'state'} ne qw| spoken | ) {
+    delete <tts.reminders>->{$key};    ## answered meanwhile ##
+    return;
+}
+<[tts.keepalive]>;
+
+my $cfg  = ( <tts.cfg.event> // {} )->{ $e->{'kind'} } // return;
+my $prio = $cfg->{'priority'}                          // qw| notification |;
+my $seg  = <[tts.template.segments]>->(
+    $cfg->{'template'} // $e->{'kind'},
+    $e->{'slots'}      // {}
+);
+return if not $seg->{'ok'};
+my $c = <[tts.compose.request]>->( $seg->{'segments'}, $prio );
+return if not $c->{'ok'};
+
+$e->{'ref'}   = $c->{'reference'};
+$e->{'state'} = qw| queued |;
+$e->{'reminded'}++;
+my $p = <[tts.play.submit]>->(
+    {   'ref'       => $c->{'reference'},
+        'priority'  => $prio,
+        'deadline'  => <[tts.deadline]>->( $cfg->{'deadline'} ),
+        'requester' => qw| tts |,
+        'class'     => $e->{'class'},
+        'event'     => $key
+    }
+);
+$e->{'state'} = qw| failed | if not $p->{'ok'};
+<[tts.state.save]>;
+return;
+
+#,,..,.,,,...,,..,,,,,,,.,,,,,...,..,,.,.,.,,,..,,...,...,.,.,...,,,,,,,,,...,
+#DD4WTQNQRHJ7S6U6MATA4SMLHAIXJ5OCDRUS3CPBYR3LCHDZUFAJNBQZ7U7ZJALUZYH5JJIN3ANMI
+#\\\|XAJ6J5FX2DSGZLU77VLYVJXV4Z3BGG7X5FGG5GLBUTJ3CCMWMCC \ / AMOS7 \ YOURUM ::
+#\[7]GWORRMVS6JMNCOUHGBSA6EMDNKZXYWXHU3JSDCXJ62TTIGOEROAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

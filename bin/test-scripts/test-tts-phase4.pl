@@ -98,7 +98,8 @@ $code{'base.interval.next'} = sub {
     $arg->{'state'}{'calls'}++;
     return $arg->{'type'} eq 'tts-target-lease' ? 2.5 : 1.3;
 };
-$code{'file.which'}      = sub {undef};
+$code{'file.which'}              = sub {undef};
+$code{'pulse.wsl.select_server'} = sub { return { 'native' => TRUE } };
 $code{'event.add_idle'}  = sub { push @IDLE, shift; return { 'idle' => 1 } };
 $code{'event.add_timer'} = sub {
     push @TIMERS, shift;
@@ -884,8 +885,8 @@ say '# real presence loss, audible output only at the current leaseholder,';
 say '# real timer event ordering and remote stop acknowledgement timing';
 exit( $fail ? 1 : 0 );
 
-#,,.,,,.,,,..,,,,,,,.,,,.,,..,,,.,,,.,,..,,.,,..,,...,..,,..,,.,,,.,.,,.,,,..,
-#AH2IUZGVPVMTVWC2SGECHW3G7CDE3W6UABYJJ55ZGUDABL6PDSUCJEIFBE7YPD4GLH7AKGKFQBBUI
-#\\\|DK5O5KEZ4ZPEI6ZKIMGHNXQUVWLIED4SHVQ25XVVM7KFQYTX5X7 \ / AMOS7 \ YOURUM ::
-#\[7]A2R2FB6KXDD5ZE2HLQOGUBKVNJEVCMVJ64PLMRC6GRHEEKEN7ICY 7  DATA SIGNATURE ::
+#,,,.,.,,,,,.,,,,,..,,,,,,,.,,.,.,,.,,.,.,,.,,..,,...,...,...,.,.,.,.,,..,.,,,
+#VIXPQEKL7IPDKB5GUAT665NJE2LE255N4UJRQ5323KCYVD74OVSC3ZRUY3RESJS2MCXWEVXAXHLVE
+#\\\|EZ2MISKBVGJPEQZWMEIJH7CPFIESVCFYI3VR5XNMJCCZTWMSKLE \ / AMOS7 \ YOURUM ::
+#\[7]2RFXKM6WUOMGWGGIXOPV4XQVAUWUZXZEPK23OEWVXP7SWTGIQYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = tts.event.remind
+# descr = spoken, not answered yet : say it again after a while
+# param = <event key>
+
+## tts.cfg.event.<kind>.remind : how often at most, unset or 0 never. the ##
+## rhythm is base.interval.cfg.type.tts-remind.*. an answer ends it, the  ##
+## limit is for a source that went away without one                       ##
+my $key = shift // return FALSE;
+my $e   = ( <tts.events>    // {} )->{$key} // return FALSE;
+my $cfg = ( <tts.cfg.event> // {} )->{ $e->{'kind'} // '' };
+return FALSE if ref $cfg ne qw| HASH | or $e->{'state'} ne qw| spoken |;
+
+my $most = $cfg->{'remind'} // 0;
+return FALSE if $most !~ m|\A\d+\z| or ( $e->{'reminded'} // 0 ) >= $most;
+
+<tts.reminders> //= {};
+my $wait = <tts.reminders>->{$key} //= { 'rhythm' => {} };
+return TRUE if defined $wait->{'timer'};
+my $after
+    = <[base.interval.next]>
+    ->( { 'type' => qw| tts-remind |, 'state' => $wait->{'rhythm'} } )
+    // return FALSE;
+$wait->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.handler.remind |,
+        'desc'    => 'tts reminder',
+        'data'    => { 'key' => $key }
+    }
+);
+return defined $wait->{'timer'} ? TRUE : FALSE;
+
+#,,,.,,.,,..,,,,,,.,.,,,.,,,,,,,.,,,,,,..,...,..,,...,...,...,.,.,..,,.,.,..,,
+#CUCRMMDIP4LFQ2QY6EZHVIEESYIU4H4WKWZ4UJDSAD4KD4Y2D4STPYW4M6LMALFUQMUN3Y6RR26Z2
+#\\\|CKQXEPMWRQYMHW2K4VU43Z7UP34NFQVEZN534KKH2X7MIY7PSKW \ / AMOS7 \ YOURUM ::
+#\[7]NMWIAYNA6HZEGMUH62LK4Z4JF3RDEZVG3JGXLAL6C6JTHFQWISDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
