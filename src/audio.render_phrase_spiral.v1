@@ -29,7 +29,7 @@ my @ground = ( 9, 5, 42 );
 my $full  = 2 * $size;
 my $x     = PDL::Basic::xvals( PDL::float(), $full, $full ) - $size + 0.5;
 my $y     = PDL::Basic::yvals( PDL::float(), $full, $full ) - $size + 0.5;
-my $angle = atan2( $x, -$y ) / $pi2;    ## 0 at the top, clockwise ##
+my $angle = atan2( -$x, -$y ) / $pi2;    ## 0 at the top, ccw ##
 $angle = $angle + ( $angle < 0 );
 my $place
     = ( ( $x * $x + $y * $y )->sqrt / $size - 0.1 ) / 0.88 * $turns - $angle;
@@ -76,8 +76,8 @@ $image->write( 'file' => $out_path, 'type' => qw| png | )
 
 return ( TRUE, $out_path );
 
-#,,,,,,,,,.,,,.,,,,..,.,,,..,,..,,,.,,..,,,,.,..,,...,...,.,,,..,,,,,,,..,..,,
-#C2EQD3GMS6CHMPLUPU34BZSY23VLV7NOL7FONXFNYDT6NYHIHEE65L5IROH7N5NVWSZ4L2LAIBOB4
-#\\\|3ISCKSNXWXSBOSEZDKICD2KHG5LKYFWTJZM6DZFSSVSZCHJQ3RQ \ / AMOS7 \ YOURUM ::
-#\[7]EXISWJ6STUDMT5JRP3VK4T5K6IF4TSVP7RTCHO4VO3VQOYS4POCY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,..,...,,..,,,,,.,,,...,,..,,,.,..,,...,...,..,,.,,,,..,...,,,.,
+#WWII3UJZXJZHUD7KXPGC73ZMRQ47XISEULZBSDDRSV7HKFUNI3CNY4INNNDF5P2FNV4KYFOVCYKZC
+#\\\|OIOFJ3JP32APLLDIKMXVH7GSJOQZNIJSMCDRNBJAWJZ4TK3T7SG \ / AMOS7 \ YOURUM ::
+#\[7]OYKYTBMI4LQC67XIAQYD5SQXQ7OM5M747ELFF5EDZXWPCLYC76CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

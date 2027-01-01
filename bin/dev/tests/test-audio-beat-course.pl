@@ -239,6 +239,29 @@ ok( $rising =~ m|^tempo   : 0:00 146\.0 \.\. 1:00 150\.0 \.\. 1:30 154\.5$|m,
     'summary shows a rising tempo'
 );
 
+## only the first quarter of every turn sounds : ccw it lies top left ##
+my $quarter = zeroes( ushort(), 3, 32 * 4 * 20 );
+$quarter->slice( ",$ARG:" . ( $ARG + 31 ) ) .= 40000
+    for map { $ARG * 128 } 0 .. 19;
+my $ccw_png = catfile( $dir, 'ccw.png' );
+$code{'audio.render_phrase_spiral.v1'}
+    ->( $quarter, 32, $ccw_png, { 'bars' => 1, 'size' => 400 } );
+my $ccw   = Imager->new( 'file' => $ccw_png );
+my $light = sub {
+    my ( $left, $top ) = @ARG;
+    my $part = $ccw->crop(
+        'left'   => $left,
+        'top'    => $top,
+        'width'  => 120,
+        'height' => 120
+    )->scale( 'xpixels' => 1, 'ypixels' => 1, 'type' => 'nonprop' );
+    my @rgba = $part->getpixel( 'x' => 0, 'y' => 0 )->rgba;
+    return $rgba[0] + $rgba[1] + $rgba[2];
+};
+ok( $light->( 60, 60 ) > 2 * $light->( 220, 60 ),
+    'the spiral turns counter clockwise'
+);
+
 my $noise = write_wav( 'noise', 60, [], 0.2 );
 my $found = eval {
     $code{'audio.beat-course.job'}->( { 'path' => $noise }, sub { } );
@@ -256,8 +279,8 @@ ok( !defined eval {
 say sprintf '%d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,,,.,,..,.,.,...,.,,,..,,.,,,,.,,,.,,..,,...,..,,.,.,..,,,.,,,,,,,..,
-#7RDYFFMWHLDSJZWDU7OA5MJDWFIPRGR2CA22R5NMOEPDWHBZKRRB5HOHVOHEXZ7J6XKRUIERGDY56
-#\\\|BW7YSD4CCHXPKET3ATCRLARVLPZKC76GKNV6OPPU47KH4GUGQJH \ / AMOS7 \ YOURUM ::
-#\[7]M6AHGZ627NHETBXMJ7MXDGQSWQO5EGV5TU2K23KDSBAK5MA4RSBI 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,..,,...,,,.,,,,,,..,,..,..,,...,..,,...,...,...,,..,.,,,,,.,,,,,
+#EXORO7HKL73HZCENW6JGTX2MAH77EQWEE4FEVHZN76QDTEQKBAHVYZCXFRFMIDK3LPZMJHFVXORKU
+#\\\|NKQMVPMTZM4LIXTRS2HWXOSPXK52BPFMLBPZMYMNMDO7HW4Y4UI \ / AMOS7 \ YOURUM ::
+#\[7]UO5RTTC4N4PA3OQHCA2KDJPWHJCXK55TD3T2PF655AZRDOBCKADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

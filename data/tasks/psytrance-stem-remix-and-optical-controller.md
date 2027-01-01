@@ -249,6 +249,82 @@ the remix engine, the goa party use case and the event displays combined
   later reader : povray, graphics-matrix, a live view beside mpv [ beat
   times <-> playback position ]. open : track boundaries, the phrase start,
   spokes still wave by about 15 ms with the sound of the bass
+- trance index, first trial [ not a detector yet ] : steady bass pattern times
+  change of the upper bands over eight blocks of four bars. one mix each :
+  forest 0.57, morning 0.56, darkpsy 0.54, goa 0.54 ; made up dull beat 0.00,
+  noise 0.25. the gaps between the styles are too small to rank them
+  . expected by the user [ said after seeing these numbers ] : forest highest,
+    goa lower as the older style
+  . next : five mixes per style, and real opponents [ techno, house,
+    progressive ], else it may only measure electronic music with a beat
+  . missing in the three loudness bands, which end at 5.4 kHz in mono : sound
+    colour moving within a note, wandering notches of phasers and flangers,
+    melody returning changed or copied, movement between left and right
+  . later : warn of a slow drift to tamer sound and offer what fitted earlier
+    that night. a hint, never an alarm, and a calming phase is no drift
+- the divider chain, measured on the four stored mixes [ one per style, so
+  portraits of four mixes, not of styles ] :
+  . splitting 128 beat windows top down into what is new at 1 2 4 8 16 32
+    beats : nearly half of the upper band pattern and two thirds of the bass
+    is in the single beat already, about half of the upper bands never returns
+    in the same form. goa adds at 2 and 4, darkpsy at 2, 4 and 8
+  . nothing repeats at 32. an earlier similarity measure showed a peak there,
+    most likely made by its own 33 beat average. no accent every 5 beats
+  . changes of loudness within 32 beats : morning and forest move bass first,
+    the upper bands follow. the idea of treble sinking into the bass is not
+    confirmed on that scale ; gliding lines within a sound are not tested
+- phrase anchor as key frame [ user ] : find it anew after every break, from
+  where things change, not from what repeats. case to settle : forest mix at
+  26:04, two calculations differ by one beat from there on
+- backwards echo [ user ] : a slow rise with a sudden end, its end marks the
+  entry. direct, or translated into another sound \ pitch, which an exact
+  pattern comparison counts as new. the user's reading : the rise collects
+  frequencies and aligns them at the reversal point. test on about 90 breaks :
+  does a longer or stronger rise go with a stronger entry
+- silence and return, measured on the same four mixes :
+  . 115 complete silences of up to four beats, 67 of them one beat long. the
+    bass is not louder after them, so the stronger feel is not in its level
+  . long kick breaks end suddenly in most cases, a slow filtered return with
+    a jump at its end is rare [ clear example : morning mix, after 3 minutes ].
+    only the lowest band and the last eight beats were searched
+  . open : does a silence stay inside the count or add a beat [ the 5 ]
+- rule [ user ] : an effect is a corrective exception, never a pattern. it
+  grounds the expectation of how the rhythm goes on, and the noise built up
+  there. so the index gives no points for the number of effects, and a tool
+  for djs remembers what was used that night and mostly stays silent
+  . to test : do effects follow stretches where little changed for long
+- transfer, defined by the user : amplitude goes from high frequencies, above
+  all wideband noise, to low ones sorted by the rhythm. targets : the drum, a
+  continuous bass resonance that is no drum [ and from there the drum ], or
+  both. noise extraction from high to low
+  . to measure : noise share of the upper range [ flat spectrum against clear
+    lines ], level of the steady bass tone apart from the kick, kick level
+  . counts as transfer only when the fall above predicts the rise below, in
+    amount, better than at random places. a fall and a rise alone do not
+- predictions, written before any new mix is measured [ the four mixes gave
+  the ideas, they are no judges ; then twenty new ones and the opponents ] :
+  . after several silences in quick succession the calm is longer than after a
+    single one [ four mixes : median 640 against 317 beats, 19 and 52 cases ]
+  . more noise wound up before a return, stronger low range after it
+  . effects follow long stretches of little change more often than chance
+- next for the tracker, from how a dancer finds the beat [ user : sample which
+  side is in the sound already, take it as the base, then join the other ] :
+  start at the clearest stretches and count outwards in both directions. an
+  unclear place becomes a seam between two certain parts, stored with how many
+  beats it is open by, and a sharp silence or return next to it may close it
+- finer hearing must also tell apart : kick [ by its click ] and a doubled,
+  drifting bass in time, and the side to side movement of the treble. first
+  look : more of it in breaks [ darkpsy, morning ], not shown to announce the
+  return. the forest mix is mono, so stereo may add but never be required
+- the spiral turns counter clockwise seen from the front, music from the
+  middle outwards
+- first live view [ user ] : two parallel tracks of light for the heels, left
+  and right in turn with the kick, dark in a silence. start with one, add the
+  second, then the spiral around both. soft pulses, no hard flashes [ both
+  sides together come close to three per second ]
+- views from one record : 64 beat spiral [ built ], share per divider step,
+  layers growing after a break, gliding lines, echo behind \ ahead in two
+  colours. a view shows what was measured, never the assumption itself
 - which styles to use [ user ] : forest, full-on, morning, goa, psytrance.
   not progressive, essential parts are missing or tamed down. the label is
   only broad, beats and pattern show what it really is
@@ -270,8 +346,8 @@ the remix engine, the goa party use case and the event displays combined
   [ phase 3 ]. only the sum of the present users enters, never a person.
   the sensors correct the guess over phrases, not over beats
 
-#,,,.,...,.,.,.,.,.,.,.,,,.,.,,.,,.,,,,,.,..,,..,,...,...,.,.,,,.,,,,,.,.,...,
-#JLXGENARTPYGDGBQZPHZFY4OIP27QNAN4GYOHLIPGGT6YJXJTJ64GZLVGZKCU66NZBKJPFPOR3TYC
-#\\\|AD33KA6N7SO56QPCWPGBKFA7MLUIR4SV4TBLJLSKOF44H2OPKUS \ / AMOS7 \ YOURUM ::
-#\[7]GBWABPMEQSXUKF67P5IAFCLZQQADDRZWXR5IKJBYPQS4CC5ZTGCI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,,,,,.,.,.,,,...,...,,..,...,..,,..,,...,..,,...,.,,,,,.,,..,...,
+#OLYUZFVMEP6RL235WUGJVMRINHT5CP34E7HNA3CVW3TXYHZMMPYA6CFMTWK6B2ZHANTE44QD5KQTC
+#\\\|KK5JQMFYXPRTJA6TBZ7WXASBZMFSAVEKD73BGN7WJULLERWMDIC \ / AMOS7 \ YOURUM ::
+#\[7]EPTZPE44LHGAXRPTXGXXRTSWI74A7MA3NDSHK6IDUBGWLM7H52BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
