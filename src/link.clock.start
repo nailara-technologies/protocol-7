@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = link.clock.start
+# descr = measure how far the clock of a linked host is off
+# param = <name> | <Event> [ timer re-invocation ]
+
+## some questions in a row over the open link, one at a time : the fastest ##
+## answer knows best. only measured and shown, no clock is changed         ##
+
+my $arg  = shift                              // '';
+my $name = ref $arg ? $arg->w->data->{'name'} // '' : $arg;
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+return FALSE if ( $entry->{'state'} // '' ) ne qw| up |;
+
+my $timers = <link.supervisor.timers> //= {};
+my $last   = delete $timers->{$name}{'clock'};
+$last->cancel if ref $last and $last->can(qw| cancel |);
+
+## clocks drift : again after a while, whatever becomes of this one ##
+$timers->{$name}{'clock'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type' => qw| link-clock |,
+                'state' => $entry->{'clock_rhythm'} //= {}
+            }
+        ),
+        'repeat'  => FALSE,
+        'desc'    => "link clock [$name]",
+        'handler' => qw| link.clock.start |,
+        'data'    => { 'name' => $name }
+    }
+);
+
+$entry->{'clock_run'} = {
+    'number' => ( $entry->{'clock_run'}->{'number'} // 0 ) + 1,
+    'left'   => <link.cfg.clock_rounds> // 21
+};
+
+return <[link.clock.ask]>->($name);
+
+#,,.,,,,.,,,,,.,,,.,,,.,,,,,.,,,.,.,,,,..,,,,,..,,...,...,...,...,..,,,,.,,,,,
+#KIUEGSH2532OEBVAUFRY2XWJXGQNQLQAWUWHGOON3TMRXKLWQXZEG6SKUDWYDYUFH4PXZD2N5AI5K
+#\\\|UZBWKCDWMEZPXFKKGW6YN4DHAZPFNH3ABJGUBA7USF5XV7F7SGY \ / AMOS7 \ YOURUM ::
+#\[7]FWBG4XSSL4FFGYQ2RR5SYDHW4L3RNXWPZQXG6HZINIVGD7HQYKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

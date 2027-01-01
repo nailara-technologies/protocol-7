@@ -22,7 +22,7 @@ my $timers = <link.supervisor.timers> //= {};
 my $entry  = <external.links>->{$name} // return;
 
 ## timers  wait \ wait_io : a connect cycle's banner wait ##
-foreach my $key (qw| hb hb_timeout retry wait wait_io |) {
+foreach my $key (qw| hb hb_timeout clock retry wait wait_io |) {
     my $watcher = delete $timers->{$name}{$key};
     next             if not defined $watcher;
     $watcher->cancel if $watcher->can(qw| cancel |);
@@ -61,8 +61,8 @@ if ( defined $pid ) {
 
 return TRUE;
 
-#,,,,,,..,,,,,..,,...,,,.,,,.,..,,.,,,.,.,,..,..,,...,...,...,,..,,..,..,,,,,,
-#TX54Z77DRZD4P44FHTLAPIM5ABYULCZZDF6CZQIYNJBQTXGJ22M7K3SJVD3TKZ35UU5GSKP7ZZ6P2
-#\\\|7I2WEG2ZHR6EN4BKLDMXM7BHXWBXIWMWWNUITFJAHHLEJP5DZTY \ / AMOS7 \ YOURUM ::
-#\[7]3PD2MI2SE5LLIOPWQDI72IMBA6MSOUYGOCSOZ5KXKFELR3WQCOBI 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,.,...,,..,,,.,,.,,.,.,..,,,,,,..,,...,..,,.,,,,,.,,..,..,,..,,
+#5OO3624GBTQULFCQEFFQE3S6IQBRAEJL3HCPG2RGQ4KIKYQCXNDVBI4LIOP7SVT7XDTVZ7WKV24WG
+#\\\|LMR5P4SSFZIGJUFNWIFJ54UXPMAEQ3MOIWEKWKNAV63TOMSTHFL \ / AMOS7 \ YOURUM ::
+#\[7]TY3TEVUCP44M5XFOUABRRTY5IP6DR2TQQF44IBU35TPMMR6IJ2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

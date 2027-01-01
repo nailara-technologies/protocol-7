@@ -20,17 +20,21 @@ my $timers  = <link.supervisor.timers> // {};
 my $watcher = delete $timers->{$name}{'hb_timeout'};
 $watcher->cancel if defined $watcher and $watcher->can(qw| cancel |);
 
-if ( length( $entry->{'hb_sent'} // '' ) ) {
-    $entry->{'last_rtt'} = time - delete $entry->{'hb_sent'};
+if ( defined $entry->{'hb_asked'} ) {
+    $entry->{'last_rtt'} = sprintf qw| %.4f |,
+        <[base.time.steady]>->(6) - delete $entry->{'hb_asked'};
 }
 $entry->{'attempts'} = 0;
 delete $entry->{'retry_state'};
 $entry->{'state'} = qw| up |;
 
+## the link holds : how far is the clock of the other host off ##
+<[link.clock.start]>->($name) if not defined $timers->{$name}{'clock'};
+
 return TRUE;
 
-#,,,.,..,,,,.,,..,..,,..,,,,.,.,,,...,.,,,,,,,..,,...,...,..,,,..,..,,,..,.,,,
-#CRYEG7WK7C5QHCSGZXRRYH6A4LTTVNJ4QD2DHO3JI4UYJEMBZ2DDSH5XOAXYF53IXFETO43SRSUFU
-#\\\|DPPX62U2RXOCPYIBJNXDGYZWCSEB7QF45UW2UDJ5F3BZNGG7BYX \ / AMOS7 \ YOURUM ::
-#\[7]XALKLBF7T4AUTZ3EEKSM7R3R3AMKJ4MRV4NLERTGAOYXD3HPOYCI 7  DATA SIGNATURE ::
+#,,,,,.,.,...,.,,,.,.,.,.,.,,,.,,,,,.,.,,,.,,,..,,...,...,,.,,.,,,,.,,..,,.,.,
+#6OWBHDBGPOPICBGBESJP6APFPJIIO67YIB6QBBZUOZKFBLB3V7MVKJX6WGXK4DMBI7ILLCNH5TKP4
+#\\\|IATBNOTYPULK3EDQSDSHWKMLDO2W2SJB7BRLNTLR35Y3TO3PQ27 \ / AMOS7 \ YOURUM ::
+#\[7]EXBHYG53AQIFD6T7FQDQK6OHBQC45Y4GPIAJTXCJ6DP525BTYSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

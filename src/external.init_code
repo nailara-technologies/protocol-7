@@ -94,17 +94,18 @@ $wait_interval->{'cap_jitter'} //= <link.cfg.jitter>;
     'descr'    => 'named links to other hosts [ supervised + by hand ]',
     'mask'     => '<key>:link state:state transport:via sid:session '
         . 'since:up_for attempts:retries last_rtt:rtt '
-        . 'fail_why:last_error',
+        . 'clock_shown:clock fail_why:last_error',
     'defaults' => { 'state' => qw| by-hand | },
     'align'    => {
-        'link'      => qw| center |,
-        'state'     => qw| center |,
-        'transport' => qw| center |,
-        'sid'       => qw| center |,
-        'since'     => qw| right  |,
-        'attempts'  => qw| center |,
-        'last_rtt'  => qw| center |,
-        'fail_why'  => qw| left   |,
+        'link'        => qw| center |,
+        'state'       => qw| center |,
+        'transport'   => qw| center |,
+        'sid'         => qw| center |,
+        'since'       => qw| right  |,
+        'attempts'    => qw| center |,
+        'last_rtt'    => qw| center |,
+        'clock_shown' => qw| center |,
+        'fail_why'    => qw| left   |,
     },
     'filters' => { 'since' => qw| base.parser.duration | }
 };
@@ -184,8 +185,8 @@ return TRUE if not $reinit;
 
 return TRUE;
 
-#,,,,,,..,,..,,..,.,,,,..,,,,,..,,,,,,,,,,.,.,.,.,...,...,,.,,.,,,,,,,...,,,.,
-#45TTF25JIWGTE4DOIBG66LQI5ZMHQWPWOO5CTRWI7IROTFD4QCHDTXMTOVX7TWQJCZMXH6VDWR43A
-#\\\|TNZOAH6WNYJ3REAGHGBXGUAZDFDVNFCZT3B2MBGGXD5VN63F7FY \ / AMOS7 \ YOURUM ::
-#\[7]YCC3R36U2NKRYO4XVPVYDNZK3IP763K63TPMBTPU3RTBDOVHGABI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,,..,...,,,,,...,.,,,.,,,,..,,..,.,.,...,...,,.,,,,.,..,,,,,,,,,,
+#FZ2OA7V23MKPH2DNAYG4FK2CJ2D53NK2DVWA7GW2YBQKOCUOL2O4YQNIZVVTLNEAQTBWFXSZVUOIC
+#\\\|EAMLCM35XFVUCJUVRJQ2FZDWQU52A33RQQRJUKRWSKAPBCXIMBA \ / AMOS7 \ YOURUM ::
+#\[7]PX4VD2THEG37JXLGF4J7E2AAD7LAXDNZNV46UVO2FLIT5AQBIMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

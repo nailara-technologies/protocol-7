@@ -583,6 +583,15 @@ $code{'protocol-7.command.send.local'} = sub {
     return 1;
 };
 
+## one pretended clock : ours, seconds ##
+my $our_time = 700000000;
+$code{'base.time.steady'} = sub { return $our_time };
+$code{'base.ntime'}     = sub { return sprintf qw| %.4f |, $our_time * 4200 };
+$code{'base.ntime.b32'} = sub { return 'NTIME' };
+compile_module('link.clock.start');
+compile_module('link.clock.ask');
+compile_module('link.clock.answer');
+
 compile_module('link.supervisor.teardown');
 compile_module('link.supervisor.kill_transport');
 compile_module('link.supervisor.retry');
@@ -731,6 +740,62 @@ push( @records, fake_record() );
         ->( { 'params' => { 'name' => 'delta' } } );
     ok( link_entry()->{'attempts'} == 0,
         'supervisor : a heartbeat reply resets the backoff' );
+}
+
+## the clock of the other host : 0.143 s ahead, one way takes longer ##
+reset_supervisor();
+push( @records, fake_record() );
+{
+    my $answer = sub {    ## the last question, [ there, back ] seconds ##
+        my ( $there, $back, $cmd, $jump ) = @ARG;
+        my $question
+            = ( grep { $ARG->{'command'} =~ m|ntime-dec| } @sends )[-1];
+        $our_time += $there;
+        my $theirs = sprintf qw| %.4f |, ( $our_time + 0.143 ) * 4200;
+        $our_time += $back;
+        $code{'link.clock.answer'}->(
+            {   'cmd'       => $cmd // qw| TRUE |,
+                'call_args' => { 'args' => $theirs },
+                'params'    => $question->{'reply'}{'params'}
+            }
+        );
+    };
+    my $asked = sub {
+        scalar grep { $ARG->{'command'} =~ m|ntime-dec| } @sends;
+    };
+    $connect->('delta');
+    my $before = $asked->();
+    my $beat   = sub {
+        $our_time += 0.021;
+        $code{'link.handler.heartbeat_reply'}
+            ->( { 'params' => { 'name' => 'delta' } } );
+    };
+    $beat->();
+    ok( abs( link_entry()->{'last_rtt'} - 0.021 ) < 0.001,
+        'clock : the round trip of a heartbeat has fractions'
+    );
+    ok( $asked->() == $before + 1, '.. and the first beat asks the time' );
+    $beat->();
+    ok( $asked->() == $before + 1, '.. the next one does not' );
+
+    $answer->( 0.010, 0.050 ) for 1 .. 10;
+    $answer->( 0.002, 0.003 );
+    $answer->( 0.040, 0.010 ) for 1 .. 10;
+    my $clock = link_entry()->{'clock'};
+    ok( $asked->() == $before + 21, 'clock : 21 questions, one at a time' );
+    ok( abs( $clock->{'delta'} - 0.143 ) < 0.0006,
+        sprintf '.. the fastest counts, %.2f ms',
+        1000 * $clock->{'delta'}
+    );
+    ok( abs( $clock->{'error'} - 0.0025 ) < 0.0001
+            && abs( $clock->{'delta'} - 0.143 ) <= $clock->{'error'},
+        '.. and the truth is within its error'
+    );
+    $code{'link.clock.start'}->('delta');
+    $answer->( 0.002, 0.003, qw| FALSE | );
+    my $after = $asked->();
+    ok( $after == $before + 22, 'clock : who tells no time is not asked on' );
+    ok( defined link_entry()->{'clock'}, '.. the last value stays' );
 }
 
 reset_supervisor();
@@ -1432,8 +1497,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,,.,,..,,..,,,,,,,,,,..,,,.,,,.,,.,,,,,,,..,,...,...,..,,,,,,...,,..,,..,
-#42H5PVBTKNSZJGU5Q4D3STQ463VWO6XC4SHTBXM25DH2NFNFF3NP6GK6Y2FUV7H2ZATBCEMUKZRQQ
-#\\\|E6GLWHH6YPJQRCO3I365LVP3CTNTQST77Q7AFGRMCOPCOSE76AX \ / AMOS7 \ YOURUM ::
-#\[7]K6KBLI4KOY65VCQ4OAK7ZAF7VBNHSMRTZOPTUPY2AXHE3KAIZKCA 7  DATA SIGNATURE ::
+#,,,.,...,...,,.,,,,.,,.,,,.,,,.,,.,,,,..,,,,,..,,...,...,,,,,,..,...,...,,.,,
+#WYD4FDSGRA7KYUOFOGGMTTEOVL34EOQV2YYSVWCCJZ4ASEXHSFFTKYNTF72CTXKHEHOHMW4GRZZ4I
+#\\\|ISY5FA4YRVWXEEUOT6FYXZIOWOK4YUKGV3X2MD6V2XBCKHVDBQF \ / AMOS7 \ YOURUM ::
+#\[7]6TOWXR6LIXDNYBJ54HWV5OZS5YQ5JJUWX7RLW76Z2Z6PVTSDXIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

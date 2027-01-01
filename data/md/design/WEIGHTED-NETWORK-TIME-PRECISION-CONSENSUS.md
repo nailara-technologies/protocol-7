@@ -162,11 +162,12 @@ first slice : measure and log deltas between the hosts beside the system clock, 
 
 no earlier text names a place, the handshake and the link upgrade never mention time. what is there :
 
-- **`external`, link heartbeat** : the place for exact deltas. every link already asks the remote cube
-  each 4.7 s and keeps the time until the answer [ `link.supervisor.heartbeat_send`,
-  `link.handler.heartbeat_reply`, `last_rtt` ]. missing : the two stamps of the other side in the
-  answer. it is encrypted, the host is known, it repeats by itself, and no key calculation is in the
-  travel time as it would be within the handshake
+- **`external`, over the open link** : the place for exact deltas. the link is encrypted, the host is
+  known, it can be repeated, and no key calculation is in the travel time as it would be within the
+  handshake. a question of its own beside the heartbeat : `ntime-dec 4` answers on every cube already
+  and any user may ask it, so the other host needs no update. some rounds in a row, the fastest counts
+- not the heartbeat itself : `heart` passes a filter hook that empties its question and rewrites its
+  answer, and it decides whether a link is alive. only its rhythm is a model
 - **`discover`, lan announcement** : a first value without a link. the signed packet carries the time
   of the sender, the receiver already keeps `time-delta-seconds`. one way only : the travel time and
   the waiting of both zenki are in it, its error is not known. good to notice a host far off, and who
@@ -178,8 +179,7 @@ no earlier text names a place, the handshake and the link upgrade never mention 
 the stamps are ntime and so is the delta [ user ], as in the packets of `discover`. one step is
 0.24 ms, enough for picture and sound, with a fraction for anything finer.
 
-a bare `time` in the heartbeat counts whole seconds unless Time::HiRes replaced it : to check, then
-taken from the steady clock. measured by hand over an open ssh connection : 150 rounds, the fastest
+measured by hand over an open ssh connection : 150 rounds, the fastest
 4.3 ms there and back, the ten fastest agree within 0.1 to 0.6 ms.
 first user : players of one group on several hosts, `data/tasks/player-groups-sync-and-fade.md`
 
@@ -313,8 +313,8 @@ likely the same as other design seeds in this lineage: fold into a task
 file once enough of the mechanism is nailed down to be actionable,
 distinct from the philosophical framing captured here.
 
-#,,,,,,.,,.,.,.,.,.,,,,,,,.,.,,..,,,.,,..,,,.,..,,...,..,,,..,..,,,..,..,,,,.,
-#2HTRC3WZJEZZVELSUQXB6AXKTF5PX7MZCJEMDCQK56ACKPDDPNOYBKZYZ35YPDNKMI3DZRGS4QHMU
-#\\\|G7YUVF4YU7GUHT7OBFE7NNIK5BAOCQOPD3SUFKD5NBALUHA2XQV \ / AMOS7 \ YOURUM ::
-#\[7]7ZBPKOYQQBB5WTBATECHZQJBXAEJBMF6BZLDQR4ZBZ37Y36ZRMAI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,.,,.,.,.,,,.,.,..,,..,,.,,,,,,,..,,...,...,,,,,.,.,,,,,...,,,.,
+#BOJNGTN22W47NR4REQRLTIQLNG5DKDI7FNSFV3AGCXYCXV7RJJNJKNUXQS2GSW5IHFTVBL4PRFSZK
+#\\\|3FNHAZNYSEQV2XIIC2LZ6JAZEQVWDRRYNPJDDDLHVSDWJXISQJR \ / AMOS7 \ YOURUM ::
+#\[7]S2BC6PTU7MLLFZMKGVVH3OY7X6Z4YONVWNHRFLASLFEQ7T4JPOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

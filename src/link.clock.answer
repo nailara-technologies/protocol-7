@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = link.clock.answer
+# descr = the time of a linked host has arrived
+# param = <reply hashref> [ cmd, call_args, params ]
+
+my $steady   = <[base.time.steady]>->(6);
+my $heard    = <[base.ntime]>->( 4, FALSE );
+my $reply    = shift;
+my $question = $reply->{'params'}  // {};
+my $name     = $question->{'name'} // '';
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $run   = $entry->{'clock_run'}     // return FALSE;
+return FALSE
+    if $run->{'number'} != ( $question->{'number'} // 0 )
+    or not defined $run->{'left'};
+
+## a host that does not tell its time is not asked on ##
+my $theirs = $reply->{'call_args'}{'args'} // '';
+if ( ( $reply->{'cmd'} // '' ) ne qw| TRUE | or $theirs !~ m|^\d+(\.\d+)?$| )
+{
+    <[base.logs]>->( 1, ': link %s : no time given', $name );
+    delete $run->{'left'};
+    return FALSE;
+}
+
+## theirs was read somewhere between question and answer. not counted : our ##
+## own clock was set meanwhile                                              ##
+my $travel = $steady - $question->{'steady'};
+my $passed = ( $heard - $question->{'asked'} ) / 4200;
+if (    $travel > 0
+    and abs( $passed - $travel ) < 0.001
+    and ( not defined $run->{'travel'} or $travel < $run->{'travel'} ) ) {
+    $run->{'travel'} = $travel;
+    $run->{'delta'}
+        = ( $theirs - $question->{'asked'} ) / 4200 - $travel / 2;
+}
+
+return <[link.clock.ask]>->($name) if $run->{'left'} > 0;
+
+if ( defined $run->{'delta'} ) {
+    my $error = $run->{'travel'} / 2;
+    $entry->{'clock'} = {
+        'delta' => $run->{'delta'},          ## seconds, theirs minus ours ##
+        'error' => $error,                   ## at most that much wrong    ##
+        'at'    => <[base.ntime.b32]>->(3)
+    };
+    $entry->{'clock_shown'} = sprintf '%+.1f ms [ %.1f ]',
+        1000 * $run->{'delta'}, 1000 * $error;
+    <[base.logs]>->(
+        2,     ': link %s : clock %s',
+        $name, $entry->{'clock_shown'}
+    );
+}
+$entry->{'clock_run'} = { 'number' => $run->{'number'} };
+
+return TRUE;
+
+#,,.,,,.,,.,,,,,.,,..,..,,.,.,,..,.,,,,..,,,.,..,,...,.,.,,..,,,,,.,,,,..,...,
+#FJAASBSQX4H7LBJLNOUAS4GOWVWLC7P5EDCH5RL3ZSYWEMLGTNTK6EIEE23LOGKII6YFFI5MXDBUS
+#\\\|VYAYXB7EHXLCTMRHC4RPEY7L6LBB4W5GFYE5PYHZUJUZXY6O2PF \ / AMOS7 \ YOURUM ::
+#\[7]B7LVA7BLOGNCDQMI7YQERAH72SQOX6Q7ZPRHMXDQFMBHQSCLASAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

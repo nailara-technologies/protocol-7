@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = link.clock.ask
+# descr = ask a linked host for its time, once
+# param = <name>
+
+my $name  = shift                     // '';
+my $entry = <external.links>->{$name} // return FALSE;
+my $run   = $entry->{'clock_run'}     // return FALSE;
+my $sid   = $entry->{'sid'}           // '';
+return FALSE if not length $sid or not exists $data{'session'}{$sid};
+
+$run->{'left'}--;
+
+## ntime with a fraction, as it is : a harmonic value would be earlier ##
+my $sent = <[protocol-7.command.send.local]>->(
+    {   'command'   => sprintf( '%d.ntime-dec', $sid ),
+        'call_args' => { 'args' => 4 },
+        'reply'     => {
+            'handler' => qw| link.clock.answer |,
+            'params'  => {
+                'name'   => $name,
+                'number' => $run->{'number'},
+                'asked'  => <[base.ntime]>->( 4, FALSE ),
+                'steady' => <[base.time.steady]>->(6)
+            }
+        }
+    }
+);
+
+return defined $sent && $sent > 0 ? TRUE : FALSE;
+
+#,,,.,,.,,,,.,...,,..,,,,,,,,,.,.,...,,.,,...,..,,...,...,...,..,,..,,,,.,...,
+#IXNOSHY74EEABOV27PXIUUPBVRKWRVUDCQMGSNCL5U6ODHWJMNBBTGRGGTISNARDDWT2PMVJ32AYC
+#\\\|AMEDPVEOBAWIIQ4B4WYSKLJGGZMISZY4IXI6MAHXEL7RPQ5M2WU \ / AMOS7 \ YOURUM ::
+#\[7]DOHEELMYPCEFRIXQCNBUUN2HYHHLKKF3QSMIMV4RB7O2YKS6VMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

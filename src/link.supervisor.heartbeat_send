@@ -68,7 +68,7 @@ if ( not defined $sent or $sent < 1 ) {
     return FALSE;
 }
 
-$entry->{'hb_sent'} = time;
+$entry->{'hb_asked'} = <[base.time.steady]>->(6);
 
 $timers->{$name}{'hb_timeout'} = <[event.add_timer]>->(
     {   qw| after |   => ( <link.cfg.timeout> // 10 ),
@@ -80,8 +80,8 @@ $timers->{$name}{'hb_timeout'} = <[event.add_timer]>->(
 
 return TRUE;
 
-#,,,.,,,.,,,.,...,..,,,.,,.,,,...,.,,,..,,.,.,..,,...,...,.,.,...,.,,,..,,,,.,
-#PUCPGSEZQAJW6ILVLYR26S4LXS4BNKIXTTHKRETIDBSXBLXQP2RQMY5UTA5OM7MK2EDZDTZOZKDA4
-#\\\|ZIXMA5UDQCIVHF2M3AOWOHJ6DWHYG2DFP3IHQJGB6ER7IDNWQ2T \ / AMOS7 \ YOURUM ::
-#\[7]X54L6MK26MCO45OLLSTKIBG7NHGZFVSV26OJVOASVT3UTLZVEYAA 7  DATA SIGNATURE ::
+#,,,,,.,,,...,...,.,,,..,,,..,,..,,,,,.,.,..,,..,,...,...,...,.,,,,.,,.,.,.,,,
+#V5QT3X7A4OUC4BGOAWEITOCUEIX7JWGXIOAPR52WLGBI4TZBP4BCCCMREM6B6DNFI2W6NGDKMUCOY
+#\\\|X2BP5FKBPKFONVVTEL2EEQRGR6BW7KTGFJUMT67BE3EYBDV4VOV \ / AMOS7 \ YOURUM ::
+#\[7]GYDI5EY3KMCMLRSLBGXBFHBBUHZGVTB3UQ6G22C5RTXJJRJDVYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
