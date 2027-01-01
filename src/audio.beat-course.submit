@@ -2,9 +2,9 @@
 
 # name  = audio.beat-course.submit
 # descr = check the audio path and queue one beat course job
-# param = $audio_path, $reply_id [, $bars ] ; returns the command reply
+# param = $audio_path, $reply_id [, $bars [, $view ] ]
 
-my ( $path, $reply_id, $bars ) = @ARG;
+my ( $path, $reply_id, $bars, $view ) = @ARG;
 
 return { 'mode' => qw| false |, 'data' => 'audio file path required' }
     if not length( $path // '' );
@@ -16,13 +16,18 @@ return { 'mode' => qw| false |, 'data' => 'too many jobs waiting' }
     if <audio.beat-course.queue>->@* >= 89;
 
 push <audio.beat-course.queue>->@*,
-    { 'path' => $path, 'reply_id' => $reply_id, 'bars' => $bars };
+    {
+    'path'     => $path,
+    'reply_id' => $reply_id,
+    'bars'     => $bars,
+    'view'     => $view
+    };
 <[audio.beat-course.pump]>;
 
 return { 'mode' => qw| deferred | };
 
-#,,,.,..,,,,,,,..,,..,,,,,,,,,.,.,,..,,,.,...,..,,...,...,...,,..,..,,.,.,...,
-#AILWS4HMX53ZCPJGYEQTHKMXZJMI77LA5C4PF5DYNBURTEO5IWKA35HWKPEAHTMHFO4AEEYDNW5O6
-#\\\|ZW2L76EWN2ESUUQBFKNZBPVIJWPHMWZYSCXVGRH5BBQGT6ZY2WS \ / AMOS7 \ YOURUM ::
-#\[7]OKDHM2CNOM64OYFCWX2JV7WY6WSJJHZ5JJGUB7VENTRCU2ZO5KCI 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,,.,,..,.,.,.,.,,..,...,,.,,.,.,..,,...,..,,,,.,,,,,.,.,,.,,...,
+#VGW7NKZXIWX36NBSBLYBISRLSMXZE5F2CAHHXWUG2XVOUICX4M7FHY34YJ2Q3Y5MKL5YQI2CCCH6U
+#\\\|YU4DYXOBA6QVHR3IXX624F7XJ52XWWUCR4LSE4HPIXII2ZPOABQ \ / AMOS7 \ YOURUM ::
+#\[7]4FHIKQOOEGHYZLKZD7DPDSD2KKMQCKS5VBNJBNGZ7DIHPNCNEUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

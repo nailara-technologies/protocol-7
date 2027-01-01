@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = audio.disc.save
+# descr = write data and picture of a disc, unless they exist
+# param = \%record, $checksum, $tick_sub ; returns the data path
+
+## dies on failure. the data is written last : where it exists, its picture ##
+## does too                                                                 ##
+
+my ( $record, $sum, $tick ) = @ARG;
+
+my $dir = catdir( <audio.cfg.output_dir>, qw| disc |, <audio.disc.version> );
+make_path( $dir, { 'mode' => 0755 } ) if not -d $dir;
+my $path    = catfile( $dir, "$sum.disc" );
+my $picture = "$path.png";
+return $path if -s $path and -s $picture;
+
+my $text = <[audio.disc.text]>->($record);
+$tick->(0);
+
+my $temporary = sprintf '%s.tmp.%d', $picture, $PID;
+my ( $ok, $result ) = <[audio.render_phrase_spiral.v1]>->(
+    $record->{'grid'}, $record->{'grid.per-beat'},
+    $temporary, { 'bars' => 16, 'size' => 1400, 'inward' => TRUE }
+);
+die "$result\n" if not $ok;
+$tick->(0);
+
+## one surface : the picture itself is 16 to 9, no strips beside it ##
+my $disc = Imager->new( 'file' => $temporary, 'filetype' => qw| png | )
+    or die 'picture not readable : ' . Imager->errstr . "\n";
+my $wide = Imager->new( 'xsize' => 2490, 'ysize' => 1400 );
+$wide->box( 'filled' => 1, 'color' => [ 9, 5, 42 ] );
+$wide->paste( 'left' => 545, 'top' => 0, 'src' => $disc );
+$wide->write( 'file' => $temporary, 'type' => qw| png | )
+    or die 'picture not written : ' . $wide->errstr . "\n";
+chmod 0644, $temporary;
+CORE::rename( $temporary, $picture ) or die "rename failed : $OS_ERROR\n";
+
+$temporary = sprintf '%s.tmp.%d', $path, $PID;
+CORE::open( my $fh, '>:raw', $temporary )
+    or die "cannot write $temporary : $OS_ERROR\n";
+CORE::print {$fh} $text or die "cannot write $temporary : $OS_ERROR\n";
+CORE::close($fh)        or die "cannot write $temporary : $OS_ERROR\n";
+chmod 0644, $temporary;
+CORE::rename( $temporary, $path ) or die "rename failed : $OS_ERROR\n";
+
+return $path;
+
+#,,,.,..,,...,.,.,..,,,,.,,,.,...,,,,,,,,,,.,,..,,...,...,.,.,,..,,.,,...,.,.,
+#ASHL36C6665M7EIL3LGG3IGKVK5NKHDASE4MXQ2LNXPCMOK2XZDTJAUHN32FFAOVP7Q3B5WECMHV4
+#\\\|JPEU3VP3PYYHNPHA7BK4CW45V3SE3RSMFZS3PO2GYHAFNEH4ZON \ / AMOS7 \ YOURUM ::
+#\[7]AJGQWQVMPENQHEQJRCFQOZQWJXF36S7SGEEAUIJYOYKM4RSEYYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

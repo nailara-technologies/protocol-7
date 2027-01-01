@@ -63,6 +63,8 @@ if ( not defined $record ) {
     $tick->(0);
 }
 
+return <[audio.disc.save]>->( $record, $sum, $tick )
+    if ( $job->{'view'} // '' ) eq qw| disc |;
 return <[audio.beat-course.summary]>->( $record, $record_path )
     if not $job->{'bars'};
 
@@ -81,8 +83,8 @@ die "$result\n" if not $ok;
 CORE::rename( $temporary, $out ) or die "rename failed : $OS_ERROR\n";
 return $out;
 
-#,,,,,..,,,,.,,,,,,,.,,,,,,,,,,..,,..,,.,,...,..,,...,...,..,,...,..,,,.,,,..,
-#QIGLERTB35U5HHDUQFK5OYQSA7GW3E2WKDTNCKKSMBOQ6E3XCV2YBU5SN4PB2R7AJ7HTRJLMQ6R5C
-#\\\|TCQJ4V5GVJYEXXLZ7I3GMJWYGRHMOC255NOVUWZPGN37J7NMMUP \ / AMOS7 \ YOURUM ::
-#\[7]R4VE5YYQUQ2BSFBLD2GLOTW6I2HF7IVUQ32RHEPVJNMI24FJ7QAI 7  DATA SIGNATURE ::
+#,,.,,.,.,...,.,,,,.,,,.,,,.,,...,...,,.,,...,..,,...,...,,..,..,,...,,.,,..,,
+#5XGDUCYCL7TALI2LEVMVNF3BWMST7AZEL3UBEU5JWI4QVMHAH7ZUNTPIXIKZFZ4YGRT6PPF5UWSBO
+#\\\|IH4OFP73ETQJPI52QJH6H2KJMN457P4HT4YZEXD3ZHYYISLYAJE \ / AMOS7 \ YOURUM ::
+#\[7]VMCRAEELBQJFA36UNML4WSGFQQ2HOT45457TX72WT22IKKHJJSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

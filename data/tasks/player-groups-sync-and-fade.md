@@ -219,8 +219,16 @@ media lie `<name>.disc` [ beats, kicks, silences, colours, read as text ] and
 
   . tried in the zenka : disc and a sound player in one group, cursor keys and
     space in the disc move both
-  . the two files are still made by hand, later the audio zenka makes them from
-    its beat record
+  . nothing beside the media : `audio.disc <path>` makes both from the beat
+    course, a few seconds once the mix was measured. they stay in
+    `/var/protocol-7/audio/disc/<version>/` by the checksum of the mix. the
+    audio zenka has to be able to read the mix, `/var/protocol-7/audio/mixes/`
+    is the place for them [ a private home directory is closed to it ]
+  . the other way round over a link, when only the other host can dial : its
+    record here has the role `follow`, the players are then
+    `<link name there>.cube.mpv[audio-0]`. nothing else is let through
+  . a player without a sound device runs on a silent output : a picture alone is
+    no clock. a host without a sound server plays through alsa
   . the group lives where the hand is. a key press reports to the own cube, only
     the line goes out over the link, so one link in one direction is enough
   . a distant player is added as `external.<link>.mpv[audio-0]`, with the clock
@@ -231,8 +239,8 @@ media lie `<name>.disc` [ beats, kicks, silences, colours, read as text ] and
   . a player fades to its start volume once : one that shall be silent gets its
     volume after the file runs
 
-#,,,.,,,.,..,,,,,,,,,,.,,,.,,,.,,,,,.,.,.,,..,..,,...,...,,,.,...,.,.,..,,.,.,
-#UFSK7BEFHFSKHHDDSEGOMWMATKIRUKK4ZQIW4UXOUNUYODROXKU7WLE4X2ASRSQW2F6FI4CT7UIRG
-#\\\|O6ILC6QGXAMKKZFHUHLD7VH3RPWHHJTMWMXEUUOQDLWGQWGLQDZ \ / AMOS7 \ YOURUM ::
-#\[7]I2TINO7LMUVZVGNOERASHM74X5J6VG466BNXW6ICNOAHGED3E4BI 7  DATA SIGNATURE ::
+#,,..,,..,.,.,.,,,,,,,..,,..,,,..,..,,...,,.,,..,,...,...,,.,,,,,,.,,,,,,,..,,
+#VFINMWUEJ2Z6WHZ53WNB7MVMPRWONV2J5VLHEIUHHUXBJVWSNEB42IIRO7DB6AK7FGUW4NZFOC4XW
+#\\\|KQAKQVORNQ5KBXFEXXITZ4LNV4YBLWPY4QZOBHILD47Y5XM2L4B \ / AMOS7 \ YOURUM ::
+#\[7]AX2DZ25X4WDD46LX72NZ4SZGE6JFL4QRRBB2FWNS3IAFFPQGV2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

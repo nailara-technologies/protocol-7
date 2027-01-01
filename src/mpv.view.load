@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = mpv.view.load
+# descr = play a file with the data of a view
+# param = $name, $file, $data_path, $reply_id
+
+my ( $name, $file, $data, $reply_id ) = @ARG;
+my $option = sprintf qw| p7-view-%s-data= |, $name;
+my $script = sprintf qw| %s/cfg/zenki/mpv/lua/p7-view-%s.lua |,
+    <system.root_path>, $name;
+
+## the view hears of new data by its option, the script stays loaded ##
+<[mpv.send_command]>->(
+    qw| change-list script-opts append |,
+    $option . $data
+);
+if ( not <mpv.view.loaded>->{$name} ) {
+    <[mpv.send_command]>->( qw| load-script |, $script );
+    <mpv.view.loaded>->{$name} = TRUE;
+}
+
+## they hold for this file only. lengths instead of quotes : a path may ##
+## contain anything                                                     ##
+my %options = (
+    'cover-art-auto'   => qw| no |,
+    'background'       => qw| color |,
+    'background-color' => '#09052A'
+);
+my $picture = "$data.png";
+if ( -f $picture ) {
+    $options{'cover-art-files'} = $picture;
+    $options{'audio-display'}   = qw| external-first |;
+}
+my $for_file = join ',', map {
+    sprintf qw| %s=%%%d%%%s |, $ARG,
+        bytes::length( $options{$ARG} ), $options{$ARG}
+} sort keys %options;
+
+push( <mpv.reply_ids>->@*, $reply_id );
+<mpv.success_reply_str> = "view $name is shown";
+<[mpv.send_command]>->( qw| loadfile |, $file, qw| replace -1 |, $for_file );
+<[mpv.send_command]>->(qw| set_property_string pause no |);
+
+return TRUE;
+
+#,,,.,,,.,..,,...,,,,,,,.,,..,..,,,.,,...,,,,,..,,...,...,.,.,...,,,,,...,,.,,
+#KUFAWAASKVQJNMUHT6X53KHDWNMESSRH5ATGTTHLDPKMLLLWH2VBKRZKA4UUS5Y6QPGAWOKIB72UK
+#\\\|AZW6TVA6SY62UU7ZJAL3OJTTBXXNEZ25BQ2MTQYKVK546MUSFUY \ / AMOS7 \ YOURUM ::
+#\[7]BFNPMQ3PZRPYNDVXUCVVXX2YIJ3LZN5M2CCPXXDZSVI6DSG2IWBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

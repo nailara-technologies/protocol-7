@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = mpv.view.reply
+# descr = show a view once its data was made
+
+my $reply  = shift                           // {};
+my $params = $reply->{'params'}              // {};
+my $data   = $reply->{'call_args'}->{'args'} // '';
+
+my $refuse = sub {
+    <[base.callback.cmd_reply]>->(
+        $params->{'reply_id'}, { 'mode' => qw| false |, 'data' => shift }
+    );
+    return;
+};
+return $refuse->("no data for that view : $data")
+    if lc( $reply->{'cmd'} // '' ) ne qw| true |;
+return $refuse->('another view was asked for meanwhile')
+    if $params->{'request'} != <mpv.view.request>;
+return $refuse->("cannot read the data of that view : $data")
+    if $data !~ m|\A/|
+    or not -r $data;
+
+return <[mpv.view.load]>->(
+    $params->@{qw| name file |},
+    $data, $params->{'reply_id'}
+);
+
+#,,.,,,,.,,,,,.,,,.,,,,,,,,,.,,..,...,,,.,...,..,,...,...,...,.,.,.,.,,,.,.,,,
+#6W2WFNZCRUTTAOHVJQHGUPU4WFGCDGXCDOQGCSFCMYV5LNVTH5TSCQWTEONUXSSVSVHGI56WVYEXK
+#\\\|4HOKLDG5THSICPNBKLXZABR4ECZ7AM6XTN7PU6437HYMJCD5LCT \ / AMOS7 \ YOURUM ::
+#\[7]KA5ZM7PWJPV5K6ZWSRRX5KXZEEUYDSFLNIPMANQWQJL4GMLOJIDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

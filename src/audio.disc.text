@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = audio.disc.text
+# descr = the data of a disc view from a beat course
+# param = \%record [ with its grid ]
+
+## per beat : how clear the kick is [ 0 to 9 ] and whether it is silent, ##
+## both against the 129 beats around it. per quarter beat : a colour as  ##
+## blue green red, the order of the subtitle renderer. times : playback  ##
+## seconds of every 16th beat                                            ##
+
+my $record   = shift;
+my $per_beat = $record->{'grid.per-beat'};
+my $beats    = $record->{'grid'}->dim(1) / $per_beat;
+
+my $level = sub {    ## mean of bass, mid, high over so many cells ##
+    my $cells = shift;
+    return $record->{'grid'}
+        ->double->copy->reshape( 3, $cells, $beats * $per_beat / $cells )
+        ->mv( 1, 0 )
+        ->average / 40000;
+};
+
+my $beat = $level->($per_beat);
+my ( $kick, $quiet ) = ( '', '' );
+foreach my $nr ( 0 .. $beats - 1 ) {
+    my $from   = $nr < 64           ? 0          : $nr - 64;
+    my $to     = $nr + 64 >= $beats ? $beats - 1 : $nr + 64;
+    my $usual  = $beat->slice(":,$from:$to")->xchg( 0, 1 )->medover;
+    my @part   = ( $beat->slice(":,($nr)") / ( $usual + 1e-9 ) )->list;
+    my $struck = $part[0] < 0.35 ? 0 : $part[0] > 1 ? 1 : $part[0];
+    $kick .= sprintf '%.0f', $struck * 9;
+    $quiet .= ( grep { $ARG >= 0.5 } @part ) ? 0 : 1;
+}
+
+## the bands as in the picture, lifted for a thin line ##
+my $light = $level->( $per_beat / 4 )->clip( 0, 1 );
+my $loud  = $light->xchg( 0, 1 )->pctover(0.9);
+$light = ( $light / ( $loud + 1e-9 ) )->clip( 0, 1 )**1.5;
+my @color = ( [ 0.05, 0.25, 1 ], [ 0.9, 0.1, 1 ], [ 0.1, 1, 0.95 ] );
+my @rgb;
+foreach my $channel ( 0 .. 2 ) {
+    push @rgb, 0;
+    $rgb[$channel] += $light->slice("($ARG),:") * $color[$ARG][$channel]
+        foreach 0 .. 2;
+}
+my $top = $rgb[0]->cat( @rgb[ 1, 2 ] )->xchg( 0, 1 )->maximum;
+my $lit = ( 0.35 + 0.65 * $top )->clip( 0, 1 ) / ( $top + 1e-6 );
+my ( $red, $green, $blue )
+    = map { [ ( ( $ARG * $lit )->clip( 0, 1 ) * 255 )->list ] } @rgb;
+my $colors = join '', map {
+    sprintf '%02X%02X%02X', $blue->[$ARG], $green->[$ARG], $red->[$ARG]
+} 0 .. $blue->$#*;
+
+return sprintf
+    'return {times={%s},beats=%d,kick="%s",quiet="%s",color="%s"}' . "\n",
+    join( ',', split m| |, $record->{'beat.times'} ), $beats, $kick, $quiet,
+    $colors;
+
+#,,,,,,,.,,..,,,,,,.,,,,,,.,.,,,,,,,,,,..,..,,..,,...,...,.,.,,.,,,,,,,,,,,..,
+#AQK5KM2KEVRIPYCYMO4K4K37O36MA2IHQ7MVCQU6UK5RM6LWGPCQILUE3PXTUQAVZROBEH3SYP2R6
+#\\\|O3TGGKFIUPOFAQCCDR2SGNUU47LJJSSOSIOTSR3DV4AG7IH5GLO \ / AMOS7 \ YOURUM ::
+#\[7]W7BJGQYMAVQV7M7QSJPCQ3TRK4EKECNYMRZZ62TMHI5EVEP7XOAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
