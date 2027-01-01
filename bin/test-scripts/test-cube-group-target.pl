@@ -48,6 +48,7 @@ sub compile_module {
 compile_module($ARG) for qw|
     base.zenki.resolve_routing_sids cube.cmd.set-routing-mode
     base.handler.command.route_to_target
+    cube.cmd.session-groups
     |;
 
 $code{$ARG} = sub {TRUE}
@@ -143,11 +144,46 @@ ok( set_mode("$ARG group") eq 'false', "refused : '$ARG'" )
 ok( set_mode('mpv[wall] all') eq 'false', 'refused : unknown mode' );
 ok( set_mode('') eq 'false',              'refused : no name' );
 
+## groups : a list of the session itself, beside its subname ##
+sub groups {
+    my ( $sid, $list ) = @ARG;
+    return $code{'cube.cmd.session-groups'}
+        ->( { 'session_id' => $sid, 'args' => $list } );
+}
+
+ok( groups( 21, '' )->{'mode'} eq 'false',      'in no group at first' );
+ok( reached('mpv[decks]') eq '',                'an unknown one is nobody' );
+ok( groups( 21, 'decks' )->{'data'} eq 'decks', 'one session joins' );
+ok( reached('mpv[decks]') eq '21',              'a group of one' );
+ok( groups( 24, 'wall decks decks' )->{'data'} eq 'decks wall',
+    'another one joins two, named twice counts once'
+);
+ok( reached('mpv[decks]') eq '21 24', 'the group reaches both' );
+ok( reached('mpv[wall]') eq '21 22 24',
+    'a subname of that name counts as a member'
+);
+ok( reached('mpv[single]') eq '23', 'other subnames untouched' );
+ok( reached('mpv') eq '21',         'the bare name untouched' );
+ok( reached('mpv[deck]') eq '',     'a part of a name is none' );
+groups( 1, 'decks' );
+ok( reached('mpv[decks]') eq '21 24', 'a member of another name stays out' );
+$data{'session'}{24}{'initialized'} = FALSE;
+ok( reached('mpv[decks]') eq '21', 'one not ready is left out' );
+$data{'session'}{24}{'initialized'} = TRUE;
+delete $data{'session'}{21};
+delete $data{'user'}{'mpv'}{'session'}{21};
+ok( reached('mpv[decks]') eq '24', 'one that is gone is no member' );
+ok( groups( 24, ':none:' )->{'mode'} eq 'true', 'leaving all groups' );
+ok( reached('mpv[decks]') eq '',                'the group is gone with it' );
+ok( reached('mpv[wall]') eq '22',               'the subname is as before' );
+ok( groups( 24, $ARG )->{'mode'} eq 'false',    "refused : '$ARG'" )
+    for 'a.b', 'a[b]', ':x', '-x', 'a' x 18, join ' ', 'a' .. 'n';
+
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,...,.,,,.,.,,,,,.,.,.,.,...,..,,,..,..,,..,,...,..,,..,,.,.,..,,,,,,,..,
-#G4XAFYBMZ24DQSP3AHP4CMQZDH23747LIPNZS3Y7NI6IRUE7LZGDMXTI33DSBMOCEXTZJQG6X3KCY
-#\\\|AB4SIUTQCSCN2HWFRPKQJPT43GSVOZNO3CFTSVHZGF3DOAQEC4Y \ / AMOS7 \ YOURUM ::
-#\[7]HURTF5NCU5ROZ7TITIAOH7TVSF3GD6PKNZIO2GYPPTE2PHL7AKCI 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,...,.,.,..,,,,,,..,,,,.,,,.,,..,..,,...,..,,.,,,,.,,,,.,.,.,,.,,
+#UVO7EFSIVZSXAX4R4I6TK6BWTXW3YBAIBNI47K6WXRJXU5CR23UT2EDQ5ZOIBGZ4X5QF75RFK35E4
+#\\\|7NGBMDDPTLBXGKVKJ5BLZHDNCT6PEMQZ3HYXDIIMGPOBOWSR2UG \ / AMOS7 \ YOURUM ::
+#\[7]DZWCY6RGSFIF7EXAFN4EJZKBZAPQWPHXIFXG4YRE4EYS4FSN24AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

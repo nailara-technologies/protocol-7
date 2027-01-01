@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = cube.cmd.session-groups
+# descr = show or set the target groups of the own session
+# param = [ <group> .. | :none: ]
+# note  = always the whole list, each call replaces the last one
+
+## a command to '<name>[<group>]' reaches every session of that name in the ##
+## group in one pass. a routing label like the subname, it grants nothing : ##
+## a session only ever gets what is sent to its own name                    ##
+
+my $sid     = $call->{'session_id'};
+my $session = defined $sid ? $data{'session'}{$sid} : undef;
+return { 'mode' => qw| false |, 'data' => 'no session context' }
+    if not defined $session;
+
+my @groups = split ' ', $call->{'args'} // '';
+
+if ( not @groups ) {
+    my $current = $session->{'groups'} // '';
+    return { 'mode' => qw| false |, 'data' => 'in no group' }
+        if not length $current;
+    return { 'mode' => qw| true |, 'data' => $current };
+}
+
+@groups = () if @groups == 1 and $groups[0] eq qw| :none: |;
+
+return { 'mode' => qw| false |, 'data' => 'not more than 13 groups' }
+    if @groups > 13;
+
+## dots, colons and the plus sign end a name in a command path ##
+foreach my $group (@groups) {
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf( "not a valid group name '%s'", $group )
+        }
+        if $group !~ m|\A[0-9A-Za-z][0-9A-Za-z_-]{0,16}\z|;
+}
+
+my %seen;
+my $list = join ' ', sort grep { not $seen{$ARG}++ } @groups;
+
+if ( not length $list ) {
+    delete $session->{'groups'};
+    <[base.logs]>->( 2, '[%d] in no group now', $sid );
+    return { 'mode' => qw| true |, 'data' => 'in no group now' };
+}
+
+$session->{'groups'} = $list;
+<[base.logs]>->( 2, '[%d] groups : %s', $sid, $list );
+
+return { 'mode' => qw| true |, 'data' => $list };
+
+#,,,,,..,,,..,,.,,,,.,.,.,..,,,..,...,.,.,,,,,..,,...,...,.,,,.,.,.,,,,,.,.,,,
+#234UIWEYHP2DZYWSPREF2TNK3CUYJZBVTUPXWN5AJSX4VSJUHBYB2EFV5MJI4ORCZTYZ2R4NCKMJE
+#\\\|IONIBJT56DLWFDVNVQ5NCM735GCW45JXWS4U6TMPZPFCB4QSOC6 \ / AMOS7 \ YOURUM ::
+#\[7]IHVLB3I26F7BN7GFVUAJCKM7X2VIRAN7GUNDLZWANFY322DLKIAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

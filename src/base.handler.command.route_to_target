@@ -71,6 +71,19 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
     my @send_sids;
 
+    ## sessions of that name in a group called like the subname : then it ##
+    ## means them all [ cube.cmd.session-groups ]                         ##
+    my %in_group;
+    %in_group = map { $ARG => TRUE }
+        grep {
+        index( sprintf( ' %s ', $data{'session'}{$ARG}{'groups'} // '' ),
+            " $target_subname " )
+            >= 0
+        } keys $data{'user'}{$target_name}{'session'}->%*
+        if defined $target_subname
+        and exists $data{'user'}{$target_name}
+        and ref $data{'user'}{$target_name}{'session'} eq qw| HASH |;
+
     if ( $target_name =~ $re->{'sid'} ) {    ## <session_id>.<command> mode
         my $target_sid = $target_name;
         if ( exists $data{'session'}{$target_sid}
@@ -79,7 +92,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
         }
     } elsif (
         exists $data{'user'}{$target_name}{'session'}
-        and ( not defined $target_subname
+        and (  not defined $target_subname
+            or %in_group
             or
             defined $data{'user'}{$target_name}{'subname'}{$target_subname} )
         ) {                                  ## [ online \ present ]
@@ -91,6 +105,7 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
             #### 'target[subname]' syntax:
             next
                 if defined $target_subname
+                and not $in_group{$target_sid}
                 and ( not defined $data{'session'}{$target_sid}{'subname'}
                 or $data{'session'}{$target_sid}{'subname'} ne
                 $target_subname );
@@ -306,7 +321,7 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
     @send_sids = <[base.zenki.resolve_routing_sids]>->(
         $target_name, $target_subname, \@send_sids, $session
-    );
+    ) if not %in_group;
 
 ##[ PROCESS \ FILTER HOOKS ]##################################################
 
@@ -501,8 +516,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
 return undef;    ##  fell through : caller handles unknown-command  ##
 
-#,,.,,...,,.,,..,,,.,,,..,..,,,.,,,..,.,,,.,.,..,,...,...,,,,,.,.,.,.,,,,,,..,
-#76UBLI5RZ6OTMKRESMYD6IBBLNBLVJ2IBXZ6YVZAXNUYNCY56PRY2PRL2ZANEZKKSC46DTTL5PKZ4
-#\\\|NA2D36XFEDYMUUO4PN5ARWJ7I6MSJRMBWIJM6JKNHBIDTFOVCYP \ / AMOS7 \ YOURUM ::
-#\[7]SAOXBYSRZGCUDN3JGG4MWA2ZN63U5J2BBTNJCU4FAU5QVLNYV4AY 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,,,,,..,.,,,,,,,.,,,.,.,.,.,...,..,,...,...,,,.,...,..,,,.,,,,.,
+#7IPZKBERO57PO6QTQZ6PIVQVYUQNJXLDVZF2GBS5UB3G277SFFVO4PDZATSNN7BICLKSKIKZZD7EK
+#\\\|LN5E3ZDFJC4Q5AZWCCYZXVSGNCY2SCOJRV2EDSLAXYVWONJRX23 \ / AMOS7 \ YOURUM ::
+#\[7]TITJMLLDU2S66PV5ILP5Y5ZTJC5J2UTPG7ZZKGSUEFVSTG273ACY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

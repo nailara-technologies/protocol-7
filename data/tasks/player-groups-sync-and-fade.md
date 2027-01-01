@@ -38,13 +38,21 @@ other event is handled in between, nothing can go between two players
     spread is small, not zero. so the line carries its own time [ since ], a
     player that reads it later still lands on the same place
   . a start lies a little ahead of now : everyone has read it by then
-  . members are the sessions with the subname, no list to keep
 
-by default several sessions behind one target collapse to the oldest one. the
-group mode is declared for one subname, `set-routing-mode mpv[<group>] group`
-at the cube, and changes neither the bare name nor other subnames. so far only
-v7-zenki may call it, `player-group` will need it for its own groups
+the members are in the session data of the cube, beside the subname [ user ] :
+`cube.session-groups decks wall` sets the groups of the own session, always the
+whole list, `:none:` leaves them all. it ends with the connection
 
+  . `mpv[decks]` reaches every mpv with that group, and one with that subname.
+    without a group of the name everything is as before, one session
+  . the subname stays free for what it means already, the tile of a player :
+    `mpv.change-subname` also fetches the playlist of the tile, and only inside
+    mpv, the cube is not told and keeps the old one
+  . a group belongs to one zenka name, so the access rules of that name hold.
+    a name for members of several kinds would need its own rules
+  . no own sign for groups : a command path takes no colon in its names
+  . `set-routing-mode <name>[<subname>] group` does the same for a plain
+    subname, declared from outside
   . the caller of a command closes it with the first reply : a group command
     goes out without a reply id, players report by themselves
 
@@ -69,8 +77,8 @@ v7-zenki may call it, `player-group` will need it for its own groups
   . `mpv.set-speed` rounds to 0.01 : one step is 10 ms per second, too coarse
     to hold a line. the follower needs about 0.0001
   . `X-11.set_opacity` takes whole percents, enough to begin with
-  . `mpv.fade` is steps, not a duration : a fade of a group needs one clock for
-    volume and translucency
+  . `mpv.fade` runs on `base.curve` with a duration, for the volume only : the
+    same curve can carry volume and translucency together
   . clocks of several hosts : `system.clock-peers` compares them, its bound is
     the whole wait for the answer and includes the ssh path. no peers are set
     up yet, how close two hosts get is not measured
@@ -100,8 +108,8 @@ of groups, the subname of their players
   . a fade goes out as one message with the shares of all players, each takes
     its own by session id : both sides start from the same message
 
-#,,..,,.,,.,,,,.,,...,...,,,.,,.,,,..,.,.,,,.,..,,...,..,,.,.,.,.,.,.,...,,,,,
-#XCSAFJR4VIAZ3EE3TSELC4Y7ECXZ37GP37GOQZRFY56BB25IAQSW3V5J3UWSSFHAGCFF4SJCARCD2
-#\\\|LK6XS6YQKYJICHTBLGA6IEIEIT5CHG7ZABTBXSDYTJ6CBQ437JL \ / AMOS7 \ YOURUM ::
-#\[7]U2UQ4JER2OLOEX6H4JCAY7WAJXOTOLONTX22R22OM4WO2C67IMCI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,,,,,,,.,.,,,..,,...,,..,,,,,,..,..,,...,..,,.,.,,..,,..,,,.,.,,,
+#HHR5XI3SIDJRET7WWCXM442SMDXHUOBGGWJP7WXDNWMYI42FT6NWIQSJJBU7UWI6J3OVENOZ53KGU
+#\\\|IMEJ65EUWKTKFY3AC2C44575EDBUFPQ2EJVZXJHOVXRWYATVIBE \ / AMOS7 \ YOURUM ::
+#\[7]WBSIDGH3FXXJIYGQWPJLT5MQTWBUHV3FO7WBMLLGDGQBFN2XCYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
