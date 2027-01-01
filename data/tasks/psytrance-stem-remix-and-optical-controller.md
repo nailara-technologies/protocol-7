@@ -405,8 +405,87 @@ the remix engine, the goa party use case and the event displays combined
   [ phase 3 ]. only the sum of the present users enters, never a person.
   the sensors correct the guess over phrases, not over beats
 
-#,,..,...,.,.,.,.,..,,...,...,,.,,.,.,,..,...,..,,...,...,..,,,.,,,..,.,,,...,
-#KZPRS4ZFUROYUNOW6IBOLMJHZZOJW5XUKKMMS5J4XTB2L5AYITGUGOU3EQHBDA5WPIPI6SICYIRRU
-#\\\|LPBLPVU4TR4ZIT7QWR6GGUCBUZHXJGWNVSHROIUEOQ55G2QSFIN \ / AMOS7 \ YOURUM ::
-#\[7]3OKSZVNGSZHZTJCX5DMWD7UWS6H3IYQYZS3TTTJF7FTOB7A73KDY 7  DATA SIGNATURE ::
+## character of the two views [ user, 2027-01-01, seen with sound across a room ]
+
+the rule for the audience : the disc may let you sense what is coming, it never
+announces it. everything added later has to pass that
+
+  . regular : thin, even path. it shows where we are, the eye goes to the dark
+    pattern around it, the whole journey. silences are only a little darker
+  . dj : every 16th note ahead with the colour and light of its sound. the head
+    eats them, and seems to sway with their light although it moves evenly.
+    likely the eye : bright arrives earlier than dark, and lingers. key `g`
+    compares : as the music is, stronger, all alike
+  . why it needs no legend [ user ] : the first one or two notes of a group are
+    eaten and heard, then the same looks on the rest of the ring feel mapped.
+    the meaning is made anew each time, colours need not mean the same in every
+    mix. needed : alike for one turn, and neighbours easy to tell apart
+  . colours stay as they are [ user ] : bass deep blue, mids violet, highs cyan.
+    an effect sweeping down is seen going from cyan to violet, above a blue base
+    that is felt rather than noticed. a violet bass was considered, not needed
+  . blue is in every colour : cyan to violet passes through a clear light blue,
+    never through a dull tone. a new colour has to carry blue as well. on a
+    kick the blue takes over, between kicks the hues come out : it breathes
+  . not the colour alone, their sequence is the felt fingerprint [ user ]. each
+    further note adds depth : a few looks are enough, the length tells groups
+    apart. so the order and rhythm of the points must stay exact, a smoothed or
+    thinned ring would lose the signature
+  . watching regular for a while, the mind matches how dense the pattern is to
+    the present turn and begins to know what comes
+  . then depth : as if looking down on it from a great height. nothing in the
+    drawing makes it, it is flat. keep it when something is changed
+  . on trial : key `h`, the path glides over the still disc by 0.42 of a ring
+    distance, one round per turn. A : ahead, to the side of the head, B : the
+    opposite. which one floats and which one sinks is for the eye to say
+  . this is the default, it needs no adjustment [ user ]. anything more is an
+    overlay, off at the start, and leaves the picture below untouched
+  . overlay, idea [ user ] : thin orthogonal spokes to align things. a turn has
+    64 beats, so four spokes stand 16 beats or four bars apart
+  . checked on 179 returns of the kick after five beats and more [ 2027-01-01 ] :
+    from one return to the next a whole number of 16 beats, 22 of 43 in forest
+    [ chance 3 ], 25 of 57 in morning [ 3 ], 8 of 37 in goa [ 2 ], 2 of 15 in
+    darkpsy [ 1, too few ]. one cross for a whole mix holds in forest and partly
+    in morning, not in goa. so it has to be found anew along the way. where it
+    shifts : a change of tracks, a cut, or a beat counted wrong, not known yet
+  . the cross of the second deck over the one of the first [ user ], aligned
+    before its fader opens. turning against each other : the tempos differ.
+    standing but offset : whole beats to move. one cross : ready. modes : phrase
+    on phrase, return on return, return on the start of a break
+  . between the two crosses a force [ user ] : magnetic, repelling or neutral.
+    magnetic : near a match the second deck slides in by itself. repelling : it
+    keeps away from places that must not meet, two breaks, two basses, and rests
+    in the middle between them. neutral : it only shows, the hand decides. the
+    force moves the deck that is not heard yet, never the one playing, and a
+    hand that holds on is always stronger
+  . touch beside the disc [ user ] : vertical is speed, horizontal is offset. the
+    side says which deck, left the first and right the second, where their balls
+    already are. on a wide screen the disc fills the height, only upright there
+    is room above and below. to settle by trying : the strip of each deck, or
+    one axis per deck. a swipe counts from where the finger lands, the first
+    movement decides the axis, the disc itself stays for tapping a place
+  . the two bottom corners, one per deck [ user ] : where the thumbs are when a
+    tablet is held, and where the edge of the disc runs diagonally itself
+      along the edge : push or brake by hand as on the rim of a record, only
+        while the finger moves, then the deck runs on at its own speed
+      away from the disc : the beat magnet gets stronger [ user ], towards it
+        weaker, it stays where it was left. at the rim the hand holds the record
+        itself, further out it lets go and the magnet holds. like a rubber band
+    the disc turns counter clockwise, so forward is down and inwards on the left,
+    up and outwards on the right, as with a real one. to be tried by hand
+  . the hole in the middle shows the magnet [ user ] : background colour when it
+    is off. stronger is not brighter, the hue moves into violet at the same or
+    slightly less light. on top a faint pulse for how well the decks fit at this
+    moment, downwards from there : darker, more saturated. tempos apart : it
+    swells and fades slowly, as two strings being tuned, in step : even with the
+    kick. only in the dj view. so the dark centre stays part of the depth
+    on trial : key `m` strength, `n` an invented second deck. full is 20 0 46
+    against 9 5 42. going further at equal light took the blue out, wine red
+  . two decks, later : the path of the second lies further round when it runs
+    ahead, further back when behind, and sinks onto the first when both are in
+    step. small drifts enlarged, the number comes from `player-group`
+
+#,,,,,.,.,..,,,,,,,..,...,,,,,,.,,,.,,,..,.,.,..,,...,...,.,.,,.,,...,,..,,..,
+#VHOEXKETDQB7X3445Q26KARBL7QNSCLW2NKTVTW7WSMALDXBM2B2GZWXIQNPOPSOURD63UL6AN6LG
+#\\\|J5VBD3GEAK4JTDU5E7Z7RF7XUAF47NF5P6RZXLDJ42JS4INGNKP \ / AMOS7 \ YOURUM ::
+#\[7]FTIWDA3ZH2BHNDWKZRNJTHOHRCWIL2TVRLE7LWYB7Y4L4JFJBADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = player-group.cmd.moved
+# param = <group>.<number> <since|:hold:> <from> <rate>
+# descr = a hand has moved one player, told by the player itself
+
+my ( $who, $since, $from, $rate, $extra ) = split ' ', $call->{'args'} // '';
+my $number = qr{\A-?\d+(?:\.\d+)?\z};
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <group>.<number> <since|:hold:> <from> <rate>'
+    }
+    if defined $extra
+    or not defined $rate
+    or $who !~ m|\A([a-z][a-z0-9\-]*)\.(\d+)\z|;
+my ( $name, $own ) = ( $1, $2 );
+
+my $held = $since eq qw| :hold: | ? TRUE : FALSE;
+return { 'mode' => qw| false |, 'data' => 'expected numbers' }
+    if grep { $ARG !~ $number } ( $held ? 0 : $since, $from, $rate )
+    or $rate < 0.1
+    or $rate > 4;
+
+my ( $group, $refusal ) = <[player-group.named]>->($name);
+return $refusal if not defined $group;
+my $players = $group->{'players'};
+my $player  = $players->{$own};
+return { 'mode' => qw| false |, 'data' => "no player $own in $name" }
+    if not defined $player;
+
+my $line = {
+    'since' => $held ? 0 : $since - $player->{'clock'},
+    'from'  => $from,
+    'rate'  => $rate,
+    'held'  => $held
+};
+
+if ( $group->{'mode'} eq qw| separate | ) {
+    $player->{'line'} = $line;
+    return { 'mode' => qw| true |, 'data' => 'its own line' };
+}
+
+## not back to the one that moved : it is there already, and while the hand ##
+## goes on an older line would pull it back                                 ##
+$group->{'line'} = $line;
+my $told = <[player-group.tell]>->(
+    $name, $line, grep { $ARG != $own } sort { $a <=> $b } keys $players->%*
+);
+
+return { 'mode' => qw| true |, 'data' => sprintf( 'told %d', $told ) };
+
+#,,,.,,,,,,.,,,.,,,.,,..,,..,,,..,..,,...,,.,,..,,...,...,.,,,,,,,.,.,,,,,,..,
+#I2PCSCYMUIALIYRC4WHTYKKV3RW3FQYVPLDG2GD2IWTEUXFVZWQRLLGM6D64H3AIJUFJMYOV5NODG
+#\\\|QM4AXIDBSIPTP6WMGYJVBND55T5662XZOYUHKDL7ZOOJ5LPKFNT \ / AMOS7 \ YOURUM ::
+#\[7]3H62EW7C6FD473OXL4DE5VGZ7VCA3PVZZOMVCF7DAASI4K4E36DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

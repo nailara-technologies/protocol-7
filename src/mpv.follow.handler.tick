@@ -9,6 +9,11 @@
 delete <mpv.follow.timer>;
 return if not defined <mpv.follow.line>;
 
+## a hand is moving it, where it lands is asked afterwards ##
+my $moved = <mpv.follow.moved> // '';
+return if $moved eq qw| moving |;
+return if <mpv.follow.line>->{'held'} and $moved ne qw| landed |;
+
 my $now = <[base.time]>->(6);
 
 ## a lost answer must not end it ##
@@ -24,7 +29,8 @@ if ( not defined <mpv.follow.asked> or $now - <mpv.follow.asked> > 2 ) {
     ## only to its own length. without sound the next question asks for it ##
     <[mpv.send_command]>->(
         qw| get_property |,
-        <mpv.follow.state>->{'silent'} ? qw| time-pos | : qw| audio-pts |
+        <mpv.follow.state>->{'silent'}
+            || <mpv.follow.line>->{'held'} ? qw| time-pos | : qw| audio-pts |
     );
 }
 
@@ -39,8 +45,8 @@ if ( not defined <mpv.follow.asked> or $now - <mpv.follow.asked> > 2 ) {
 
 return;
 
-#,,,.,,,,,.,.,,,,,,,,,,,,,.,.,,.,,,,,,.,,,...,..,,...,...,...,.,,,.,,,...,,..,
-#RWLVONUZ57TDXWLLFZG4YCY7KHFXD4BDLQLOGXNX3AHPM53GWFDHPR7MHNQNBXZQPMJ3XNSBAUICS
-#\\\|RTDQJ5LO4MVO4USB6VIGDNFSCDVJ7I4OR2EXUDC2CXNGX54KEVH \ / AMOS7 \ YOURUM ::
-#\[7]JG3HKUR5VC7PX2YIYZQUM2VZNXA7Q4ZVEUSQJ6YDPOJCRDKNWCAA 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,...,,..,.,,,.,.,,..,,,,,.,.,,,,,..,,...,...,,.,,..,,..,,,,,,,,.,
+#BQZLVPU42EQMD4ZS4ARO67JIC3VRHUO3P2JDTDM326WISFNT6UBMYXCB3DPPPI46SSIQWY7GOW43O
+#\\\|6UKLU3PGGYQHYLQRZFXEWRUCK6EHOTWEWPYHNV3ILFU5OGZHOS3 \ / AMOS7 \ YOURUM ::
+#\[7]V43DTA5JFOQTZZIAQ5GIW3PII7UAHJ6EXUTZABU4W67R6I5D4YCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -13,6 +13,23 @@ return if ( $position // '' ) !~ m|^-?\d+(?:\.\d+)?(?:e-?\d+)?$|i;
 my $now = <[base.time]>->(6);
 return if $now - $asked > 0.1;    ## too vague ##
 
+## the answer is from before the hand moved it ##
+my $moved = <mpv.follow.moved> // '';
+return if $moved eq qw| moving |;
+
+## moved by hand : not the player is wrong, the line goes with it ##
+if ( $moved eq qw| landed | ) {
+    delete <mpv.follow.moved>;
+    $line->{'from'}  = $position;
+    $line->{'since'} = ( $asked + $now ) / 2;
+    my $state = <mpv.follow.state>;
+    delete $state->@{qw| error at trim heard jumped hold speed apart |};
+    <mpv.follow.rhythm> = {};
+    <[mpv.follow.report]>;
+    return;
+}
+return if $line->{'held'};
+
 my $state = <mpv.follow.state>;
 delete $state->{'missed'};
 
@@ -31,7 +48,8 @@ if ( defined $next->{'seek'} ) {
         1,                 'follow : %+.2f s off, jump to %.2f',
         -$next->{'error'}, $next->{'seek'}
     );
-    <mpv.follow.rhythm> = {};    ## look closely again ##
+    <mpv.follow.rhythm>   = {};     ## look closely again ##
+    <mpv.follow.own_jump> = $now;
     <[mpv.send_command]>->(
         qw| seek |,
         sprintf( qw| %.3f |, $next->{'seek'} ),
@@ -45,8 +63,8 @@ if ( defined $next->{'seek'} ) {
 
 return;
 
-#,,.,,,,,,,.,,..,,,,.,.,.,...,..,,,,.,,,,,..,,..,,...,...,.,.,,..,,..,..,,,,,,
-#FPDUQU3LOO4K6DRAFKEK52PF2CFNFQOAJIZQZZ5XQTDJ2QTQU6Q7BAXK5DHKVUEWST3PHU6N7R5UI
-#\\\|LI3UHIIOX7SGSKBD6S2ARQVBOUYCWK754L4N7QV5QNEOHSON6RR \ / AMOS7 \ YOURUM ::
-#\[7]QSZI23DXSUBUPHYWDUXDIOCRG4AVGBUQIKHLOK725FS655HBD4CA 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,.,,,,,.,.,,,,.,,,.,,..,,.,.,,,.,..,,...,...,.,.,,.,,,.,,..,,.,.,
+#INHFZ4KEVQHKLRJFQEY4AUXOFMLAULWO5SIB5U2RWH3NKRERKBSD243AZF7MU33BGWF2C7KXLSKBG
+#\\\|OMSAT3XZ4BFECD2SPUEGLBQVWLUMRXYZNI5FV3AOAJ2PXJRXOCV \ / AMOS7 \ YOURUM ::
+#\[7]QJGUSVWQCN3EOACMTRX3DAMZRGIPALG5NCVA2IINHIJXSQ3LIMAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

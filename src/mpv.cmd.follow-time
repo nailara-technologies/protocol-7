@@ -2,10 +2,10 @@
 
 # name  = mpv.cmd.follow-time
 # descr = keep the player on a line of time, alone or in a group
-# param = [ <since> <from> [rate] [delay] | :stop: ]
-# note  = since : wall clock, from : media seconds at that moment
+# param = <since|:hold:> <from> [rate delay group]
+# note  = since : wall clock, from : media seconds then, or :stop:
 
-my ( $since, $from, $rate, $delay, $extra ) = split ' ',
+my ( $since, $from, $rate, $delay, $group, $extra ) = split ' ',
     $call->{'args'} // '';
 
 if ( not defined $since ) {
@@ -14,6 +14,12 @@ if ( not defined $since ) {
         if not defined $line;
     my $text = sprintf 'since %s from %s rate %s',
         $line->@{qw| since from rate |};
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf 'held at %s',
+        $line->{'from'}
+        }
+        if $line->{'held'};
     my $state = <mpv.follow.state>;
     return {
         'mode' => qw| true |,
@@ -29,6 +35,7 @@ if ( not defined $since ) {
 
 if ( $since eq qw| :stop: | and not defined $from ) {
     my $line = delete <mpv.follow.line>;
+    delete <mpv.follow.moved>;
     return { 'mode' => qw| false |, 'data' => 'following no line' }
         if not defined $line;
     <[mpv.send_command]>->( qw| set_property speed |, $line->{'rate'} + 0 );
@@ -36,16 +43,19 @@ if ( $since eq qw| :stop: | and not defined $from ) {
     return { 'mode' => qw| true |, 'data' => 'runs on by itself' };
 }
 
+my $held   = $since eq qw| :hold: |;
 my $number = qr{\A-?\d+(?:\.\d+)?\z};
 $rate  //= 1;
 $delay //= 0;
 return {
     'mode' => qw| false |,
-    'data' => 'expected <since> <from> [rate] [delay] or :stop:'
+    'data' => 'expected <since>|:hold: <from> '
+        . '[rate] [delay] [group] or :stop:'
     }
     if defined $extra
     or not defined $from
-    or grep { $ARG !~ $number } ( $since, $from, $rate, $delay );
+    or grep { $ARG !~ $number } ( $held ? 0 : $since, $from, $rate, $delay )
+    or defined $group and $group !~ m|\A[a-z][\w\-\.]*\z|i;
 return { 'mode' => qw| false |, 'data' => 'rate is between 0.1 and 4' }
     if $rate < 0.1 or $rate > 4;
 return { 'mode' => qw| false |, 'data' => 'delay is at most 5 seconds' }
@@ -53,21 +63,41 @@ return { 'mode' => qw| false |, 'data' => 'delay is at most 5 seconds' }
 
 ## an output that shows late gets its picture earlier ##
 <mpv.follow.line> = {
-    'since' => $since - $delay,
-    'from'  => $from,
-    'rate'  => $rate
+    'since' => $held ? 0                      : $since - $delay,
+    'from'  => $held ? $from + $rate * $delay : $from,
+    'rate'  => $rate,
+    'delay' => $delay,
+    'group' => $group,
+    'held'  => $held ? TRUE : FALSE
 };
 ## the correction of the pitch moves the sound in blocks, up to 30 ms ##
 <[mpv.send_command]>->(qw| set_property audio-pitch-correction no |);
-<mpv.follow.state>  = { 'lead' => ( <mpv.follow.state> // {} )->{'lead'} };
+my $before = <mpv.follow.state> // {};
+<mpv.follow.state>
+    = { 'lead' => $before->{'lead'}, 'drift' => $before->{'drift'} };
 <mpv.follow.rhythm> = {};
 delete <mpv.follow.asked>;
+delete <mpv.follow.moved>;
+<[mpv.send_command]>->(
+    qw| set_property_string pause |,
+    $held ? qw| yes | : qw| no |
+);
+
+if ($held) {
+    <mpv.follow.own_jump> = <[base.time]>->(6);
+    my $place = <mpv.follow.line>->{'from'};
+    <[mpv.send_command]>->(
+        qw| seek |,
+        sprintf( qw| %.3f |, $place < 0 ? 0 : $place ),
+        qw| absolute+exact |
+    );
+}
 <[mpv.follow.handler.tick]>;
 
-return { 'mode' => qw| true |, 'data' => 'following' };
+return { 'mode' => qw| true |, 'data' => $held ? 'held' : 'following' };
 
-#,,,,,,..,,,,,.,,,.,.,,,.,,,.,,,.,.,.,,.,,,..,..,,...,..,,,..,.,.,...,.,,,,,,,
-#XSRVIXFHFYL7UY7H57PGLGTNHJZMMWNF2MQE65ORQR3V6ND7AZM73424VQ3IMMR5JYFJPU74OWRZO
-#\\\|OCVJD6KND7ETJOCNUCSUN6MXN6YJQ7MVPRF5IHL5SGEMMGA7RWW \ / AMOS7 \ YOURUM ::
-#\[7]2UIBMAQ7ZIAJ3UGU746A53GK4X4Z45YHTFKLOZHDFBLOZUQPHSAQ 7  DATA SIGNATURE ::
+#,,.,,,..,..,,,.,,,,.,,.,,,.,,,,,,.,.,...,.,.,..,,...,...,,.,,.,,,,,,,,..,..,,
+#KHAJPGLFKLZZAFJ2UX4CMDYC5LNRCARCXKWVOE5NAHCA434DOWFEYEHXW6DO3QZ3HSYTCL2UN6GOS
+#\\\|VXELA3WNN73ZW4UIHIGDY5MNVIJG7R33L75VFCPKG5QNJCGBRP7 \ / AMOS7 \ YOURUM ::
+#\[7]LFSX4A6WLT6LESPCDVJ56HFTGB2CHYUHQJDSBOYWLXSPSLFY5UDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

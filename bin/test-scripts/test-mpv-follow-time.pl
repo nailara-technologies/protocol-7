@@ -93,11 +93,11 @@ sub until_second {
 
 srand 13;
 foreach my $case (
-    [ 'a bit early',        'place' => 20.3 ],
-    [ 'a bit late',         'place' => 19.7 ],
-    [ 'far away',           'place' => 0,    'seek_time' => 0.25 ],
-    [ 'a card running off', 'place' => 20.1, 'card'      => 1.0005 ],
-    [ 'a faster line',      'place' => 20.1, 'rate'      => 1.0333 ]
+    [ 'a bit early',        'place' => 20.3, 'jumps'  => 1 ],
+    [ 'a bit late',         'place' => 19.7, 'jumps'  => 1 ],
+    [ 'far away',           'place' => 0, 'seek_time' => 0.25, 'jumps' => 2 ],
+    [ 'a card running off', 'place' => 20.1, 'card'   => 1.0005 ],
+    [ 'a faster line',      'place' => 20.1, 'rate'   => 1.0333 ]
 ) {
     my ( $name,   %set ) = $case->@*;
     my ( $errors, $jumps, $fastest ) = play( %set, 'seconds' => 100 );
@@ -107,7 +107,7 @@ foreach my $case (
         sprintf '%s : %.2f ms after 20 s, %.2f ms after 80 s',
         $name, $soon, $later
     );
-    ok( $jumps == ( $set{'seek_time'} ? 1 : 0 ),
+    ok( $jumps == ( $set{'jumps'} // 0 ),
         sprintf '.. with %d jumps', $jumps );
     ok( $fastest < 0.0201,
         sprintf '.. speed off by %.2f %% at most',
@@ -193,8 +193,8 @@ ok( !defined $follow->{'state'}{'error'}, 'neither : nothing is playing' );
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,..,,...,..,,...,,,,,,,.,.,,,,..,,.,,...,..,,...,...,...,.,,,.,,,,,.,,..,
-#FRSSZVVMWFZDYTWLFJMUHA7AA3NL7FC2UDWGZFBFJELJ4MNIE4F5YVBQSAQQ2ZKKHFZVNTMJLWCXE
-#\\\|VI3Q2IV2NGBB6UZD44GOHNKPZRCZURUXHQBTHFTBOQEKUFP5QVI \ / AMOS7 \ YOURUM ::
-#\[7]E37GZE7DEH6HA3PMUU2BJFALJ63INNBQOR6QDGSS25ZOY7RSBQBI 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,.,.,...,.,,,..,,,,,,.,.,,,,,,..,..,,...,...,,..,,,.,,,,,.,,,...,
+#SOR3EDV5FKVRKHTF2LKF27ON2LDGXX5UA4W7OGDKXVUJSEVMLV6ZRFDAYISA2TZDIQDISRTOGFDFC
+#\\\|UL52SSRD2J2HFIM4LIWFP2G4C3MXFSD4TEH7GX6H6BVIKWFI7KQ \ / AMOS7 \ YOURUM ::
+#\[7]JUOKRY7EK3V6PXQJWNK6CXANHT2MEN4NO2OXRQXWTMLDN3RKS2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

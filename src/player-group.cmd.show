@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = player-group.cmd.show
+# param = [group]
+# descr = groups, their players and where they are
+
+my ($name) = split ' ', $call->{'args'} // '';
+my $groups = <player-group.groups>;
+return { 'mode' => qw| false |, 'data' => 'there is no group yet' }
+    if not keys $groups->%*;
+if ( defined $name ) {
+    my ( $group, $refusal ) = <[player-group.named]>->($name);
+    return $refusal if not defined $group;
+}
+
+my $where = sub {
+    my $line = shift;
+    return 'not started' if not defined $line;
+    return sprintf '%s at %.2f s', $line->{'held'} ? 'held' : 'runs',
+        <[player-group.place]>->($line);
+};
+
+my $text = '';
+foreach my $shown ( defined $name ? $name : sort keys $groups->%* ) {
+    my $group   = $groups->{$shown};
+    my $players = $group->{'players'};
+    $text
+        .= sprintf ".:[ %s ]:. %s%s\n", $shown, $group->{'mode'},
+        $group->{'mode'} eq qw| separate |
+        ? ''
+        : ' : ' . $where->( $group->{'line'} );
+    foreach my $number ( sort { $a <=> $b } keys $players->%* ) {
+        my $player = $players->{$number};
+        my @detail;
+        push @detail, $where->( $player->{'line'} )
+            if $group->{'mode'} eq qw| separate |;
+        push @detail, sprintf '%+.0f ms delay', 1000 * $player->{'delay'}
+            if $player->{'delay'};
+        push @detail, sprintf '%+.0f ms clock', 1000 * $player->{'clock'}
+            if $player->{'clock'};
+        push @detail, $player->{'trouble'} if defined $player->{'trouble'};
+        $text .= sprintf "  %d  %s%s\n", $number, $player->{'target'},
+            @detail ? ' : ' . join( ', ', @detail ) : '';
+    }
+}
+
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,.,.,.,,..,,,.,,,.,.,,,,,.,,..,,,.,,.,,,,,,..,,...,...,..,,...,,,,,,,,,.,.,
+#NYXBTV6YSI6LNMF2VO2EGEEBPOJ5WKCJP7DVGMGYJ3XDUH5NS74IJMEWAPFUX4WTIN5GD2AYE7SL4
+#\\\|4B4KUIHO5IH5NT3OKGEB6STFC6S52HAWWTXPQM2FNKOIZV5HHS6 \ / AMOS7 \ YOURUM ::
+#\[7]TLNTS555RPQMUAMAC63XYMSKDXKDM354JCXFYDSI2WZTRXVUBQAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

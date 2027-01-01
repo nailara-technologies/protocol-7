@@ -225,9 +225,9 @@
                                      acquire.page-url X-11.set_opacity \
                                      reenc-msg.refresh X-11.wait_visible \
                                      X-11.set_geometry reenc-msg.finished \
-                                     opencv.grab-select opencv.grab-ground \
-                                     window-place.coords v7-zenki.start_once \
-                                     opencv.grab-overlay \
+                                     player-group.moved opencv.grab-select \
+                                     opencv.grab-ground window-place.coords \
+                                     v7-zenki.start_once opencv.grab-overlay \
                                      content.index-resolve \
                                      v7-zenki.notify_online \
                                      powershell.pulse-start \
@@ -793,8 +793,14 @@ access.cmd.usr.channels = tts.speech-spec
 
 ## access.cmd.usr.workbench = [ no own grants : access.cmd.usr.* applies ]
 
-#,,,.,,,,,,.,,.,,,,..,,,,,,,.,..,,...,..,,,..,.,.,...,...,.,,,,,.,,..,.,.,,..,
-#H2NVCBL6YAKIQOTBEXCR2PDP3JXO54IHIXWBB7EAH6YDTQMOE7WRO36OS54YWBLWSWNFOQSHE6MHS
-#\\\|AZK7HZGPZZHGTMZRPOYL4CTJIW3X4VN4HGUMEVXKEKQTLFTTOJ5 \ / AMOS7 \ YOURUM ::
-#\[7]BBZ5D4HFJUXYWC2VKQFLU6KVQWEXRKAM5W5I7ZWD3Z2QP4GRNICA 7  DATA SIGNATURE ::
+## it gives players their line of time, and can do nothing else with them ##
+access.cmd.usr.player-group = mpv.follow-time mpv[audio-3].follow-time \
+                              mpv[audio-2].follow-time \
+                              mpv[audio-1].follow-time \
+                              mpv[audio-0].follow-time
+
+#,,,,,,,.,..,,.,.,,,.,..,,,,,,,,.,,,.,,,.,.,,,.,.,...,...,..,,,.,,...,,,.,.,,,
+#RGZJNJSD2EGN6LAYJUMEA446JPSFVHEH7TVVBZ3EYGYYBATLYY2F4EUJOQF27MQSFSCW3GTDFXTU6
+#\\\|COB72UYEXYUWXWEVFNP7FRSK2NPR7XFQLLRA6NTLSUMOUP3G6VZ \ / AMOS7 \ YOURUM ::
+#\[7]NIURIKYSASVQVIMEIH43XTM7NE2STM52MGNHZ2AG4NYSVMWMVGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

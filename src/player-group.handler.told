@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = player-group.handler.told
+# descr = has the player taken its line
+
+my $reply  = shift;
+my $params = $reply->{'params'};
+my $group  = <player-group.groups>->{ $params->{'name'} } // return;
+my $player = $group->{'players'}{ $params->{'number'} }   // return;
+
+if ( $reply->{'cmd'} eq qw| TRUE | ) {
+    delete $player->{'trouble'};
+    return;
+}
+
+## it stays in the group, the next line may reach it again ##
+$player->{'trouble'} = $reply->{'call_args'}{'args'} // 'no answer';
+<[base.logs]>->(
+    1,                 '%s : %s did not take the line : %s',
+    $params->{'name'}, $player->@{qw| target trouble |}
+);
+
+return;
+
+#,,,,,.,,,..,,,..,,,,,...,,..,,,,,,.,,.,,,,,.,..,,...,...,.,.,,,,,,.,,.,,,.,.,
+#4J6TMA6V7LN6ORCDAX52QMSGI7OBEPKDPGFF7ODQ4OE7JI77BKA7MSI7PCEJ3TFREKVHSBA5V3RYW
+#\\\|KX54QUHRY2U2Y5C74DJ74Y5SZTJSBWIBUX7BNF4CLBHY6B7M54B \ / AMOS7 \ YOURUM ::
+#\[7]B7QUDPRBFXSOMRDSSMDJRA7NLJSQE2ULYL3GUAYAIFXDOQS3OYDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

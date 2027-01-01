@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = mpv.handler.event.property-change.pause
+# descr = paused or running, by hand it holds the line for all
+
+my $paused = shift->{'data'} ? TRUE : FALSE;
+<mpv.current>->{'pause'} = $paused;
+
+my $line = <mpv.follow.line>;
+return if not defined $line;
+return if $paused == $line->{'held'};    ## as wanted ##
+
+$line->{'held'} = $paused;
+<[mpv.follow.moving]>;
+<[mpv.follow.landing]>;
+
+return;
+
+#,,,,,..,,,,,,,..,,,,,.,,,.,.,,,,,,.,,.,,,,,,,..,,...,...,,.,,.,.,.,,,.,,,,.,,
+#JJRL7HQICGEN4MGQUUQIYPPZU6CQK4L2GYV7V3K6Y7X3JQMVAZZDV72WYW2NHX2A3YRLOHCRJMT7U
+#\\\|HFQ27SSWTX2SAQHHVFVRW4ZN27XNCI4CDZEVM7ISZ6HX6GH6EP7 \ / AMOS7 \ YOURUM ::
+#\[7]TOLO55DFLXHGLG6ZS6EN7MAHHX2QLPDLBCKQEYSLAEQPHNWSQICA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

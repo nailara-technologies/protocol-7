@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = player-group.cmd.hold
+# param = <group>
+# descr = all players of a group stop at the same place
+
+my ($name) = split ' ', $call->{'args'} // '';
+my ( $group, $refusal ) = <[player-group.named]>->($name);
+return $refusal if not defined $group;
+
+my @lines = <[player-group.lines]>->($group);
+return { 'mode' => qw| false |, 'data' => 'nothing runs yet' } if not @lines;
+
+foreach my $entry (@lines) {
+    my ( $line, @numbers ) = $entry->@*;
+    next if $line->{'held'};
+    $line->{'from'} = <[player-group.place]>->($line);
+    $line->{'held'} = TRUE;
+    <[player-group.tell]>->( $name, $line, @numbers );
+}
+
+return { 'mode' => qw| true |, 'data' => 'held' };
+
+#,,.,,,.,,..,,.,,,.,.,,,,,,.,,..,,,.,,...,,..,..,,...,...,.,,,...,.,.,,,.,,.,,
+#V3T42TXNMUUCS4VLM2EM5D2T44NSN4KDRZRBSB3VN75TKKH2TLYSPHLE4E72BJXCW6WPOY3JXTYVC
+#\\\|2P72QRPWTUNQXSUFFGRG3IUMIWNZHR4VOR34Y6IWHUPJPFND65M \ / AMOS7 \ YOURUM ::
+#\[7]SWWIEXJQMNDJLPMNONJAKBHXQ45HQG3U253UZFUL6ALJKVAWTUAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

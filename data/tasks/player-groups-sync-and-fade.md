@@ -157,8 +157,20 @@ a beamer that shows late
   . `system.clock-peers` has this already, with one question per connection and
     the whole wait as bound. many questions on one connection and the quickest
     of them make it precise enough for picture and sound
+  . tried : sound on a laptop, picture on another host, all over wi-fi. both
+    about 1 ms off the line, each clock known within 2.3 ms, no frame dropped.
+    measured at the players, the delay of screen and speaker comes on top
+  . the clock of the wsl host moved by 24 ms against the others in an hour
+  . a click into the picture moves one player only, the follower pulls it back :
+    a jump has to change the line of the group
   . the offset goes into `since` of each host, no clock has to be set. it has to
     be measured again now and then, clocks drift
+
+## exact dark colours
+
+`--vo=gpu-next` lightens dark drawings of a lua view : 17 13 46 instead of
+9 5 42, a grey veil around every glow. `--vo=gpu` draws them as given. pictures
+and the plain background are right with both
 
 ## order
 
@@ -185,8 +197,21 @@ of groups, the subname of their players
   . a fade goes out as one message with the shares of all players, each takes
     its own by session id : both sides start from the same message
 
-#,,,,,,,.,,,,,,,.,,,.,,,,,.,.,..,,...,,.,,,,.,..,,...,...,,..,,.,,,,.,..,,,,,,
-#TZVTSGMH5EWSJOAZTN7IK3GJNV5F6TG7727PG4IUORV4HW5N7VST4PVZ2AJF2XKOY4IENXCL5GUAW
-#\\\|HZNCQMYILUUKSVEM3H5TUKHU7SRS2PYRJR7W56FCDQJTHNYZWR2 \ / AMOS7 \ YOURUM ::
-#\[7]XVYTAEVNFTXMVZBTVKC33SEHYGFVFM3KABCJBYKOZFBY4SJ63SCY 7  DATA SIGNATURE ::
+### first version [ 2027-01-01, tried with two players on one host ]
+
+  . `add <group> <player> [delay] [clock]`, `drop`, `play`, `hold`, `seek`,
+    `mode together|separate`, `show`
+  . a player that drifts follows the line. a player a hand has moved takes the
+    line with it [ jump, key held down, pause ] : it tells `moved`, the group
+    tells the others, never the one that reported. separate : only that deck
+  . who may be a player is listed in the access rules of the cube, by name
+  . still missing : speed changed by hand, strength of the pull, shares for a
+    fade, clocks measured by itself, the disc as a player of the zenka
+  . a fresh `audio-<n>` fetches its own start playlist and throws out a file that
+    was given to it too early
+
+#,,..,,..,,,.,,,,,.,.,.,,,..,,,,,,...,..,,,,,,..,,...,...,,,,,,,.,,,.,,.,,,..,
+#AWPRTEPA3UMEXL55NPK5RXX2PEZILKAFFVBFETXZIFI4UMONQXJYOQN42NJM4RJG7LS2E2ZMN3Q6I
+#\\\|V4LZ6AYC4S3J5WTIV6Q4ZZXLL2X7MTZ6RJRFX5CVVTFCV2VQP5L \ / AMOS7 \ YOURUM ::
+#\[7]QBUXTVR5GULZXDB3ZSGPFLVAM344OHHS5UVFU6JAD3W6CCGNXGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

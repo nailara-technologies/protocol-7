@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = player-group.cmd.add
+# param = <group> <player> [delay] [clock]
+# descr = take a player into a group, the first one makes it
+# note  = delay : seconds its output shows late. clock : its host is ahead
+
+my ( $name, $target, $delay, $clock, $extra ) = split ' ',
+    $call->{'args'} // '';
+$delay //= 0;
+$clock //= 0;
+
+my $number = qr{\A-?\d+(?:\.\d+)?\z};
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <group> <player> [delay] [clock]'
+    }
+    if defined $extra
+    or not defined $target
+    or $name   !~ m|\A[a-z][a-z0-9\-]*\z|
+    or $target !~ m|\A[a-z0-9][\w\-\.]*(?:\[[\w\-]+\])?\z|i
+    or $delay  !~ $number
+    or $clock  !~ $number;
+
+my $group = <player-group.groups>->{$name}
+    //= { 'mode' => qw| together |, 'players' => {}, 'last' => 0 };
+my $players = $group->{'players'};
+
+## the same player again : new values, same number ##
+my ($known)
+    = grep { $players->{$ARG}{'target'} eq $target } keys $players->%*;
+$known //= ++$group->{'last'};
+my $player = $players->{$known} //= { 'target' => $target };
+$player->{'delay'} = $delay;
+$player->{'clock'} = $clock;
+
+my $line
+    = $group->{'mode'} eq qw| separate |
+    ? $player->{'line'}
+    : $group->{'line'};
+<[player-group.tell]>->( $name, $line, $known ) if defined $line;
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf( '%s is player %d of %s', $target, $known, $name )
+};
+
+#,,..,,,,,,..,,,.,,..,,,,,.,,,,.,,..,,.,.,...,..,,...,...,,..,.,.,.,.,..,,,,,,
+#3JTPR3BURCEOMPU37M7BYITMAZZ23EM3NPKMJ4GAULX3TRHRFAFWBUZYPZXKTP4HEAE3TZVKD7XDU
+#\\\|VO3HFMOJTOXLIVO3EEWTM3G3TX6QN56QHNX3OVL2OR2LQZUVG7Q \ / AMOS7 \ YOURUM ::
+#\[7]P4ADE4ABUD74EF2NAN2YFIDT5SFILQYQX5PRWCIRPTCULBPZPECQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

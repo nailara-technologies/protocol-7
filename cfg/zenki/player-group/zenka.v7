@@ -1,0 +1,34 @@
+.:[ player-group zenka ]:.
+
+## players that run together, on one host or several  design : ##
+## data/tasks/player-groups-sync-and-fade.md                   ##
+
+[load_config_file:'shared-params']
+
+buffer.session.log_cmd  = p7-log.append
+buffer.session.max_size = 795648
+
+system.zenka.verbosity.buffer = 1
+
+access.cmd.usr.cube = add drop mode play hold seek show moved \
+                      reload heart verify-instance
+
+access.devcmd.usr.cube = devmod:*
+
+modules.load = auth.client net protocol io.unix ui player-group
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.amos-zenka-user>]
+
+[base.net.connect:'unix']
+
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,,.,,,,,,..,,,,,.,.,,..,.,.,..,,.,,,,,.,,,,,..,,...,...,...,.,.,..,,.,,,...,
+#K7E2CIRK3CUU5ZPBRFT7V2KPYWFNU2GOUESIIW4GPINP6SXRJFPW5TMMOELKNDO22DAMKZJLWBM7C
+#\\\|ZRO2EINIXN5J3K5JUMPSFFRSZQW3GYYWOPUNHVNL2WYD4NP4XIY \ / AMOS7 \ YOURUM ::
+#\[7]6Y4B627FXEHJZXK4UGMRDUH34MN7FG6Z6RLFUJOXZT6BOVQZYIBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

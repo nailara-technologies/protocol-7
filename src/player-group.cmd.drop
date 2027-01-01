@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = player-group.cmd.drop
+# param = <group> [player]
+# descr = a player leaves the group and runs on by itself
+
+my ( $name, $target ) = split ' ', $call->{'args'} // '';
+my ( $group, $refusal ) = <[player-group.named]>->($name);
+return $refusal if not defined $group;
+
+my $players = $group->{'players'};
+my @numbers = grep {
+           not defined $target
+        or $ARG eq $target
+        or $players->{$ARG}{'target'} eq $target
+} sort { $a <=> $b } keys $players->%*;
+return {
+    'mode' => qw| false |,
+    'data' => sprintf( '%s is not in %s', $target, $name )
+    }
+    if defined $target and not @numbers;
+
+foreach my $number (@numbers) {
+    my $player = delete $players->{$number};
+    <[protocol-7.route-send]>->(
+        {   'command' => sprintf( qw| %s.follow-time |, $player->{'target'} ),
+            'call_args' => { 'args' => qw| :stop: | }
+        }
+    );
+}
+delete <player-group.groups>->{$name} if not keys $players->%*;
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf( '%d left %s', scalar @numbers, $name )
+};
+
+#,,,,,,..,,..,...,...,,..,,,.,,,.,...,,,.,...,..,,...,...,.,.,...,..,,...,,.,,
+#XI67BOFCTQXVIZQXNCDKKSOOGEDPTCVFGYK7253MGMCE6DZBN4VUPQU4QW4OORMEE76O7ZYFDIM4G
+#\\\|KB75I5TK7PD2AKFF4JOTFABF7LCMOEVLJ4TG2IBL2JPFOXVX5CI \ / AMOS7 \ YOURUM ::
+#\[7]CZVRD54GF4UKXMY24W7LJF5C63AB6XY5YKUEEZYNR4J34FEXDODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

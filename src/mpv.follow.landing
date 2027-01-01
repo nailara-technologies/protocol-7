@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = mpv.follow.landing
+# descr = the player runs again, wait whether the hand is done
+
+return if ( <mpv.follow.moved> // '' ) ne qw| moving |;
+
+## a key that is held down gives many jumps, one report is enough ##
+<mpv.follow.landing>->cancel
+    if defined <mpv.follow.landing>
+    and <mpv.follow.landing>->is_active;
+<mpv.follow.landing> = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-follow-land |, 'state' => {} }
+        ),
+        'repeat'  => FALSE,
+        'handler' => qw| mpv.follow.handler.landed |
+    }
+);
+
+return;
+
+#,,,.,...,...,,,.,.,,,,,,,...,.,,,...,...,.,,,..,,...,...,,,.,,,.,.,,,,,.,...,
+#UAIDMYSK4VUR2URRZUGJMMH2EJLF6B5Y4GA7LCTNQNUUNRQQWOIFKHG7JVL5CPDR6TQHA6EWW56NY
+#\\\|KP3PA6KW6QBDYLX5O2FDEYUHQNSMHQDJEGCPJYXS2G6OONF46PR \ / AMOS7 \ YOURUM ::
+#\[7]AN7YQ76CC3T2SFZQTWTBIDMCGYDRCIUQNMOI7XHJK7IT4QUAE6CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

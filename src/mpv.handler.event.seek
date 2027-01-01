@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = mpv.handler.event.seek
+# descr = a jump has begun, ours or one by hand
+
+return if not defined <mpv.follow.line>;
+return if <mpv.follow.loading>;
+
+## each jump is told once, the first one after our own request is ours ##
+my $asked = delete <mpv.follow.own_jump>;
+return if defined $asked and <[base.time]>->(6) - $asked < 2;
+
+<[mpv.follow.moving]>;
+
+return;
+
+#,,.,,.,,,.,.,.,,,,..,.,,,..,,,..,.,.,...,.,.,..,,...,.,.,.,.,,,.,,..,.,.,,..,
+#6XKOH5X6LDMSIE3OSTZQDNPULI3N5NB45QESIS3REXGQIW5PNOCTMBCCHVSN6B5WIHMLWXSUPMPZM
+#\\\|EIGBVRK5KWD7HVS4CMCPPGZXYJGRD3NUQWX3B4CANISVY6J6MKN \ / AMOS7 \ YOURUM ::
+#\[7]75JC3SERJKERRBPWEHPBR5ORHY4NHJ7XVETX35NVJQYICM7X3CBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

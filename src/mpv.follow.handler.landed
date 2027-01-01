@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = mpv.follow.handler.landed
+# descr = the hand is done, ask where the player is now
+
+delete <mpv.follow.landing>;
+return if ( <mpv.follow.moved> // '' ) ne qw| moving |;
+
+<mpv.follow.moved> = qw| landed |;
+delete <mpv.follow.asked>;
+<[mpv.follow.handler.tick]>;
+
+return;
+
+#,,,,,,,.,,.,,..,,...,,,.,...,,,.,,.,,..,,,..,..,,...,...,.,,,..,,,,.,,,.,,,.,
+#D6GUIBMJ6ONXSWYJ6LF7O2CYH4V33YHEJGDWJXC5CKKRTLNLIISJRISRKS4D2EO3IUIPPQFBISQBY
+#\\\|MJDOOQLYJXJC4HUTJZ6B7EFTPOFLKPAJSM4B4I2YS3FSFOQUGEN \ / AMOS7 \ YOURUM ::
+#\[7]KR4BWLIWN2R7HBNNHE4WGAZDGJWUV2JKYOMYNOFAQGGDFBIYTKBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

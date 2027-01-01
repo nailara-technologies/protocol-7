@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = player-group.tell
+# descr = give players of a group their line
+# param = $name, $line, @numbers
+
+my ( $name, $line, @numbers ) = @ARG;
+my $players = <player-group.groups>->{$name}{'players'};
+
+foreach my $number (@numbers) {
+    my $player = $players->{$number} // next;
+
+    ## the clock of its host may be ahead, the line is told in its time ##
+    my $since
+        = $line->{'held'}
+        ? qw| :hold: |
+        : sprintf qw| %.6f |, $line->{'since'} + $player->{'clock'};
+
+    <[protocol-7.route-send]>->(
+        {   'command' => sprintf( qw| %s.follow-time |, $player->{'target'} ),
+            'call_args' => {
+                'args' => sprintf(
+                    '%s %.6f %s %s %s.%d',
+                    $since,             $line->{'from'}, $line->{'rate'},
+                    $player->{'delay'}, $name,           $number
+                )
+            },
+            'reply' => {
+                'handler' => qw| player-group.handler.told |,
+                'params'  => { 'name' => $name, 'number' => $number }
+            }
+        }
+    );
+}
+
+return scalar @numbers;
+
+#,,.,,.,.,,..,,..,,..,..,,...,,,,,,..,,.,,,,.,..,,...,...,...,..,,,..,,,,,.,.,
+#FZAAGNI3W4LSZK3QQLHQKHF3NWGUFOH5MECPWTDHQO3225HX3XBRMAU2IKXAWQXGI7V7XB5LBVFGG
+#\\\|KAYK7NCHOQ5YSHZTKU3W3L2LFPDQKKJDXHSX23BK6CWYEF5W62L \ / AMOS7 \ YOURUM ::
+#\[7]W3QFXB6CGG64QN62IPYCKMMLTGZKAOLGZXJTJP4UH64XE4DJQYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = player-group.cmd.seek
+# param = <group> [+-]<seconds>
+# descr = all players jump, to a place or by a distance
+
+my ( $name, $place ) = split ' ', $call->{'args'} // '';
+my ( $group, $refusal ) = <[player-group.named]>->($name);
+return $refusal if not defined $group;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <group> [+-]<seconds>'
+    }
+    if ( $place // '' ) !~ m|\A([\-\+]?)(\d+(?:\.\d+)?)\z|;
+my ( $sign, $seconds ) = ( $1, $2 );
+
+my @lines = <[player-group.lines]>->($group);
+return { 'mode' => qw| false |, 'data' => 'nothing runs yet' } if not @lines;
+
+my $now = <[base.time]>->(6);
+foreach my $entry (@lines) {
+    my ( $line, @numbers ) = $entry->@*;
+    my $from
+        = length $sign
+        ? <[player-group.place]>->( $line, $now ) + "$sign$seconds"
+        : $seconds;
+    $line->{'from'}  = $from < 0 ? 0 : $from;
+    $line->{'since'} = $now;
+    <[player-group.tell]>->( $name, $line, @numbers );
+}
+
+return { 'mode' => qw| true |, 'data' => 'jumped' };
+
+#,,,.,,.,,.,,,,.,,...,...,,..,...,,..,.,,,,,,,..,,...,...,...,.,.,,,,,,..,..,,
+#EFSVTUALRSJWIMNAKQPQ6CRKRZVNL7NISKIUKNPAYEHFMRT2PMCF4UR6C4GW6VBH6K7J3GPIUY5TK
+#\\\|FFQ334YBRT5YXR4DGVAX6VNYHNBWOHKYPZO5XHDYFGJNVRYJGMP \ / AMOS7 \ YOURUM ::
+#\[7]7AWIPBZG37GNVWAGPKW6ERVPN6JDFT2R5QP5UMC4YBCPNJSKPADI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = player-group.cmd.mode
+# param = <group> [together|separate]
+# descr = a hand on one player moves all, or only that one
+
+my ( $name, $mode ) = split ' ', $call->{'args'} // '';
+my ( $group, $refusal ) = <[player-group.named]>->($name);
+return $refusal if not defined $group;
+return { 'mode' => qw| true |, 'data' => $group->{'mode'} }
+    if not defined $mode;
+return { 'mode' => qw| false |, 'data' => 'expected together or separate' }
+    if $mode !~ m{\A(?:together|separate)\z};
+return { 'mode' => qw| true |, 'data' => "already $mode" }
+    if $mode eq $group->{'mode'};
+
+my $players = $group->{'players'};
+if ( $mode eq qw| separate | ) {
+
+    ## everyone goes on along a line of its own, nothing is to be heard ##
+    my $line = delete $group->{'line'};
+    if ( defined $line ) {
+        $ARG->{'line'} = { $line->%* } foreach values $players->%*;
+    }
+    $group->{'mode'} = $mode;
+} else {
+
+    ## the first one leads, the others come to it ##
+    my ($first) = <[player-group.lines]>->($group);
+    delete $ARG->{'line'} foreach values $players->%*;
+    $group->{'mode'} = $mode;
+    if ( defined $first ) {
+        $group->{'line'} = $first->[0];
+        <[player-group.tell]>->(
+            $name, $group->{'line'}, sort { $a <=> $b } keys $players->%*
+        );
+    }
+}
+
+return { 'mode' => qw| true |, 'data' => $mode };
+
+#,,..,.,,,,,,,..,,,,.,,,.,,..,,..,,..,,..,.,.,..,,...,...,.,.,..,,...,,,,,,..,
+#LFCLGT5JPCGINXY6P4GC6DKH6SEUL4ITWXROFGQ5AYGB3AAK4GSH4YYIIEY22CWBD2LN23J4MRCVU
+#\\\|U6H67FRY4V5S3XAD3I2MDWZLI7LUHCM3PLVXLUJ46VS5MRBW2BZ \ / AMOS7 \ YOURUM ::
+#\[7]NCHEEGMADGBVV2PLAQTZXSO7KY4YIDM5BKVUDAKJ26I2NCSGYSDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = mpv.follow.report
+# descr = tell the group where a hand has moved this player
+
+## the group decides what it means for the others. without a group the ##
+## player keeps its own new line and nobody has to know                ##
+
+my $line = <mpv.follow.line>;
+return if not defined $line or not defined $line->{'group'};
+
+## the line of the group knows nothing of the delay of this output ##
+my $from = $line->{'from'} - $line->{'rate'} * $line->{'delay'};
+
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| player-group.moved |,
+        'call_args' => {
+            'args' => $line->{'held'}
+            ? sprintf(
+                '%s :hold: %.6f %s',
+                $line->@{qw| group |},
+                $from, $line->{'rate'}
+                )
+            : sprintf( '%s %.6f %.6f %s',
+                $line->@{qw| group since |},
+                $from, $line->{'rate'} )
+        }
+    }
+);
+
+return;
+
+#,,..,.,,,,,,,,..,,..,,,,,...,.,.,,.,,,.,,.,,,..,,...,..,,,.,,,..,..,,,.,,...,
+#5VJXGE2T2VFI43IUQRHKOUWD5XOM7CC3WA5J3ZV6DIHP23WPRAJRHWENDMVRETUDCQLMFD3METSFK
+#\\\|XCO4CUNO4YEANSOQWAL4CEAV5HSMJV2AVMAIPTOHKBG3TW4JYET \ / AMOS7 \ YOURUM ::
+#\[7]5CBLTYCWMLXNYH4CURMUA4UXSEDIUPNZF5IZJDQ5JGO7Z47IDEBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

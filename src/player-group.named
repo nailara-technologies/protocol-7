@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = player-group.named
+# descr = a group by its name, or the reply that there is none
+# param = $name -> $group, $refusal
+
+my $name  = shift;
+my $group = <player-group.groups>->{ $name // '' };
+return ( $group, undef ) if defined $group;
+return (
+    undef,
+    {   'mode' => qw| false |,
+        'data' => defined $name
+        ? sprintf( "there is no group '%s'", $name )
+        : 'expected the name of a group'
+    }
+);
+
+#,,,,,,,,,,..,,,.,.,,,,,.,...,,.,,.,.,...,.,.,..,,...,...,..,,,,,,,,,,,..,..,,
+#TPRVOF35FOXI7KGPNT7EUPIVZGZZ57NDIKIRZCUTXF2PQFRE23YKO7TXL4FDCVVPCDZURWWXEEI64
+#\\\|W5JGUGMA7BSIMNCYC2CRU6L4N5FGQVV2KHSTSPNURXLLYG5KUB6 \ / AMOS7 \ YOURUM ::
+#\[7]BRME7WYS6HBDH4ELUCWTQJYZ2H6ITISK2SOG7EQ5UBE5BTK3VEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

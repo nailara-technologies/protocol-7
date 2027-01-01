@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = mpv.follow.moving
+# descr = a hand moves the player : do not pull it back
+
+return if not defined <mpv.follow.line>;
+
+<mpv.follow.moved> = qw| moving |;
+delete <mpv.follow.asked>;
+<mpv.follow.landing>->cancel
+    if defined <mpv.follow.landing>
+    and <mpv.follow.landing>->is_active;
+delete <mpv.follow.landing>;
+
+return;
+
+#,,,,,.,,,,.,,,,,,,.,,..,,...,,.,,,,.,,.,,,..,..,,...,...,.,.,,,,,..,,,,.,...,
+#KKOBSBXM5A3ZM6FHEWTZ3O6JCFEHY5DDXXNHA46KDRQVRMP65S3OB3AGLTWFXNN2ML6ZLNKAKC3FA
+#\\\|BUQHWGD3P6BSFRXGSJV7LTYAQF2F7ZA6ETR2LA6J5JHNR5OEEBG \ / AMOS7 \ YOURUM ::
+#\[7]HEHSKECWLI4CNC7NZYBI55ZH7YGAVWXYE6A2YXUCECT6QZVL6MBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

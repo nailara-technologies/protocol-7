@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = player-group.cmd.play
+# param = <group> [seconds]
+# descr = all players run, from a place or where they were
+
+my ( $name, $from ) = split ' ', $call->{'args'} // '';
+my ( $group, $refusal ) = <[player-group.named]>->($name);
+return $refusal if not defined $group;
+return { 'mode' => qw| false |, 'data' => 'a place is in seconds' }
+    if defined $from and $from !~ m|\A\d+(?:\.\d+)?\z|;
+
+## without a line yet it begins at the start ##
+foreach my $holder (
+    $group->{'mode'} eq qw| separate |
+    ? values $group->{'players'}->%*
+    : $group
+) {
+    $holder->{'line'} //= { 'from' => 0, 'rate' => 1, 'held' => TRUE };
+}
+
+my $now = <[base.time]>->(6);
+foreach my $entry ( <[player-group.lines]>->($group) ) {
+    my ( $line, @numbers ) = $entry->@*;
+    next if not $line->{'held'} and not defined $from;
+    $line->{'from'}  = $from // $line->{'from'};
+    $line->{'since'} = $now;
+    $line->{'held'}  = FALSE;
+    <[player-group.tell]>->( $name, $line, @numbers );
+}
+
+return { 'mode' => qw| true |, 'data' => 'running' };
+
+#,,.,,,.,,,..,,,,,,,,,.,,,,,.,,,,,.,,,.,.,,,,,..,,...,...,.,,,,,,,..,,,,,,,,.,
+#77RGO3KNWWSIIZKODHBIS7SDA5AGMOAHYUB4XCUDRWD2CPT53CDTPETXYPSXWKEOVZWWC2YNOQEOA
+#\\\|T2EB63NYWDJ2L7322CZL33MTWQ373CUB4RIKV5ZV2QHIZMJMRPS \ / AMOS7 \ YOURUM ::
+#\[7]4JU5YTO4BVWL7C7SWYEOLJ4JOVQOW6YVH4HEZVY36KS2NKUKIQAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

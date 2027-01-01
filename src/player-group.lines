@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = player-group.lines
+# descr = lines of a group : one for all, or one per player
+# param = $group -> ( [ $line, $number .. ] .. )
+
+my $group   = shift;
+my $players = $group->{'players'};
+my @numbers = sort { $a <=> $b } keys $players->%*;
+
+return map { [ $players->{$ARG}{'line'}, $ARG ] }
+    grep { defined $players->{$ARG}{'line'} } @numbers
+    if $group->{'mode'} eq qw| separate |;
+
+return if not defined $group->{'line'};
+return [ $group->{'line'}, @numbers ];
+
+#,,.,,,,,,,..,,,.,,..,...,.,,,,,.,,.,,..,,,,.,..,,...,..,,,.,,..,,,.,,.,.,.,,,
+#DVFOOXYHUYQ6INCGQNJ5RTJVEKYUJIUDUMPTKIIHPZNHHCG5BNVSEYDVRFHPGZ5VVXR6L5WHCXMTK
+#\\\|F4YJSZXK65HMIOLF7KRXSLGBQMLGYADXDQOVZIONEJ5SRD24RTT \ / AMOS7 \ YOURUM ::
+#\[7]3WLFQB422HB5OBZDU5WOH5YNX7SAKNG63723CPBT4RIACCDPGUAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

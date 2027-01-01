@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = player-group.place
+# descr = media seconds of a line at this moment
+# param = $line, [$now]
+
+my ( $line, $now ) = @ARG;
+return $line->{'from'} if $line->{'held'};
+return $line->{'from'}
+    + $line->{'rate'} * ( ( $now // <[base.time]>->(6) ) - $line->{'since'} );
+
+#,,..,.,.,..,,,,.,,.,,,.,,,.,,..,,.,.,..,,..,,..,,...,...,,.,,,,.,,.,,.,.,,,.,
+#5XVSCML2IXNRXTCJOC6BIFOR6M5D3G5ZF76W66BID2LVJYQV7FD2BFM3D2MXNY3U2AJG7W3H5A7HU
+#\\\|AQ6QQWFQZSLICMEZTFM3GF4J2REKXIST7ISIIY4P5GIU5NXVYXG \ / AMOS7 \ YOURUM ::
+#\[7]JIB4XQZC5SOF4ZDHWGEAQML7UIIZIH576R7R7ZLXT3KKI256ZSCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

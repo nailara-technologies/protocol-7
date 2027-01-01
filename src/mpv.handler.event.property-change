@@ -6,7 +6,7 @@ my $params = shift;
 
 return
     if ( <mpv.audio_only>
-    and $params->{'name'} !~ m{^(volume|path|core-idle)$} )
+    and $params->{'name'} !~ m{^(volume|path|core-idle|pause)$} )
     or not exists $params->{'event'}
     or not exists $params->{'name'};
 
@@ -21,8 +21,8 @@ if ( exists $code{$handler_name} ) {
     <mpv.current>->{ $params->{'name'} } = $params->{'data'};
 }
 
-#,,..,,.,,,.,,,.,,,..,,.,,,,.,..,,,,,,.,.,,.,,..,,...,...,,,.,,.,,..,,,..,,,.,
-#6KORCAI4IPHRI6WBX4CGMXTDELNUZKGL2DLEPAA4VYME5WJRMGYJ52XQD56XHPS7D564TTVWURALE
-#\\\|D7W7YGJAYF3I5KK2ZLJGLIBXYW4DPVETEAU3NZC6XHTXSG33FIG \ / AMOS7 \ YOURUM ::
-#\[7]ND3CIXGRFRWD2DFJHD6OUTGFKXZ3DNYAPMUUXVHLEZ5OH4E7AACQ 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,.,.,,,,,.,,,.,.,..,,.,,,,,,,..,,..,,...,...,,..,.,.,,..,..,,.,,,
+#CG3WT72WAWCH4Y5E7EJUJHY5BOTS3DDQJULE3CAIHWAFU3MDUL2PD5HYMPERGHDT7YJU5TAP4UMB4
+#\\\|2LX2IQLLNBQ77K5NCUQCT5JH4T73TNQILYGGZSDZ5DI5LTHJWCQ \ / AMOS7 \ YOURUM ::
+#\[7]OL57FIVAVIFERDD4NXCKGQ34T5KUVY5ZFBAIISGOC6ZUUT7MDMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

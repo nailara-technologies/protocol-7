@@ -20,21 +20,37 @@ my $place
     = $line->{'from'} + $rate * ( $now - $line->{'since'} );
 my $error = $place - $position;
 
-## a jump takes time, it aims where the line will be then. the time is ##
-## learned from what was left over after the last one                  ##
+## what was left over after the last jump shows how long one takes ##
+if ( $state->{'jumped'} and abs($error) <= $far ) {
+    delete $state->{'jumped'};
+    my $lead = ( $state->{'lead'} // 0.1 ) + $error / ( $rate || 1 );
+    $state->{'lead'} = $lead < 0 ? 0 : $lead > 2 ? 2 : $lead;
+}
+
+## at the start of a line the sound has a break anyway : better a second ##
+## small jump there than half a minute of echo                           ##
+$far = 0.12
+    if $far > 0.12
+    and not defined $state->{'error'}
+    and ( $state->{'fetched'} // 0 ) < 3;
+
+## a jump takes time, it aims where the line will be then ##
 if ( abs($error) > $far ) {
     return { 'error' => $error } if $now < ( $state->{'hold'} // 0 );
+
+    ## was on the line just now : a hand may have moved it and the news of ##
+    ## that is still on its way, look a second time before fetching it     ##
+    return { 'error' => $error }
+        if defined $state->{'error'} and not $state->{'apart'}++;
     $state->{'lead'} //= 0.1;
     my $ahead = $place + $rate * $state->{'lead'};
     $state->{'hold'}   = $now + 2;
     $state->{'jumped'} = TRUE;
-    delete $state->@{qw| error at trim heard |};
+    $state->{'fetched'}++;
+    delete $state->@{qw| error at trim heard apart |};
     return { 'seek' => $ahead < 0 ? 0 : $ahead, 'error' => $error };
 }
-if ( delete $state->{'jumped'} ) {
-    my $lead = ( $state->{'lead'} // 0.1 ) + $error / ( $rate || 1 );
-    $state->{'lead'} = $lead < 0 ? 0 : $lead > 2 ? 2 : $lead;
-}
+delete $state->{'apart'};
 
 ## positions come in steps, single ones count little. how rough they are is ##
 ## learned : some sound servers are off by 50 ms and more, back and forth   ##
@@ -79,8 +95,8 @@ return {
     'error' => $state->{'error'}
 };
 
-#,,..,,..,.,,,.,.,.,,,,,,,.,.,,..,,.,,,..,,..,..,,...,...,..,,...,.,.,,.,,.,.,
-#TKE6OYZ5Z7UILFL566X2TWRY6S7NG37QLHTKXHT5OT7ZHWJAC27OGZ5SPCJIUSQYOOPDAMJOA2MBI
-#\\\|BAA4CIYGN7AMHUINU33IO23VKDASF5GPPPQL2M4Q6PT4A6NUIAE \ / AMOS7 \ YOURUM ::
-#\[7]4YYCL2Z2VAA4BF7S5K6QXGLNEAGDMOUZQEHKZECXAOVLJ27D5UBI 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,,.,,...,..,,,,,,.,.,,.,,.,.,.,.,..,,...,...,.,.,.,.,.,.,..,,,,.,
+#BEOAFW24U2VZIQPYB36LG4Y367U3MB3KZO3MX6HPXQICBRZ2AEI2VUVB6PB6DG66PO32RLBPRDRG4
+#\\\|V2DGRUWB7ECCXKD7YMD4UGDXHVCE4PMH4UPEGORXAQZMFO4OXVF \ / AMOS7 \ YOURUM ::
+#\[7]IDCKMZUBGLKZ2NGPBN4CZEV2RTF4LXRECWCXGAKKZOOKSOW7TIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
