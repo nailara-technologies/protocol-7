@@ -98,7 +98,7 @@ harmonization work.** `base.ntime.harmonized_epoch`'s actual loop,
 current code:
 
 ```perl
-for my $interval ( 0 .. 12 ) {
+for my $interval ( 0 .. 15 ) {
     my $bits = join '', reverse split( '', sprintf( qw| %04B |, $interval ) );
     $epoch_harmoized = sprintf qw| %s%s |, $epoch_encoded, $bits;
     last if AMOS7::Assert::Truth::is_true( $epoch_harmoized, 0, 1 );
@@ -115,9 +115,19 @@ the first one `is_true()` accepts. a live `epoch_v7` output,
 **TRUE** — the full string, `V7` prefix and all, not just the numeric
 epoch portion. identical sprintf-truth-template principle as the
 version strings, applied to epoch timestamps instead of identifiers.
-cost is iterations [ bounded here to at most 13, per the `0..12` loop —
+cost is iterations [ bounded here to at most 16, per the `0..15` loop —
 tighter than the unbounded pass counts seen for version strings, since
 this search space is deliberately small ], not possibility.
+
+**4 bits are enough for every epoch — measured 2027-01-01.** the loop
+ran over `0..12` before. all 385280 epochs of the range checked : 668
+found no ending there, the next of them epoch 880 in about 43 years,
+and came out FALSE without a warning. with all 16 values every one is
+TRUE. the endings that were valid before stay as they are, the first
+match counts. related, but another check : a *number* is always closed
+by 4 appended bits when divided by 13, fewer do not suffice [ 13
+remainders, 16 values ], here the *text* goes through the truth
+assertion, so that no value fits is possible and had to be measured.
 
 **a third nesting shape, distinct from the footer doc's version-string
 case — user's framing, 2026-08-03.** the sprintf-truth-template
@@ -133,7 +143,7 @@ mechanism now has three demonstrated shapes, not one:
    [ `$epoch_encoded`, the `V7xxxxx` epoch number ] is what's held fixed
    by external reality — it becomes the template, in effect — and only
    a small appended binary expansion [ the 4-bit suffix ] gets searched.
-   the search space is bounded to 13 states specifically *because* the
+   the search space is bounded to 16 states specifically *because* the
    thing doing the varying has to stay small when the thing it's
    attached to can't move at all: freedom has to live in the part that
    is allowed to be free.
@@ -865,8 +875,8 @@ because they are mathematically bound to that bucket's template.
 - no policy decisions about *which* trees adopt the epoch outer
   dimension. that's per-consumer; this dispatch ships the substrate.
 
-#,,,.,...,.,,,,,,,,,,,,.,,,,.,,..,,,.,.,.,...,..,,...,...,...,,,,,,,.,,.,,.,,,
-#2KUCJSQHUYVX2DMJC4HBKU6RNJMLCHNMFRCEGJVGFZ276EBAVJ7QA7CFOFXMY7ZT3GVDBRQ4HGTRW
-#\\\|KI43YLFJ2ISWLSROKXF4VJ3SH2MF6MMYAA77JHNAMD7RT5DAUIH \ / AMOS7 \ YOURUM ::
-#\[7]PQZKWVZU3VLYWMSYWJKGP5CSS6WL6PT6XKISK6SAVRY4LZHKG4DI 7  DATA SIGNATURE ::
+#,,..,,,,,,..,..,,..,,..,,..,,,..,...,,..,...,..,,...,...,,,,,,,.,,..,,.,,,.,,
+#BX4UFO2HNVA54V3HAYGEHUANLAI3AHRNZKL3B4LGQUO5NDTU72NXM3GRYNHNN3PTVQ3IXQGHSLTFA
+#\\\|2KFSAYNXIZGYQVFRIQSRTNYC3USIYJ6GWUG7TWZM65LNWP5Z2NQ \ / AMOS7 \ YOURUM ::
+#\[7]V63QVOWZNCVAFYVY7D3GQ6UMUVD747B2V5VT472CQ4BLVWJ36UBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

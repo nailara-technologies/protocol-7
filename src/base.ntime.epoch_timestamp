@@ -16,8 +16,9 @@ if ( not length $current_epoch ) {
     warn 'epoch parameter out of range [ <= 385279 ] <{C1}>';
     return undef;
 
-##  harmonized value [ 4 bit appended : 0010 , 0110 ,..]  ##
-} elsif ( $current_epoch =~ m|^<(V7$b32_re{5})[01]{4}>$| ) {
+##  harmonized value [ 4 bit appended : 0010 , 0110 ,..], ##
+    ##  in old data inside of < >                             ##
+} elsif ( $current_epoch =~ m|^(<)?(V7$b32_re{5})[01]{4}(?(1)>)$| ) {
     $current_epoch = $LAST_PAREN_MATCH;
 }
 
@@ -58,8 +59,8 @@ if ( $current_epoch =~ m|^\d{1,8}$| ) {
     return undef;
 }
 
-#,,,,,.,.,,,,,,,,,..,,.,.,.,.,...,...,.,.,...,..,,...,...,..,,,..,.,.,,,.,,,,,
-#QOALSVCA5C3CVRRSUPT473IWQALCLOFIAHLOFASBBZBI42Q6IPRTR5LATPLBKKUIKKQTTHLEJVIN2
-#\\\|GCKVSXQJC536DOW246ZMGEVYW7GW37JHKYCYBRFCBYC7J7N3U3P \ / AMOS7 \ YOURUM ::
-#\[7]656GATPZ4BFDJZSZJ44N63OCYHCZOIA3CCXMIJ34PZZTTP5ZZ6DY 7  DATA SIGNATURE ::
+#,,..,...,.,.,...,,..,,..,,,,,,,,,,.,,,,.,,..,..,,...,...,.,,,,.,,...,.,,,,.,,
+#M5GJMGUSVVOXEUTZDSTOVJLN4TWTDYP73GHP4ULTCJPDJY3DLRACCPUKV72SYSLTAFDL2DZKNAW5O
+#\\\|7YRNYW265CWXJJ556OXUD2XGKJWANH2RAHDHPZTGA25XBCRZ5QV \ / AMOS7 \ YOURUM ::
+#\[7]NRO5LFXLQ27HX5M3MSCJN77UBSZKD6FHDYSVHP3K4YFFFFKITMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

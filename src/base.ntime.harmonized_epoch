@@ -18,7 +18,9 @@ if ( defined $epoch_num and index( $epoch_num, qw| . |, 0 ) != -1 ) {
 my $epoch_harmoized;
 my $epoch_encoded = <[base.ntime.epoch_timestamp]>->($epoch_num);
 
-for my $interval ( 0 .. 12 ) {
+## all values of the 4 bits : every epoch of the range has one that fits, ##
+## with 0 .. 12 only 668 of them stayed without                           ##
+for my $interval ( 0 .. 15 ) {
 
     my $bits = join '', reverse split( '', sprintf( qw| %04B |, $interval ) );
     $bits =~ s|1|1|g;
@@ -30,8 +32,8 @@ for my $interval ( 0 .. 12 ) {
 
 return $epoch_harmoized;
 
-#,,,,,,..,,..,.,,,,,.,.,.,,..,,,,,..,,...,,.,,..,,...,...,..,,...,...,,..,...,
-#PLT33UHRJFYOLHC7DG2CXGOMCXLQQIFPTHPSFLOAGNXPPP4EE4FK7BUP7VW2AWE6MJPQ2XB2SUTBK
-#\\\|CBKY7BFPDKSQ5UPIP4DEDJNS6MNMB32CY5HCCWLO2AMFTUH7K2I \ / AMOS7 \ YOURUM ::
-#\[7]RHA7WECZR6CWI2EMPH57ODJHABO7PTQWTTKLTCOWAME3NVTGGQDQ 7  DATA SIGNATURE ::
+#,,..,..,,,,,,,..,,,,,.,,,,..,..,,.,,,.,,,,,.,..,,...,...,...,,.,,...,,,.,...,
+#4VWEO6IQI5WCBK6PSXZGI4LXEEFHOF3OI7AVZNZQMODCAYY3GN7JOIA63DW6UREXWAZ5REYO52EIA
+#\\\|4CYA4SSAG4ZIQBAJHDQHTL4CKAETWTCYW47HW6Z7PJIYGX2EOJ5 \ / AMOS7 \ YOURUM ::
+#\[7]CFAEOAV5IRRVKTVUOAMDXNTRN7IXWU6R6LQGUIUJ2R2J63BBSGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
