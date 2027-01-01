@@ -168,12 +168,14 @@ base.interval.cfg.type.acquire-respoken-render.cap_jitter = 0.3
 
 modules.load = net protocol io.unix io.ip ui auth acquire media clients.https \
                clients.http format.json format.yaml stream_child \
-               channels.segments ## devmod
+               channels.segments system.disk.statvfs ## devmod
 
 ## music : channels added with ':mixes:' are fetched into a library, one at ##
 ## a time, measured for their disc and put into a media index. above the    ##
 ## limit the ones not played for longest go                                 ##
 acquire.cfg.mixes.limit_gb = 57
+## room that always stays free, below a wsl disk on the windows one too ##
+acquire.cfg.mixes.keep_gb = 21
 acquire.cfg.mixes.rate = 4M
 acquire.cfg.mixes.index = psytrance
 acquire.cfg.mixes.skip = progressive
@@ -195,8 +197,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,,.,.,.,,,,,,.,,.,,,,..,..,,...,,,,,,,,,,,.,..,,...,...,.,.,,,.,,..,...,,,.,
-#A7DVEAC6UELEYJJ3M6XGEOXC742IP4R5LHFW53HRMQTSJ7Q2ADMGNIA5VFSMBHCOLWVMELCYF7EMI
-#\\\|6MT45ZZWRMQYBGY53IX57P3O255IY4LJMP2TVVFMX2F3QSRQNI3 \ / AMOS7 \ YOURUM ::
-#\[7]6CFJHQYPH5MCKJF6JHFTDX7FSBPK4BYRJPGKFDVU43NTH4OEJEDY 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,,,,.,,,.,.,,,,,.,.,.,.,,,,,,..,..,,...,...,..,,.,.,..,,,,.,.,,,
+#FR5IWYDWL7J4ZEIJKQCIIWVQXGCUJEPWFNQAGS32XZ7PDEIVPNYXSG4HEYTZVAWXXC7H7R2IQVAOQ
+#\\\|NI47OPNTJRUUEASL5E7HR3YRQSLKF3BMS37X5F2366CMZQOTOAB \ / AMOS7 \ YOURUM ::
+#\[7]X7MXL77QOYYD7YSPLMHTQ433XM2G4FEZNSXMNB6JR5RCKANSGKCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

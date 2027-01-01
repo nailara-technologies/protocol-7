@@ -84,7 +84,15 @@ $code{'file.write'}                  = sub {
     print {$fh} shift;
     return close $fh;
 };
-$code{'file.match_files'}      = sub { return [ glob "$ARG[0]/$ARG[1]" ] };
+$code{'file.match_files'} = sub { return [ glob "$ARG[0]/$ARG[1]" ] };
+my $free = 100;
+$code{'base.wsl.system32'}   = sub { return '/windows' };
+$code{'system.disk.statvfs'} = sub {
+    return {
+        'block_size'  => 1_000_000_000,
+        'blocks_free' => $ARG[0] eq '/windows' ? $free : 600
+    };
+};
 $code{'media.resolve'}         = sub { $ARG[1]->($mix);   return TRUE };
 $code{'protocol-7.route-send'} = sub { push @sent, shift; return TRUE };
 $code{'stream_child.start'}
@@ -98,6 +106,7 @@ $data{'acquire'}{'cfg'}{'mixes'} = {
     'path'       => $dir,
     'index'      => qw| psytrance |,
     'limit_gb'   => 0.000_001,
+    'keep_gb'    => 21,
     'rate'       => qw| 4M |,
     'first'      => 2,
     'max_length' => 18000,
@@ -278,6 +287,16 @@ $answer->( 'TRUE', 1 );
 $visit->( $entry->('lll') );
 $download->( "200 0\n", '<html>' );
 ok( !glob("$dir/*LLL*"), 'a web page in place of the music is not stored' );
+$free = 20;
+my $before = @started;
+$code{'acquire.mixes.fetch'}->();
+ok( @started == $before && $waiting->() eq 'lll',
+    'the windows disk below is nearly full : waits'
+);
+$free = 22;
+$code{'acquire.mixes.fetch'}->();
+ok( @started == $before + 1, '.. and goes on once there is room' );
+delete $data{'acquire'}{'mixes'}{'active'};
 $data{'acquire'}{'cfg'}{'mixes'}{'path'} = "$dir/missing";
 $code{'acquire.mixes.fetch'}->();
 ok( $waiting->() eq 'lll', 'no directory : nothing is lost' );
@@ -285,8 +304,8 @@ ok( $waiting->() eq 'lll', 'no directory : nothing is lost' );
 say "acquire mixes : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,..,,.,,,,,.,,,.,,..,,,.,..,,,.,,..,,..,,...,...,,..,.,.,.,.,..,,,,.,
-#K42TNTC6QRG5UKDP7CCEH2DQYCNKNCFZ5FYWJ6JG3NAERHTQJK5IOBTEIZVCNDEONLQCEGSPVGT2C
-#\\\|WB6KF7CLCJ2ZRHKSWMTY5DMXNICXUGZECSEHT5QT35GMYYTJ4XG \ / AMOS7 \ YOURUM ::
-#\[7]TIE7KQTPXNYVJQDFP37I5ZWY62EW4ZLD4C56F4VTV6HCNFZXOIBA 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,,.,,,,,,,.,,..,.,,,,,.,,,,,,,.,..,,...,..,,..,,,.,,..,,.,.,...,
+#27KNY6PZMAJRC6XP77CB5HVFGJF2GQPRP3S777ANOF3O2YOOHVJUAD4N4Y2HT7UX4DGCQBA35WV6Q
+#\\\|PVHES3QSWVTPNHL4CCGMEDVA5BXZQMHAALNUD3QP7MYBOITQRLI \ / AMOS7 \ YOURUM ::
+#\[7]ZU5DPIQBKL3OEL2ZRXEVI7PVLSGED7YSYURC3CDSBMAQFKZJC6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

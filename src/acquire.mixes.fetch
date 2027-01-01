@@ -16,6 +16,23 @@ if ( not -d $dir or not -w $dir ) {
     return FALSE;
 }
 <acquire.mixes.closed> = FALSE;
+
+## the disk below may be smaller than ours says : a wsl disk is a file that ##
+## grows on the windows one. too little left there : wait, lose nothing     ##
+foreach my $disk ( grep {defined} $dir, scalar <[base.wsl.system32]> ) {
+    my $stat = <[system.disk.statvfs]>->($disk);
+    next if ref $stat ne qw| HASH |;
+    next
+        if $stat->{'blocks_free'} * $stat->{'block_size'}
+        >= <acquire.cfg.mixes.keep_gb> * 1_000_000_000;
+    <[base.logs]>->(
+        0, 'mixes : less than %s GB left on %s, waiting',
+        <acquire.cfg.mixes.keep_gb>, $disk
+    ) if not <acquire.mixes.full>;
+    <acquire.mixes.full> = TRUE;
+    return FALSE;
+}
+<acquire.mixes.full> = FALSE;
 my ($channel) = sort {
     ( $a->{'last_fetch'} // 0 ) <=> ( $b->{'last_fetch'} // 0 )
         || $a->{'label'} cmp $b->{'label'}
@@ -64,8 +81,8 @@ my $id = $active->{'id'};
 
 return TRUE;
 
-#,,..,.,.,...,,..,.,.,,.,,,.,,,..,..,,,.,,,,.,..,,...,..,,.,.,...,,,.,..,,...,
-#4M4LNWO424VHIPADXR3YSMGSH5WP6MRR45IAGTQ54C3XOGXVJJIH7P6OWMYASZ26GPICNLGIPHENC
-#\\\|IZ6I6UW4PNDMP4FOT5ZAQ2UXYI7J33U46E6JSJYF5CIZFGRMCQB \ / AMOS7 \ YOURUM ::
-#\[7]RDJ4AVUWMC7SCLDOZE4TTO5FRHCN3WGL62ELWQKA7VPQECE7ZYCQ 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,,.,,,,.,.,.,.,,,,,,,.,.,,..,.,.,..,,...,..,,,,.,.,.,,,,,,,.,.,.,
+#AB33BWATTU7QXDKDKUTJCZSR7ANG4YAHNMGLUE6UBQKLNJL4C3IKBGYNUFHXSA33PKXDB2VP7BVF6
+#\\\|3H5SJW5ZADEXCN7XZWJCZUSWAWZO2UKHXE5JY6DHPFNLQB5Z3A3 \ / AMOS7 \ YOURUM ::
+#\[7]RZODAAXNKQ4YISPMB6SB5FKCH2JDJDZUSLZCIUJPRDGOCQKCNSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
