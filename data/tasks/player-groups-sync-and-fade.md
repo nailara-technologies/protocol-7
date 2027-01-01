@@ -78,8 +78,19 @@ the two forms [ user ], they differ in where the lookup happens :
   . outward `[.:decks:.]` : one to all. the cube looks up who is in the group
     and hands the command to each
   . inward `[:.mux.:]` : many to one. the cube only needs the one place, which
-    member or stream gets through is looked up there : a filter, a multiplexer,
-    a tunnel. reserved, the reader takes it, nothing answers to it yet
+    member or stream gets through is looked up there. the form says only that,
+    what is done there is up to the zenka behind it. reserved, the reader takes
+    it, nothing answers to it yet
+
+words that are taken already [ user ], so `filter` alone is not the name of it :
+
+  . filter chain  : inside of one zenka, on a connection. compiled on demand
+    into one nested call, for encryption, compression and the like
+    [ filter.compile_chain, built and tested for the prototype of 2012, idle
+    since then for want of a use case. the link encryption could be the one ]
+  . command relay : a zenka between two cubes, maps and filters commands, the
+    filter of the security topology [ data/tasks/command-relay-zenka.md ]
+  . tunnel        : encrypted link between hosts, partly the external zenka now
 
 ## what falls out of it
 
@@ -99,14 +110,47 @@ the two forms [ user ], they differ in where the lookup happens :
 
 ## what is missing in the zenki
 
-  . `mpv.set-speed` rounds to 0.01 : one step is 10 ms per second, too coarse
-    to hold a line. the follower needs about 0.0001
+  . `mpv.set-speed` rounds to 0.01, too coarse to hold a line. `mpv.setting
+    speed` does not round, the follower sets the speed by itself
   . `X-11.set_opacity` takes whole percents, enough to begin with
   . `mpv.fade` runs on `base.curve` with a duration, for the volume only : the
     same curve can carry volume and translucency together
-  . clocks of several hosts : `system.clock-peers` compares them, its bound is
-    the whole wait for the answer and includes the ssh path. no peers are set
-    up yet, how close two hosts get is not measured
+  . the time between two hosts, see below
+
+## the follower : `mpv.follow-time <since> <from> [rate] [delay]`
+
+since is a wall clock time, from the place in the media at that moment. `:stop:`
+lets the player run on by itself, without parameters it tells how far off it is
+
+  . pulls in by speed, at most 2 percent, beyond half a second it jumps and
+    learns how long a jump takes. a sound card running off is learned as well
+  . switches the pitch correction off : that moves the sound in blocks
+  . asks for the audio position, without sound for the one of the picture
+
+two real players on one line once they had settled, read from mpv by a third
+connection, not at the loudspeaker or screen [ 2027-01-01 ] :
+
+    sound, real card, pitch correction off    below 0.1 ms apart, worst 0.5
+    sound, real card, pitch correction on     1 to 7 ms, worst 24
+    the same by the position of the picture   2 to 3.5 ms, worst 50
+    picture only, 60 per second               the same one, worst 1.5 apart
+
+## two hosts : sound here, picture there [ user, 2027-01-01 ]
+
+one player with the sound on the host at the audio system, one with the picture
+on the host at the beamer, a laptop or a tablet. no sound server is reached over
+the network, only the line of time goes across. `delay` per output takes care of
+a beamer that shows late
+
+  . first look : the clocks of two hosts differed by 135 and 143 ms from the
+    wsl host, which has no time service. far too much without a correction
+  . measured with 150 questions over one open connection : best way there and
+    back 4.3 ms, so within 2.2 ms, the ten best agreed within 0.1 and 0.6 ms
+  . `system.clock-peers` has this already, with one question per connection and
+    the whole wait as bound. many questions on one connection and the quickest
+    of them make it precise enough for picture and sound
+  . the offset goes into `since` of each host, no clock has to be set. it has to
+    be measured again now and then, clocks drift
 
 ## order
 
@@ -133,8 +177,8 @@ of groups, the subname of their players
   . a fade goes out as one message with the shares of all players, each takes
     its own by session id : both sides start from the same message
 
-#,,..,.,,,.,.,,..,,..,,,,,,.,,,..,.,.,..,,..,,..,,...,...,..,,...,,..,.,.,..,,
-#FGHGQMWRIKIKNKVJD7HZ63JJSBIQSHQP3JJWVN2G4ZTRWZ7PAD2MXMTXCMV3BKRKG2Q2JNJG4QAGI
-#\\\|OZ5ISTXTNSJUGE7J5K5ETTRPICAPG72CWM6QEHE7KNTKQAX33LD \ / AMOS7 \ YOURUM ::
-#\[7]XDJLDW6GSWSRDFTXCTGGO673KBMKN4H4CHNZNVWSG5ADDY66HMCI 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,.,,,..,,,.,,..,,,.,,,,.,.,.,,..,..,,...,...,,.,,,,,,.,,,.,.,,.,,
+#VMH2VHOV43X3YBTPEB7R32VSBNRASIHMILBMLZJFNUXYOVXSGZH7KE2EEAISBAYQYNQHNAMRAQCA4
+#\\\|HIRPGQGK6NM5QG4YZG7EFNXWLZSG35VPFRQMJF6CTVMOZKFTJPH \ / AMOS7 \ YOURUM ::
+#\[7]VK2YR5VTHRBHIEX7EU3FBNHXXRX633LNDA2DSEOURJ2LC2227KCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

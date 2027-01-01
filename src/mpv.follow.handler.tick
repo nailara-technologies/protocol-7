@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = mpv.follow.handler.tick
+# descr = ask the player where it is, one question at a time
+
+<mpv.follow.timer>->cancel
+    if defined <mpv.follow.timer>
+    and <mpv.follow.timer>->is_active;
+delete <mpv.follow.timer>;
+return if not defined <mpv.follow.line>;
+
+my $now = <[base.time]>->(6);
+
+## a lost answer must not end it ##
+if ( not defined <mpv.follow.asked> or $now - <mpv.follow.asked> > 2 ) {
+    <mpv.follow.asked> = $now;
+    push(
+        <mpv.command.reply>->@*,
+        {   'handler'  => qw| mpv.follow.handler.position |,
+            'callback' => qw| mpv.follow.handler.no_position |
+        }
+    );
+    ## the sound knows its place to a fraction of a millisecond, a picture ##
+    ## only to its own length. without sound the next question asks for it ##
+    <[mpv.send_command]>->(
+        qw| get_property |,
+        <mpv.follow.state>->{'silent'} ? qw| time-pos | : qw| audio-pts |
+    );
+}
+
+<mpv.follow.timer> = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mpv-follow |, 'state' => <mpv.follow.rhythm> }
+        ),
+        'repeat'  => FALSE,
+        'handler' => qw| mpv.follow.handler.tick |
+    }
+);
+
+return;
+
+#,,,.,,,,,.,.,,,,,,,,,,,,,.,.,,.,,,,,,.,,,...,..,,...,...,...,.,,,.,,,...,,..,
+#RWLVONUZ57TDXWLLFZG4YCY7KHFXD4BDLQLOGXNX3AHPM53GWFDHPR7MHNQNBXZQPMJ3XNSBAUICS
+#\\\|RTDQJ5LO4MVO4USB6VIGDNFSCDVJ7I4OR2EXUDC2CXNGX54KEVH \ / AMOS7 \ YOURUM ::
+#\[7]JG3HKUR5VC7PX2YIYZQUM2VZNXA7Q4ZVEUSQJ6YDPOJCRDKNWCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

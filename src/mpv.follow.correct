@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = mpv.follow.correct
+# descr = speed that keeps a player on its line of time
+# param = $line, $state, $position, $now -> { speed | seek, error }
+
+## pure calculation. line : since [ wall clock ], from [ media seconds ],  ##
+## rate. place = from + rate * ( now - since ). a small error is pulled in ##
+## by speed, slowly enough not to be heard, only a large one is a jump     ##
+
+my ( $line, $state, $position, $now ) = @ARG;
+
+my $pull  = $line->{'pull'}  // 0.3;     ## share of the error per second ##
+my $limit = $line->{'limit'} // 0.02;    ## most the speed may differ     ##
+my $slew  = $line->{'slew'}  // 0.02;    ## .. and may change per second  ##
+my $far   = $line->{'far'}   // 0.5;     ## seconds, beyond this a jump   ##
+my $rate  = $line->{'rate'}  // 1;
+
+my $place
+    = $line->{'from'} + $rate * ( $now - $line->{'since'} );
+my $error = $place - $position;
+
+## a jump takes time, it aims where the line will be then. the time is ##
+## learned from what was left over after the last one                  ##
+if ( abs($error) > $far ) {
+    return { 'error' => $error } if $now < ( $state->{'hold'} // 0 );
+    $state->{'lead'} //= 0.1;
+    my $ahead = $place + $rate * $state->{'lead'};
+    $state->{'hold'}   = $now + 2;
+    $state->{'jumped'} = TRUE;
+    delete $state->@{qw| error at trim |};
+    return { 'seek' => $ahead < 0 ? 0 : $ahead, 'error' => $error };
+}
+if ( delete $state->{'jumped'} ) {
+    my $lead = ( $state->{'lead'} // 0.1 ) + $error / ( $rate || 1 );
+    $state->{'lead'} = $lead < 0 ? 0 : $lead > 2 ? 2 : $lead;
+}
+
+## positions come in steps, single ones count little ##
+my $passed = defined $state->{'at'} ? $now - $state->{'at'} : 0;
+$state->{'at'} = $now;
+my $share = defined $state->{'error'} ? 1 - exp( -$passed / 0.5 ) : 1;
+$state->{'error'}
+    = ( $state->{'error'} // 0 )
+    + $share * ( $error - ( $state->{'error'} // 0 ) );
+
+## a sound card never runs exactly on time : what stays is learned, slowly ##
+## and only close to the line, else the way there would be learned as well ##
+my $drift = $state->{'drift'} // 0;
+if ( abs( $state->{'error'} ) < 0.01 ) {
+    $drift
+        += $pull**2 / 4 * $state->{'error'} * ( $passed > 1 ? 1 : $passed );
+    $drift            = $limit / 2  if $drift > $limit / 2;
+    $drift            = -$limit / 2 if $drift < -$limit / 2;
+    $state->{'drift'} = $drift;
+}
+
+my $trim = $pull * $state->{'error'} + $drift;
+$trim = $limit  if $trim > $limit;
+$trim = -$limit if $trim < -$limit;
+my $last = $state->{'trim'} // 0;
+my $step = $slew * $passed;
+$trim            = $last + $step if $trim > $last + $step;
+$trim            = $last - $step if $trim < $last - $step;
+$state->{'trim'} = $trim;
+
+return {
+    'speed' => sprintf( qw| %.5f |, $rate * ( 1 + $trim ) ),
+    'error' => $state->{'error'}
+};
+
+#,,,,,.,,,..,,...,.,.,,.,,,,.,,..,...,,,.,,..,..,,...,...,...,.,.,.,.,,,.,...,
+#L7HMP6Q2EFEFHZMHNX6WOH6W45S7LXWHE5OQEBANMVOKSKMBDDSAQBBHZ5FTW72SVWTEANX7EL2J4
+#\\\|OOG74A7FP3CFD3VL4QEO6DQUGFEE5F3OEEXAUISRV7HADOVTKNU \ / AMOS7 \ YOURUM ::
+#\[7]EOIM2EMHLPC52JBDVC36IYSTIG5UAMM2Z7JFPXWFXRECLNT2JQBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

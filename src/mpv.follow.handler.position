@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = mpv.follow.handler.position
+# descr = position of the player has arrived, correct its speed
+
+my $position = shift;
+my $asked    = delete <mpv.follow.asked>;
+my $line     = <mpv.follow.line>;
+return if not defined $line or not defined $asked;
+return if ( $position // '' ) !~ m|^-?\d+(?:\.\d+)?(?:e-?\d+)?$|i;
+
+## it was true somewhere between question and answer ##
+my $now = <[base.time]>->(6);
+return if $now - $asked > 0.1;    ## too vague ##
+
+my $state = <mpv.follow.state>;
+my $next  = <[mpv.follow.correct]>->(
+    $line, $state, $position, ( $asked + $now ) / 2
+);
+
+if ( defined $next->{'seek'} ) {
+    <[base.logs]>->(
+        1,                 'follow : %+.2f s off, jump to %.2f',
+        -$next->{'error'}, $next->{'seek'}
+    );
+    <mpv.follow.rhythm> = {};    ## look closely again ##
+    <[mpv.send_command]>->(
+        qw| seek |,
+        sprintf( qw| %.3f |, $next->{'seek'} ),
+        qw| absolute+exact |
+    );
+} elsif ( defined $next->{'speed'}
+    and $next->{'speed'} ne ( $state->{'speed'} // '' ) ) {
+    $state->{'speed'} = $next->{'speed'};
+    <[mpv.send_command]>->( qw| set_property speed |, $next->{'speed'} + 0 );
+}
+
+return;
+
+#,,,,,.,.,.,,,,,.,,..,..,,...,..,,.,,,...,,,.,..,,...,...,.,,,...,...,,..,..,,
+#XIBCTG5C6MCBQRK7HYYNST2KXODW2I3O6HRZWDM5MQISBSYTYA46ASRAWK73MDKOVGYJYXXRICGT6
+#\\\|62FLTWTL7EF5KCTQRCGUWUAR2OQJETZRIP2C46XBPSBWOKBGZ77 \ / AMOS7 \ YOURUM ::
+#\[7]RKE4AVTOKC2QNKK3DROQR7B7GPH7KLCTIOAPX2JUPG3MGQCO3AAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

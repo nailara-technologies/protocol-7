@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = mpv.cmd.follow-time
+# descr = keep the player on a line of time, alone or in a group
+# param = [ <since> <from> [rate] [delay] | :stop: ]
+# note  = since : wall clock, from : media seconds at that moment
+
+my ( $since, $from, $rate, $delay, $extra ) = split ' ',
+    $call->{'args'} // '';
+
+if ( not defined $since ) {
+    my $line = <mpv.follow.line>;
+    return { 'mode' => qw| false |, 'data' => 'following no line' }
+        if not defined $line;
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf 'since %s from %s rate %s : %+.1f ms, speed %s',
+        $line->{'since'}, $line->{'from'}, $line->{'rate'},
+        -1000 * ( <mpv.follow.state>->{'error'} // 0 ),
+        <mpv.follow.state>->{'speed'} // qw| unset |
+    };
+}
+
+if ( $since eq qw| :stop: | and not defined $from ) {
+    my $line = delete <mpv.follow.line>;
+    return { 'mode' => qw| false |, 'data' => 'following no line' }
+        if not defined $line;
+    <[mpv.send_command]>->( qw| set_property speed |, $line->{'rate'} + 0 );
+    <[mpv.send_command]>->(qw| set_property audio-pitch-correction yes |);
+    return { 'mode' => qw| true |, 'data' => 'runs on by itself' };
+}
+
+my $number = qr{\A-?\d+(?:\.\d+)?\z};
+$rate  //= 1;
+$delay //= 0;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <since> <from> [rate] [delay] or :stop:'
+    }
+    if defined $extra
+    or not defined $from
+    or grep { $ARG !~ $number } ( $since, $from, $rate, $delay );
+return { 'mode' => qw| false |, 'data' => 'rate is between 0.1 and 4' }
+    if $rate < 0.1 or $rate > 4;
+return { 'mode' => qw| false |, 'data' => 'delay is at most 5 seconds' }
+    if abs($delay) > 5;
+
+## an output that shows late gets its picture earlier ##
+<mpv.follow.line> = {
+    'since' => $since - $delay,
+    'from'  => $from,
+    'rate'  => $rate
+};
+## the correction of the pitch moves the sound in blocks, up to 30 ms ##
+<[mpv.send_command]>->(qw| set_property audio-pitch-correction no |);
+<mpv.follow.state>  = { 'lead' => ( <mpv.follow.state> // {} )->{'lead'} };
+<mpv.follow.rhythm> = {};
+delete <mpv.follow.asked>;
+<[mpv.follow.handler.tick]>;
+
+return { 'mode' => qw| true |, 'data' => 'following' };
+
+#,,..,..,,...,..,,..,,,.,,...,.,,,,.,,.,,,,.,,..,,...,...,,,.,...,.,,,.,,,,..,
+#WL5NYIKYDWI5UZP223UD2VEXENPOUM7YCN2YWX722BC2EM5VDQRLJF6TOAOPF2A7KRB2QSV2KHZQM
+#\\\|DHSECGSZLRGURZWPAA4HRQLDAEM33HSH5XLIPL45IZIKK4NMLF4 \ / AMOS7 \ YOURUM ::
+#\[7]FDROQMFM75ATAPHBJKF2VEGTY5OTUFKWRO77T4VT3VBMGOH332BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
