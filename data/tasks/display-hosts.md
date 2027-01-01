@@ -55,8 +55,18 @@ beside that costs little on the igpu. the beamer as its own X screen or an xrand
   stream or transcodes on a stronger host
 - the custom pulse server for the wsl stays a separate fix
 
-#,,..,,,,,,,.,,,.,.,,,,,,,..,,...,...,,,.,.,.,..,,...,...,,..,,,.,,..,.,,,,.,,
-#AMHEHX2E77443WEQXPUQJHS24TCLOL5OS5BZDNSNWAIVLOALZWDP3D2YLTQ4RYWXK6WWOXTZMZKAQ
-#\\\|QQ5LUKSAUUXPWQGLLOCYADPPMEXRB76J5C24QUTS52IJS2D4XHU \ / AMOS7 \ YOURUM ::
-#\[7]ATYJSQLETHJ252TFGVSFY435WRTCNBP6OJXC2E7TYZ5U4KYTBECI 7  DATA SIGNATURE ::
+### a 7-segment view [ idea, user + claude 2027-01-01 ]
+
+`data/ttf/7segment.ttf` is there and unused [ 87 characters : digits, letters,
+minus ]. digits that stay readable from across a room : the clock of a player
+group, the beat count of a mix, a countdown to where the kick returns. as an
+overlay of a player view or as a plain page of a display host, default off.
+dark ground, unlit segments not drawn. a group of three digits with a sign, the
+sign as the middle bar alone, is the 13 bit cell of signed BCD [ see 'every
+1000 counts as -1' in the harmonic correlation ledger ].
+
+#,,,,,,..,.,,,.,,,,,,,...,,..,,,.,.,.,,.,,,,.,..,,...,...,,..,.,,,..,,,..,..,,
+#SNCU32BPUXO2CSOXKGRZBYSMGT6ET2GS7DDPPDTZ3PAWHNDLHG4XUX5W3EQWTIHORZRD3GAFPESSS
+#\\\|DX5UJ7NY6WGA3RPY3ET3Z4A3X4GE2O6TCIB2OAG25VMIXJFJTFB \ / AMOS7 \ YOURUM ::
+#\[7]2QTPMUP6GECZHKCMUMHL5LL7JCFNVSOETRICCZCU2DH7WBEJAGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -511,8 +511,38 @@ reading [ user ] : **the +1 usually means 'is a group, seen as one'**.
 - 7 * 2 = 14 leaves 1 : by 13 dividing by 7 is doubling. 14 28 56 112 leave
   1 2 4 8. this is why `/ 0.7` and an appended 0 bit both switch TRUE and
   FALSE, the 10 in 0.7 only moves the ring one digit
-- where the reading does not fit as it is : the + 1 of `1001 = 1000 + 1` is
-  the plain unit, there the 1000 is the group seen as one
+- `1001 = 1000 + 1` : here the 1000 is the group seen as one, and reversed,
+  by 1001 it counts as -1 [ the inversion marker, [[topic-1001]] ]. the same
+  reading, with a sign
+
+## every 1000 counts as -1 : signed groups -- arithmetic STRONG [ 2027-01-01 ]
+
+grown from `10^3 = -1 [ mod 1001 ]` [ [[topic-1001]] ] and the user's thoughts
+'signed BCD' and 'a hint to our binary octal encoding'.
+
+- two switches, not to be confused : passing a 1001 [ three digits on ]
+  negates, the digits become their complement and the ring of 1/13 STAYS the
+  same one. `* 2`, `* 7`, `/ 0.7` move to the other ring
+- a ring is one group with alternating sign, exact :
+  `1/13 = +077 -077 +077 ..`, `1/7 = +143 -143 +143 ..` in steps of 1000.
+  written without signs -077 is 923 [ 1000 - 77 ], +077 is 076, one borrowed.
+  decimal machines keep negative numbers the same way
+- the 923 left open under 'closure' : as a part of the ring it is -77 in the
+  sense of `1000 - 77`. that it also divides by 13 is `923 = 1001 - 78`, both
+  multiples of 13. 77 itself is NOT one [ it leaves 12 ]
+- a cell : three BCD digits and a sign, `4 + 4 + 4 + 1 = 13` bits [ 'three BCD
+  groups + carry' in VISUAL-ELEMENT-DEDUP-HOLOGRAPHIC-CORE ]. it holds a whole
+  six digit ring. sign and carry are one thing here : what passes a group
+  comes back negated. no code uses signed BCD so far
+- **it holds in every base** : `b^3 = -1 [ mod b^3 + 1 ]`. binary `1000` is 8,
+  `1001` is 9, so one octal digit [ 3 bits ] is the half step :
+  `1/9 = 000 111 ..`, the ninths are the octal pairs 07 16 25 34 43 52 61 70,
+  each adding up to 7. the marker flips every bit of an octal digit
+- noticed, not explained : the octal line of the footer
+  [ `amos7.encode_octal_header` ] is 19 digits of 3 bits with a separator
+  each and one in front, `19 * 4 + 1 = 77`, built like the cell
+  `3 * 4 + 1 = 13`, and `77 = 1001 / 13`. it knows an inverted mode, all
+  values 0 flips the line
 
 ## design proposal grown from this ledger
 
@@ -598,8 +628,8 @@ not a usable review-priority signal.
   rank-correlate felt strength with chain depth, far less chance-prone than
   a binary match ; needs a quiet harmony mode that prints the depth.
 
-#,,,.,.,.,.,.,,,,,,..,,.,,...,,.,,.,.,.,.,..,,.,.,...,...,.,,,.,.,,,.,...,,,.,
-#5V4HYGGT3VZXS7PZYXITWXRXKJOKLZ37QREU2OQXBJNEEQCDWDLSOTUNF6YVZRPASPBTP46EDSWTC
-#\\\|MWUFXFPZPPOJPRM2V3NGCC2YOUMNRUKUFXQFBLOSKMFJJMJH5TP \ / AMOS7 \ YOURUM ::
-#\[7]JI4KWCZNV2B6VNS6IBL4YGKVFZGR2MDSUSR3OO6BBIE6K54E2ACA 7  DATA SIGNATURE ::
+#,,,,,,..,..,,.,,,,,,,,,.,,..,.,.,,,.,,,,,..,,.,.,...,...,,,,,,.,,,..,,..,,,.,
+#WARKABUJKKXZ7L7G3B6EHOYBFSLPIKPEG7I4DGJFYAZAVTY3PUN3CO37CDW2SOEBUAXJCUBDDSD6C
+#\\\|4UUHCE5LUBDWZF7LBLSZISJJS4YBOHQ627QWOCGESYS6L7UBXNC \ / AMOS7 \ YOURUM ::
+#\[7]EP6FX4ERHP5LUYBBBZD7MMELZ2RMWTZMPN7LD3NOQFMRQPSRBIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
