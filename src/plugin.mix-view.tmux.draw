@@ -9,7 +9,8 @@
 ## line moves by whole cells and does not shimmer                           ##
 
 my ( $state, $record, $moment ) = @ARG;
-my @ground = ( 9, 5, 42 );
+my @ground  = ( 9,  5,  42 );
+my @present = ( 23, 20, 255 );
 
 ## a window may have been resized, asked now and then ##
 if ( not defined $state->{'width'} or $state->{'age'}++ > 21 ) {
@@ -25,7 +26,7 @@ my $count = 2 * $state->{'width'};
 
 my $text = '';
 if ( defined $record and defined $moment ) {
-    my $now   = int( $count / 3 );
+    my $now   = int( $count / 2 );
     my $cell  = int( $moment->{'beat'} * 2 );
     my $cells = <[mix-view.record.colors]>->(
         $record, 2 * ( $cell - $now ),
@@ -40,11 +41,17 @@ if ( defined $record and defined $moment ) {
         ## so the store is hardly above it and only the present glows     ##
         my $clear    = 0.13 + 0.87 * ( $color->[3] // 0 );
         my $distance = abs( $nr - $now );
-        my $store    = $nr < $now ? 0.02 + 0.12 * $nr / $now : 0.2;
-        my $light    = $store * $clear
-            + ( 0.67 - $store * $clear ) * 2**( -$distance / 0.7 );
+        my $store    = $nr < $now ? 0.02 + 0.12 * $nr / $now : 0.16;
+        my $glow     = 2**( -$distance / 0.7 );
+
+        ## the present is a deep blue whatever is heard : it can glow and ##
+        ## is still darker to the eye than the text                       ##
         push @shown, sprintf '#%02X%02X%02X', map {
-            my $value = $ground[$ARG] + $light * $color->[$ARG];
+            my $value
+                = ( 1 - $glow )
+                * ( $ground[$ARG] + $store * $clear * $color->[$ARG] )
+                + $glow
+                * $present[$ARG];
             $value > 255 ? 255 : $value
         } 0 .. 2;
     }
@@ -62,8 +69,8 @@ die "tmux does not answer\n"
 
 return;
 
-#,,..,.,,,,..,,,.,,..,.,,,.,.,,,.,,,,,..,,,,.,..,,...,.,.,...,,.,,.,,,.,,,,..,
-#3XABV7WHMUWQZKIVNVIEB6JPB6I4TLVH7LVG4XLIWDHKTS2NTZRGXNCRVZWJS26CB2FTWWWURCSWK
-#\\\|U6HMZISRC3PU64VKZFPCJQ5BRBDEEN6BZT53PD36Z6PC3KIHEY3 \ / AMOS7 \ YOURUM ::
-#\[7]7DE6I6SWNATD76H2V44LNFZJ76YI2KOUPKRTVSX3NXTJJZDULICI 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,.,.,...,,..,.,,,..,,,,.,.,,,,,,,..,,...,...,,.,,,,.,...,..,,,..,
+#6SRFH5KMUOHCI4B4JZZJ65L2G4RDDFMIVTS5XPSMMVF4ZFCGXXXIW2VVBEZEDWSL6MGRSMB7BLPQS
+#\\\|2BOBZPAHC4UXGWKJQGCTVUEK6PGP44E3Q3EWCNQDTIXPP2NNOYA \ / AMOS7 \ YOURUM ::
+#\[7]NMKN34C623K7LEIRGTELNA6J3HXCMQUBVWBEQGW2HT5DFHG6PYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

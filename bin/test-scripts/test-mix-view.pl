@@ -136,16 +136,16 @@ ok( good( 'show', 'tmux' ) && @timers == 1, 'a view opens and it runs' );
 my ($line) = grep {m|\@mix-view #\[|} @told;
 my @shown = $line =~ m|[fb]g=#(\w{6})|g;
 ok( @shown == 120, 'two cells in each of 60 characters' );
-ok( hex( substr $shown[40], 4 ) > 120,
-    "the present stands at a third and glows [ $shown[40] ]" );
+ok( hex( substr $shown[60], 4 ) > 240,
+    "the present stands in the middle and glows [ $shown[60] ]" );
 ## it must not compete with the text beside it ##
-my @store = @shown[ 0 .. 36, 44 .. 119 ];
+my @store = @shown[ 0 .. 56, 64 .. 119 ];
 my $sum   = 0;
 $sum += hex( substr $ARG, 4 ) - 42 foreach @store;
 ok( $sum / @store < 9, '.. the store lies just above the ground' );
-ok( $shown[42] lt $shown[40] && $shown[44] lt $shown[40],
+ok( $shown[62] lt $shown[60] && $shown[64] lt $shown[60],
     '.. what comes is darker' );
-ok( hex( substr $shown[38], 4 ) > hex( substr $shown[26], 4 ),
+ok( hex( substr $shown[58], 4 ) > hex( substr $shown[46], 4 ),
     '.. the past fades out' );
 ok( $shown[0] eq '09052A', '.. before the mix there is only the ground' );
 my $before = @told;
@@ -184,8 +184,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,,..,,..,,..,..,,.,.,...,...,,,.,,.,,..,,..,,...,...,,,.,.,,,..,,,,.,..,,
-#F5ZM5QSKC7HFIRL3VQEJ2DIZOECXTZUS7Q4RIOHXZU5RUZBC6MJQRCOSUPESRGIHGTPTDCTZT4HZ4
-#\\\|XFUQZHTYCRTNTI47MWJGRWTVL23G7LLV23UMTHDOANEGIAOWFMI \ / AMOS7 \ YOURUM ::
-#\[7]2Z4N4537GRVGJIJ5V66LIQLLOCF3IA2WXSKUUSFO7D4N5S5HEMBY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,,,,,.,,,,,,.,.,...,..,,,.,,.,.,..,,...,...,.,.,,,.,,,,,,.,,,,,,
+#IIZ6RTVEQMSY4MEBS2M3PKRUST4PUOJ43SLEJSNIPVXKDWWQQ4GCYTMMXABMG7VZZP6CYEMD2ZORS
+#\\\|FUS5AMXWYSDGL2473ZBQKPUED647HEDF4WW65LWQL4BQPNMCZFO \ / AMOS7 \ YOURUM ::
+#\[7]KUUJ2YMJ3PURE6QHNDHM5HOIATYVFUFGPQTSE544OOP4YZQJCEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

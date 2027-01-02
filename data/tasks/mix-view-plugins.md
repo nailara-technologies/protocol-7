@@ -43,11 +43,11 @@
 - strip on azurum [ openbox, picom ], as wslg does not move windows reliably
 - glass : one small trial with 13 light maps before the large render
 
-## open for you
-- present at a third from the left, or in the middle ?
+## decided
+- the present stands in the middle and glows in a deep blue
 
-#,,.,,,,.,,.,,...,.,.,.,,,..,,.,.,.,,,.,.,..,,..,,...,..,,...,.,,,.,,,,.,,.,.,
-#XY7K3HGMOE6VTREZOQYBLZ46C6WO2BIJ6G2OZ5PPFMBGAHI32GODBOF4GPXKZMS4EQCYNYIZAVZ2W
-#\\\|6HHHTK5H6L652JWJK4GLNQHAL7WI6RKAW6VDSDUOYF5PVLEBH4Y \ / AMOS7 \ YOURUM ::
-#\[7]KS5R5GSCHJQW2TK4EYUOBAUZ3WSNMS4XDZCNCMRRVXAKYPRXGIBQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,.,,,,,,,..,,,..,.,.,,,.,,.,,.,.,..,,...,...,...,,,.,...,..,,.,,,
+#FGXJVHK4X57XVGO4Y2R7DQZLPALLZ7QTKHIRTSVZGNMCHXTVELDOKKU5CSBMKCWD7DLH2QDQSFOUS
+#\\\|5MIBLGJIPXRBY4TJGYNB3DX6B4KLEX4LYN53TBZC2VJYUG2OFH3 \ / AMOS7 \ YOURUM ::
+#\[7]DTYY3PLTB4LTFRW5K5L7HKM62AFFHAGOSTSO46SGUNK7H253FQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
