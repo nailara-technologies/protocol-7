@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = player-group.begin
+# descr = run a group once its players had time to load
+# param = $name, [$wait] : without wait one still waited for is dropped
+
+my ( $name, $wait ) = @ARG;
+my $group = <player-group.groups>->{$name} // return;
+
+my $timer = delete $group->{'begin'};
+$timer->cancel if defined $timer and $timer->is_active;
+return         if not $wait;
+
+$group->{'begin'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| player-group-begin |, 'state' => {} }
+        ),
+        'repeat'  => FALSE,
+        'data'    => $name,
+        'handler' => qw| player-group.handler.begin |
+    }
+);
+
+return;
+
+#,,.,,,,.,,.,,...,...,,..,,..,,.,,...,.,,,.,,,..,,...,...,...,...,,.,,,,,,.,.,
+#WPMMTUD5QC7WLUNKOWPWJAOQAEZNOCPQIBL2YGT3JZ2J6ZUEZIFD2NY2BQBYRBCJG57MPSFBCP5F4
+#\\\|IDPB6327CBXD2S2EX4GQTWS24TI3EFRUDROG4VJLGISBZVB5UOI \ / AMOS7 \ YOURUM ::
+#\[7]H6BJ6RXP5MVQ5EAKA6ORVI4VSQXNBG4HKZLBW3ZH3ZKZLDQFIWCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

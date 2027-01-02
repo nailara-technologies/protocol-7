@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = player-group.handler.begin
+# descr = the players had time to load, all begin now
+
+my $name  = shift->w->data;
+my $group = <player-group.groups>->{$name} // return;
+delete $group->{'begin'};
+
+my $now = <[base.time]>->(6);
+foreach my $entry ( <[player-group.lines]>->($group) ) {
+    my ( $line, @numbers ) = $entry->@*;
+    $line->{'since'} = $now;
+    $line->{'held'}  = FALSE;
+    <[player-group.tell]>->( $name, $line, @numbers );
+}
+
+return;
+
+#,,,,,.,,,,.,,..,,.,.,,.,,...,.,.,,..,,..,,.,,..,,...,...,.,,,,,,,,.,,.,,,,,.,
+#XRQS6WOBD37GMF6PJHOSBH5PC2A2BZVOS73NU6IXKWBCFCJEW27YHJBGTLURWDLDW23SMR3SEPSLS
+#\\\|DNQFPBCC2N5REF4QAHT3MLYWKIX37NCMIE3XYKNMVIK6VFKPHGU \ / AMOS7 \ YOURUM ::
+#\[7]L2YCLH2JLAYNXYPUZ35BV37MB7SYT3QSTYPGI6UPJZC5D63SRYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

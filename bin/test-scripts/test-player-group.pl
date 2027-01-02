@@ -44,6 +44,18 @@ foreach my $path ( glob "$main::root_path/src/player-group.*" ) {
 $code{'base.time'}             = sub {$clock};
 $code{'base.logs'}             = sub { };
 $code{'protocol-7.route-send'} = sub { push @sent, shift };
+$code{'base.interval.next'}    = sub {2.7};
+my ( @timers, $cancelled );
+$code{'event.add_timer'} = sub {
+    push @timers, shift;
+    return bless {}, qw| Test::Timer |;
+};
+{
+
+    package Test::Timer;
+    sub is_active {1}
+    sub cancel    { $cancelled++ }
+}
 $code{'player-group.init_code'}->();
 
 sub command {
@@ -136,6 +148,39 @@ ok( @sent == 2 && ( told($sound) )[1] == 110 && ( told($disc) )[1] == 500,
 good( 'mode', 'film together' );
 ok( @sent == 2 && ( told($disc) )[1] == 110, 'together : the first leads' );
 
+## a mix by its name : all load it, then all begin ##
+my $mix = 'index:psytrance:KAYQQ2Y';
+$clock = 1100;
+ok( good( 'play', "film $mix" ) && @sent == 2 && @timers == 1,
+    'a mix by its name : both are told, nobody begins yet'
+);
+ok( join( ' ', ( told($disc) )[ 0, 1, 5 ] ) eq ":hold: 0.000000 $mix",
+    '.. held at its start' );
+$clock = 1103;
+@sent  = ();
+my $fired = sub {
+    my $data  = shift->{'data'};
+    my $event = bless {}, qw| Test::Event |;
+    {
+        no warnings;
+        *Test::Event::w    = sub {$event};
+        *Test::Event::data = sub {$data};
+    }
+    $code{'player-group.handler.begin'}->($event);
+};
+$fired->( $timers[0] );
+ok( join( ' ', ( told($sound) )[ 0, 1, 5 ] ) eq "1103.000000 0.000000 $mix",
+    '.. then all begin' );
+good( 'seek', 'film 90' );
+ok( ( told($sound) )[5] eq $mix, '.. every later line names it too' );
+ok( command( 'show', 'film' )->{'data'} =~ m|$mix|, '.. and it is shown' );
+good( 'play', "film $mix" );
+$cancelled = 0;
+good( 'hold', 'film' );
+ok( $cancelled == 1,              'held while it loads : it does not begin' );
+ok( !good( 'play', "film $ARG" ), "refused : play $ARG" )
+    foreach '/etc/passwd', 'https://x.example/a', 'index:a', 'index:a:b c';
+
 ## refusals ##
 $code{'player-group.handler.told'}->(
     {   'cmd'       => 'FALSE',
@@ -157,8 +202,8 @@ ok( @sent == 2 && !good('show'), 'all leave, the group is gone' );
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,.,,,..,,,..,,..,,.,,,.,,,..,,..,,.,,..,,..,,...,...,.,.,,..,,.,,,,.,...,
-#EENJVYX46KFVP72XQXMC7HL6JUTHE7W6MTEJ3BBY2QDBNQYNSTRMNUVCJ42RENOA7DSB7AIKNTMI4
-#\\\|Q2MJLQ525PSRH7XJ73EOW5NVV26NEW3TXNJ65QCGTTXTJXNXBSR \ / AMOS7 \ YOURUM ::
-#\[7]2NOB5D67ZL3TGKWQB3IVJMVD7F2GDURK6ZUHPUZVODKZANAFLMCA 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,.,,,,,,,,,.,,.,,,,.,,..,...,,..,..,,...,...,.,,,,,.,...,..,,,,,,
+#VW7XUFK6V5WWWNNSOGLKCF56KGNWXRUHVVWKSDIPJ7T7NH7V3X3LL5COH3E5HZ3SCG3H5KZBNLGDG
+#\\\|7ZTPWOINLJTW2LE4VE3HW2UL2RJZ5UN5CQU3REEU7IOGPP7I5MX \ / AMOS7 \ YOURUM ::
+#\[7]NNM3BBDJFYODFC45CGYTA5SRBFAUMEONT32DU7QGK3FBWOHB3YDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

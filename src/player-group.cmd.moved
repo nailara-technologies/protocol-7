@@ -43,14 +43,15 @@ if ( $group->{'mode'} eq qw| separate | ) {
 ## not back to the one that moved : it is there already, and while the hand ##
 ## goes on an older line would pull it back                                 ##
 $group->{'line'} = $line;
+<[player-group.begin]>->($name);
 my $told = <[player-group.tell]>->(
     $name, $line, grep { $ARG != $own } sort { $a <=> $b } keys $players->%*
 );
 
 return { 'mode' => qw| true |, 'data' => sprintf( 'told %d', $told ) };
 
-#,,,.,,,,,,.,,,.,,,.,,..,,..,,,..,..,,...,,.,,..,,...,...,.,,,,,,,.,.,,,,,,..,
-#I2PCSCYMUIALIYRC4WHTYKKV3RW3FQYVPLDG2GD2IWTEUXFVZWQRLLGM6D64H3AIJUFJMYOV5NODG
-#\\\|QM4AXIDBSIPTP6WMGYJVBND55T5662XZOYUHKDL7ZOOJ5LPKFNT \ / AMOS7 \ YOURUM ::
-#\[7]3H62EW7C6FD473OXL4DE5VGZ7VCA3PVZZOMVCF7DAASI4K4E36DI 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,,.,..,,.,.,,..,,.,,..,,.,.,,..,..,,...,...,...,.,,,,,,,,,.,,.,,
+#4CZPIHPN5Q5RGQTEIRT6Y3SJCVNE3D766OXWBK5OXHUOAYUNSJZQVBIQMS3BCL2DO6NNUYO53HNNM
+#\\\|YAVPQK5GS5BPOD53QQEBLX2ON73MEPJH6HCCPJIVJST4BXL6TXW \ / AMOS7 \ YOURUM ::
+#\[7]DXEIGJ4PYYS3DWXL5QM23USPEWK3ZCO5RIOZU2TD5NQALHG33QDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

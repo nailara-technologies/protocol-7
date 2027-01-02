@@ -14,13 +14,14 @@ $file_path =~ s|/+$|| if -d $file_path;
 push( <mpv.reply_ids>->@*, $call->{'reply_id'} );
 <mpv.success_reply_str> = 'submitted for playback';
 
+delete <mpv.follow.media>;    ## not what its group plays any more ##
 <[mpv.send_command]>->( 'loadfile', $file_path, 'replace' );
 <[mpv.send_command]>->( 'set_property_string', 'pause', 'no' );
 
 return { 'mode' => qw| deferred | };
 
-#,,,,,..,,..,,,,,,...,,,,,,,,,,..,,,.,,,.,,,.,..,,...,...,,..,,.,,,..,,..,...,
-#AMN4DTWAVRNNFPNZB46WRACNR4VSVR7UBA4742XSHC3FHIMHPOYKRJBGZRNXHESVK37APSPNPZCQ6
-#\\\|5U5OKNOFXDFIJUKXKNENFYDGDJ4NCGM55XYLDUPHFSR7JICYL5B \ / AMOS7 \ YOURUM ::
-#\[7]DOEXLZIZEE2DRXUDK3VOOWVAOMLPVEPXHODDYQHV6PGICPSLCECI 7  DATA SIGNATURE ::
+#,,.,,...,,..,,.,,..,,.,.,,,,,...,...,.,.,,,,,..,,...,...,,,.,...,,,,,,..,...,
+#2UDKWJNU2TOW5GJQSASEEV6RCFSRASHM3SB2AIOEPJKN5A5CKTSO5XLDIBXA7JHZT5M2H6MO7ERFY
+#\\\|Y663VZJW3PH6RICFCBQ5ADKUXYNSAHRIJYREEQNV2MFEGZQVVD3 \ / AMOS7 \ YOURUM ::
+#\[7]UJFBQHA7GKT25H465ES2YSY2ITZ6F5E7CMCV6QNLUPCFUWH6HEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

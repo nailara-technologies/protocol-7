@@ -29,6 +29,8 @@ foreach my $shown ( defined $name ? $name : sort keys $groups->%* ) {
         $group->{'mode'} eq qw| separate |
         ? ''
         : ' : ' . $where->( $group->{'line'} );
+    $text .= sprintf "  :  %s\n", $group->{'media'}
+        if defined $group->{'media'};
     foreach my $number ( sort { $a <=> $b } keys $players->%* ) {
         my $player = $players->{$number};
         my @detail;
@@ -46,8 +48,8 @@ foreach my $shown ( defined $name ? $name : sort keys $groups->%* ) {
 
 return { 'mode' => qw| size |, 'data' => $text };
 
-#,,,.,.,.,,..,,,.,,,.,.,,,,,.,,..,,,.,,.,,,,,,..,,...,...,..,,...,,,,,,,,,.,.,
-#NYXBTV6YSI6LNMF2VO2EGEEBPOJ5WKCJP7DVGMGYJ3XDUH5NS74IJMEWAPFUX4WTIN5GD2AYE7SL4
-#\\\|4B4KUIHO5IH5NT3OKGEB6STFC6S52HAWWTXPQM2FNKOIZV5HHS6 \ / AMOS7 \ YOURUM ::
-#\[7]TLNTS555RPQMUAMAC63XYMSKDXKDM354JCXFYDSI2WZTRXVUBQAQ 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,,,,.,,,,,,,,,,,..,,...,.,.,,,,,..,,...,...,,,,,..,,,,,,.,.,,,,,
+#J6GOWHXO344EXYPMYO6W64ONCI5RNI2RZKLZKDF5BGSHN2CU37JJI3FQMNBP35TTFB2ELN47G5MIG
+#\\\|N3MCXMMRUCMEBIIRGSRYOAFODFJGXKCI3HYUMUEM4MEBN2L6WZI \ / AMOS7 \ YOURUM ::
+#\[7]RBVYTNATKA4IMMQDXAP43ALFG6MAJ3ZINCZYRSIJRA7Q7RUIHMBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

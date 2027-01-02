@@ -2,10 +2,11 @@
 
 # name  = mpv.cmd.follow-time
 # descr = keep the player on a line of time, alone or in a group
-# param = <since|:hold:> <from> [rate delay group]
+# param = <since|:hold:> <from> [rate delay group media]
 # note  = since : wall clock, from : media seconds then, or :stop:
+#         media : index:<name>:<id>, loaded when it is not playing yet
 
-my ( $since, $from, $rate, $delay, $group, $extra ) = split ' ',
+my ( $since, $from, $rate, $delay, $group, $media, $extra ) = split ' ',
     $call->{'args'} // '';
 
 if ( not defined $since ) {
@@ -49,17 +50,36 @@ $rate  //= 1;
 $delay //= 0;
 return {
     'mode' => qw| false |,
-    'data' => 'expected <since>|:hold: <from> '
-        . '[rate] [delay] [group] or :stop:'
+    'data' => 'expected <since>|:hold: <from> [rate] '
+        . '[delay] [group] [index:<name>:<id>] or :stop:'
     }
     if defined $extra
     or not defined $from
     or grep { $ARG !~ $number } ( $held ? 0 : $since, $from, $rate, $delay )
-    or defined $group and $group !~ m|\A[a-z][\w\-\.]*\z|i;
+    or defined $group
+    and $group !~ m|\A[a-z][\w\-\.]*\z|i
+    ## a linked host may send this : names of the own library, never a path ##
+    or defined $media and $media !~ m|\Aindex:[\w\-]+:[A-Z2-7]+\z|;
 return { 'mode' => qw| false |, 'data' => 'rate is between 0.1 and 4' }
     if $rate < 0.1 or $rate > 4;
 return { 'mode' => qw| false |, 'data' => 'delay is at most 5 seconds' }
     if abs($delay) > 5;
+
+## something else is loaded, or nothing : the line finds its place in it   ##
+## once it is there. a jump to the end of the old file must not come first ##
+## the same name again while it still loads is no reason to start over     ##
+my $load = defined $media
+    && (
+    ( <mpv.follow.media> // '' ) ne $media
+    || ( not defined <mpv.current.path>
+        and <[base.time]>->(6) - ( <mpv.follow.media_at> // 0 ) > 13 )
+    );
+if ($load) {
+    <mpv.follow.media>    = $media;
+    <mpv.follow.media_at> = <[base.time]>->(6);
+    <mpv.follow.loading>  = TRUE;
+    <[mpv.send_command]>->( 'loadfile', $media, 'replace' );
+}
 
 ## an output that shows late gets its picture earlier ##
 <mpv.follow.line> = {
@@ -83,7 +103,7 @@ delete <mpv.follow.moved>;
     $held ? qw| yes | : qw| no |
 );
 
-if ($held) {
+if ( $held and not $load ) {
     <mpv.follow.own_jump> = <[base.time]>->(6);
     my $place = <mpv.follow.line>->{'from'};
     <[mpv.send_command]>->(
@@ -96,8 +116,8 @@ if ($held) {
 
 return { 'mode' => qw| true |, 'data' => $held ? 'held' : 'following' };
 
-#,,.,,,..,..,,,.,,,,.,,.,,,.,,,,,,.,.,...,.,.,..,,...,...,,.,,.,,,,,,,,..,..,,
-#KHAJPGLFKLZZAFJ2UX4CMDYC5LNRCARCXKWVOE5NAHCA434DOWFEYEHXW6DO3QZ3HSYTCL2UN6GOS
-#\\\|VXELA3WNN73ZW4UIHIGDY5MNVIJG7R33L75VFCPKG5QNJCGBRP7 \ / AMOS7 \ YOURUM ::
-#\[7]LFSX4A6WLT6LESPCDVJ56HFTGB2CHYUHQJDSBOYWLXSPSLFY5UDQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,...,,,.,,,,,,,,,..,,...,,..,,,,,..,,...,...,.,,,,.,,,..,..,,,,,,
+#RFMJ4D2IBRZC2NHVBRFY4FSWOMRD7SKW3XYK26KEC2BZFBLMPRSJDDB3RKQPKGMKSCV64NHFWEIYM
+#\\\|4WRPIF4S5LN2U6F5OIJTON27AXEIQGNA2YYIEV6ZFSDTISEXYUN \ / AMOS7 \ YOURUM ::
+#\[7]7QSLYA4N3KEDNE24HJUP6ME22FI36CGQ67GVPRYQ2SMPOILDGOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

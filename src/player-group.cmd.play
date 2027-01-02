@@ -1,13 +1,23 @@
 ## [:< ##
 
 # name  = player-group.cmd.play
-# param = <group> [seconds]
+# param = <group> [seconds|index:<name>:<id>]
 # descr = all players run, from a place or where they were
+# note  = a name from a media index is loaded by every player on its own
+#         host and begins at the start, once they had time for it
 
 my ( $name, $from ) = split ' ', $call->{'args'} // '';
 my ( $group, $refusal ) = <[player-group.named]>->($name);
 return $refusal if not defined $group;
-return { 'mode' => qw| false |, 'data' => 'a place is in seconds' }
+my $media;
+if ( ( $from // '' ) =~ m|\Aindex:[\w\-]+:[A-Z2-7]+\z| ) {
+    $media = $from;
+    $from  = 0;
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'expected seconds or index:<name>:<id>'
+    }
     if defined $from and $from !~ m|\A\d+(?:\.\d+)?\z|;
 
 ## without a line yet it begins at the start ##
@@ -17,6 +27,24 @@ foreach my $holder (
     : $group
 ) {
     $holder->{'line'} //= { 'from' => 0, 'rate' => 1, 'held' => TRUE };
+}
+
+## a beginning still waited for is overtaken by this ##
+<[player-group.begin]>->($name);
+
+if ( defined $media ) {
+    $group->{'media'} = $media;
+    foreach my $holder (
+        $group->{'mode'} eq qw| separate |
+        ? values $group->{'players'}->%*
+        : $group
+    ) {
+        $holder->{'line'} = { 'from' => 0, 'rate' => 1, 'held' => TRUE };
+    }
+    <[player-group.tell]>->( $name, $ARG->@* )
+        foreach <[player-group.lines]>->($group);
+    <[player-group.begin]>->( $name, TRUE );
+    return { 'mode' => qw| true |, 'data' => 'loading' };
 }
 
 my $now = <[base.time]>->(6);
@@ -34,8 +62,8 @@ foreach my $entry ( <[player-group.lines]>->($group) ) {
 
 return { 'mode' => qw| true |, 'data' => 'running' };
 
-#,,,,,.,,,..,,,,.,.,.,,,.,...,..,,.,.,,,.,,,,,..,,...,...,...,..,,,..,.,.,...,
-#FNWZMZ35PUOTTFMLSPMT5B3UMTMWMW3I6H6S33LEEWPWQYMJTQ4VDOXL5CLVLCZBA6K2QPCJQSK7S
-#\\\|IMPC246ABE4LJGMP4TNTOZPYRLJ3IFMWB5REXF2CHZ3A45KUVRJ \ / AMOS7 \ YOURUM ::
-#\[7]KUPKWGPZWJTMUNHJFRXARKW7K6MODXNLGDWEYNVDZMIAUV2GD2BI 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,,,.,,..,.,,,..,,,..,..,,,..,.,.,..,,...,...,..,,.,.,.,.,,,.,,..,
+#3RWUJKDV4D4S2CTFOOPYNOJULQHGX26LNAKW63QCTISO7ZSUN3KKQCBCQOBGHG4TPI7ZJB2BSTBFO
+#\\\|YE477FZX5WGTGMZCSSQKEE3WXWZCNGCVAXA2EKLBJJVLYVQYET3 \ / AMOS7 \ YOURUM ::
+#\[7]XP2THGGKFONCFY7IGLTR4QTQOW5V776ORI5SYFHWH7OGZ7GKHQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

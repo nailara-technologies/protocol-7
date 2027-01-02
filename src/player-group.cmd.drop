@@ -28,15 +28,18 @@ foreach my $number (@numbers) {
         }
     );
 }
-delete <player-group.groups>->{$name} if not keys $players->%*;
+if ( not keys $players->%* ) {
+    <[player-group.begin]>->($name);
+    delete <player-group.groups>->{$name};
+}
 
 return {
     'mode' => qw| true |,
     'data' => sprintf( '%d left %s', scalar @numbers, $name )
 };
 
-#,,,,,,..,,..,...,...,,..,,,.,,,.,...,,,.,...,..,,...,...,.,.,...,..,,...,,.,,
-#XI67BOFCTQXVIZQXNCDKKSOOGEDPTCVFGYK7253MGMCE6DZBN4VUPQU4QW4OORMEE76O7ZYFDIM4G
-#\\\|KB75I5TK7PD2AKFF4JOTFABF7LCMOEVLJ4TG2IBL2JPFOXVX5CI \ / AMOS7 \ YOURUM ::
-#\[7]CZVRD54GF4UKXMY24W7LJF5C63AB6XY5YKUEEZYNR4J34FEXDODI 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,...,.,.,,,,,..,,...,,.,,,,,,,..,..,,...,...,...,,.,,.,.,...,,..,
+#M45PYWZQQFCMLDHPTX7PWNQZWCB3S5DO6HQSKNSAZB7HE62FJJTTCUMVYOSJ7HAUMQCKDNOY4CSIG
+#\\\|RBXEJA43UJEALP7XB2CRKBKZCRIGQZR76NMHWP4PNP6DN6SY3NC \ / AMOS7 \ YOURUM ::
+#\[7]MHB7WWBAUXHUNKL74244IJWJON2OTUOAL4565GLKXGBYFNZHUWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

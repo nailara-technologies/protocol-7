@@ -6,6 +6,7 @@
 
 my ( $name, $line, @numbers ) = @ARG;
 my $players = <player-group.groups>->{$name}{'players'};
+my $media   = <player-group.groups>->{$name}{'media'};
 
 foreach my $number (@numbers) {
     my $player = $players->{$number} // next;
@@ -20,9 +21,10 @@ foreach my $number (@numbers) {
         {   'command' => sprintf( qw| %s.follow-time |, $player->{'target'} ),
             'call_args' => {
                 'args' => sprintf(
-                    '%s %.6f %s %s %s.%d',
+                    '%s %.6f %s %s %s.%d%s',
                     $since,             $line->{'from'}, $line->{'rate'},
-                    $player->{'delay'}, $name,           $number
+                    $player->{'delay'}, $name,           $number,
+                    defined $media ? " $media" : ''
                 )
             },
             'reply' => {
@@ -35,8 +37,8 @@ foreach my $number (@numbers) {
 
 return scalar @numbers;
 
-#,,.,,.,.,,..,,..,,..,..,,...,,,,,,..,,.,,,,.,..,,...,...,...,..,,,..,,,,,.,.,
-#FZAAGNI3W4LSZK3QQLHQKHF3NWGUFOH5MECPWTDHQO3225HX3XBRMAU2IKXAWQXGI7V7XB5LBVFGG
-#\\\|KAYK7NCHOQ5YSHZTKU3W3L2LFPDQKKJDXHSX23BK6CWYEF5W62L \ / AMOS7 \ YOURUM ::
-#\[7]W3QFXB6CGG64QN62IPYCKMMLTGZKAOLGZXJTJP4UH64XE4DJQYBI 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,...,.,,,..,,.,,,.,,,,,,,,,.,...,..,,...,.,.,.,.,,..,,,,,.,,,,,.,
+#NXZEVWNFEMAAVJSNN75KN6DU2DRBYHLS7AJT6Z6FZCVJFBXTWR5PYSNP3EYTFBJ6IUJXM3SS3S4CU
+#\\\|WLSKQ5FGEUF4YBHBR5HSJN5B373EI5HFDHQQD3HYOGHETIJTCDN \ / AMOS7 \ YOURUM ::
+#\[7]KXHZABAIZOMEIKK35RXF4H4THB32HS4NGBZARRX2TTQPTCDCGQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

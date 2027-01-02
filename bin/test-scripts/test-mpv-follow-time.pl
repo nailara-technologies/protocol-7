@@ -198,11 +198,46 @@ ok( defined $follow->{'state'}{'error'}, 'a film without sound goes on' );
 $missing->() for 1 .. 2;
 ok( !defined $follow->{'state'}{'error'}, 'neither : nothing is playing' );
 
+## the line names what is to be played ##
+{
+    my @told;
+    my $clock = 2000;
+    local $code{'base.time'}               = sub {$clock};
+    local $code{'mpv.send_command'}        = sub { push @told, "@ARG" };
+    local $code{'mpv.follow.handler.tick'} = sub { };
+    my $line = sub {
+        @told = ();
+        my $reply = $code{'mpv.cmd.follow-time'}->( { 'args' => shift } );
+        return $reply->{'mode'} ne 'false';
+    };
+    my $loads = sub {
+        scalar grep {m|^loadfile|} @told;
+    };
+    my $name = 'index:psytrance:KAYQQ2Y';
+    $data{'mpv'} = { 'follow' => {} };
+    ok( $line->(":hold: 0 1 0 film.1 $name") && $loads->() == 1,
+        'a name in the line is loaded' );
+    ok( !grep( {m|^seek|} @told ), '.. without a jump in the old file' );
+    $clock += 3;
+    ok( $line->("2003 0 1 0 film.1 $name") && $loads->() == 0,
+        '.. once, also while it still loads' );
+    $data{'mpv'}{'current'}{'path'} = $name;
+    $clock += 60;
+    ok( $line->("2003 90 1 0 film.1 $name") && $loads->() == 0,
+        '.. and not again while it plays' );
+    delete $data{'mpv'}{'current'}{'path'};
+    ok( $line->("2003 5 1 0 film.1 $name") && $loads->() == 1,
+        'it had ended : loaded again' );
+    ok( !$line->("2003 5 1 0 film.1 $ARG") && !@told, "refused : $ARG" )
+        foreach '/etc/passwd', 'https://x.example/a', 'index:KAYQQ2Y',
+        "$name extra";
+}
+
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,,.,,.,.,,..,,,,,,..,,,.,.,.,.,.,,..,...,..,,...,...,.,.,,..,,,,,.,,,,..,
-#E5VPWMKRI6PIA7Y4463H5IXCU3QBE4ERVKYN33WR7VQH3TPIN4Z75EW4NXUFR3Q3CL3L5YLDCUVUM
-#\\\|KG422B64GV7TGZ76ZZV7SU4KE6TQEONXCZ5DDTZWVXKIH5MMNTI \ / AMOS7 \ YOURUM ::
-#\[7]5KV7KNGVZ5CO5IZ5JGDDP6H254WPJVUOLHIJFPIDK4NXVPQBYSCY 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,..,,.,.,,..,.,.,..,,.,.,..,,.,,,..,,...,...,,.,,.,.,,,,,.,.,..,,
+#K3LXML4NPESD4SYCPZKEP3P32RQRH4BHGP5NBMW67YR7CYTLB5VJGYYZSHTY7SZ5NGIQ7KK2VW52U
+#\\\|4IR2ROHIFUWGFNZOERDFO4UPGSEW53BM4D3QN6MPBMNFFTUIF3I \ / AMOS7 \ YOURUM ::
+#\[7]DYFFNQ6NTHELYAER45YNV7HGXH7ZKCQWXOHAESHEGKESHF4K3KDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
