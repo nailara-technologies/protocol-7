@@ -2,7 +2,7 @@
 
 # name  = mix-view.cmd.show
 # descr = list the views, open one, or close it with off
-# param = [view] [off]
+# param = [view] [look|off]
 
 my ( $name, $wish, $extra ) = split ' ', $call->{'args'} // '';
 my @known = sort map {m|\Aplugin\.mix-view\.([\w\-]+)\.draw\z|} keys %code;
@@ -23,9 +23,8 @@ if ( not defined $name ) {
     return { 'mode' => qw| size |, 'data' => $text };
 }
 
-return { 'mode' => qw| false |, 'data' => 'expected [view] [off]' }
-    if defined $extra
-    or defined $wish and $wish ne qw| off |;
+return { 'mode' => qw| false |, 'data' => 'expected [view] [look|off]' }
+    if defined $extra;
 return {
     'mode' => qw| false |,
     'data' => sprintf 'no such view, there is : %s',
@@ -33,15 +32,27 @@ return {
     }
     if not grep { $ARG eq $name } @known;
 
-if ( defined $wish ) {
+my $off = ( $wish // '' ) eq qw| off |;
+if ($off) {
     return <[mix-view.close]>->($name)
         ? { 'mode' => qw| true |,  'data' => "$name is closed" }
         : { 'mode' => qw| false |, 'data' => "$name is not open" };
 }
 return { 'mode' => qw| true |, 'data' => "$name is open already" }
-    if exists $open->{$name};
+    if exists $open->{$name} and not defined $wish;
 
-my ( $state, $error ) = $code{"plugin.mix-view.$name.open"}->();
+## some views have more than one look ##
+my $looks = $code{"plugin.mix-view.$name.looks"};
+my @looks = defined $looks ? $looks->() : ();
+return {
+    'mode' => qw| false |,
+    'data' => @looks ? "$name has the looks : @looks" : "$name has one look"
+    }
+    if defined $wish
+    and not grep { $ARG eq $wish } @looks;
+<[mix-view.close]>->($name) if exists $open->{$name};
+
+my ( $state, $error ) = $code{"plugin.mix-view.$name.open"}->($wish);
 return { 'mode' => qw| false |, 'data' => $error // 'it did not open' }
     if not defined $state;
 $open->{$name} = $state;
@@ -49,8 +60,8 @@ $open->{$name} = $state;
 
 return { 'mode' => qw| true |, 'data' => "$name is open" };
 
-#,,.,,,.,,,,.,,.,,..,,...,..,,,.,,.,.,...,..,,..,,...,..,,,,.,.,,,,..,,,,,,.,,
-#SRKBHKXS57KJH5KH7GHVQAVGNRLUBHKNFCTJUAJJ7OHA2OBBLEB42ODOTVXNDTJPN2MXOFONNIAIG
-#\\\|VQ5GWE7CFXQCWRRDUGJVGU4JNQEDKDPJON66CKSCQWOQOQUIIS4 \ / AMOS7 \ YOURUM ::
-#\[7]Y7223Y42YBE7I2RQWI5URZMVHVGR27ZORJADGXNK5542QU6YMEAY 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,.,,,,,,,,,.,,,,,,..,,,,,..,,,,.,..,,...,...,.,.,,,.,.,.,...,.,,,
+#B4I575UORYVQGBPJTHMXHUMFYAWCZYGAWBIIO7XMPFOLJGIJY75O22SJFX4PFQ4RABE2XO27KITN6
+#\\\|DXFOTGNOH75APFTCD35DZKKJMFW3J4GJCV5DEW3XTME6O42VQU5 \ / AMOS7 \ YOURUM ::
+#\[7]UNA74CPI3XZKD3HPYIZO5CQS3IZ5G3QCQBRDMZ3LS6CQXB4P4CCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

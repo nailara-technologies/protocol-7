@@ -2,12 +2,12 @@
 
 # name  = plugin.mix-view.strand.paint
 # descr = paint the cells as if they lay around an upright cylinder
-# param = \%state, $cairo
+# param = \%state, \%strip, $cairo
 
 ## equal steps of angle : wide in the middle, narrow to the sides. the ends ##
 ## fade into the desktop. only the present is nearly opaque                 ##
 
-my ( $state, $cairo ) = @ARG;
+my ( $state, $strip, $cairo ) = @ARG;
 my $cells = $state->{'cells'} // [];
 
 $cairo->set_operator(qw| source |);
@@ -17,12 +17,14 @@ return if not $cells->@*;
 
 my $reach = 72 / 57.29578;
 my $count = scalar $cells->@*;
-my $body  = <mix-view.cfg.strand.body> // 0.6;    ## how opaque it is ##
+my $body  = $strip->{'body'};              ## how opaque it is ##
+my $alive = $cells->[ $count / 2 ]->[3];
+my @flash = ( 23, 20, 255 );
 my $place = sub {
     my $angle = $reach * ( 2 * $ARG[0] / $count - 1 );
     return
         int(
-        0.5 + $state->{'width'} / 2 * ( 1 + sin($angle) / sin($reach) ) );
+        0.5 + $strip->{'pixels'} / 2 * ( 1 + sin($angle) / sin($reach) ) );
 };
 
 my $from = 0;
@@ -31,19 +33,32 @@ foreach my $nr ( 0 .. $count - 1 ) {
     my $facing = cos( $reach * ( ( 2 * $nr + 1 ) / $count - 1 ) );
     my $fade   = ( $facing - cos $reach ) / ( 1 - cos $reach );
     my ( $red, $green, $blue, $glow ) = $cells->[$nr]->@*;
+
+    ## on a thin line the light of the present runs out to both sides ##
+    if ( defined $strip->{'run'} ) {
+        my $more = 0.7 * $alive
+            * 2**( -abs( $nr - int( $count / 2 ) ) / $strip->{'run'} );
+        if ( $more > $glow ) {
+            ( $red, $green, $blue )
+                = map { $ARG->[0] + $more * ( $ARG->[1] - $ARG->[0] ) }
+                [ $red, $flash[0] ], [ $green, $flash[1] ],
+                [ $blue, $flash[2] ];
+            $glow = $more;
+        }
+    }
     $cairo->set_source_rgba(
         ( map { $ARG / 255 * ( 0.4 + 0.6 * $facing ) } $red, $green, $blue ),
         $fade**0.5 * ( $body + ( 0.95 - $body ) * $glow )
     );
-    $cairo->rectangle( $from, 0, $to - $from, $state->{'height'} );
+    $cairo->rectangle( $from, 0, $to - $from, $strip->{'height'} );
     $cairo->fill;
     $from = $to;
 }
 
 return;
 
-#,,,.,..,,..,,..,,,.,,...,.,.,...,,.,,,,,,,,,,..,,...,...,...,,,.,...,,..,.,.,
-#OZJ6ZTMPLMP6LMSANAO33QKHJLGVHTXY2X5NWPUSHFCWNV7NN5RXS7NGTLEQ6FW5WDCLEGTQOWFN4
-#\\\|LH2OVLV7N4JNCJ3XT2IGO5KWDHSRSYYFDTHFPOFXYJ37NVZSDS4 \ / AMOS7 \ YOURUM ::
-#\[7]F6WFBIR72TIC7CLHQTBSE3M5J42OA6RR53V57WX6RET7YI3QTEAA 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,,,,,...,,..,,.,,,.,,,.,,.,,,..,,..,,...,...,...,..,,,.,,,..,...,
+#6KGJGHNSGKJWYMJGLG6ROKENXBUWCB3QTRFJPBKEVIQTF75JSLWNUGY26HDH3UDEH43A3DVR3WNG2
+#\\\|CCFQT3QPE6IZEJ4TTDKG7FU5JA6ID2HWULU5NNCPWLRKC3WL2SC \ / AMOS7 \ YOURUM ::
+#\[7]E4CL2VKWMDT4NMBWJBJO2IEWENLIAELJCR2C2W4RXLU3VGU5BCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

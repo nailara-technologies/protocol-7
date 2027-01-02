@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = plugin.mix-view.strand.window
-# descr = make the window of the strip on a display
+# descr = make the windows of the strips on a display
 # param = \%state, $display -> $error | undef
 
 my ( $state, $display ) = @ARG;
@@ -22,51 +22,53 @@ my $monitors = <[base.gtk.list_monitors]> // [];
 my ($monitor) = sort { $b->{'primary'} <=> $a->{'primary'} } $monitors->@*;
 return 'no monitor' if not defined $monitor;
 
-## percent of the monitor, the height in pixels ##
-my $cfg    = <mix-view.cfg.strand> // {};
-my $width  = int( $monitor->{'width'} * ( $cfg->{'width'} // 62 ) / 100 );
-my $height = $cfg->{'height'} // 14;
-my $left   = $monitor->{'x'} + int( ( $monitor->{'width'} - $width ) / 2 );
-my $top
-    = $monitor->{'y'}
-    + int(
-    ( $monitor->{'height'} - $height ) * ( $cfg->{'place'} // 97 ) / 100 );
+my $screen = Gtk3::Gdk::Screen::get_default();
+my $visual = $screen->get_rgba_visual;
+foreach my $strip ( $state->{'strips'}->@* ) {
 
-my $window = Gtk3::Window->new(qw| popup |);
-$window->set_title('mix-view strand');
-$window->set_type_hint(qw| dock |);
-$window->set_accept_focus(FALSE);
-$window->set_keep_above(TRUE);
-$window->set_app_paintable(TRUE);
-my $visual = $window->get_screen->get_rgba_visual;
-$window->set_visual($visual) if defined $visual;
-$window->set_default_size( $width, $height );
-$window->move( $left, $top );
+    ## width and place in percent of the monitor, the height in pixels ##
+    my $width  = int( $monitor->{'width'} * $strip->{'width'} / 100 );
+    my $height = $strip->{'height'};
+    my $left = $monitor->{'x'} + int( ( $monitor->{'width'} - $width ) / 2 );
+    my $top  = $monitor->{'y'}
+        + int( ( $monitor->{'height'} - $height ) * $strip->{'place'} / 100 );
 
-my $canvas = Gtk3::DrawingArea->new;
-$canvas->signal_connect(
-    'draw' => sub {
-        my $context = $ARG[1];
-        eval {
-            <[plugin.mix-view.strand.paint]>->( $state, $context );
-            TRUE;
-        } or $state->{'error'} = $EVAL_ERROR;
-        return TRUE;
-    }
-);
-$window->add($canvas);
-$window->realize;
-$window->input_shape_combine_region( Cairo::Region->create );    ## clicks ##
-$window->show_all;
+    my $window = Gtk3::Window->new(qw| popup |);
+    $window->set_title('mix-view strand');
+    $window->set_type_hint(qw| dock |);
+    $window->set_accept_focus(FALSE);
+    $window->set_keep_above(TRUE);
+    $window->set_app_paintable(TRUE);
+    $window->set_visual($visual) if defined $visual;
+    $window->set_default_size( $width, $height );
+    $window->move( $left, $top );
 
-$state->@{qw| window canvas width height |}
-    = ( $window, $canvas, $width, $height );
+    my $canvas = Gtk3::DrawingArea->new;
+    $canvas->signal_connect(
+        'draw' => sub {
+            my $context = $ARG[1];
+            eval {
+                <[plugin.mix-view.strand.paint]>
+                    ->( $state, $strip, $context );
+                TRUE;
+            } or $state->{'error'} = $EVAL_ERROR;
+            return TRUE;
+        }
+    );
+    $window->add($canvas);
+    $window->realize;
+    $window->input_shape_combine_region( Cairo::Region->create ); ## clicks ##
+    $window->show_all;
+
+    $strip->@{qw| window canvas pixels |} = ( $window, $canvas, $width );
+}
+$state->{'window'} = TRUE;
 <[plugin.mix-view.strand.pump]>->($state);
 
 return undef;
 
-#,,.,,..,,...,.,.,,..,,,.,...,,..,..,,.,.,,.,,..,,...,...,,,,,,.,,...,.,.,...,
-#SEKZNPBNCLELOO2CDMBAMATPWXS6UUN5VRJYXI25O6I2RGD32CYYYU3JA3LOJDNXN5Z623EG3XCRQ
-#\\\|C7D7OEEWJRCVIJBXK4ZSV42CMNYSBBSQIRTLGF5X4ZD2P7XJPY6 \ / AMOS7 \ YOURUM ::
-#\[7]T4PYBTK63LJFUDV2M5RBDCMPBPWKP5JJNX5ITL4MEBNJI2JQIUBA 7  DATA SIGNATURE ::
+#,,.,,..,,..,,,.,,..,,...,,,.,,..,..,,,,,,,,,,..,,...,..,,,.,,,..,.,,,,,.,,,.,
+#76XEYJDLUZNQTKTVDJFCOK5TJSVANEPMQ3S2P6K5LHOUSRFLKN27F4UBOXVU6F4KBYY555B5TDXGG
+#\\\|TNNTDPZBKBCTUKDBTN6XEPT2SYW7VWIOAZYGZLXJO6VFZE54YER \ / AMOS7 \ YOURUM ::
+#\[7]CJEWNWKCAXXHV77M2H6X2VI5WLPOBPZYZ4VB5R6GS5G2QCDZGECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

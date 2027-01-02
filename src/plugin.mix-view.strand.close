@@ -10,15 +10,15 @@ $state->{'timer'}->cancel
     and $state->{'timer'}->is_active;
 delete $state->{'timer'};
 
-my $window = delete $state->{'window'} // return;
-$window->destroy;
+return if not delete $state->{'window'};
+( delete $ARG->{'window'} )->destroy foreach $state->{'strips'}->@*;
 my $limit = 50;
 Gtk3::main_iteration_do(FALSE) while $limit-- and Gtk3::events_pending();
 
 return;
 
-#,,,,,,..,...,,.,,,.,,.,.,...,,,.,.,,,.,.,.,.,..,,...,..,,,,,,...,.,.,,.,,.,.,
-#OVITI3K6NZOI27VUG2UDPXXMRXDI25CS54SMSKME34AH56MR7W4QUTNGU2GR2D6ADRN2MBRBBBB3W
-#\\\|EYV4QQMNGAVEKVG5FV6V6SBRYQ5VPSDN2HJE4O3EH6BYGQ4IMV6 \ / AMOS7 \ YOURUM ::
-#\[7]WHZ6O3E64V4ZEQ6MMAUEMEFANNQOWSO2OYBACZBRGUGLYWAJSCBA 7  DATA SIGNATURE ::
+#,,..,...,,,.,..,,..,,.,.,...,.,.,.,.,,,,,.,.,..,,...,..,,,..,...,..,,,.,,,,.,
+#W2IEY6QVE2LBLHZVDWF7X6U4EHZNPD7QOQBIBXMIE22AEB5O6PVTWFYD2SHAHSIYALQBBWQEQ5ACU
+#\\\|UJUAILCPJQACNXKPFLMANE5K4RQZRGCENQ6BCZLGCA3YQGDOA3Q \ / AMOS7 \ YOURUM ::
+#\[7]FHS7KQVI5PMCFPFOT3HQJ5GRJYSN6OJRZRV2RIARHUDBCLEXCMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

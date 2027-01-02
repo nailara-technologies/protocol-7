@@ -2,11 +2,15 @@
 
 # name  = plugin.mix-view.strand.open
 # descr = a translucent strip on the desktop, clicks go through
-# param = -> \%state | undef, $error
+# param = [look] -> \%state | undef, $error
 
 ## a display of the configuration, or the one the X-11 zenka names. that ##
 ## answer comes later, the window opens with it                          ##
-my $state = { 'keep' => {} };
+my $look  = shift // <mix-view.cfg.strand.look> // qw| bar |;
+my $looks = <[plugin.mix-view.strand.looks]>;
+return ( undef, "no such look : $look" ) if not exists $looks->{$look};
+
+my $state = { 'keep' => {}, 'strips' => $looks->{$look} };
 my $known = <mix-view.cfg.strand.display> // '';
 if ( length $known ) {
     my $error = <[plugin.mix-view.strand.window]>->( $state, $known );
@@ -23,8 +27,8 @@ if ( length $known ) {
 );
 return $state;
 
-#,,.,,,,.,..,,...,.,,,,..,.,,,,,,,,,,,...,.,.,..,,...,...,.,,,...,...,.,,,,.,,
-#XW6YRNBPRUFJY5PNUVEF4W6H4BCGU3MY3BU2SK2VTF2VZDM4HNEFFMOSTVKGT7YYUDWWJSIML6EZQ
-#\\\|F6LUI42BSHO6YSP3AS6WZRTFWVLXXZYG3YCTC35SM7GBPRYMV4E \ / AMOS7 \ YOURUM ::
-#\[7]IIA6X3NJCNWWYUMV4BFGXE2NDWUNUM2J6WJGYL6LTWUCYWWOCUAA 7  DATA SIGNATURE ::
+#,,..,..,,.,.,...,,,,,.,.,,,.,,,,,...,.,.,.,,,..,,...,...,,,.,..,,...,..,,,,.,
+#GS577SOQYJYDMLCHQITP6BM6XLOJFRBR3KFIXW2YR6ELJMCO4C2CJMW3BBIG4TUM65UAXCTHQN34Q
+#\\\|3IDMZKNNOOTTWJRB7S4UV5KQWDWBR2XWBIEDCQA3JNAYS2SCU7R \ / AMOS7 \ YOURUM ::
+#\[7]IILOVYIFTVSWRZ55SGRVSEP37RKJL5R5FAUA6J4DDLNVAZMLEYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

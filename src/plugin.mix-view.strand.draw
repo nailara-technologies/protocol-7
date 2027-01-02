@@ -22,13 +22,13 @@ my $key  = join ' ', map { sprintf '%.0f' x 3, $ARG->@[ 0 .. 2 ] } $cells->@*;
 return $wait if $key eq ( $state->{'drawn'} // '' );
 
 $state->@{qw| drawn cells soon |} = ( $key, $cells, 3 );
-$state->{'canvas'}->queue_draw;
+$ARG->{'canvas'}->queue_draw foreach $state->{'strips'}->@*;
 <[plugin.mix-view.strand.pump]>->($state);
 
 return $wait;
 
-#,,,.,,,,,,.,,,..,..,,.,.,,.,,.,,,..,,,,,,...,..,,...,...,.,,,.,.,,.,,..,,,,.,
-#3NRLKDQDTWLPNFJEF4IIG2XW2STK3GCDMJZL44RSJ4X4FWNBZY7XPXBBJYH4OGSN7T22MWWD55BIS
-#\\\|UNGEL3ZOZO3CPP3KEBUCHBBAIBSFGJGQUC3ETO54N7V7QIS6EJ5 \ / AMOS7 \ YOURUM ::
-#\[7]5TRI7LNS6SMFAUHIILAHHR7LCGOOUPI4P7YXJTNQN55VXO6WMQCA 7  DATA SIGNATURE ::
+#,,,,,,..,..,,,,.,,.,,.,,,.,.,,,,,...,.,.,..,,..,,...,..,,...,.,.,,,,,.,,,...,
+#OZXNPLCRK633DR6SRHBL2SXEPOD73WJODWYSIUXX3BZF3B5AIKKKNPMFKWAVFNZ2KULQTGW6W7HMQ
+#\\\|LBBASRCEYLN4RDLJSOBFRQVNSW5MEG75REO6NHIWNNBKN4L2V4B \ / AMOS7 \ YOURUM ::
+#\[7]EUBOSXXTRW4ZO5S7OVLHEG2GXK4YA6NZNSS7AIINTZ4L3A2MBKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -68,6 +68,11 @@
   tells. Taeki : 14 pixels looked thick while opaque, translucent it is right
 - a player and its views belong into one player-group : pause, jump and speed
   by hand carry over. next : that group from the configuration of a host
+- strand has two looks : `bar` at the top, to look at, and `rims`, two lines of
+  2 pixels at both edges with the same light : the screen is the cylinder
+- a live source has no future [ Taeki ] : its present stands at the right edge,
+  the whole width is past. the place of the present becomes a value of the
+  source, and the front of the cylinder turns there with it
 - judge a view from the corner of the eye too [ Taeki ] : it is seen that way
   most of the time. two movements of the same sound at two speeds, the line
   with every kick and the text over eight beats and more, work there together
@@ -79,8 +84,8 @@
 - measured : the bass is at its full level more than half of the time in
   twelve mixes. for more movement there : against its own recent mean
 
-#,,,,,,.,,,..,...,..,,...,.,,,...,..,,,.,,,..,..,,...,..,,.,,,.,,,,..,.,.,.,.,
-#AU2YGNIWSHIU74QXR4KKJ3HHVKYUG45SUVJLE5VRCKYZY3OGBWLSG76CXZAZ6KNAHIHD3DDP6ZIJG
-#\\\|3QI4GA7DWT5HWSAPXWE4J6647VWFZJAXCBGHY2W54KC43H47T3P \ / AMOS7 \ YOURUM ::
-#\[7]NZJ2JQPVMVO2REXKP4LBGPNUERLPVXIGET6JCSLGQU6YW6KAJOCY 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,...,.,.,,,.,...,,.,,...,,..,,.,,..,,...,...,,,,,...,.,.,,.,,,,,,
+#PFVTJ6X2GOAS6OLJQCQW2EAK5YM52CH7ZUIVADLVEOH6US6JBSUWBKANVDB72KWDBPFQRDU5N7MSG
+#\\\|OUW6ZNFV7CX5RM3TBASI67D54KKFRTU2U6U52BN7V5VXJYA62EG \ / AMOS7 \ YOURUM ::
+#\[7]INWLZ67PWI5FZIOYSJ3W4IUCFFPTOSN3D23AHQVQKNAQHS3GQCCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

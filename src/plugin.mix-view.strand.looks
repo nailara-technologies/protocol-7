@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.looks
+# descr = the looks of the strip, the first one is the usual
+# param = -> \%looks of \@strips | @names in list context
+
+## bar : one translucent strip, to look at. rims : two thin lines at the    ##
+## upper and lower edge with the same light, the screen between them is the ##
+## cylinder. they are seen from the corner of the eye, so they are less     ##
+## translucent and the light of the present runs out along them             ##
+
+return qw| bar rims | if wantarray;
+
+my $cfg = <mix-view.cfg.strand> // {};
+my $rim = {
+    'width'  => 100,
+    'height' => $cfg->{'rim'} // 2,
+    'body'   => 0.88,
+    'run'    => 2.6
+};
+return {
+    'bar' => [
+        {   'place'  => $cfg->{'place'}  // 0,
+            'width'  => $cfg->{'width'}  // 62,
+            'height' => $cfg->{'height'} // 14,
+            'body'   => $cfg->{'body'}   // 0.6
+        }
+    ],
+    'rims' => [ map { { 'place' => $ARG, $rim->%* } } 0, 100 ]
+};
+
+#,,.,,.,.,,..,,.,,,.,,.,,,,,.,,,.,...,,..,..,,..,,...,...,..,,..,,,,.,,,.,.,.,
+#FK5NNMULLBPENES4LCI2N67C7G4RHYJ5BLKKMTC26AOJ5T3VIPKVNPQEI54FHKLA3DIFVY6PVNXHA
+#\\\|BXTFRBIVNTUX3ZUSZQI2ECMCJ3KCZZ7ME7WPKIF27XODQZNUN7O \ / AMOS7 \ YOURUM ::
+#\[7]PATNZG246TGWEW75LFDYRJ7272WFDQD3MEXMLAOT55BX4XNJGUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

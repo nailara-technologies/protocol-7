@@ -335,6 +335,15 @@ good( 'show', 'strand' );
 $display_is->(':9');
 ok( !exists $data{'mix-view'}{'open'}{'strand'},
     '.. no window : the view closes' );
+ok( good( 'show', 'strand rims' )
+        && $data{'mix-view'}{'open'}{'strand'}{'strips'}->@* == 2
+        && good( 'show', 'strand bar' )
+        && $data{'mix-view'}{'open'}{'strand'}{'strips'}->@* == 1,
+    '.. two looks, changed while it is open'
+);
+ok( !good( 'show', 'strand round' ) && !good( 'show', 'text bar' ),
+    '.. no such look' );
+good( 'show', 'strand off' );
 
 $data{'mix-view'}{'cfg'}{'open'} = 'text other';
 $code{'mix-view.open_configured'}->();
@@ -352,8 +361,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,.,,,..,,...,,..,,,.,,..,..,,,.,,..,,...,..,,...,...,...,,,,,...,.,.,..,,
-#HIU3OAMEHD4Y2BR5IMZVCI7FKPJZRRAHX6DHSLVGZL3P4XDCER75QXYU3GTWI3DUVANN5DSV4PBFK
-#\\\|DVGTOZFAEWGQK4TGR6XVD5GPL4RQM7XZ55XSXXFY6GQXP5MRMEJ \ / AMOS7 \ YOURUM ::
-#\[7]D7LZBW7XGUDA44NLF4G76SS5GEFEY6E6SGLAODG3GQYY52FHL2CQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,,.,,..,,.,,,.,.,..,,,..,.,,,.,.,..,,...,.,.,...,,,.,..,,.,.,,,.,
+#MYGZPRAPEFOYID3DKAZOIPG6BA7FWH6ETSG6IFVCMVI4422H7YODIZVIJ33N6JMYRACOVFUHVFZIW
+#\\\|GMHPDOK7L5WPNAO7QLI4XJXODL4E23NXOUQWZ3DEQJS6IJFWQPB \ / AMOS7 \ YOURUM ::
+#\[7]WTK25URGLK3NVZAHYHG6LFCXRBRWAVRTRYWJFO52XNZWMYDRLIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
