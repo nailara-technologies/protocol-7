@@ -46,9 +46,10 @@ if ( defined $record and defined $moment ) {
     ## an ember. the kick lifts it at once and lets go over the beat, and   ##
     ## the stripes beside it duck meanwhile : it pumps, the sum of the      ##
     ## light stays about the same                                           ##
-    my $beat   = $moment->{'beat'} < 0 ? 0 : int $moment->{'beat'};
-    my $step   = int( 4 * ( $moment->{'beat'} - $beat ) );
-    my $level  = <[mix-view.curve]>->( $record->{'bass'}->[$beat] // 0 );
+    my $beat = $moment->{'beat'} < 0 ? 0 : int $moment->{'beat'};
+    my $step = int( 4 * ( $moment->{'beat'} - $beat ) );
+    my $level
+        = <[mix-view.curve]>->( $record->{'bands'}{'bass'}->[$beat] // 0 );
     my $struck = ( substr( $record->{'kick'}, $beat, 1 ) || 0 ) / 9;
     my $pulse  = $struck * 2**( -( $step < 0 ? 0 : $step ) / 1.1 );
     my $alive  = ( 0.3 + 0.7 * $level ) * ( 0.6 + 0.4 * $pulse );
@@ -100,8 +101,8 @@ die "tmux does not answer\n"
 
 return $wait;
 
-#,,.,,,.,,.,,,...,,..,.,.,,..,,..,...,,..,,..,..,,...,...,..,,,,.,,.,,..,,.,,,
-#MIGMCB5TF7GVBDHI3B4G4RL4XFBHVNOZ6LVCLLJEH7G5J5TFCKMEYWIRMWFPS7LUP5VIKF6LYQ7RW
-#\\\|OLFLNP6GPXBG4JP4LUHMOUZOUK3DWXWBCXF5LWGNLTAEOOVXQUI \ / AMOS7 \ YOURUM ::
-#\[7]B6KFZJGYTHNR2SE2KQVXWOBFSXKSOAAKUUKWNK6547H7TRIE44DI 7  DATA SIGNATURE ::
+#,,..,.,,,..,,...,,..,,.,,,,,,,.,,,,,,..,,.,,,..,,...,...,,.,,..,,,..,..,,,.,,
+#IBAL5SWWZCRFQZ3G6WJQ3LIQTUIHXVRNTOPNGQRIOSREGCXKRLSHRNOBB7SVO4IAQNEPVBUO34DL6
+#\\\|YZ6QV2ARKUZBE6YRX4LXYTCQCVJHRKQCTQU5CSMLITHTRCHIAWZ \ / AMOS7 \ YOURUM ::
+#\[7]DKS2QGWYZZJSRASLN4UZVWLSZQXJM4U245PRCN464PCK36L672DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = plugin.mix-view.text.terminals
+# descr = the terminals of this user that show a tmux now
+# param = \%state
+
+my $state = shift;
+my $names = <[plugin.mix-view.tmux.tell]>
+    ->( qw| list-clients -F |, '#{client_tty}' ) // '';
+$state->{'terminals'}
+    = [ grep { m|\A/dev/pts/\d+\z| and -c $ARG and -O _ } split "\n",
+    $names ];
+
+return;
+
+#,,,.,,.,,...,.,.,,,.,...,,..,,,.,,.,,,..,.,,,..,,...,...,..,,,..,...,...,,,,,
+#X54VMBWHVPSWCT5RYUETIVZRRUK6IFOSCGPMDTAEXHEXND6LWKU45LEZ5CRZ5SXKIXCD7QA5I3ZPK
+#\\\|3ZN3OAQ4POAPMGPOULNHOBU4O6B2DVBCJVVA5GTKFXSFFG57XOL \ / AMOS7 \ YOURUM ::
+#\[7]4IBJWJ2CG5QOKQB7MATUXRLDGBB4VXNVR2PHTFAZUF5BLH2NJ6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = plugin.mix-view.text.tell
+# descr = one short control sequence for every terminal
+# param = \%state, $sequence
+
+## straight to the terminal, the text in tmux is not touched. in one piece ##
+## and never waiting for a terminal that does not read                     ##
+
+my ( $state, $sequence ) = @ARG;
+foreach my $name ( $state->{'terminals'}->@* ) {
+    sysopen( my $fh, $name,
+        Fcntl::O_WRONLY() | Fcntl::O_NOCTTY() | Fcntl::O_NONBLOCK() )
+        or next;
+    binmode $fh, qw| :raw |;    ## opened as utf8 by default here ##
+    syswrite $fh, $sequence;
+    close $fh;
+}
+
+return;
+
+#,,,.,.,.,...,.,,,,.,,,,.,...,,,.,,.,,.,.,..,,..,,...,...,...,.,.,,..,...,,..,
+#B3R4K5PKKXXYKMFUSW3HAE2LVHINGBZYCABAKCMARY6UH4SAL7PWRAKVQKOQ3AF7W6KGRSJ5UDEVC
+#\\\|S2A3264RQ3SEG3453AKARME2H7M6L7TFDLANXFP6I45EFB4GQO4 \ / AMOS7 \ YOURUM ::
+#\[7]IQYLLQFVM5XBYVFLT4VXEP3TUMMYLSTHVNE6RHDDCFT62OIPOIDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

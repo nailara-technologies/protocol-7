@@ -97,7 +97,7 @@ ok( $cells->[0][2] < 10 && !defined $cells->[1],
 ok( $code{'mix-view.record.colors'}->( $record, 80, 2, 1 )->[0][3] == 0,
     '.. and no kick in a break' );
 
-my $bass = $code{'mix-view.record.bass'}->($record);
+my $bass = $code{'mix-view.record.bands'}->($record)->{'bass'};
 ok( @{$bass} == 64 && $bass->[0] > 0.99 && $bass->[63] == 0,
     'bass : blue is mostly bass, a silent beat has none'
 );
@@ -109,7 +109,8 @@ my $mixed = {
         ( 255, 64,  13 ) x 4,
         ( 242, 255, 26 ) x 4 )
 };
-$bass = $code{'mix-view.record.bass'}->($mixed);
+$mixed->{'bands'} = $code{'mix-view.record.bands'}->($mixed);
+$bass = $mixed->{'bands'}{'bass'};
 ok( $bass->[1] > 0.99 && $bass->[2] < 0.02, '.. and highs are none' );
 
 my $curve = $code{'mix-view.curve'};
@@ -117,6 +118,47 @@ ok( $curve->(0) == 0 && abs( $curve->(1) - 1 ) < 1e-9 && $curve->(7) == 1,
     'curve : nothing stays nothing, full stays full' );
 ok( $curve->(0.3) > 0.5 && $curve->(0.9) - $curve->(0.8) < 0.07,
     '.. weak is lifted, strong held back' );
+
+## signals and layers ##
+$mixed->{'kick'} = '990';
+my $signal = sub { $code{'mix-view.signal'}->( shift, $mixed, shift ) };
+ok( $signal->( 'pulse', 0 ) == 1 && $signal->( 'pulse', 0.9 ) < 0.2,
+    'signal : the pulse lets go' );
+ok( $signal->( 'bass/2', 1.5 ) < $signal->( 'bass/2', 1 )
+        && $signal->( 'bass/2', 1.5 ) > $signal->( 'bass/2', 2 ),
+    '.. a mean glides'
+);
+ok( $signal->( 'wave/2', 1 ) > 0.99 && $signal->( 'place', 2 ) == 1,
+    '.. wave and place' );
+ok( !defined $signal->( 'other', 1 ), '.. no such signal' );
+
+my $shift = sub {
+    my ( $beat, @lines ) = @ARG;
+    my ($layers) = $code{'mix-view.layers.read'}->(@lines);
+    return join ' ',
+        map { sprintf '%.3f', $ARG }
+        $code{'mix-view.layers.shift'}->( $layers, $mixed, $beat )->@*;
+};
+my @one
+    = ( 'place 0:0,0,0 0.5:10,0.02,0 1:-10,0,0', 'kick 0:0,0,0 1:5,0.01,0' );
+ok( $shift->( 0.5, $one[0] ) eq '5.000 0.010 0.000', 'a gradient' );
+ok( $shift->( 2, @one ) eq '-10.000 0.000 0.000'
+        && $shift->( 1, @one ) eq '15.000 0.030 0.000',
+    '.. and a second layer on top'
+);
+ok( $shift->( 1, 'kick 0:0,0,0 1:900,9,9' ) eq '60.000 0.150 0.040',
+    '.. the sum is limited : a text stays readable' );
+ok( !defined( ( $code{'mix-view.layers.read'}->($ARG) )[0] ),
+    "refused : layer $ARG" )
+    foreach 'bass', 'bass 0:1,2,3', 'loud 0:0,0,0 1:0,0,0',
+    'bass 0:0,0 1:0,0';
+
+require AMOS7::Desktop::Color;
+my $grey  = AMOS7::Desktop::Color::shift_oklch( 'B2B2B2', 0, 0.07, 0, 273 );
+my @light = map { AMOS7::Desktop::Color::oklch($ARG)->[0] } 'B2B2B2', $grey;
+ok( $grey ne 'B2B2B2' && abs( $light[0] - $light[1] ) < 0.005,
+    "grey gets a colour and stays as light as it was [ $grey ]"
+);
 
 my $return = sub {
     my $found = $code{'mix-view.record.return'}->( $record, @ARG ) // [];
@@ -215,6 +257,27 @@ ok( !exists $data{'mix-view'}{'open'}{'broken'}
 @told = ();
 ok( good( 'show', 'tmux off' ) && grep( {m|status on|} @told ),
     'closed : tmux has its line back' );
+## the text of the terminals ##
+my @wrote;
+$code{'base.perlmod.autoload'} = sub { };
+$code{'plugin.mix-view.text.terminals'}
+    = sub { shift->{'terminals'} = ['x'] };
+$code{'plugin.mix-view.text.tell'} = sub { push @wrote, $ARG[1] };
+$data{'mix-view'}{'cfg'}{'text'} = {
+    'color'       => 'B2B2B2',
+    'palette'     => '244:808080 248:A8A8A8',
+    'hue_of_grey' => 273,
+    'layer'       => { '1' => 'bass 0:0,0,0 1:0,0.07,0' }
+};
+ok( good( 'show', 'text' )
+        && $wrote[-1]
+        =~ m|\A\e\]10;#\w{6}\e\\\e\]4;244;#\w{6}\e\\\e\]4;248;#\w{6}\e\\\z|,
+    'text : the usual colour and the greys of the palette'
+);
+good( 'show', 'text off' );
+ok( $wrote[-1] eq "\e]110\e\\\e]104;244\e\\\e]104;" . "248\e\\",
+    '.. and its own colour again' );
+
 $status = '2';
 ok( !good( 'show', 'tmux' ), 'lines in use by others are not taken' );
 ok( !good( 'show', $ARG ),   "refused : show $ARG" )
@@ -225,8 +288,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,.,,,,,,,...,,,.,.,,,,..,...,,..,,.,,.,.,..,,...,...,,.,,,,,,.,,,.,,,.,,,
-#IGYRPOQ45RQYLZFNKYUTCYOONS3NZCTCTSVHGRFPXPBZRKODBCWBQAPM2XRLKYABPQAE6DS5HM7V2
-#\\\|CWUJ7RCZYZRWURJIH2RXLHCQI4IC2WHXIRZ6Z7L36FSA7CINPP4 \ / AMOS7 \ YOURUM ::
-#\[7]QSSSYEGK6J3IJAPAMMXW5YIPXZYEBQXRBXE6LR7H3T3NBLMCKMCI 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,,..,..,,.,,,...,..,,,,.,,,,,,,.,..,,...,...,,.,,,.,,,.,,.,.,.,.,
+#VIBE6J32AU4ZNMNYZXEVEAGWR5ZF4CXHMQ5IJBLRNV3FERFR6EG6ZALHUMUUHVIHFQU4APOS4RDTO
+#\\\|GYCZDKFLLHCOYLKRVO7TAID3GDRYWY5WL5Z2CDARBXTI6R7XOAE \ / AMOS7 \ YOURUM ::
+#\[7]IRETTFIBTMCUG27RHCX4QDW75ORNXSFHAIIBHCKC7JNKTNX67GBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,8 +1,10 @@
 ## [:< ##
 
-# name  = mix-view.record.bass
-# descr = share of the bass in every beat, 1 is usual for the mix
-# param = \%record -> \@share
+# name  = mix-view.record.bands
+# descr = share of bass, mids and highs in every beat of a mix
+# param = \%record -> { bass mid high => \@levels }
+# note  = bass : 1 is usual for the mix. mid, high : 0.5 is, so a
+#         lead that comes forward is seen
 
 ## a colour is a sum of three lights, one for each band. how much of each ##
 ## is in it : the inverse of audio.disc.text, by determinants             ##
@@ -20,7 +22,7 @@ my $volume = sub {
 ## the sign of the whole belongs to all three ##
 my $turned = $volume->(@light) < 0 ? -1 : 1;
 
-my @share;
+my @share = ( [], [], [] );
 foreach my $beat ( 0 .. $record->{'beats'} - 1 ) {
     my @sum = ( 0, 0, 0 );
     if ( not substr $record->{'quiet'}, $beat, 1 ) {
@@ -34,19 +36,25 @@ foreach my $beat ( 0 .. $record->{'beats'} - 1 ) {
         $volume->( $light[0], $light[1], \@sum )
     );
     my $all = $band[0] + $band[1] + $band[2];
-    push @share, $all > 0 ? $band[0] / $all : 0;
+    push $share[$ARG]->@*, $all > 0 ? $band[$ARG] / $all : 0 foreach 0 .. 2;
 }
 
-my $usual = ( sort { $a <=> $b } @share )[ int( @share / 2 ) ];
-return [
-    map {
-        my $part = $usual > 0 ? $ARG / $usual : 0;
-        $part > 1 ? 1 : $part
-    } @share
-];
+my %levels;
+foreach my $nr ( 0 .. 2 ) {
+    my $usual = ( sort { $a <=> $b } $share[$nr]->@* )
+        [ int( $record->{'beats'} / 2 ) ];
+    my $full = $nr ? 2 * $usual : $usual;
+    $levels{ (qw| bass mid high |)[$nr] } = [
+        map {
+            my $part = $full > 0 ? $ARG / $full : 0;
+            $part > 1 ? 1 : $part
+        } $share[$nr]->@*
+    ];
+}
+return \%levels;
 
-#,,.,,,,,,..,,,,,,,,.,..,,,..,..,,,,,,.,,,,..,..,,...,.,.,.,,,,,,,.,,,.,,,,..,
-#BTODW5XTJFOTRGUHROL5HHIN4Q5XDMFV3KZVYXWDDWZTXB5G2H3ETI6HC46N223SM6OU6IWIYXQGY
-#\\\|T53PGAG3TVZWQ2KJKC4S5GZ65KNBV4DKALITES4X4IWPFWWTS6T \ / AMOS7 \ YOURUM ::
-#\[7]EEZIBSZUFIXXHK6GZFW42WWCMY6AER5VC5T37FALE4FT6MCKGIDA 7  DATA SIGNATURE ::
+#,,..,,,.,...,..,,..,,,,.,..,,...,,.,,.,.,,,.,..,,...,...,.,,,,..,.,.,...,...,
+#UOJUBY3UZS4NIHVPOG5WIEZ2JRLY33XPPUIJEYGXWZSC4AILNSNBWYOHI27O6QSUETEFQZUGMB55S
+#\\\|D45OCYVIXJOYW7VYSACBWHZ7A5DLPWMP3SFXCAHFGTV22UMBORT \ / AMOS7 \ YOURUM ::
+#\[7]UIVJIULQWQRP4JGINK3I5IYN4J3STI3YCDLVDTY76H6GWBFET6AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

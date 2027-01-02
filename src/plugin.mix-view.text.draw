@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = plugin.mix-view.text.draw
+# descr = base colour and the offsets of the layers at this moment
+# param = \%state, \%record, \%moment -> seconds to the next change
+
+my ( $state, $record, $moment ) = @ARG;
+
+<[plugin.mix-view.text.terminals]>->($state) if not $state->{'age'}++ % 55;
+
+my $shift = [ 0, 0, 0 ];
+$shift = <[mix-view.layers.shift]>->(
+    $state->{'layers'}, $record, $moment->{'beat'}
+) if defined $moment;
+
+my $text = join '', map {
+    sprintf "\e]%s;#%s\e\\", $ARG->[0],
+        AMOS7::Desktop::Color::shift_oklch( $ARG->[2], $shift->@*,
+        <mix-view.cfg.text.hue_of_grey> )
+} $state->{'targets'}->@*;
+return 0.2 if $text eq ( $state->{'drawn'} // '' );
+
+$state->{'drawn'} = $text;
+<[plugin.mix-view.text.tell]>->( $state, $text );
+
+return 0.2;
+
+#,,..,,,,,.,.,...,.,.,,.,,,,.,...,.,,,.,.,,..,..,,...,...,,,.,,..,,.,,...,,..,
+#UFMAH3FDYGMZAXO2RXRSVM6INFTYHAR6EZLGF257LVLLP4PCZ6DHNO4M7UOD2BUKLDQLLPLYEDOJK
+#\\\|KY33EEV4QQV2TEA4YHSQRFXCTSA3BPPK35H763IZAUQVYLJ2DZR \ / AMOS7 \ YOURUM ::
+#\[7]XPU45EMDYUO26PGK5DHQAAWPFIUH2ZTQETA7WAU74MOS6ET6MUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

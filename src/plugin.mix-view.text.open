@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = plugin.mix-view.text.open
+# descr = the sound moves the usual text colour of the terminals
+# param = -> \%state | undef, $error
+
+<[base.perlmod.autoload]>->(qw| AMOS7::Desktop::Color |);
+
+my $cfg = <mix-view.cfg.text>;
+my ( $layers, $error )
+    = <[mix-view.layers.read]>
+    ->( map { $cfg->{'layer'}{$ARG} } sort keys $cfg->{'layer'}->%* );
+return ( undef, $error ) if not defined $layers;
+return ( undef, 'no text colour is set' )
+    if ( $cfg->{'color'} // '' ) !~ m|\A[0-9A-F]{6}\z|;
+
+## how a colour is set, how it is given back, and its base ##
+my @targets = ( [ qw| 10 110 |, $cfg->{'color'} ] );
+foreach my $entry ( split ' ', $cfg->{'palette'} // '' ) {
+    return ( undef, "not a colour of the palette : $entry" )
+        if $entry !~ m|\A(\d{1,3}):([0-9A-F]{6})\z|
+        or $1 > 255;
+    push @targets, [ "4;$1", "104;$1", $2 ];
+}
+
+my $state = { 'layers' => $layers, 'targets' => \@targets, 'age' => 0 };
+<[plugin.mix-view.text.terminals]>->($state);
+return ( undef, 'no terminal shows a tmux' )
+    if not $state->{'terminals'}->@*;
+
+return $state;
+
+#,,..,.,,,.,,,...,..,,...,.,,,,..,,..,,,.,,..,..,,...,...,...,.,,,.,,,,,.,,,.,
+#YZNJXZ7FOUO342TQWZNA7LTMUVL42MECULVXG4P75RUZ3XFB5QH6ZSPISGMU2WNPAAZF3GIKATCIE
+#\\\|YT6C7K57Q3R7W6RQYNZLFIRU4NIQVKDPWKFDGINFQQALH6PXIHE \ / AMOS7 \ YOURUM ::
+#\[7]FX7QO3RIOLLKUZR6GCKKJZCHN33PUZFLT7DII37OJPJVBQYTXUAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

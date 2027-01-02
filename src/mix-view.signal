@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = mix-view.signal
+# descr = one signal of a mix at a moment, 0 to 1
+# param = $name[/beats], $record, $beat -> $level | undef
+
+## bass mid high : share of a band. kick : how clear it is. pulse : struck ##
+## with the kick, lets go over the beat. wave : rises and falls. place :   ##
+## how far the mix is. with /beats : the mean around the moment, for wave  ##
+## the length of one. what comes is known, so a mean is never late         ##
+
+my ( $wanted, $record, $beat ) = @ARG;
+return undef if $wanted !~ m{\A([a-z]+)(?:/(\d+))?\z};
+my ( $name, $beats ) = ( $1, $2 );
+my $last = $record->{'beats'} - 1;
+$beat = $beat < 0 ? 0 : $beat > $last ? $last : $beat;
+
+return $beat / ( $last || 1 ) if $name eq qw| place |;
+return 0.5 - 0.5 * cos( 2 * 3.14159265 * $beat / ( $beats || 64 ) )
+    if $name eq qw| wave |;
+return ( substr( $record->{'kick'}, int $beat, 1 ) / 9 )
+    * 2**( -4 * ( $beat - int $beat ) / 1.1 )
+    if $name eq qw| pulse |;
+
+my $level = $record->{'bands'}{$name};
+return undef if not defined $level and $name ne qw| kick |;
+my $value = sub {
+    my $nr = shift;
+    return defined $level
+        ? $level->[$nr]
+        : substr( $record->{'kick'}, $nr, 1 ) / 9;
+};
+return $value->( int $beat ) if not $beats;
+
+## the outer beats come and go with their fraction, so it glides ##
+my ( $sum, $weight ) = ( 0, 0 );
+foreach
+    my $nr ( int( $beat - $beats / 2 ) - 1 .. int( $beat + $beats / 2 ) + 1 )
+{
+    next if $nr < 0 or $nr > $last;
+    my $inside = $beats / 2 + 0.5 - abs( $nr + 0.5 - $beat );
+    next        if $inside <= 0;
+    $inside = 1 if $inside > 1;
+    $sum    += $inside * $value->($nr);
+    $weight += $inside;
+}
+return $weight > 0 ? $sum / $weight : 0;
+
+#,,.,,,.,,,.,,.,,,,.,,,.,,.,.,,,,,,..,...,...,..,,...,...,...,,,.,,.,,,,.,,..,
+#2YNWQ4WI4VNMM7F3UK2LNWSQIAFXIVNMMAGOV2QF4F5EUYEP7E273YZDII3NQEWTTA37YV2H6HH4I
+#\\\|ZQS72NL4K5RMR374QGCB2MIEOCSOLMNQ4HA6UOROZMBI6OQNQQ6 \ / AMOS7 \ YOURUM ::
+#\[7]L7EH224RM7U2MA2K5WWLY4LPTBNHHKZ7OABPPWSEJIAKOZFLJKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

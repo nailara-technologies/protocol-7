@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = mix-view.layers.shift
+# descr = offsets of all layers at a moment, added up and limited
+# param = \@layers, $record, $beat -> [ $hue, $chroma, $light ]
+
+my ( $layers, $record, $beat ) = @ARG;
+my @sum = ( 0, 0, 0 );
+
+foreach my $layer ( $layers->@* ) {
+    my $level = <[mix-view.signal]>->( $layer->{'signal'}, $record, $beat )
+        // next;
+    my $stops = $layer->{'stops'};
+    my ( $from, $to ) = ( $stops->[0], $stops->[0] );
+    foreach my $stop ( $stops->@* ) {
+        $to = $stop;
+        last if $stop->[0] >= $level;
+        $from = $stop;
+    }
+    my $length = $to->[0] - $from->[0];
+    my $part   = $length > 0 ? ( $level - $from->[0] ) / $length : 0;
+    $part = $part < 0 ? 0 : $part > 1 ? 1 : $part;
+    $sum[ $ARG - 1 ]
+        += $from->[$ARG] + $part * ( $to->[$ARG] - $from->[$ARG] )
+        foreach 1 .. 3;
+}
+
+## however many layers : a text stays readable and in its family of colours ##
+my @limit = ( 60, 0.15, 0.04 );
+return [
+    map {
+              $sum[$ARG] > $limit[$ARG]  ? $limit[$ARG]
+            : $sum[$ARG] < -$limit[$ARG] ? -$limit[$ARG]
+            : $sum[$ARG]
+    } 0 .. 2
+];
+
+#,,.,,..,,,,.,,..,.,.,,,.,,,.,,,,,,,.,.,,,,.,,..,,...,...,,.,,,,.,,.,,,..,.,,,
+#JAKCOWQDR33UQYGUBTRRAXMT5YIOWC7KZFKNZLWUXCDJJUQB2QMRRY5NAFRN6MZRVADKJHIJHQMD6
+#\\\|IF7ISLULTMI4DECBGRLEL5K3DZGAJAILPHLJKQTM25TBL4ERFQX \ / AMOS7 \ YOURUM ::
+#\[7]CP2UYYYT2EHEXDKQ6OGIYPWGQIIU22JDHU4L3PKQSTY3KTXQK4CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

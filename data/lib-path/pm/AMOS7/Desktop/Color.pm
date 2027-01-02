@@ -1,5 +1,5 @@
 package AMOS7::Desktop::Color;
-our $VERSION = qw| AMOS7::Desktop::Color-VERSION.WAXKHCA |;
+our $VERSION = qw| AMOS7::Desktop::Color-VERSION.XY2T2AY |;
 
 use v5.32;
 use strict;
@@ -110,10 +110,27 @@ sub blend_oklch {
     return _lab_hex( $lab_l, $chroma * cos($angle), $chroma * sin($angle) );
 }
 
+## move a colour by offsets in OKLCH. a grey one has no hue of its own, it ##
+## starts from the given one  <RRGGBB> <hue degrees> <chroma> <lightness>  ##
+## [hue of grey in degrees] -> RRGGBB | undef                              ##
+sub shift_oklch {
+    my ( $hex, $hue, $chroma, $light, $of_grey ) = @ARG;
+    my $color = oklch($hex) // return undef;
+    $color->[2] = ( $of_grey // 0 ) * $PI / 180 if $color->[1] < 0.02;
+
+    my $lab_l = $color->[0] + $light;
+    my $c     = $color->[1] + $chroma;
+    my $angle = $color->[2] + $hue * $PI / 180;
+    $lab_l = 0 if $lab_l < 0;
+    $lab_l = 1 if $lab_l > 1;
+    $c     = 0 if $c < 0;
+    return _lab_hex( $lab_l, $c * cos($angle), $c * sin($angle) );
+}
+
 1;
 
-#,,,,,..,,,.,,.,,,,,,,..,,...,,..,..,,...,,,,,..,,...,...,...,,..,,,,,,,.,..,,
-#HIXU5SV4D2Y7NFD4TS6RIALBLEA57DPXKG3SKY6LCBZUBEGOFHLW63MAD4Z4CSCEDS6IRUCR4Y5XS
-#\\\|L7GDN7UAYN5IVGAGV2NEAXNUPG4E6HWHBI44JQ2QRHZBVKFWQFB \ / AMOS7 \ YOURUM ::
-#\[7]NEBGGQR5RXVGIFJHHVULYUDECPISTT5YOLJ2WKK7RPOMHNHUOWDY 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,,,,,.,.,,,,,,,,,.,.,...,.,,,,.,,..,,...,...,.,,,,,.,,.,,,,.,,..,
+#AJYDW5B6H636POJ2CUBYZQ3EITKS27LBZPCIMUHBX42W7REVRBBNHUG4EZ6NFQVWSNH3SO7J4JZ5M
+#\\\|WQCNB6LIRQQN2ESXWKUGYE2AV7BU2LGTG475JQVOXR5VXXRXBL5 \ / AMOS7 \ YOURUM ::
+#\[7]QVMGSA7HTNLVYMKIYLE7OYT656YZ62KYU4NDSXR4P4HN5I7KRUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

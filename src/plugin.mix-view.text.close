@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = plugin.mix-view.text.close
+# descr = the terminals have their own text colour again
+
+my $state = shift;
+<[plugin.mix-view.text.terminals]>->($state);
+<[plugin.mix-view.text.tell]>->(
+    $state, join '', map {"\e]$ARG->[1]\e\\"} $state->{'targets'}->@*
+);
+
+return;
+
+#,,.,,...,.,,,,,.,...,,,.,.,.,..,,.,.,.,,,,.,,..,,...,...,,,,,,..,.,.,,..,,.,,
+#CU4KZZIOJQQU6NW3LOEZSYQYSBWSY4QOBNEAT5NACEOADSQAZDRBT2T5JX3KNWOW5HBIP7EEQ64HG
+#\\\|XZVUAOERPKZOOYJXYRQMS4DXARZNNIKCARSWPWL3DCJDFQGJ5SF \ / AMOS7 \ YOURUM ::
+#\[7]EN52LAQGUKCGDGEYHANQWDSDGLDBOL7MLW6Z3O67V4NEMFURWOBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

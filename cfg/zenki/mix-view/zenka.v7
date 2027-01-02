@@ -18,6 +18,19 @@ base.interval.cfg.type.mix-view.factor     = 1
 base.interval.cfg.type.mix-view.cap        = 0.17
 base.interval.cfg.type.mix-view.cap_jitter = 0.02
 
+## text : the usual colour of the terminal and what moves it. every layer ##
+## has its own signal and gradient, they add up and only the sum is       ##
+## limited.  <signal[/beats]> <level>:<hue>,<chroma>,<light> ..           ##
+mix-view.cfg.text.color       = B2B2B2
+mix-view.cfg.text.hue_of_grey = 273
+## more greys of the 256 colours that stand on the screens ##
+mix-view.cfg.text.palette     = 244:808080 248:A8A8A8
+mix-view.cfg.text.layer.1-bass  = bass/8 0:14,0.02,-0.02 1:0,0.07,0
+mix-view.cfg.text.layer.2-high  = high/4 0:0,0,0 0.5:-6,0.01,0 1:-36,0.03,0.02
+mix-view.cfg.text.layer.3-mid   = mid/4 0:0,0,0 0.5:6,0.01,0 1:32,0.03,0
+mix-view.cfg.text.layer.4-wave  = wave/128 0:-9,0,0 1:9,0,0
+mix-view.cfg.text.layer.5-pulse = pulse 0:0,0,0 1:0,0.015,0
+
 modules.load = auth.client net protocol io.unix ui mix-view
 [load_modules:<modules.load>]
 
@@ -35,8 +48,8 @@ plugins.load = plugin.mix-view
 
 [zenka.loop]
 
-#,,.,,,..,,,.,,,,,.,,,,,.,...,.,,,,..,,.,,.,,,..,,...,.,,,,..,,..,,..,.,,,,,,,
-#6KJ5A3EWMJZIB2DR3BAOHDBDKEJD7BXPS54WPXHEXGFUHAL4AQ6FN74FRDUOMWPTJGAEV5AZIMQS4
-#\\\|UNGRCJE7OKWR6PGUKXBKK3X2PPE7ILG5AAB4LHEFQ43D2VDAJE4 \ / AMOS7 \ YOURUM ::
-#\[7]CI3YFCFKUCDE75TKX6VVUQPSXKHUWNVMJSWT5RIVMYGVRKA5VIDQ 7  DATA SIGNATURE ::
+#,,..,,..,..,,.,,,..,,..,,,..,..,,.,.,,,.,,,,,..,,...,..,,..,,...,,.,,,,.,...,
+#ZCUQQX3OGSPCTEO6HKERCWF3OGDGUDXKG7NW2ZCBFUWPFH3HURMJ73ZDMGPPISOJE6O6F3ZINFXL6
+#\\\|Y7COON5TIT3LSHKUNXMX3IGLHD6XCW6DPSBD22IINHRY4UMUJZR \ / AMOS7 \ YOURUM ::
+#\[7]FPWSNKKBNL5IKHUXI3CNO6EQ5KITYWQCDO7IONB2YLOPTSSCX2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
