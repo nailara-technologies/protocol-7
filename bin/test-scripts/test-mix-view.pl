@@ -97,6 +97,21 @@ ok( $cells->[0][2] < 10 && !defined $cells->[1],
 ok( $code{'mix-view.record.colors'}->( $record, 80, 2, 1 )->[0][3] == 0,
     '.. and no kick in a break' );
 
+my $bass = $code{'mix-view.record.bass'}->($record);
+ok( @{$bass} == 64 && $bass->[0] > 0.99 && $bass->[63] == 0,
+    'bass : blue is mostly bass, a silent beat has none'
+);
+my $mixed = {
+    'beats' => 3,
+    'quiet' => '000',
+    'color' => pack( 'C*',
+        ( 255, 64,  13 ) x 4,
+        ( 255, 64,  13 ) x 4,
+        ( 242, 255, 26 ) x 4 )
+};
+$bass = $code{'mix-view.record.bass'}->($mixed);
+ok( $bass->[1] > 0.99 && $bass->[2] < 0.02, '.. and highs are none' );
+
 my $return = sub {
     my $found = $code{'mix-view.record.return'}->( $record, @ARG ) // [];
     return "$found->@*";
@@ -155,6 +170,24 @@ $clock += 0.5;
 $code{'mix-view.tick'}->();
 ok( @told == $before + 1, 'a beat later it has' );
 
+ok( abs( $timers[-1]{'after'} - 0.253 ) < 0.001,
+    "woken at the next half beat [ $timers[-1]{'after'} ]"
+);
+{
+    my $glow = sub {
+        my $at = shift;
+        @told = ();
+        good( 'follow-time', "1000 $at 1 0 film.3 $name" );
+        $clock = 1000;
+        $data{'mix-view'}{'open'}{'tmux'}{'drawn'} = '';
+        $code{'mix-view.tick'}->();
+        my @line = $told[-1] =~ m|[fb]g=#(\w{6})|g;
+        return hex substr $line[60], 4;
+    };
+    my ( $on, $off, $break ) = map { $glow->($ARG) } 5.01, 5.26, 12.01;
+    ok( $on > 240 && $off < 190 && $off > 150, "a soft pulse [ $on $off ]" );
+    ok( $break < $on, ".. less without the kick [ $break ]" );
+}
 @timers = ();
 good( 'follow-time', ":hold: 5 1 0 film.3 $name" );
 ok( !@timers, 'held : it rests' );
@@ -184,8 +217,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,.,,,.,,,,,,,.,,,,,,.,.,...,..,,,.,,.,.,..,,...,...,.,.,,,.,,,,,,.,,,,,,
-#IIZ6RTVEQMSY4MEBS2M3PKRUST4PUOJ43SLEJSNIPVXKDWWQQ4GCYTMMXABMG7VZZP6CYEMD2ZORS
-#\\\|FUS5AMXWYSDGL2473ZBQKPUED647HEDF4WW65LWQL4BQPNMCZFO \ / AMOS7 \ YOURUM ::
-#\[7]KUUJ2YMJ3PURE6QHNDHM5HOIATYVFUFGPQTSE544OOP4YZQJCEDQ 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,,,,,..,,,.,,,,,,,,.,.,,,,,,,,,,,..,,...,...,,,,,.,.,,..,.,,,,,,,
+#IKT4AUSI4FA25TBE73RZVAHH3T5P7ZFSLGLTNOT7I4WDSAFM6FDJFDREBNM4XFUQ3JYSQTMAI4FS2
+#\\\|7DUXPMEVQLMHTEVMJVIOZO2ERPWYHCH32GYTPWHUP4GACJ4ES2R \ / AMOS7 \ YOURUM ::
+#\[7]NFQIS5J57JTOEEIZBYLNFOVBRXNT4ZPBTMKPKVMXIEZSC6T2TYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

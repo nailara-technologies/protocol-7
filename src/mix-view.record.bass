@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = mix-view.record.bass
+# descr = share of the bass in every beat, 1 is usual for the mix
+# param = \%record -> \@share
+
+## a colour is a sum of three lights, one for each band. how much of each ##
+## is in it : the inverse of audio.disc.text, by determinants             ##
+
+my $record = shift;
+my @light  = ( [ 0.05, 0.25, 1 ], [ 0.9, 0.1, 1 ], [ 0.1, 1, 0.95 ] );
+
+my $volume = sub {
+    my ( $one, $two, $three ) = @ARG;
+    return $one->[0] * ( $two->[1] * $three->[2] - $two->[2] * $three->[1] )
+        - $one->[1] * ( $two->[0] * $three->[2] - $two->[2] * $three->[0] )
+        + $one->[2] * ( $two->[0] * $three->[1] - $two->[1] * $three->[0] );
+};
+
+## the sign of the whole belongs to all three ##
+my $turned = $volume->(@light) < 0 ? -1 : 1;
+
+my @share;
+foreach my $beat ( 0 .. $record->{'beats'} - 1 ) {
+    my @sum = ( 0, 0, 0 );
+    if ( not substr $record->{'quiet'}, $beat, 1 ) {
+        my @values = unpack 'C*',
+            bytes::substr( $record->{'color'}, $beat * 12, 12 );
+        $sum[ 2 - $ARG % 3 ] += $values[$ARG] foreach 0 .. 11;
+    }
+    my @band = map { $ARG > 0 ? $ARG : 0 } map { $ARG * $turned } (
+        $volume->( \@sum,     $light[1], $light[2] ),
+        $volume->( $light[0], \@sum,     $light[2] ),
+        $volume->( $light[0], $light[1], \@sum )
+    );
+    my $all = $band[0] + $band[1] + $band[2];
+    push @share, $all > 0 ? $band[0] / $all : 0;
+}
+
+my $usual = ( sort { $a <=> $b } @share )[ int( @share / 2 ) ];
+return [
+    map {
+        my $part = $usual > 0 ? $ARG / $usual : 0;
+        $part > 1 ? 1 : $part
+    } @share
+];
+
+#,,.,,,,,,..,,,,,,,,.,..,,,..,..,,,,,,.,,,,..,..,,...,.,.,.,,,,,,,.,,,.,,,,..,
+#BTODW5XTJFOTRGUHROL5HHIN4Q5XDMFV3KZVYXWDDWZTXB5G2H3ETI6HC46N223SM6OU6IWIYXQGY
+#\\\|T53PGAG3TVZWQ2KJKC4S5GZ65KNBV4DKALITES4X4IWPFWWTS6T \ / AMOS7 \ YOURUM ::
+#\[7]EEZIBSZUFIXXHK6GZFW42WWCMY6AER5VC5T37FALE4FT6MCKGIDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -21,10 +21,14 @@ $moment = {
     if defined $record
     and defined $place;
 
+my $wait;
 foreach my $name ( sort keys $open->%* ) {
     my $drawn = eval {
-        $code{"plugin.mix-view.$name.draw"}
+        my $own = $code{"plugin.mix-view.$name.draw"}
             ->( $open->{$name}, $record, $moment );
+        $wait = $own
+            if defined $own
+            and ( not defined $wait or $own < $wait );
         TRUE;
     };
     next if $drawn;
@@ -41,10 +45,16 @@ return
     or not defined $moment
     or <mix-view.line>->{'held'};
 
+## a view that knows when it changes next is woken by the music, a little ##
+## after the beat and never in a rush. others have the usual rhythm       ##
+my $usual = <[base.interval.next]>
+    ->( { 'type' => qw| mix-view |, 'state' => <mix-view.rhythm> } );
+$wait = $wait / <mix-view.line>->{'rate'} + 0.003 if defined $wait;
+$wait = $usual if not defined $wait or $wait > 1;
+$wait = 0.013  if $wait < 0.013;
+
 <mix-view.timer> = <[event.add_timer]>->(
-    {   'after' => <[base.interval.next]>->(
-            { 'type' => qw| mix-view |, 'state' => <mix-view.rhythm> }
-        ),
+    {   'after'   => $wait,
         'repeat'  => FALSE,
         'handler' => qw| mix-view.tick |
     }
@@ -52,8 +62,8 @@ return
 
 return;
 
-#,,,.,,..,,,.,..,,.,,,,.,,,,.,...,,..,,.,,,,,,..,,...,...,,.,,.,,,..,,..,,,..,
-#7WLKJLNLMVV6EILI6FUGCXWC6ETBP6G763G5QOAD4YBFCZQIC7FCHNO23EG22USRR4G2VEGL2ZNAY
-#\\\|YXVQD74PAZ3BJSJXDBJCWSFS2S2IHZCXZ7MWGFFIJXBDHDE2CNQ \ / AMOS7 \ YOURUM ::
-#\[7]TK6XXKKPMKT4NZKF3JWOT3NJFFLWETZWTC2JSNACRZ652B4Q3GBA 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,,,.,...,..,,.,,,.,.,,..,.,.,,..,..,,...,...,..,,...,,,,,,,,,.,,,
+#KIPKD6ENIAWWYBU7M5Q4ICTZCA45SFTJFMYTS6CTMN4GX54JFUTKOE5NXFLOGQELXV7RHWZYYZLDG
+#\\\|W6BGQ4B5RGHMTXPMT7H6JKB3XIGJO5YZRFUXRLMBBIWDMZAVGN2 \ / AMOS7 \ YOURUM ::
+#\[7]IUS3G24432DFSUBQUUNIA73MBCGU2JHCHHSDIGO2ZWCJEDUWDCAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
