@@ -68,8 +68,12 @@ Taeki's where marked, measured and read are kept apart.
 - the polarities read as the two answers of the gate : pull in, send back
 - the three never leave their group, only blue and yellow are seen outside. so
   a group looks the same from outside, whatever its size
-- a conflict to solve : the notes also use the two as idle reserve. after two
-  losses they work inside and the group is whole but alone, a closed gate
+- [ Taeki ] the same number of elements has several configurations and
+  perspectives. they do not contradict, they are interchangeable modules at
+  different scales. coupling and reserve : as two sums over all five the two
+  are the view from the other side and restore any two losses, both at once
+- so a description names its scale and its reading, then both can be true. only
+  one node that computes has to choose at one moment what it does
 
 ## first uses
 
@@ -82,8 +86,8 @@ Taeki's where marked, measured and read are kept apart.
 - who may fill a channel when two fit, 5 of 7 is a candidate
 - what the four independent tests are, for music and for data
 
-#,,..,,..,...,.,,,.,,,,..,...,,.,,..,,..,,,..,..,,...,...,.,.,...,..,,,.,,,,.,
-#TAGJVVE2WJESZE7OOWZV24KNALJCJG77TM2SZ3JJ74KPTHMYD3573V4U4S23TGDUA2X6SBTTQSBXG
-#\\\|EG7NUENHCMQCICFASKL5QIHJVEQT4ON4UHFLWZVTHPJE4QAMK5I \ / AMOS7 \ YOURUM ::
-#\[7]D74SQ6QS5ARENY44ITAHABDG4BCYP2P7APSUPXYU73XMNPQUPICY 7  DATA SIGNATURE ::
+#,,..,...,.,,,.,.,.,,,.,.,.,,,,..,..,,..,,.,.,..,,...,...,...,,.,,...,.,.,.,,,
+#Y5LUV6VWCHFSCI7GMLP23ANEOXFI3DEY52X3LW3OLUFMCMPLE4SEIRGW6MFTOKNQ2J533U6QOZEXC
+#\\\|AIU7PW7LA5BIFQ7VHXKQHOYG4BG3NSRZEECGMUSXU5RF77MWNSM \ / AMOS7 \ YOURUM ::
+#\[7]OAFXYH7GWEKUAUXKQV3ST5AZFHUNVQNVU5J7NUN45IQO3DZVROBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
