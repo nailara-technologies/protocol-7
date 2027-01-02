@@ -650,8 +650,48 @@ statements, and it is about the absence of hidden context.
   ends at -+0, like a configuration bound to its assertion target. as a
   consensus it lacks a rule for who may fill a slot
 
-#,,,,,,,,,.,.,,..,.,.,.,.,,..,,,,,,.,,,..,,..,.,.,...,...,..,,...,,..,,,,,,,.,
-#GFFN5OABBYKOX6KLBXANLAP7VO3VLRCORXPBKTI5C3MN3EZJUMKG2OX2G6BJBOOZR7HODBPRWQZ4W
-#\\\|TBLO5PLDGCFC4FGZPIR7SDFLTWJRJQNADR4Y4ZCMVCS4WG3JWBV \ / AMOS7 \ YOURUM ::
-#\[7]VO3RNE7RKXUZSLKRTOWVE6VFUU3H2FZLMNL6HQIRSYU3DCZ3K4DA 7  DATA SIGNATURE ::
+## a closed cut may travel : the remainder is the hidden context -- STRONG [ 2027-01-02 ]
+
+user : 'the clean ending requirement is about capturing a longer waveform
+cleanly in stream reading, so travel becomes possible'.
+
+- a stream cut in two : what the second reader has to know of the first piece
+  is its remainder by 13, nothing else. cut anywhere the second piece read
+  alone is wrong in 18466 of 20000 tries, closed with 4 bits in none
+- 4 bits closed every one of 20000 random 64 bit pieces
+- limit : this closes the count, not the meaning. a phrase has its own end
+
+## three axes times four quarter turns, and 5 is the quarter turn -- STRONG [ 2027-01-02 ]
+
+user : 'i also see the 3 axis [ segments ] 4 crossings correlation'.
+
+by 13 : `5 * 5 = 12 = -1`, `5^4 = 1`, so **5 [ our TRUE ] is a quarter turn**.
+`3^3 = 1`, 3 is a step to the next of three axes. every remainder 1 to 12 is
+one axis and one quarter, each exactly once :
+
+    quarter    0         1        2         3
+    axis 0     1 FALSE   5 TRUE   12 FALSE  8 TRUE
+    axis 1     3 FALSE   2 TRUE   10 FALSE  11 TRUE
+    axis 2     9 FALSE   6 TRUE   4 FALSE   7 TRUE
+
+- **the truth state is the quarter** : odd quarters TRUE, whole and half turns
+  FALSE, on every axis. 0 is the 13th, it has no axis and no angle
+- one bit [ * 2 ] is the next axis and a quarter turn at once, so it visits all
+  twelve before it returns : 1 2 4 8 3 6 12 11 9 5 10 7 1, a clock of 12
+- one decimal digit [ * 10 ] is the next axis and a half turn : the truth state
+  stays, after three digits every axis is home and the sign is turned [ 1000 = -1 ]
+- it is the frame count of PYTAURAZUMA, 4 positions x 3 rotations + 1. known
+  mathematics [ 12 = 4 * 3 without a common factor ], the match with our
+  constants is the find
+- the scalar waveform of our notes is in HARMONIC-CUBE-ROUTING-MATHEMATICS, 'the
+  4-crossing consent protocol' : four quarters make one full turn, it ends at 0,
+  only then all of its character is seen. there four quarters are also called a
+  quaternion, that is another four : its parts are axes, not steps of one turn
+- physics : sound pressure is a scalar wave. transport without a medium or
+  beyond distance is not shown by any of this
+
+#,,,,,,,.,,,.,,..,.,,,...,..,,...,,..,,,,,.,.,.,.,...,...,..,,,..,,..,...,,..,
+#QOHBLKERHR5R5OA6FMHTBF5TRIGLDIIVAXS3NKYSEFKEBHVO5ODIUGYZKZHB4GV2DJ3VKGTK65LEU
+#\\\|Y7HOS4Q3ACTH3XUUXEO3U2NUKBOB6QHAAH2DANAY474YXBIQZQZ \ / AMOS7 \ YOURUM ::
+#\[7]WNNPLL2CIGQWFA5S2XPWCGHL6NCMUGFBTFOMNX53W4TBFBV7USBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
