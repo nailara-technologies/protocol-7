@@ -690,8 +690,50 @@ one axis and one quarter, each exactly once :
 - physics : sound pressure is a scalar wave. transport without a medium or
   beyond distance is not shown by any of this
 
-#,,,,,,,.,,,.,,..,.,,,...,..,,...,,..,,,,,.,.,.,.,...,...,..,,,..,,..,...,,..,
-#QOHBLKERHR5R5OA6FMHTBF5TRIGLDIIVAXS3NKYSEFKEBHVO5ODIUGYZKZHB4GV2DJ3VKGTK65LEU
-#\\\|Y7HOS4Q3ACTH3XUUXEO3U2NUKBOB6QHAAH2DANAY474YXBIQZQZ \ / AMOS7 \ YOURUM ::
-#\[7]WNNPLL2CIGQWFA5S2XPWCGHL6NCMUGFBTFOMNX53W4TBFBV7USBQ 7  DATA SIGNATURE ::
+## collected perspectives, a first group : the side it is seen from -- OPEN [ 2027-01-02 ]
+
+user : collecting the perspectives is the part that works for the absence of
+hidden context. naming them as a group and collecting on will reveal something
+about the grouping structure itself. likely a minimal 3D self-realization
+process, a loop that sustains itself and does workloads on the side.
+
+    same elements          from here        from the other side
+    the shared beat        13th             1st
+    the carrier            blue             yellow
+    the drop at the gate   gone             arrives
+    the two of seven       reserve inside   coupling outside
+
+- all four differ in one thing only, the side. so this group has one axis with
+  two polarities. chosen by hand from one talk, so no evidence yet
+- three such axes and their centre are 3 * 2 + 1 = 7, the plus node. which the
+  other two axes are is open. candidates : scale [ one node or a whole group ],
+  time [ comes or was ]
+- collect what does not fit too, with the same care, else every group confirms
+  itself
+- the loop : a group shows a gap, the gap is the next question, its answer
+  changes the group. it needs input from outside, a closed one only repeats
+
+## blue first, then the payload : frame and groups of three -- STRONG [ 2027-01-02 ]
+
+user : first it creates its own blue palettes as infrastructure, then the rest
+for payload, modules and 'devices'. about the black cube with one blue face,
+AZURUM 1 blue, ZULUM 0 black [ azurum-singularity-insights.pl, one generated
+file, the origin of the picture is to be asked ].
+
+- the turning cube gives `1 000 1 000 1 000 1`, 13 places : a blue frame of 4 and
+  3 groups of three. as a binary number it leaves 1 by 13
+- the signature line of every file has the same rule : a frame of 20 and 19 groups
+  of three, 77 places. both are 4 * n + 1, n = 3 and n = 19
+- with payload the frame is always `,`. when all of the payload is zero the whole
+  line turns to `.`, frame and payload [ 'all zulum mode' ], so a line that
+  carries nothing is still told from one that is missing
+- n = 1, one blue and three, has 5 places
+- one blue and three behind it : read as one carrier and three blacklights, not
+  derived
+- the same order in the running system : the cube starts first, zenki on demand
+
+#,,,,,,,,,,,.,,,.,...,..,,,,,,,,,,..,,,.,,,,,,.,.,...,...,.,.,.,,,,,.,,.,,,.,,
+#F2YDSIC5CKKSP5IHU2NVBDR35RRKGXF4W7VKQFXVS2IBBSSKHK43BMKMA3XSQOEMKOEFA7XY25PU2
+#\\\|GD2TWHZ5OXB6F5GMN27X3PTMV7D2NIHQ7TLNACQ32G75VKCAYUH \ / AMOS7 \ YOURUM ::
+#\[7]C7XVC3Q7GENAZRWO2YLCWAOM245VCODKDZWR35RQMTQCXD727KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
