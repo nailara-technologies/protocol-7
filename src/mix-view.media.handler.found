@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = mix-view.media.handler.found
+# descr = first the file of a mix is known, then its record
+
+my $reply  = shift;
+my $params = $reply->{'params'};
+return if $params->{'media'} ne ( <mix-view.media> // '' );    ## overtaken ##
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+$text //= '';
+if ( $mode ne qw| true | or $text !~ m|\A/| ) {
+    <[base.logs]>->(
+        0,                  'no view of %s : %s',
+        $params->{'media'}, length $text ? $text : 'no answer'
+    );
+    delete <mix-view.media>;    ## the next line may ask again ##
+    return;
+}
+
+if ( $params->{'step'} eq qw| file | ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| audio.mix-disc |,
+            'call_args' => { 'args' => $text },
+            'reply'     => {
+                'handler' => qw| mix-view.media.handler.found |,
+                'params'  => {
+                    'media' => $params->{'media'},
+                    'step'  => qw| record |
+                }
+            }
+        }
+    );
+    return;
+}
+
+my $content = <[file.slurp]>->($text);
+my $record
+    = <[mix-view.record.read]>->( ref $content ? $content->$* : $content );
+if ( not defined $record ) {
+    <[base.logs]>->( 0, 'not a record of a mix : %s', $text );
+    return;
+}
+<mix-view.record> = $record;
+<[base.logs]>->(
+    1,                  'view of %s : %d beats',
+    $params->{'media'}, $record->{'beats'}
+);
+<[mix-view.tick]>;
+
+return;
+
+#,,,,,,..,,,.,,,,,,,,,,,.,,..,,.,,.,,,,,.,,,,,..,,...,...,,.,,,,.,,,,,,.,,,..,
+#OGHZJAKYJ4C5MIAO67QZ2IOKH7WGW727QDHG2BIKHD6KIPL4MSTA3QH3APBPBL2YRU64MZNQ73LVS
+#\\\|PX6WSTJ2UK5PYPEHD3M3G3UBADNTUD2K57CA353KEPVT4UBWCND \ / AMOS7 \ YOURUM ::
+#\[7]SYQPBKSMXCKTUMGERYTMTDM32TKV3JHCK3KASN75SLIURDDB7KDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

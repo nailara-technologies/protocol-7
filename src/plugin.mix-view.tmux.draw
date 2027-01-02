@@ -1,0 +1,68 @@
+## [:< ##
+
+# name  = plugin.mix-view.tmux.draw
+# descr = past, present and future of a mix in one line of text
+# param = \%state, \%record, \%moment
+
+## half blocks, two cells in every character. a cell is half a beat, so the ##
+## kicks stand as a fine grid. the cells keep their place in the mix, the   ##
+## line moves by whole cells and does not shimmer                           ##
+
+my ( $state, $record, $moment ) = @ARG;
+my @ground = ( 9, 5, 42 );
+
+## a window may have been resized, asked now and then ##
+if ( not defined $state->{'width'} or $state->{'age'}++ > 21 ) {
+    my $widths = <[plugin.mix-view.tmux.tell]>->(
+        qw| list-clients -F |,
+        '#{client_width}'
+    ) // '';
+    my ($width) = sort { $b <=> $a } $widths =~ m|(\d+)|g;
+    $state->{'width'} = $width // 80;
+    $state->{'age'}   = 0;
+}
+my $count = 2 * $state->{'width'};
+
+my $text = '';
+if ( defined $record and defined $moment ) {
+    my $now   = int( $count / 3 );
+    my $cell  = int( $moment->{'beat'} * 2 );
+    my $cells = <[mix-view.record.colors]>->(
+        $record, 2 * ( $cell - $now ),
+        2,       $count
+    );
+    my @shown;
+    foreach my $nr ( 0 .. $count - 1 ) {
+        my $color = $cells->[$nr] // [ 0, 0, 0 ];
+
+        ## still and dark, only the present glows. the past fades out ##
+        my $distance = abs( $nr - $now );
+        my $light
+            = $nr < $now
+            ? 0.07 + 0.23 * $nr / $now
+            : 0.37;
+        $light += ( 1 - $light ) * 2**( -$distance / 1.3 );
+        push @shown, sprintf '#%02X%02X%02X', map {
+            my $value = $ground[$ARG] + $light * $color->[$ARG];
+            $value > 255 ? 255 : $value
+        } 0 .. 2;
+    }
+    $text = join '', map {
+        sprintf "#[fg=%s,bg=%s]\x{258C}", @shown[ $ARG * 2, $ARG * 2 + 1 ]
+    } 0 .. $count / 2 - 1;
+}
+return if $text eq $state->{'drawn'};    ## nothing has moved ##
+
+$state->{'drawn'} = $text;
+utf8::encode($text);
+die "tmux does not answer\n"
+    if not defined
+    <[plugin.mix-view.tmux.tell]>->( qw| set-option -g @mix-view |, $text );
+
+return;
+
+#,,,,,.,,,,,,,,.,,.,,,..,,...,,,,,,..,..,,,..,..,,...,...,..,,.,.,...,,..,.,.,
+#NIVKOZ6EMHCBNGLIOERMQTJJRBRR4TWFKNLIXA57RXIB6R2UUNK7LLI6PJUMEJQHTMSXXE7UA6EZA
+#\\\|IFK7NCSJA6Y32PMEBVZTNZQ5BUXQO5NZMIPWWNLMLYEMHDJ6J2W \ / AMOS7 \ YOURUM ::
+#\[7]EH53E2FPTMQVEUGJSB6OE2B6SAXT66RTIFIOCU6PCY5X4Y36BMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

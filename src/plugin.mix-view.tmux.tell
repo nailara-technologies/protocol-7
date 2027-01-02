@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = plugin.mix-view.tmux.tell
+# descr = one command for the tmux of this user
+# param = @command -> $answer | undef
+
+## without a shell, and never longer than a moment ##
+my @command = ( qw| timeout 1 tmux |, @ARG );
+local $ENV{'TMUX'};
+open( my $pipe, '-|:raw', @command ) or return undef;
+my $answer = do { local $RS = undef; <$pipe> }
+    // '';
+my $closed = close $pipe;
+return undef if not $closed and $CHILD_ERROR > 0;
+$answer =~ s{\n\z}{};
+
+return $answer;
+
+#,,.,,..,,,,.,,,.,..,,,..,..,,.,,,..,,...,.,,,..,,...,..,,,..,...,...,,..,...,
+#CLIKYTJJ6H3QYHTWVH54IAUZZCBSJZDN4HAI6R7BNDSDASQAQ46WZRMAN4XLHRDZVNIWC4KYLJHYK
+#\\\|TKC7BVA4X4QRK7FUMJ7RLUKR7WLERY7EYRCABU5QK5MUA3SSSIJ \ / AMOS7 \ YOURUM ::
+#\[7]K2UKLMUIOQFR72OEVUD4DH67L5DYT6WRIL3YBSX7F4VLDVFJT4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

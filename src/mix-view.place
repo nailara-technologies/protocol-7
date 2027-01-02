@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = mix-view.place
+# descr = seconds into the mix at this moment
+# param = [$now]
+
+my $line = <mix-view.line> // return undef;
+return $line->{'from'} if $line->{'held'};
+return $line->{'from'}
+    + $line->{'rate'}
+    * ( ( shift // <[base.time]>->(6) ) - $line->{'since'} );
+
+#,,..,.,,,,.,,.,,,.,,,.,,,,,,,,..,,,,,,,,,.,.,..,,...,...,,..,..,,,,,,,,.,.,.,
+#45O7UAC23C4TXLEUGD25NOI4GFX75WJY4OFVPWZS2UF2BRXDMEODPW3V2C2MW46YYDERT7WCDPJOU
+#\\\|6QDOTKXHNIXHOLVIIT2JIQYMHMAKNR43TMFTDXR67ZLTLVOPXX2 \ / AMOS7 \ YOURUM ::
+#\[7]YTRPBRMFI3NDI23WQUIYQKMB4E6FW7GRVEZ2ZDI2KEJZFFIPDUDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

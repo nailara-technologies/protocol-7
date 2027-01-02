@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = mix-view.media.find
+# descr = get the record of a mix by its name in a media index
+# param = $media
+
+my $media = shift;
+<mix-view.media> = $media;
+delete <mix-view.record>;    ## the old one belongs to another sound ##
+
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| content.index-resolve |,
+        'call_args' => { 'args' => $media },
+        'reply'     => {
+            'handler' => qw| mix-view.media.handler.found |,
+            'params'  => { 'media' => $media, 'step' => qw| file | }
+        }
+    }
+);
+
+return;
+
+#,,..,,,.,,..,,..,.,.,,..,.,.,,,,,,..,,..,.,,,..,,...,...,,,.,...,..,,.,.,..,,
+#N7OD4JXXH5WRCWI5Z4D6KWHTDRTBMBA5TVCMZLOCVIXP5U7RA7B3JKD55CHB5PDGUICKZLYF7FTSA
+#\\\|2QYW76EMLJGHDN6QPJYFRPEFL757H74KCW75WQEUSEZUFZNMXOF \ / AMOS7 \ YOURUM ::
+#\[7]JDCXRC64OWJTI5KNIEZGYYBKBAFF7DDYHDYKEY4XKFUWVLJ2X4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

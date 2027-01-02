@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = mix-view.record.read
+# descr = the record of a mix, from the text of its disc data
+# param = $text -> \%record | undef
+
+## times : seconds of every 16th beat. kick, quiet : a digit per beat. ##
+## color : blue green red for every quarter beat                       ##
+
+my $text = shift // '';
+return undef
+    if $text !~ m|\btimes=\{([\d.,]+)\}|;
+my @times = split m|,|, $1;
+return undef if $text !~ m|\bbeats=(\d+)\b|;
+my $beats = $1;
+my %digits;
+foreach my $name (qw| kick quiet |) {
+    return undef if $text !~ m|\b$name="(\d+)"|;
+    $digits{$name} = $1;
+}
+return undef if $text !~ m|\bcolor="([0-9A-F]+)"|;
+my $color = pack 'H*', $1;
+return undef
+    if $beats < 1
+    or @times < 2
+    or length( $digits{'kick'} ) < $beats
+    or length( $digits{'quiet'} ) < $beats
+    or length($color) < $beats * 12;
+
+return {
+    'times' => \@times,
+    'beats' => $beats,
+    'kick'  => $digits{'kick'},
+    'quiet' => $digits{'quiet'},
+    'color' => $color
+};
+
+#,,.,,...,..,,,.,,,..,.,,,.,,,.,,,.,.,,.,,.,,,..,,...,.,.,...,,,,,,..,.,,,.,,,
+#VGH56ZJMD2CB7F65LQP6B6T5JGND3GUVZES47V67IDFCITDBOR54YODJRB2KRLC5LG3ZPNZ7YQT5Y
+#\\\|HPBB3RLWS3UOCXGEFEPIYCNZSQZHEI3H7L5Q5K7BQF2X3Y2FSP3 \ / AMOS7 \ YOURUM ::
+#\[7]3XXIRU3XSOXX7LICYLWZ4IWKDCATA66VKHJ2VFWGDD3MATGQISBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

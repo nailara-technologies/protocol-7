@@ -1,0 +1,37 @@
+.:[ mix-view zenka ]:.
+
+## views on the measured data of a mix, in step with its sound  design : ##
+## data/tasks/mix-view-plugins.md                                        ##
+
+[load_config_file:'shared-params']
+[load_config_file:'X11-vars']         ##  <-- <system.AMOS-user>  ##
+
+system.zenka.verbosity.buffer = 1
+
+access.cmd.usr.cube = show follow-time reload heart verify-instance
+
+access.devcmd.usr.cube = devmod:*
+
+## five pictures a second : one for every half beat ##
+base.interval.cfg.type.mix-view.start      = 0.17
+base.interval.cfg.type.mix-view.factor     = 1
+base.interval.cfg.type.mix-view.cap        = 0.17
+base.interval.cfg.type.mix-view.cap_jitter = 0.02
+
+modules.load = auth.client net protocol io.unix ui mix-view plugin.mix-view
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.AMOS-user>]
+
+[base.net.connect:'unix']
+
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,..,,,.,,..,...,..,,.,.,...,.,,,,.,,.,.,,..,..,,...,...,.,,,,.,,,,,,.,.,,,,,
+#RU4TFYGJ62YIBKM7CXXJ5YECIADKBFPRG4ZGKE6HZUQYXHS4IXDXBVCKDSOZQF6KOTQLS5XIO4LDQ
+#\\\|5NRCDUVVDZ7TCY7P7ZGVCQPTYWKNTC3Y7QMNMVMRCLYIYF2DLAP \ / AMOS7 \ YOURUM ::
+#\[7]MFVZKUFLBHSP3QW5GNYDA3KTZJJZZAVB65VGB4EXHDTD4OGIN6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

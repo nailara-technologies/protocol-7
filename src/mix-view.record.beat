@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = mix-view.record.beat
+# descr = which beat is heard at a place, with its fraction
+# param = $record, $seconds -> $beat
+
+my ( $record, $seconds ) = @ARG;
+my $times = $record->{'times'};
+
+## the last mark before this place, never the very last one ##
+my ( $low, $high ) = ( 0, $times->$#* - 1 );
+while ( $low < $high ) {
+    my $middle = int( ( $low + $high + 1 ) / 2 );
+    if   ( $times->[$middle] <= $seconds ) { $low  = $middle }
+    else                                   { $high = $middle - 1 }
+}
+my $length = $times->[ $low + 1 ] - $times->[$low];
+return $low * 16 if $length <= 0;
+return 16 * ( $low + ( $seconds - $times->[$low] ) / $length );
+
+#,,.,,..,,.,,,.,.,,..,.,,,,.,,,..,,.,,.,,,,..,..,,...,...,...,..,,.,.,,,,,.,,,
+#ZQ3YAMBVHFGXU5GOKUK54H2KQ6HZN5CQUQPJ7EH2Z5PCUDMHASWJAKTJL6E5C3YP5MVKTSVLPEQNS
+#\\\|AWJFF3IZTBTMA26ITMRUYMV562LWUOURM5I26ZOPJV3QG27PLNI \ / AMOS7 \ YOURUM ::
+#\[7]ZJ2RTF7IUWVXZ6FVTM3LPXFHYKNLUQJ45AUN5TBBYQIKVO45G4AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

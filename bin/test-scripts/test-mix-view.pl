@@ -1,0 +1,184 @@
+#!/usr/bin/env perl
+
+## views of a mix : place, colours, breaks, and a view that fails ##
+
+use v5.32;
+use strict;
+use warnings;
+use English;
+use bytes ();
+use File::Spec;
+use FindBin qw| $RealBin |;
+use Cwd     qw| abs_path |;
+
+BEGIN {
+    my $root
+        = abs_path(
+        File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir )
+        );
+    $main::root_path = $root;
+    unshift @INC, File::Spec->catdir( $root, qw| data lib-path pm | );
+}
+use AMOS7::Protocol::P7Syntax qw| p7_syntax__translate |;
+use constant { TRUE => 5, FALSE => 0 };
+
+our ( %data, %code );
+my ( $checks, $failed, $clock, @sent, @timers, @told, @logs )
+    = ( 0, 0, 1000 );
+
+sub ok {
+    my ( $condition, $label ) = @ARG;
+    $checks++;
+    $failed++ if not $condition;
+    say $condition ? "ok   : $label" : "FAIL : $label";
+    return;
+}
+
+foreach my $path (
+    glob("$main::root_path/src/mix-view.*"),
+    glob("$main::root_path/src/plugin.mix-view.*"),
+    "$main::root_path/src/base.reply.mode_text"
+) {
+    my $name = ( File::Spec->splitpath($path) )[2];
+    open my $fh, '<:raw', $path or die "cannot read $name : $OS_ERROR";
+    my $source = do { local $RS = undef; <$fh> };
+    close $fh;
+    $source = "my \$call = shift;\n$source" if $name =~ m|\.cmd\.|;
+    $code{$name} = eval 'sub { ' . p7_syntax__translate($source) . "\n}"
+        or die "$name compile : $EVAL_ERROR";
+}
+$code{'base.time'} = sub {$clock};
+$code{'base.logs'} = sub { push @logs, sprintf $ARG[1], @ARG[ 2 .. $#ARG ] };
+$code{'base.interval.next'}    = sub {0.17};
+$code{'event.add_timer'}       = sub { push @timers, shift; undef };
+$code{'protocol-7.route-send'} = sub { push @sent,   shift };
+my $status = 'on';
+$code{'plugin.mix-view.tmux.tell'} = sub {
+    push @told, "@ARG";
+    return $status  if "@ARG" =~ m|show-options|;
+    return "60\n30" if "@ARG" =~ m|list-clients|;
+    return '';
+};
+$code{'mix-view.init_code'}->();
+
+sub command {
+    my ( $name, $args ) = @ARG;
+    return $code{"mix-view.cmd.$name"}->( { 'args' => $args } );
+}
+sub good { return command(@ARG)->{'mode'} ne 'false' }
+
+## a mix of 64 beats, half a second each. from beat 32 on 1 second each. ##
+## blue on every beat, the kick is gone from beat 20 to 40               ##
+my $text = sprintf
+    'return {times={%s},beats=64,kick="%s",quiet="%s",color="%s"}' . "\n",
+    '1.000,9.000,17.000,33.000,49.000',
+    ( 9 x 20 ) . ( 0 x 20 ) . ( 9 x 24 ),
+    ( 0 x 63 ) . '1', 'FF0000000000000000000000' x 64;
+my $record = $code{'mix-view.record.read'}->($text);
+ok( defined $record && $record->{'beats'} == 64,    'the record is read' );
+ok( !defined $code{'mix-view.record.read'}->($ARG), 'refused : no record' )
+    foreach '', 'os.exit()', $text =~ s{beats=64}{beats=65}r;
+
+my $beat = sub { $code{'mix-view.record.beat'}->( $record, shift ) };
+ok( $beat->(1) == 0 && $beat->(9) == 16 && $beat->(5.25) == 8.5,
+    'beat of a place' );
+ok( $beat->(25) == 40, '.. where the mix has become slower' );
+ok( $beat->(0) == -2 && $beat->(50) == 65, '.. before and after the marks' );
+
+my $cells = $code{'mix-view.record.colors'}->( $record, -2, 2, 4 );
+ok( !defined $cells->[0] && "$cells->[1]->@*" eq '0 0 127.5',
+    'colours : nothing before the mix, blue on the beat'
+);
+ok( "$cells->[2]->@*" eq '0 0 0', '.. and dark between' );
+$cells = $code{'mix-view.record.colors'}->( $record, 252, 4, 2 );
+ok( $cells->[0][2] < 10 && !defined $cells->[1],
+    '.. a silent beat has hardly any light, then the mix is over' );
+
+my $return = sub {
+    my $found = $code{'mix-view.record.return'}->( $record, @ARG ) // [];
+    return "$found->@*";
+};
+ok( $return->(0) eq '20 40' && $return->(39.9) eq '20 40',
+    'the next break, and the one that is running'
+);
+ok( $return->(40) eq '' && $return->( 0, 21 ) eq '',
+    '.. none left, and a short one is none'
+);
+
+## as a player without sound ##
+my $name = 'index:psytrance:KAYQQ2Y';
+ok( good( 'follow-time', "1000 5 1 0 film.3 $name" ), 'takes a line' );
+ok( @sent == 1 && $sent[0]{'command'} eq 'content.index-resolve',
+    'asks for the file of the mix' );
+my $answer = sub {
+    my ( $mode, $reply ) = @ARG;
+    my $to = $sent[-1]{'reply'};
+    $code{ $to->{'handler'} }->(
+        {   'cmd'       => $mode,
+            'call_args' => { 'args' => $reply },
+            'params'    => $to->{'params'}
+        }
+    );
+};
+$answer->( 'TRUE', '/mixes/a.mp3' );
+ok( $sent[-1]{'command'} eq 'audio.mix-disc', '.. then for its record' );
+$code{'file.slurp'} = sub { return \$text };
+$answer->( 'TRUE', '/records/a.disc' );
+ok( $data{'mix-view'}{'record'}{'beats'} == 64, '.. and has it' );
+ok( !@timers, 'no view is open : nothing runs' );
+good( 'follow-time', "1000 5 1 0 film.3 $name" );
+ok( @sent == 2, 'the same mix again is not asked for' );
+
+ok( good( 'show', 'tmux' ) && @timers == 1, 'a view opens and it runs' );
+my ($line) = grep {m|\@mix-view #\[|} @told;
+my @shown = $line =~ m|[fb]g=#(\w{6})|g;
+ok( @shown == 120, 'two cells in each of 60 characters' );
+ok( $shown[40] eq '090594' || $shown[40] eq '0905A9',
+    "the present stands at a third and glows [ $shown[40] ]"
+);
+ok( $shown[42] lt $shown[40] && $shown[44] lt $shown[40],
+    '.. what comes is darker' );
+ok( hex( substr $shown[38], 4 ) > hex( substr $shown[26], 4 ),
+    '.. the past fades out' );
+ok( $shown[0] eq '09052A', '.. before the mix there is only the ground' );
+my $before = @told;
+$code{'mix-view.tick'}->();
+ok( @told == $before, 'nothing has moved : nothing is sent' );
+$clock += 0.5;
+$code{'mix-view.tick'}->();
+ok( @told == $before + 1, 'a beat later it has' );
+
+@timers = ();
+good( 'follow-time', ":hold: 5 1 0 film.3 $name" );
+ok( !@timers, 'held : it rests' );
+good( 'follow-time', "1000 5 1 0 film.3 $name" );
+ok( @timers == 1, '.. and goes on' );
+
+## a broken view ##
+$code{'plugin.mix-view.broken.open'}  = sub { return {} };
+$code{'plugin.mix-view.broken.draw'}  = sub { die "no light\n" };
+$code{'plugin.mix-view.broken.close'} = sub { };
+good( 'show', 'broken' );
+ok( !exists $data{'mix-view'}{'open'}{'broken'}
+        && exists $data{'mix-view'}{'open'}{'tmux'}
+        && $logs[-1] =~ m|no light|,
+    'a view that fails is closed, the other one stays'
+);
+@told = ();
+ok( good( 'show', 'tmux off' ) && grep( {m|status on|} @told ),
+    'closed : tmux has its line back' );
+$status = '2';
+ok( !good( 'show', 'tmux' ), 'lines in use by others are not taken' );
+ok( !good( 'show', $ARG ),   "refused : show $ARG" )
+    foreach 'other', 'tmux on', 'tmux off off';
+ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
+    foreach 'x 1', '1000', '1000 5 1 0 a /etc/passwd', '1000 5 9';
+
+say sprintf '%d checks, %d failed', $checks, $failed;
+exit( $failed ? 1 : 0 );
+
+#,,..,,,.,.,.,.,,,,,.,.,.,.,.,...,.,,,...,,.,,..,,...,...,,.,,,..,,,,,,,.,..,,
+#CUZ3BZGCMKNWFFC23ITM6I46PHL4WW7UA3IFNF5DPR42JSRYAFUPDHBKUE2LI76WXQQR5IC2SXIKW
+#\\\|UOYXYD3DQRLJ6VMEVXCEEKFEA4JMX5ARGU2EFQBTSSQTT6D4TXK \ / AMOS7 \ YOURUM ::
+#\[7]LJ7MYPWAM7GHSJQL3SDKCVZ4KZ5C2REMJMHW4EPRGXSVC2DKAEDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

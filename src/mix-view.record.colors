@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = mix-view.record.colors
+# descr = colours of a stretch of a mix in equal cells
+# param = $record, $first, $width, $count -> \@cells | [ red green blue ]
+
+## first, width : quarter beats, whole numbers. undef : outside the mix ##
+
+my ( $record, $first, $width, $count ) = @ARG;
+my $last = $record->{'beats'} * 4;
+my @cells;
+foreach my $nr ( 0 .. $count - 1 ) {
+    my $from = $first + $nr * $width;
+    if ( $from < 0 or $from + $width > $last ) {
+        push @cells, undef;
+        next;
+    }
+    my @values = unpack 'C*',
+        bytes::substr( $record->{'color'}, $from * 3, $width * 3 );
+    my @sum = ( 0, 0, 0 );
+    $sum[ $ARG % 3 ] += $values[$ARG] foreach 0 .. $#values;
+
+    ## a beat that is silent keeps no light ##
+    my $light = substr( $record->{'quiet'}, int( $from / 4 ), 1 ) ? 0.1 : 1;
+    push @cells, [ map { $light * $ARG / $width } @sum[ 2, 1, 0 ] ];
+}
+return \@cells;
+
+#,,..,,,,,.,,,.,,,.,,,,,,,...,...,,,,,...,,,,,..,,...,...,...,.,,,,,.,,,,,,.,,
+#AMSJD4HWGFD3TYTCEJGAVSBWAQXNBBTI6O363327UZDHLARTY62COF6HWGACBDS4RWHBV2R4ISIKU
+#\\\|F276RNN43LJ2CEA3U73AZFP6QVCPLTIL54WPQR2VK76ZMTKNPGX \ / AMOS7 \ YOURUM ::
+#\[7]T4E6GVF7F44DGC2MURJLBANUASIK2M7OGU2BSLN4RDOUAEDT4WBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

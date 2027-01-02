@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = mix-view.cmd.show
+# descr = list the views, open one, or close it with off
+# param = [view] [off]
+
+my ( $name, $wish, $extra ) = split ' ', $call->{'args'} // '';
+my @known = sort map {m|\Aplugin\.mix-view\.([\w\-]+)\.draw\z|} keys %code;
+my $open  = <mix-view.open>;
+
+if ( not defined $name ) {
+    my $place = <[mix-view.place]>;
+    my $text  = '';
+    $text .= sprintf "  :  %s%s\n", <mix-view.media>,
+        defined <mix-view.record> ? '' : ' [ no record yet ]'
+        if defined <mix-view.media>;
+    $text .= sprintf "  :  %s at %.2f s\n",
+        <mix-view.line>->{'held'} ? 'held' : 'runs', $place
+        if defined $place;
+    $text .= sprintf "%-8s %s\n", $ARG,
+        exists $open->{$ARG} ? 'open' : 'closed'
+        foreach @known;
+    return { 'mode' => qw| size |, 'data' => $text };
+}
+
+return { 'mode' => qw| false |, 'data' => 'expected [view] [off]' }
+    if defined $extra
+    or defined $wish and $wish ne qw| off |;
+return {
+    'mode' => qw| false |,
+    'data' => sprintf 'no such view, there is : %s',
+    join ' ', @known
+    }
+    if not grep { $ARG eq $name } @known;
+
+if ( defined $wish ) {
+    return <[mix-view.close]>->($name)
+        ? { 'mode' => qw| true |,  'data' => "$name is closed" }
+        : { 'mode' => qw| false |, 'data' => "$name is not open" };
+}
+return { 'mode' => qw| true |, 'data' => "$name is open already" }
+    if exists $open->{$name};
+
+my ( $state, $error ) = $code{"plugin.mix-view.$name.open"}->();
+return { 'mode' => qw| false |, 'data' => $error // 'it did not open' }
+    if not defined $state;
+$open->{$name} = $state;
+<[mix-view.tick]>;
+
+return { 'mode' => qw| true |, 'data' => "$name is open" };
+
+#,,.,,,.,,,,.,,.,,..,,...,..,,,.,,.,.,...,..,,..,,...,..,,,,.,.,,,,..,,,,,,.,,
+#SRKBHKXS57KJH5KH7GHVQAVGNRLUBHKNFCTJUAJJ7OHA2OBBLEB42ODOTVXNDTJPN2MXOFONNIAIG
+#\\\|VQ5GWE7CFXQCWRRDUGJVGU4JNQEDKDPJON66CKSCQWOQOQUIIS4 \ / AMOS7 \ YOURUM ::
+#\[7]Y7223Y42YBE7I2RQWI5URZMVHVGR27ZORJADGXNK5542QU6YMEAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

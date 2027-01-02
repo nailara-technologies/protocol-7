@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = mix-view.record.return
+# descr = where the kick is gone for a while, and where it is back
+# param = $record, $beat, [$least] -> [ $gone, $back ] | undef
+
+## the stretch that is running or the next one. least : in beats, a fill of ##
+## a few beats is no break                                                  ##
+
+my ( $record, $beat, $least ) = @ARG;
+$least //= 16;
+$beat = $beat < 0 ? 0 : int $beat;
+my $kick = $record->{'kick'};
+
+pos($kick) = 0;
+while ( $kick =~ m|[0-3]{$least,}|g ) {
+    my ( $gone, $back ) = ( $LAST_MATCH_START[0], $LAST_MATCH_END[0] );
+    return [ $gone, $back ] if $back > $beat;
+}
+return undef;
+
+#,,,.,.,,,,,.,.,.,..,,..,,.,,,,,,,,,,,.,.,,,,,..,,...,..,,,..,,.,,,,.,,,,,.,,,
+#FXSNSHE7CCMIVWWOJAQXFOFPQPNVODCMSFDEHYVRZAU3EPRKUGWGSCOBBBVAUSBICODUZIGUV7DBY
+#\\\|3T32GVMNERR6JGMJ4YLWG3P5XQCKTG7TQDC2QUBRG5RCKHJY7BV \ / AMOS7 \ YOURUM ::
+#\[7]7TZ4NNPVAZIYXITJW5EJNSWJY4J7FYQ74JIOGRLGH7OSCTAKWQCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

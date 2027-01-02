@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = plugin.mix-view.tmux.open
+# descr = a second status line of tmux for the mix that is heard
+# param = -> \%state | undef, $error
+
+## only a line that is not in use by something else ##
+my $status = <[plugin.mix-view.tmux.tell]>->(qw| show-options -gv status |);
+return ( undef, 'no tmux is running' ) if not defined $status;
+return ( undef, 'the status lines of tmux are in use already' )
+    if $status ne qw| on |;
+
+<[plugin.mix-view.tmux.tell]>->(
+    qw| set-option -g status-format[1] |,
+    '#{@mix-view}'
+);
+<[plugin.mix-view.tmux.tell]>->(qw| set-option -g status 2 |);
+
+return { 'drawn' => '' };
+
+#,,,.,.,.,,.,,,,.,..,,.,.,,..,,.,,...,..,,.,,,..,,...,...,.,.,..,,..,,,.,,,,.,
+#MNSR73OQ72Q5Y5HC7B25S7RNIX5WRSZTCJWVKWBBKJ33LCNZODEAECK3QLF3BKF5LHBICZZMER4BI
+#\\\|QWA3DGBH6JCVNXOLNUX5RRA4FKRUJFKNUTJFDBO7NTSAAM27JZD \ / AMOS7 \ YOURUM ::
+#\[7]KTLUSXU4PTDUVTXP2DGYVKBWN2SNXKGU6L45QEPNFW37AXEZOECQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

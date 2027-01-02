@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = mix-view.cmd.follow-time
+# descr = take a line of time, like a player without sound
+# param = <since|:hold:> <from> [rate delay group media]
+# note  = :stop: ends it. media : index:<name>:<id>
+
+my ( $since, $from, $rate, $delay, $group, $media, $extra ) = split ' ',
+    $call->{'args'} // '';
+
+if ( not defined $since ) {
+    my $place = <[mix-view.place]>;
+    return { 'mode' => qw| false |, 'data' => 'following no line' }
+        if not defined $place;
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf '%s at %.3f',
+        <mix-view.line>->{'held'} ? 'held' : 'runs', $place
+    };
+}
+if ( $since eq qw| :stop: | and not defined $from ) {
+    delete <mix-view.line>;
+    <[mix-view.tick]>;
+    return { 'mode' => qw| true |, 'data' => 'stopped' };
+}
+
+my $held   = $since eq qw| :hold: |;
+my $number = qr{\A-?\d+(?:\.\d+)?\z};
+$rate  //= 1;
+$delay //= 0;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <since>|:hold: <from> [rate] '
+        . '[delay] [group] [index:<name>:<id>] or :stop:'
+    }
+    if defined $extra
+    or not defined $from
+    or grep { $ARG !~ $number } ( $held ? 0 : $since, $from, $rate, $delay )
+    or $rate < 0.1
+    or $rate > 4
+    or defined $media and $media !~ m|\Aindex:[\w\-]+:[A-Z2-7]+\z|;
+
+<mix-view.line> = {
+    'since' => $held ? 0 : $since - $delay,
+    'from'  => $from,
+    'rate'  => $rate,
+    'held'  => $held ? TRUE : FALSE
+};
+<[mix-view.media.find]>->($media)
+    if defined $media
+    and $media ne ( <mix-view.media> // '' );
+<[mix-view.tick]>;
+
+return { 'mode' => qw| true |, 'data' => $held ? 'held' : 'following' };
+
+#,,,,,,,.,,,,,,..,,.,,.,.,,,,,..,,...,,,.,,,.,..,,...,...,...,...,.,,,,.,,,.,,
+#HNLTXQVAYCWISSXJDAOWQY5XRNGJNYNMLIWWMKCRUA2KSOEXBO36GOJOQDLKO5VJDIOUH5X4W4VD4
+#\\\|VYE7QW7GROC6YFKEKZ5GBJ4TQBXCE4XZXVHU3R6S53QP75KWTVU \ / AMOS7 \ YOURUM ::
+#\[7]IIF6R5E4Z4NX7S24Z45SDBBYXWBJFIFOCGBQPUVBWOMXSBASYYCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,46 @@
+# mix-view : one record, many views [ plugins ]
+
+
+## what stays the same for every view
+- source : the `.disc` record of a mix [ colour per quarter beat, kick and silence per beat, times ] plus the line of time of the player group
+- measured : 52 to 465 KB per mix, xz makes about a third to 40 % of it [ 21 to 159 KB ]
+- packed with xz for storing and sending, unpacked once when a view loads it ; `AMOS7::XZSTORE` is looked at first
+- one core module answers : colours from beat A to beat B, where is now, when is the next break. no view reads the record itself
+- rules for all : only the present glows, the store is still and dark, breaks are gaps and carry no marker, no setting is needed
+
+## the plugin interface
+- place : `src/plugin.mix-view.<name>.*`, in the way of the existing `plugin.viewer.*` and `plugin.media.*`
+- a plugin says what it needs [ size, beats before and after now, frame rate ] and has three parts : open, draw, close
+- it gets finished colours and the time, never the mix, the player or the network
+- a view that fails or is too slow is closed with one log line, the sound and the other views go on
+- live sources later fill the same core [ same format, without a future ], so no plugin has to change
+
+## the views, in order
+1. tmux : a line of coloured half blocks in the status bar. no window, works over ssh, proves the core
+2. strip : translucent gtk3 window based on `ticker.open_window`, clicks go through ; places : free, over a title bar, docked at gkrellm
+3. cylinder around the glass : povray renders the empty glass once, the colours are laid on live
+4. cylinder within the glass, lying on its side : a translucent spiral tube that stands still, the sound flows in from the right and travels to the left along its turns. the rolling is an impression of that flow, nothing turns
+5. the disc in mpv stays as it is, and moves onto the core when that has proven itself
+
+## the sound within the glass, without rendering every frame
+- povray renders the glass once per light position, not per moment : a set of light maps, one for each place on the spiral
+- live, each map is multiplied with the colour that is at its place now, and all are added up. light adds up, so glow, refraction and reflection in the glass stay right
+- the tube stands still, so the light maps stay valid all the time : only the colours move on from place to place
+- to be measured first : how many maps are needed, and whether azurum adds them up fast enough. if not : fewer places, or the graphics card
+- real renders of single moments stay possible, for icons and as references for text-to-image
+
+## steps and checks
+- core with tests : colour and place against the record, a seek, a held line, the end of a mix, a mix without a record
+- tmux view here, beside the running music ; you judge whether the idea carries
+- plugin interface is fixed only after the second view, so that it comes from two real cases
+- strip on azurum [ openbox, picom ], as wslg does not move windows reliably
+- glass : one small trial with 13 light maps before the large render
+
+## open for you
+- present at a third from the left, or in the middle ?
+
+#,,,,,.,,,.,.,.,.,..,,,.,,,,.,,..,,,,,,,.,..,,..,,...,...,,..,,,,,,,,,...,,..,
+#DJ6C6Y4SDZS5P45GLIMMB2GZ3NPRB4Q4B237QWM3I5I2TGJUKL4FD2N4CVGAC2IMXF4XLXMYQ7YWC
+#\\\|RJZJWE3W7TF6JMKRYKEMEWC3QR7MLBBJUJGHD5G2IG3IQ6KEYSS \ / AMOS7 \ YOURUM ::
+#\[7]L3PLFOQQOJZJP6EGIK32JDUJRPCP26N6MQN3R5PY73ZNZAAQ4YAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

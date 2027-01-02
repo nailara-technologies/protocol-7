@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = mix-view.close
+# descr = close one view and give its place back
+# param = $name
+
+my $name  = shift;
+my $state = delete <mix-view.open>->{$name} // return FALSE;
+
+eval { $code{"plugin.mix-view.$name.close"}->($state) };
+<[base.logs]>->( 0, 'view %s : %s', $name, $EVAL_ERROR ) if $EVAL_ERROR;
+
+return TRUE;
+
+#,,.,,.,,,...,...,,..,,,.,...,,.,,..,,...,..,,..,,...,...,..,,.,.,,..,,.,,,.,,
+#EVX2CS3POLONNBN57IDAAYJLHW7QDNTCWBTGROPRKZUVGVG7SPCCLRAVKFPLNVPUPKA7FMTBHHJLW
+#\\\|HD5ZZYERFKEFFP4N6VVB5MRUCB6NTXB4Z2ED3DIYDFW3NQBJAYX \ / AMOS7 \ YOURUM ::
+#\[7]EXZTKTOAVQHTYJBOH3EAECRDQ3NLQNRZNJUATHBHNGKI3G7ZF2BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

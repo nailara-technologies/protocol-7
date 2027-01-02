@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = mix-view.tick
+# descr = all open views draw the present moment
+
+<mix-view.timer>->cancel
+    if defined <mix-view.timer>
+    and <mix-view.timer>->is_active;
+delete <mix-view.timer>;
+
+my $open = <mix-view.open>;
+return if not keys $open->%*;
+
+my $record = <mix-view.record>;
+my $place  = <[mix-view.place]>;
+my $moment;
+$moment = {
+    'place' => $place,
+    'beat'  => <[mix-view.record.beat]>->( $record, $place )
+    }
+    if defined $record
+    and defined $place;
+
+foreach my $name ( sort keys $open->%* ) {
+    my $drawn = eval {
+        $code{"plugin.mix-view.$name.draw"}
+            ->( $open->{$name}, $record, $moment );
+        TRUE;
+    };
+    next if $drawn;
+
+    ## a view that fails must not take the others with it ##
+    my $error = $EVAL_ERROR =~ s{\s+\z}{}r;
+    <[base.logs]>->( 0, 'view %s closed : %s', $name, $error );
+    <[mix-view.close]>->($name);
+}
+
+## nothing moves : the next line wakes it ##
+return
+       if not keys $open->%*
+    or not defined $moment
+    or <mix-view.line>->{'held'};
+
+<mix-view.timer> = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| mix-view |, 'state' => <mix-view.rhythm> }
+        ),
+        'repeat'  => FALSE,
+        'handler' => qw| mix-view.tick |
+    }
+);
+
+return;
+
+#,,,.,,..,,,.,..,,.,,,,.,,,,.,...,,..,,.,,,,,,..,,...,...,,.,,.,,,..,,..,,,..,
+#7WLKJLNLMVV6EILI6FUGCXWC6ETBP6G763G5QOAD4YBFCZQIC7FCHNO23EG22USRR4G2VEGL2ZNAY
+#\\\|YXVQD74PAZ3BJSJXDBJCWSFS2S2IHZCXZ7MWGFFIJXBDHDE2CNQ \ / AMOS7 \ YOURUM ::
+#\[7]TK6XXKKPMKT4NZKF3JWOT3NJFFLWETZWTC2JSNACRZ652B4Q3GBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
