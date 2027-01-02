@@ -123,12 +123,39 @@ questions with an indicator, and tts already says that one waits.
    heard, key id in groups to compare with the other screen
 3. later \ not ours \ add. `not ours` is remembered for this key, so a stranger
    in a cafe network asks once at most
-4. `add` opens `host-edit` in a terminal with name and address filled in. there
-   the phrase is typed, and the steps of HOST-SETUP.md run
+4. `add` starts the steps of HOST-SETUP.md in `host-edit`. where the root has to
+   sign, the request goes to the sign agent
 
-- the click is no approval. an answer of the menu travels as a message, and who
-  may write to the menu could send one. only the signature of the root counts
-- the phrase is never typed into the menu, its input would go through the cube
+- a click is a message today. it travels through the cube, and who may write to
+  the menu could send one, so it starts the steps and approves nothing
+- it becomes an approval with the session between menu and agent of todo Y7O and
+  B2K : bound to the real user, carrying the request id and a checksum of what was
+  shown. until then the terminal of the agent is the place
+
+## the root signs in the agent
+
+[ Taeki ] like the sign agent of today. VAULT-AGENT-SIGNING.md, USER-ROOT-KEY.md
+'sign agent' and todo Y7O hold the parts : a process of the AMOS user, never a
+zenka, one approval on its own terminal, no general "sign this".
+
+- an operation of its own, `CERTIFY` : host name, public key of the host root, how
+  long it is valid. fields, never ready bytes
+- the agent builds the statement itself with the format of `trust.statement`, shows
+  it in words and signs exactly that : who, key id in groups, what it may certify,
+  until when, what changes against the statement before
+- the answer is the statement, `host-edit` verifies and installs it
+- the same terminal and the same keys as for a commit, but a clearly different
+  look, so nobody approves a host by habit
+- the key for source files stays unlocked while the agent runs. the root does not :
+  its phrase is asked for each certification and the key is wiped after it. a new
+  host is rare, the root is worth more than a commit
+- the phrase is typed into the agent only, not into the menu, and no longer into
+  `host-edit`. that one keeps its own way where no agent runs
+- asked again with other fields, it is another request : an approval belongs to
+  what was shown
+- missing in the agent : it has one key for its whole life, read from a file. the
+  root needs a second one for a moment, also derived from a seed phrase
+
 - strangers cannot flood it : one line for all that wait, the limits of the queue
   hold
 - texts of a stranger are data : name and address are checked and shortened, never
@@ -136,10 +163,10 @@ questions with an indicator, and tts already says that one waits.
 - several desktops may show the question. one answer takes it from all of them
 
 missing for it : `authorization` starts nowhere by itself, asking and taking back
-a question, remembering `not ours`, opening host-edit prefilled.
+a question, remembering `not ours`, starting host-edit prefilled, `CERTIFY`.
 
-#,,,,,,,.,..,,..,,,.,,,,.,,.,,..,,,,.,,,.,.,,,..,,...,...,,..,,,.,,,,,,.,,.,.,
-#NLROF3Q4CSFPFITN6AQZMLBP6QOCRLJDNN5KYAHN2SVYXFZOFMLXZB2SQK6D2JE4ME6BIKHUCFO5I
-#\\\|5DIYANOSPED3RK5R3Z2QSVZYTH5PRYWM57CQPGNE2PBMXPNMGSB \ / AMOS7 \ YOURUM ::
-#\[7]ILOPOS73W5YDSXBPF6CRJNT3F56PEJQEKXCCGB75I5ECOMBTDACI 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,,.,,,,,,...,,,,,,,.,,,.,.,.,,,.,..,,...,...,,.,,...,..,,,..,,.,,
+#6HH25JQ3SR4DMLMASXIZK6IH4JFTCB45QG3QV337YGMH372WEWPLG6URNANW3C433ULFDDJWMUPTU
+#\\\|23UKSBXJZQJR3RBUXQVHFM72Z6YMYJR6DYIPCY5IHZEETQY2RDY \ / AMOS7 \ YOURUM ::
+#\[7]E25ZQNXDSMXRZ76CL4YMDPMBASPT5YM4YVLJFWICRLIGKANVK2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
