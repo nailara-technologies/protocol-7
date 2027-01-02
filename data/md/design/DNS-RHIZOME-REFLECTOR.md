@@ -68,7 +68,7 @@ left out :
 - finding is not reaching. a host behind nat can call out and is not reached from
   outside. two of them need a third that both dial
 - whoever watches the nameserver sees which addresses share a place
-- the first meeting stays by hand, a group needs its secret from somewhere
+- the first step stays by hand : the signature, and the pin of the root
 
 ## steps
 
@@ -79,14 +79,36 @@ left out :
 4. leave and ask in `discover`, without blocking
 5. this host behind windows finds azurum without a link
 
+## who belongs to the group
+
+[ Taeki ] signed into the group once is the minimum, and enough to see each other
+in a local network and to open links there. most of it is built :
+
+- the root key of the AMOS user certifies a host root once [ `p7-keys
+  certify-host`, TRUST-CHAIN-STEP2.md ], each host pins that root by hand
+- `discover` sends the chain in every call and marks a host whose root is
+  certified by a pinned one. no secret is needed for that
+- missing : on the hosts looked at, no root is pinned and the chains have one
+  step, so hosts know each other by single pins
+- missing : `external` does not open a link because of such a mark. a signature
+  says who it is, the way in is still ssh or a listener
+
+the signature says WHO belongs to it. the place in the dns needs something only
+the group knows, and signatures are public. that is the second layer of the trust
+chain vision, the ring :
+
+- the secret is never given by hand. a host with a valid signature gets it over
+  its first link, or sealed to its key when it is certified
+- first version : one secret per epoch, new when a host leaves. the structure of
+  mls later, as decided there
+
 ## open
 
-- where the group secret comes from : given over an existing link, or derived from
-  the root key of the AMOS user. the second needs no giving, but every host would
-  need something of that root
+- may a host open a link by itself to one that is certified, or does it ask the
+  first time
 
-#,,..,...,.,,,.,.,,..,..,,.,,,,.,,,..,,..,.,.,..,,...,..,,...,,,,,.,,,,.,,,,,,
-#JQXKNPGQC5VE4AYPAYAE5FNDY4EPNCJAK2QHHYXBCN3L723DEVCVGQZUIYNUH4DEWAWPW3GLGYCGQ
-#\\\|UNUOOBJ3SEBTI7WY52ON3SPR3P4WTD72WLWJHLLRV2JGNZCQHH2 \ / AMOS7 \ YOURUM ::
-#\[7]2BNKUAMSI5NOWPTZWE26JRSEPEXETW3QJF6JKUZ7N2GPHYXNXEBY 7  DATA SIGNATURE ::
+#,,,,,...,...,.,.,,.,,...,..,,,..,,,,,,,,,..,,..,,...,...,,..,,,,,,..,,..,,.,,
+#HRM7JBRMCWQKECH24OHQXLR2PIXQGCIXBFJPPTAKKID6G3AQYI4F6AXLUIZYC2WCYLBKR4XX44HXU
+#\\\|ZMAOZJ6YA6JQUOZ7WCKVM5A4765HVYKGJ5ORBCDQJNVTOVB7ECW \ / AMOS7 \ YOURUM ::
+#\[7]2PUPNS4EP6EPBSY2AWXTXTS5ZTEQXLP2I4RPZ2NV3FSFVMSXZ2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
