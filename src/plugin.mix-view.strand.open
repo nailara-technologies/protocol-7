@@ -6,11 +6,19 @@
 
 ## a display of the configuration, or the one the X-11 zenka names. that ##
 ## answer comes later, the window opens with it                          ##
-my $look  = shift // <mix-view.cfg.strand.look> // qw| bar |;
+my ( $wish, @places ) = @ARG;
+my $look  = $wish // <mix-view.cfg.strand.look> // qw| bar |;
 my $looks = <[plugin.mix-view.strand.looks]>;
 return ( undef, "no such look : $look" ) if not exists $looks->{$look};
 
 my $state = { 'keep' => {}, 'strips' => $looks->{$look} };
+my $at    = 0;
+foreach my $strip ( $state->{'strips'}->@* ) {
+    my $now = @places ? $places[ $at++ % @places ] : $strip->{'now'};
+    $strip->{'shape'} = <[plugin.mix-view.strand.shape]>->(
+        $now, <mix-view.cfg.strand.cells> // 97
+    );
+}
 my $known = <mix-view.cfg.strand.display> // '';
 if ( length $known ) {
     my $error = <[plugin.mix-view.strand.window]>->( $state, $known );
@@ -27,8 +35,8 @@ if ( length $known ) {
 );
 return $state;
 
-#,,..,..,,.,.,...,,,,,.,.,,,.,,,,,...,.,.,.,,,..,,...,...,,,.,..,,...,..,,,,.,
-#GS577SOQYJYDMLCHQITP6BM6XLOJFRBR3KFIXW2YR6ELJMCO4C2CJMW3BBIG4TUM65UAXCTHQN34Q
-#\\\|3IDMZKNNOOTTWJRB7S4UV5KQWDWBR2XWBIEDCQA3JNAYS2SCU7R \ / AMOS7 \ YOURUM ::
-#\[7]IILOVYIFTVSWRZ55SGRVSEP37RKJL5R5FAUA6J4DDLNVAZMLEYBA 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,,,,,,,,,.,,,.,.,.,,,,,.,,.,,,,.,..,,...,...,...,.,,,..,,,..,,,.,
+#IPX2JL7V6OICVNS7DPELK5OAMH462WGEXBM4SLLII4L5NSRFPT2QE3EBS7T5GMNP5SZLJ7LXMX356
+#\\\|S5CVOIJCMADBSJJ64EDLNL2MG7CQLWLLRWXZ7NRV6WTLHYCIZNQ \ / AMOS7 \ YOURUM ::
+#\[7]BNZ2I5FZ7FSO5D7H4JLGORMPCCSUJZCZMFHXPXBJDBO2KXP5IMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

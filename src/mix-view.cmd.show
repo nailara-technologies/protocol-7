@@ -2,9 +2,10 @@
 
 # name  = mix-view.cmd.show
 # descr = list the views, open one, or close it with off
-# param = [view] [look|off]
+# param = [view] [look|off] [place[,place]]
+# note  = place : where the present stands, 0 left to 100 right
 
-my ( $name, $wish, $extra ) = split ' ', $call->{'args'} // '';
+my ( $name, $wish, $places, $extra ) = split ' ', $call->{'args'} // '';
 my @known = sort map {m|\Aplugin\.mix-view\.([\w\-]+)\.draw\z|} keys %code;
 my $open  = <mix-view.open>;
 
@@ -23,8 +24,13 @@ if ( not defined $name ) {
     return { 'mode' => qw| size |, 'data' => $text };
 }
 
-return { 'mode' => qw| false |, 'data' => 'expected [view] [look|off]' }
-    if defined $extra;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected [view] [look|off] [place[,place]]'
+    }
+    if defined $extra
+    or defined $places and ( $wish eq qw| off |
+    or $places !~ m{\A(?:\d\d?|100)(?:,(?:\d\d?|100))?\z} );
 return {
     'mode' => qw| false |,
     'data' => sprintf 'no such view, there is : %s',
@@ -52,7 +58,9 @@ return {
     and not grep { $ARG eq $wish } @looks;
 <[mix-view.close]>->($name) if exists $open->{$name};
 
-my ( $state, $error ) = $code{"plugin.mix-view.$name.open"}->($wish);
+my ( $state, $error )
+    = $code{"plugin.mix-view.$name.open"}
+    ->( $wish, split m|,|, $places // '' );
 return { 'mode' => qw| false |, 'data' => $error // 'it did not open' }
     if not defined $state;
 $open->{$name} = $state;
@@ -60,8 +68,8 @@ $open->{$name} = $state;
 
 return { 'mode' => qw| true |, 'data' => "$name is open" };
 
-#,,..,,,.,.,.,.,,,,,,,,,.,,,,,,..,,,,,..,,,,.,..,,...,...,.,.,,,.,.,.,...,.,,,
-#B4I575UORYVQGBPJTHMXHUMFYAWCZYGAWBIIO7XMPFOLJGIJY75O22SJFX4PFQ4RABE2XO27KITN6
-#\\\|DXFOTGNOH75APFTCD35DZKKJMFW3J4GJCV5DEW3XTME6O42VQU5 \ / AMOS7 \ YOURUM ::
-#\[7]UNA74CPI3XZKD3HPYIZO5CQS3IZ5G3QCQBRDMZ3LS6CQXB4P4CCA 7  DATA SIGNATURE ::
+#,,..,...,..,,,..,.,.,,,,,..,,.,,,.,.,,,,,...,..,,...,...,,.,,,.,,,,.,.,,,.,,,
+#B4IREPK2XNYLWO4MGEORJ66SQ2HTCRJCDV3TAPECWYFI2RUHQ2J62RDNLDOF776CRENHVLGWREASO
+#\\\|FTLY4ENGRVKGHTFUB7NBZ3W2M4WS24OHBZPT3DQXXFH2LS73TE6 \ / AMOS7 \ YOURUM ::
+#\[7]XAPLJPMX75JH77LJIRFY2PVNOZ5XU2HJIKCZB63GX7YEKF4NFCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

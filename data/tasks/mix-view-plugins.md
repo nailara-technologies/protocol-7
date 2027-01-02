@@ -73,6 +73,12 @@
 - a live source has no future [ Taeki ] : its present stands at the right edge,
   the whole width is past. the place of the present becomes a value of the
   source, and the front of the cylinder turns there with it
+- the place of the present is free, each has its reason [ Taeki ] : left the
+  sound ends in it, expectation. middle the moment in balance. right memory.
+  70 % : only the immediate future, tuned to the speed of recognition and the
+  moment of arrival, 3.2 s or 8 beats at 151 bpm. the front of the cylinder
+  turns to the present, so there the stripes are widest. two rims may have two
+  places : 0 above and 100 below lets the sound run around the screen once
 - judge a view from the corner of the eye too [ Taeki ] : it is seen that way
   most of the time. two movements of the same sound at two speeds, the line
   with every kick and the text over eight beats and more, work there together
@@ -84,8 +90,8 @@
 - measured : the bass is at its full level more than half of the time in
   twelve mixes. for more movement there : against its own recent mean
 
-#,,,.,.,,,.,.,...,.,.,,,.,...,,.,,...,,..,,.,,..,,...,...,,,,,...,.,.,,.,,,,,,
-#PFVTJ6X2GOAS6OLJQCQW2EAK5YM52CH7ZUIVADLVEOH6US6JBSUWBKANVDB72KWDBPFQRDU5N7MSG
-#\\\|OUW6ZNFV7CX5RM3TBASI67D54KKFRTU2U6U52BN7V5VXJYA62EG \ / AMOS7 \ YOURUM ::
-#\[7]INWLZ67PWI5FZIOYSJ3W4IUCFFPTOSN3D23AHQVQKNAQHS3GQCCA 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,,,,,...,,.,,,,.,...,.,,,,.,,...,..,,...,...,...,...,,,,,.,.,.,,,
+#LRNSYPDRARUWZCUZRAY7ZIZ4H5SG5Q6FYUXWPZZ2ESE3VIMUKO2VO2Y5IX63X25W23Z4TFRFI5IWU
+#\\\|UKNBXUPBMV6HHBV4B32EX34LVLUD5KGFPQHGJM3MXQIFFAWQI33 \ / AMOS7 \ YOURUM ::
+#\[7]43L5V3TWOTSVDYQ4RBI7ZKVTRZGLYV5ZQCTYNZCMMC6R4PDA2KCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

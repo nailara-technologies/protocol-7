@@ -4,40 +4,40 @@
 # descr = paint the cells as if they lay around an upright cylinder
 # param = \%state, \%strip, $cairo
 
-## equal steps of angle : wide in the middle, narrow to the sides. the ends ##
-## fade into the desktop. only the present is nearly opaque                 ##
+## the ends fade into the desktop, only the present is nearly opaque ##
 
 my ( $state, $strip, $cairo ) = @ARG;
-my $cells = $state->{'cells'} // [];
+my $cells = $strip->{'cells'} // [];
 
 $cairo->set_operator(qw| source |);
 $cairo->set_source_rgba( 0, 0, 0, 0 );
 $cairo->paint;
 return if not $cells->@*;
 
-my $reach = 72 / 57.29578;
-my $count = scalar $cells->@*;
-my $body  = $strip->{'body'};              ## how opaque it is ##
-my $alive = $cells->[ $count / 2 ]->[3];
+my $shape = $strip->{'shape'};
+my ( $count, $now ) = $shape->@{qw| count now |};
+my $body  = $strip->{'body'};       ## how opaque it is ##
+my $alive = $cells->[$now]->[3];
 my @flash = ( 23, 20, 255 );
-my $place = sub {
-    my $angle = $reach * ( 2 * $ARG[0] / $count - 1 );
-    return
-        int(
-        0.5 + $strip->{'pixels'} / 2 * ( 1 + sin($angle) / sin($reach) ) );
-};
+my $side  = cos( 72 / 57.29578 );
 
 my $from = 0;
 foreach my $nr ( 0 .. $count - 1 ) {
-    my $to     = $place->( $nr + 1 );
-    my $facing = cos( $reach * ( ( 2 * $nr + 1 ) / $count - 1 ) );
-    my $fade   = ( $facing - cos $reach ) / ( 1 - cos $reach );
+    my $to = int( 0.5 + $strip->{'pixels'} * $shape->{'edges'}[ $nr + 1 ] );
+    my $facing = $shape->{'facing'}[$nr];
+    my $fade   = ( $facing - $side ) / ( 1 - $side );
+    $fade = 0 if $fade < 0;
     my ( $red, $green, $blue, $glow ) = $cells->[$nr]->@*;
+
+    ## an end near the front is soft too, but the present stays ##
+    my $end  = ( $nr < $count - 1 - $nr ? $nr : $count - 1 - $nr ) + 0.5;
+    my $soft = $end / 5;
+    $soft = $glow if $soft < $glow;
+    $fade *= $soft**2 if $soft < 1;
 
     ## on a thin line the light of the present runs out to both sides ##
     if ( defined $strip->{'run'} ) {
-        my $more = 0.7 * $alive
-            * 2**( -abs( $nr - int( $count / 2 ) ) / $strip->{'run'} );
+        my $more = 0.7 * $alive * 2**( -abs( $nr - $now ) / $strip->{'run'} );
         if ( $more > $glow ) {
             ( $red, $green, $blue )
                 = map { $ARG->[0] + $more * ( $ARG->[1] - $ARG->[0] ) }
@@ -57,8 +57,8 @@ foreach my $nr ( 0 .. $count - 1 ) {
 
 return;
 
-#,,,,,,..,,,,,,,,,...,,..,,.,,,.,,,.,,.,,,..,,..,,...,...,...,..,,,.,,,..,...,
-#6KGJGHNSGKJWYMJGLG6ROKENXBUWCB3QTRFJPBKEVIQTF75JSLWNUGY26HDH3UDEH43A3DVR3WNG2
-#\\\|CCFQT3QPE6IZEJ4TTDKG7FU5JA6ID2HWULU5NNCPWLRKC3WL2SC \ / AMOS7 \ YOURUM ::
-#\[7]E4CL2VKWMDT4NMBWJBJO2IEWENLIAELJCR2C2W4RXLU3VGU5BCDQ 7  DATA SIGNATURE ::
+#,,,.,,..,,..,.,.,.,.,,..,..,,,.,,.,.,,,.,...,..,,...,...,.,.,,,,,,,,,.,.,..,,
+#7QKHFMWZDSJRKV7BPYHJLQ4ASVXMWPA742FUCLD2HE42Y2L4UDEJAIQ4MQQFWEYVOUZJ7MUYW7Z6E
+#\\\|BBP5GWO2TAH3OEHI32FFJJ2VQQ5MWR4PISUHZQGN24GV5Y3RYVY \ / AMOS7 \ YOURUM ::
+#\[7]G4PU76DABFNGVSVYN6CULLHFH5TV2XQXQU2AHUOZEKFSK2TZNKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

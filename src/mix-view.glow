@@ -2,21 +2,21 @@
 
 # name  = mix-view.glow
 # descr = the light of a mix around now, finished colours for a view
-# param = $record, \%moment, $count, \@ground, \%keep -> \@cells
+# param = $record, \%moment, $count, \@ground, \%keep, [$now] -> \@cells
 # note  = a cell is half a beat : [ red green blue glow ], the present is
-#         at $count / 2. \%keep belongs to the view, unchanged cells stay
+#         at cell $now, in the middle without it. \%keep belongs to the view, unchanged cells stay
 
 ## the present collects light : with the kick it flares and the stripes  ##
 ## beside it duck, then it lets go and they return. the sum of the light ##
 ## stays about the same. every view takes its light from here            ##
 
-my ( $record, $moment, $count, $ground, $keep ) = @ARG;
+my ( $record, $moment, $count, $ground, $keep, $now ) = @ARG;
 my @present = ( 23, 20, 255 );
-my $now     = int( $count / 2 );
-my $cell    = int( $moment->{'beat'} * 2 );
+$now //= int( $count / 2 );
+my $cell = int( $moment->{'beat'} * 2 );
 
 ## the cells stay as they are for half a beat, only the light changes ##
-my $key = join ' ', $cell, $count, $record;
+my $key = join ' ', $cell, $count, $now, $record;
 if ( ( $keep->{'key'} // '' ) ne $key ) {
     $keep->{'key'}   = $key;
     $keep->{'cells'} = <[mix-view.record.colors]>->(
@@ -68,8 +68,8 @@ foreach my $nr ( 0 .. $count - 1 ) {
 }
 return \@shown;
 
-#,,.,,.,.,,,,,.,.,,,.,...,,..,..,,...,...,,,,,..,,...,...,,,.,...,.,,,,.,,.,,,
-#CSCOGB24Z3KC2PIFYKQ52OFLYWM7XTDY2DUWU27URJDU4NCOV7SWVOMELTGNM45HHZKVOVY5Q5PR2
-#\\\|ZFCJL6ER2HUWZDV5DIJGABSBZJMOOPZUBCPWXSQLX6QF2VBLRVR \ / AMOS7 \ YOURUM ::
-#\[7]FKGMPBVYMGJOZ5T2FRODHEC2GVOFIWAS4Z7G7ENG25XSMLDHLACA 7  DATA SIGNATURE ::
+#,,..,,..,...,.,,,...,,,.,,,,,,..,,.,,,,,,,,.,..,,...,...,..,,,,.,.,.,,.,,,,,,
+#O6WGVKRR3KN4NOSUBF7QV6U4AB5FUVNTNUP2UUYECQMZ4MJX2SKAXLWSIERR5NPAXBNMAY2YEVS2K
+#\\\|KJDFVTZ5OSCEYERCICD4S7PNK2XPVAMSTPCOFYRCPPSRCG5HZ5W \ / AMOS7 \ YOURUM ::
+#\[7]UDDQXBBTYSSXW3DS5PC7CGS74KTAC5YP7U2H3M2OI6FO3YMMJKCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

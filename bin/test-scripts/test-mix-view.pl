@@ -341,6 +341,28 @@ ok( good( 'show', 'strand rims' )
         && $data{'mix-view'}{'open'}{'strand'}{'strips'}->@* == 1,
     '.. two looks, changed while it is open'
 );
+
+foreach my $at ( 0, 50, 70, 100 ) {
+    my $shape = $code{'plugin.mix-view.strand.shape'}->( $at, 97 );
+    my ( $now, $edges ) = $shape->@{qw| now edges |};
+    my $middle = 50 * ( $edges->[$now] + $edges->[ $now + 1 ] );
+    ok( abs( $middle - $at ) < 2.1
+            && $shape->{'edges'}->@* == $shape->{'count'} + 1
+            && !(
+            grep { $edges->[$ARG] >= $edges->[ $ARG + 1 ] }
+            0 .. $shape->{'count'} - 1
+            ),
+        ".. the present at $at : " . sprintf '%.1f',
+        $middle
+    );
+}
+ok( good( 'show', 'strand rims 0,100' ) && join( ' ',
+        map { $ARG->{'shape'}{'now'} }
+            $data{'mix-view'}{'open'}{'strand'}{'strips'}->@* ) eq '0 48',
+    '.. two lines, two places'
+);
+ok( !good( 'show', 'strand bar 101' ) && !good( 'show', 'strand off 5' ),
+    '.. no such place' );
 ok( !good( 'show', 'strand round' ) && !good( 'show', 'text bar' ),
     '.. no such look' );
 good( 'show', 'strand off' );
@@ -361,8 +383,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,.,.,,,,.,,..,,.,,,.,.,..,,,..,.,,,.,.,..,,...,.,.,...,,,.,..,,.,.,,,.,
-#MYGZPRAPEFOYID3DKAZOIPG6BA7FWH6ETSG6IFVCMVI4422H7YODIZVIJ33N6JMYRACOVFUHVFZIW
-#\\\|GMHPDOK7L5WPNAO7QLI4XJXODL4E23NXOUQWZ3DEQJS6IJFWQPB \ / AMOS7 \ YOURUM ::
-#\[7]WTK25URGLK3NVZAHYHG6LFCXRBRWAVRTRYWJFO52XNZWMYDRLIAA 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,,,,.,,,...,.,,,,..,..,,,,.,.,,,..,,...,...,..,,..,,,,.,...,.,,,
+#L2M65EQ3FDL5CE63HEK6BZL7XL4OBM3V6P5TETQLZFJAL4Q3YBKXNLQ6LN5KSVM2BSKQWCRM2P4EW
+#\\\|YPAHONJYR5B7QWEYZBMP4LRHFO3MF6ZXUNDKEC3Y5UJV4YVIQCK \ / AMOS7 \ YOURUM ::
+#\[7]YVFG355LN57RQ3NTZ74KZAMGZIZLI3PTGPVVRXWUBXCKWNKFG6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

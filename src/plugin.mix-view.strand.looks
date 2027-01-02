@@ -23,14 +23,18 @@ return {
         {   'place'  => $cfg->{'place'}  // 0,
             'width'  => $cfg->{'width'}  // 62,
             'height' => $cfg->{'height'} // 14,
-            'body'   => $cfg->{'body'}   // 0.6
+            'body'   => $cfg->{'body'}   // 0.6,
+            'now'    => $cfg->{'now'}    // 50
         }
     ],
-    'rims' => [ map { { 'place' => $ARG, $rim->%* } } 0, 100 ]
+    'rims' => [
+        map { { 'place' => $ARG, 'now' => $cfg->{'now'} // 50, $rim->%* } } 0,
+        100
+    ]
 };
 
-#,,.,,.,.,,..,,.,,,.,,.,,,,,.,,,.,...,,..,..,,..,,...,...,..,,..,,,,.,,,.,.,.,
-#FK5NNMULLBPENES4LCI2N67C7G4RHYJ5BLKKMTC26AOJ5T3VIPKVNPQEI54FHKLA3DIFVY6PVNXHA
-#\\\|BXTFRBIVNTUX3ZUSZQI2ECMCJ3KCZZ7ME7WPKIF27XODQZNUN7O \ / AMOS7 \ YOURUM ::
-#\[7]PATNZG246TGWEW75LFDYRJ7272WFDQD3MEXMLAOT55BX4XNJGUCI 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,...,,,,,,,.,,..,.,.,..,,.,.,,,,,..,,...,,..,,,.,.,,,.,,,..,,...,
+#2EKHTGOID3MW2OVLXCWYUG2SV3IMVHVILS7PVNRDUG3A2BN3OGGVIRX3DSYIGKO4WV76X3RDMSLI2
+#\\\|MQDEG3HNJDWWHS6YVU4SAND3HD2ETGHWHH3MQQ5BRV77X4VKRPI \ / AMOS7 \ YOURUM ::
+#\[7]YN54PTLQMNVGABPKO2SPNBHEZIVFM5UACOGN2TKV3HG2XDVMWEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

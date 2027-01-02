@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.shape
+# descr = where the cells of a strip stand, the present at its front
+# param = $percent, $cells -> { count now edges facing }
+
+## equal steps of angle around a cylinder. its front is where the present ##
+## stands, so there the cells are widest : 50 is the middle, 0 shows only ##
+## what comes, 100 only what was. the longer side reaches 72 degrees      ##
+
+my ( $percent, $cells ) = @ARG;
+my $degree = 1 / 57.29578;
+my $part   = $percent / 100;
+my $longer = $part > 0.5 ? $part : 1 - $part;
+my $step   = 144 * $degree / $cells;
+
+my ( $before, $after ) = map {
+    my $sine  = sin( 72 * $degree ) * $ARG / $longer;
+    my $angle = atan2 $sine, sqrt( 1 - $sine**2 );
+    my $whole = int( $angle / $step );
+    $whole;
+} $part, 1 - $part;
+
+my $count = $before + 1 + $after;
+my $angle = sub { ( shift() - $before - 0.5 ) * $step };
+my ( $first, $last ) = ( sin $angle->(0), sin $angle->($count) );
+
+return {
+    'count' => $count,
+    'now'   => $before,
+    'edges' => [
+        map { ( sin( $angle->($ARG) ) - $first ) / ( $last - $first ) }
+            0 .. $count
+    ],
+    'facing' => [ map { cos $angle->( $ARG + 0.5 ) } 0 .. $count - 1 ]
+};
+
+#,,,,,.,.,,,,,...,,..,.,.,,,.,,,.,,,.,,,,,,.,,..,,...,...,,,.,.,.,,..,.,.,,,,,
+#DQLZS4Z4HMR5TVGMIFUPM6FOJHPLXRHF5SSPG72NZ5TEWM2GZ5FGLEZGOGZ6NDMEBDB44EHSMP7XY
+#\\\|VFK3NOYU5KJYMRYUVRMDLUXW3AREZZBPD44NZRJ6QA7KVWZZP4B \ / AMOS7 \ YOURUM ::
+#\[7]X7ZNPEZCX2VHSTIF3G4FVCA4INDOTVQNXRTGB7NHKFIYGIIXP2BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
