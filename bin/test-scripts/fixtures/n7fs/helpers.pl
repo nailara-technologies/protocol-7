@@ -56,7 +56,13 @@ sub sandbox {
     ## remembers it : later ones run under a sandbox HOME               ##
     state $inline = ( $ENV{'HOME'} // '' ) . qw| /.7/inline-code |;
     my $base = tempdir( qw| n7fs-test-XXXXXXXX |, TMPDIR => 1, CLEANUP => 1 );
-    my %box  = ( qw| base | => $base );
+    ## a run that is stopped cleans up too : perl skips that on a signal, ##
+    ## ten stopped runs had left 41 GB behind [ 2026-12-23 ]              ##
+    foreach my $signal (qw| INT TERM HUP |) {
+        $SIG{$signal} = sub { exit 1 }
+            if ( $SIG{$signal} // qw| DEFAULT | ) eq qw| DEFAULT |;
+    }
+    my %box = ( qw| base | => $base );
     foreach my $sub (qw| root host home src |) {
         mkdir "$base/$sub", 0700 or die "mkdir $base/$sub : $OS_ERROR";
         $box{$sub} = "$base/$sub";
@@ -183,8 +189,8 @@ sub holder_blobs {
 
 1;
 
-#,,.,,,.,,..,,..,,,,.,,.,,,,.,,..,..,,...,...,..,,...,...,...,,.,,.,.,,,,,..,,
-#C3ZKFV2PRJOF3MH2LZXZNK2HFU2SKATZ53UZTFAV2BSNMMDFQZSPXXN53MXTL2UY46SEX3TFIATDM
-#\\\|6JFNIXZ7SOOV3OFKK3FZZM2XHX2A3GRVPEXX4SLQY2GE3UQI4A6 \ / AMOS7 \ YOURUM ::
-#\[7]CYPLPDDNM5GG7SWXIJ3OIPKMX5LHCUSML2EK65H32OYAE46STWCY 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,.,.,.,,,,,.,..,,...,.,,,,,.,..,,..,,...,...,...,,.,,.,,,,.,,.,,,
+#62TIX6QUW2B267GIDUMCL2SLQHBYCYHOQ5L3RKOVW5R3XFUQ33F7BZLJ47QTIB5TVWPQ5KAFRWSRC
+#\\\|N2T36656XXADPIWPHZIAFHAXUNFCZPRY6PQIKHZJ6GBMNH4L3TN \ / AMOS7 \ YOURUM ::
+#\[7]4YAA4S4I2MUNDOHLM7HPNZQ7NNF22NAOIEIKNILVLO34E24XAYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
