@@ -51,8 +51,26 @@
 ## decided
 - the present stands in the middle and glows in a deep blue
 
-#,,,,,,.,,,.,,..,,...,,,,,,,,,,,.,..,,.,,,,,,,..,,...,...,,,,,,,.,..,,...,.,,,
-#FFXIRVQIN65YRTSYG3SAAMBSW7HUCZRXBCAJZZXFYUDZYLQRXDHJOYS4IRZVFOJPTNAUSGJEFLQN2
-#\\\|LVEUBZR73TVWDYS2ZCHJJHNFUHKYQPZ7KFPXB2LBKGU5DQWC5UF \ / AMOS7 \ YOURUM ::
-#\[7]N4Y2LRODUCC4VRQW7KQJS2323WR4D3Y4YHMXVRWEEDKQUQPQFMAY 7  DATA SIGNATURE ::
+## what the views taught us [ 2027-01-02 ]
+
+- the present collects light [ Taeki : "it feels like it is collecting light
+  for processing by the sound" ]. wanted, keep it in every view. it comes from
+  two movements against each other : with the kick the present flares and the
+  stripes beside it duck, then it lets go and they return. the sum of the
+  light stays about the same, so it seems to travel in and out
+- judge a view from the corner of the eye too [ Taeki ] : it is seen that way
+  most of the time. two movements of the same sound at two speeds, the line
+  with every kick and the text over eight beats and more, work there together
+- the compressor holds the present up in quiet parts, its floor [ 8 % ] lets
+  it nearly vanish in silence : the two do not fight
+- text : the sound turns the hue, lightness stays. layers of signal and
+  gradient add up, only the sum is limited [ hue 60, chroma 0.15, light 0.04 ]
+- a colour that carries a state takes no part in the sound
+- measured : the bass is at its full level more than half of the time in
+  twelve mixes. for more movement there : against its own recent mean
+
+#,,,,,..,,.,.,,,,,.,,,,.,,...,.,.,.,,,.,.,,..,..,,...,...,.,,,,.,,,..,,,,,.,,,
+#6EQ5FVMWGGPWBYSHTWLSYAB4L5J2XJQ75MFP34NEGWIV32MIOOUVXVKEJJGHLHWJV2D5NHMFAFQXW
+#\\\|LUUCKH62RCR46WBYASAXJCNPBGXH4P2AHED26V43N5NUP2QQP4H \ / AMOS7 \ YOURUM ::
+#\[7]VI7OWZWBX7CUMHBDBDLPGNTXMZLIU5J4MES6YKMJVBLQRGPVSKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
