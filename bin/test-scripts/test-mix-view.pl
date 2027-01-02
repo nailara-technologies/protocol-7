@@ -367,6 +367,30 @@ ok( !good( 'show', 'strand round' ) && !good( 'show', 'text bar' ),
     '.. no such look' );
 good( 'show', 'strand off' );
 
+## stargate : a round of 12 beats, the 13th is the first of the next ##
+{
+    my $round = $code{'plugin.mix-view.stargate.round'};
+    my ( $struck, $falls, $near, $blocked ) = map { $round->($ARG) } 24,
+        35.01, 35.99, 38;
+    ok( $struck->{'mirrors'}[0] == 1 && !defined $struck->{'drop'},
+        'stargate : the first beat strikes the first mirror'
+    );
+    ok( $falls->{'drop'} < 0.05
+            && $near->{'drop'} > 0.99
+            && $falls->{'speed'} > 10 * $near->{'speed'},
+        'stargate : the drop falls in the last beat and is braked'
+    );
+    ok( !$struck->{'rings'}->@* && scalar $blocked->{'rings'}->@*,
+        'stargate : blocked, the beam comes back a beat later'
+    );
+    ok( !$round->(3)->{'rings'}->@*,
+        'stargate : nothing comes back before a drop has fallen' );
+    ok( defined $round->( 12.5, 13 )->{'drop'}
+            && !defined $round->( 12.5, 12 )->{'drop'},
+        'stargate : a round of 13 to compare'
+    );
+}
+
 $data{'mix-view'}{'cfg'}{'open'} = 'text other';
 $code{'mix-view.open_configured'}->();
 ok( exists $data{'mix-view'}{'open'}{'text'} && $logs[-1] =~ m|no such view|,
@@ -383,8 +407,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,,,,..,,,,,,.,,,...,.,,,,..,..,,,,.,.,,,..,,...,...,..,,..,,,,.,...,.,,,
-#L2M65EQ3FDL5CE63HEK6BZL7XL4OBM3V6P5TETQLZFJAL4Q3YBKXNLQ6LN5KSVM2BSKQWCRM2P4EW
-#\\\|YPAHONJYR5B7QWEYZBMP4LRHFO3MF6ZXUNDKEC3Y5UJV4YVIQCK \ / AMOS7 \ YOURUM ::
-#\[7]YVFG355LN57RQ3NTZ74KZAMGZIZLI3PTGPVVRXWUBXCKWNKFG6DY 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,.,.,.,.,,,,,.,,,.,.,..,,.,,,,,.,..,,...,...,...,.,.,,,,,,,,,,..,
+#IXNNNRQBKIH6URY7AO6AYUPF7KNV4M6L2GHY7LEITBBIG7BJZO4ZHVGSIVM7U5TRLEY7DEZQIKX5E
+#\\\|LAYC7PXI7AL4M7MXC5GD3UUQE6SCLM3KLGLOOVRIX4QUIPYC62Q \ / AMOS7 \ YOURUM ::
+#\[7]TURATULDIMUSLPFJRVIDWDUTYQAFZZQHVA6J2RKOUWRRSQJE5EBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

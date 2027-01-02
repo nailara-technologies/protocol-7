@@ -4,39 +4,25 @@
 # descr = a translucent strip on the desktop, clicks go through
 # param = [look] -> \%state | undef, $error
 
-## a display of the configuration, or the one the X-11 zenka names. that ##
-## answer comes later, the window opens with it                          ##
 my ( $wish, @places ) = @ARG;
 my $look  = $wish // <mix-view.cfg.strand.look> // qw| bar |;
 my $looks = <[plugin.mix-view.strand.looks]>;
 return ( undef, "no such look : $look" ) if not exists $looks->{$look};
 
-my $state = { 'keep' => {}, 'strips' => $looks->{$look} };
-my $at    = 0;
+my $state
+    = { 'view' => qw| strand |, 'keep' => {}, 'strips' => $looks->{$look} };
+my $at = 0;
 foreach my $strip ( $state->{'strips'}->@* ) {
     my $now = @places ? $places[ $at++ % @places ] : $strip->{'now'};
     $strip->{'shape'} = <[plugin.mix-view.strand.shape]>->(
         $now, <mix-view.cfg.strand.cells> // 97
     );
 }
-my $known = <mix-view.cfg.strand.display> // '';
-if ( length $known ) {
-    my $error = <[plugin.mix-view.strand.window]>->( $state, $known );
-    return defined $error ? ( undef, $error ) : $state;
-}
+my $error = <[plugin.mix-view.strand.display]>->($state);
+return defined $error ? ( undef, $error ) : $state;
 
-<[protocol-7.route-send]>->(
-    {   'command' => qw| X-11.get_display |,
-        'reply'   => {
-            'handler' => qw| plugin.mix-view.strand.found |,
-            'params'  => { 'state' => $state }
-        }
-    }
-);
-return $state;
-
-#,,.,,.,,,..,,,,,,,,,,.,,,.,.,.,,,,,.,,.,,,,.,..,,...,...,...,.,,,..,,,..,,,.,
-#IPX2JL7V6OICVNS7DPELK5OAMH462WGEXBM4SLLII4L5NSRFPT2QE3EBS7T5GMNP5SZLJ7LXMX356
-#\\\|S5CVOIJCMADBSJJ64EDLNL2MG7CQLWLLRWXZ7NRV6WTLHYCIZNQ \ / AMOS7 \ YOURUM ::
-#\[7]BNZ2I5FZ7FSO5D7H4JLGORMPCCSUJZCZMFHXPXBJDBO2KXP5IMBI 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,,,.,...,.,.,,.,,,.,,.,.,,,.,,,.,..,,...,...,,.,,,,.,.,.,,,.,,.,,
+#CTJXCLM4RQCRCZHYF2U3SW3V6LBGOQ5RJJH5562JRU2FYL4KHYL2IXMOFSLDIC2TFTEPM54XU3XU2
+#\\\|DRCSS6WGJKS37UASRWEKYYKS4X5GKSHNS5K7J5BT627Z6RHCPMD \ / AMOS7 \ YOURUM ::
+#\[7]UXMVUFJZPBZDNOX746LJGAIK54HGEGXXOAZ7SLT3JZKQVVWPOUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

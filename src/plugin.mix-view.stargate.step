@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = plugin.mix-view.stargate.step
+# descr = one picture of the ring, and the timer of the next
+# param = \%state
+
+my $state = shift;
+return if not defined $state->{'window'};
+
+$state->{'soon'} = 1;
+$ARG->{'canvas'}->queue_draw foreach $state->{'strips'}->@*;
+<[plugin.mix-view.strand.pump]>->($state);
+
+## held or over : the last picture stays ##
+return if not defined $state->{'record'} or <mix-view.line>->{'held'};
+$state->{'step'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type' => qw| mix-view-stargate |,
+                'state' => $state->{'steps'} //= {}
+            }
+        ),
+        'repeat'  => FALSE,
+        'handler' => qw| plugin.mix-view.stargate.stepped |,
+        'data'    => $state
+    }
+);
+
+return;
+
+#,,.,,.,.,,.,,...,,..,.,.,,..,...,,,.,,.,,.,,,..,,...,...,.,.,,,,,,.,,.,.,.,.,
+#R6PV4GSZ6KKYSCHV64B5UFJWKXDJT3Y4DMODQ5PATKDCP6T5NL4M2SVDNJCQ3K2ZTMT5RW47BKASU
+#\\\|3TOA734AVUQDX7QV2F3GXECWVPQB3UUTF5A4WRYLJSLWLC477KI \ / AMOS7 \ YOURUM ::
+#\[7]NYSX2MO5LT56EA5J7GDT2ZWJM7AGLUDDTP2PFX2VMBWEK6KS4CDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

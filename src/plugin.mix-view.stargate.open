@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = plugin.mix-view.stargate.open
+# descr = the mix as a ring on the desktop, clicks go through
+# param = [look], [now] -> \%state | undef, $error
+
+## all of time on one ring : the present at 12, what comes on the right,  ##
+## minus and plus infinity in one point at 6. it flows counter-clockwise. ##
+## design : data/tasks/mix-view-plugins.md, [ the gate ]                  ##
+
+my $cfg   = <mix-view.cfg.stargate> // {};
+my $size  = $cfg->{'size'}          // 260;
+my $state = {
+    'view'   => qw| stargate |,
+    'paint'  => qw| plugin.mix-view.stargate.paint |,
+    'keep'   => {},
+    'strips' => [
+        {   'pixels' => $size,
+            'height' => $size,
+            'left'   => $cfg->{'left'}  // 98,
+            'place'  => $cfg->{'place'} // 7
+        }
+    ]
+};
+my $error = <[plugin.mix-view.strand.display]>->($state);
+return defined $error ? ( undef, $error ) : $state;
+
+#,,..,,..,,,.,.,.,...,...,,,.,,..,,,.,..,,,..,..,,...,...,.,.,...,,,,,.,,,,..,
+#5NCXV3QU74MTSMNGTHSCYOMYKIGSPL5CRPSJ43OMTGCAHHU3NDXWJ3DC7DNHGY7QUQBQF5ZVOZBWM
+#\\\|7DXDUFYMEOPO4WIFFSXO4TU4VVMLJCH3FUWXHYC4WG3BAZAND2L \ / AMOS7 \ YOURUM ::
+#\[7]QDK2VQCLOKMIP5EAWB3C7KV5ZC7JGY4FXBY7E3DOQSJACWF6J4CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

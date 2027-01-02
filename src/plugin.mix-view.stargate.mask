@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = plugin.mix-view.stargate.mask
+# descr = the body of the ring : thick at the present, round like a tube
+# param = $size -> $surface
+
+## as thick as there is room for time, which gives two drops with their ##
+## heads at the present and their thin ends at infinity                 ##
+
+my $size   = shift;
+my $half   = $size / 2;
+my $outer  = 0.8 * $half;
+my $mask   = Cairo::ImageSurface->create( qw| argb32 |, $size, $size );
+my $cairo  = Cairo::Context->create($mask);
+my $pieces = 180;
+my $step   = 2 * 3.14159265 / $pieces;
+$cairo->translate( $half, $half );
+
+foreach my $nr ( 0 .. $pieces - 1 ) {
+    my $angle = ( $nr + 0.5 ) * $step;
+    my $thick = $half * ( 0.025 + 0.46 * cos( $angle / 2 )**2 );
+    my $inner = $outer - $thick;
+    my $light = Cairo::RadialGradient->create( 0, 0, $inner, 0, 0, $outer );
+    $light->add_color_stop_rgba( $ARG->[0], 0, 0, 0, $ARG->[1] )
+        foreach [ 0, 0 ], [ 0.08, 0.5 ], [ 0.25, 0.84 ], [ 0.5, 0.95 ],
+        [ 0.75, 0.84 ], [ 0.92, 0.5 ], [ 1, 0 ];
+    my $from = $angle - 0.5 * $step - 1.5707963;
+    $cairo->new_path;
+    $cairo->arc( 0, 0, $outer, $from, $from + $step );
+    $cairo->arc_negative( 0, 0, $inner, $from + $step, $from );
+    $cairo->close_path;
+    $cairo->set_antialias(qw| none |);
+    $cairo->set_source($light);
+    $cairo->fill;
+}
+return $mask;
+
+#,,,.,,..,..,,...,.,,,,,.,...,,..,,.,,.,,,,.,,..,,...,..,,.,,,,,.,.,.,.,,,.,,,
+#XF7BMCBEITOZG2UAJ37PCTKS5EF32X2ZVZTNI5QYQWLP577KM7LINRXOB7VIHMNG3JDKBZAQ2GHCY
+#\\\|HYJV7GKGB3NASC6ZIMT3H3ZRSVQLWTDLUTUUCFPIEMQUYLBXRCT \ / AMOS7 \ YOURUM ::
+#\[7]QIOUTANDZREFRWOSY3Z2F7QGUBKY6HOSJQ3BSJ2OBC7JE7RFIKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

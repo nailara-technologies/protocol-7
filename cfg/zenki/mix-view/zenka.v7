@@ -22,6 +22,11 @@ base.interval.cfg.type.mix-view-pump.start      = 0.42
 base.interval.cfg.type.mix-view-pump.factor     = 1.2
 base.interval.cfg.type.mix-view-pump.cap        = 0.91
 base.interval.cfg.type.mix-view-pump.cap_jitter = 0.13
+## pictures of the ring, it moves between the beats too ##
+base.interval.cfg.type.mix-view-stargate.start      = 0.042
+base.interval.cfg.type.mix-view-stargate.factor     = 1
+base.interval.cfg.type.mix-view-stargate.cap        = 0.042
+base.interval.cfg.type.mix-view-stargate.cap_jitter = 0.005
 
 ## compressor : above the threshold only 1 / ratio of a step goes through ##
 ## lifted so that full stays full. floor : light that is left in silence, ##
@@ -68,6 +73,17 @@ mix-view.cfg.strand.height = 14
 mix-view.cfg.strand.cells  = 97
 mix-view.cfg.strand.body   = 0.6
 
+## stargate : all of the mix on one ring. size in pixels, left and place in ##
+## percent of the monitor. beats : of one round, 12 with the 13th as the    ##
+## first of the next, 13 or 16 to compare. near : beats at a quarter of the ##
+## ring, far : 1 is calm, 2 shows a break minutes ahead                     ##
+mix-view.cfg.stargate.size  = 260
+mix-view.cfg.stargate.left  = 98
+mix-view.cfg.stargate.place = 7
+mix-view.cfg.stargate.beats = 12
+mix-view.cfg.stargate.near  = 8
+mix-view.cfg.stargate.far   = 1
+
 ## views that open at the start. none here : nobody's terminal changes its ##
 ## colours unasked. for one host : host-config/mix-view.cfg                ##
 mix-view.cfg.open = ''
@@ -93,8 +109,8 @@ plugins.load = plugin.mix-view
 
 [zenka.loop]
 
-#,,,.,,..,.,,,.,.,,,.,.,.,,,.,,.,,,,,,.,,,...,..,,...,...,,..,,,.,,..,,,.,.,,,
-#D4SKMY3FR7WFNEFRZUCZ4XMZU3ZNF2SQNCY6JYPNXJGNIIYPJR734JEMZTAYQJBNZ2ZJ63JMBDQVK
-#\\\|BV5GYZGKCGOMIS4YDFL3I63ZJAPUHKICRJUQMXF3EUT673JER7E \ / AMOS7 \ YOURUM ::
-#\[7]QE6XTTXVMNLORKKPON25YOWEKND5IQHT7C4T5TXSRI7Z4CCUMCAQ 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,.,.,,,,,...,.,,,,.,,...,,,,,,,.,..,,...,...,,,,,.,,,...,,.,,...,
+#2OWDOBIWOGXWQYJ5Q5YAZRVVFYAGO3KIP3BTR6A6WJOFWJOB4NX4J55MROCOQK647DA4633X7LC6O
+#\\\|6M7UD5MDPVUU4BKRSXGNU6Y2AZIRIY2EYWOYK4CASPHVL3EKIJY \ / AMOS7 \ YOURUM ::
+#\[7]SFTYRDCPPV235RNYPPHM2NWRKP7IQT4W7VI3WF3KYGHUH7R3VYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

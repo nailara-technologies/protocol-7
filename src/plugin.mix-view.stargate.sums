@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = plugin.mix-view.stargate.sums
+# descr = the light of a mix added up from its start, by quarter beats
+# param = \%record -> [ \@red, \@green, \@blue ]
+
+## the mean of any stretch is then one difference, near the back of the ##
+## ring one cell holds many minutes                                     ##
+
+my $record = shift;
+my $cells
+    = <[mix-view.record.colors]>->( $record, 0, 1, $record->{'beats'} * 4 );
+my @sums = ( [0], [0], [0] );
+my @now  = ( 0, 0, 0 );
+foreach my $cell ( $cells->@* ) {
+    my $clear = 0.16 + 0.84 * $cell->[3];
+    foreach my $nr ( 0 .. 2 ) {
+        $now[$nr] += $clear * $cell->[$nr];
+        push $sums[$nr]->@*, $now[$nr];
+    }
+}
+return \@sums;
+
+#,,.,,,,,,..,,...,..,,,,.,..,,,..,,,,,...,..,,..,,...,..,,...,.,.,.,,,...,,,,,
+#4726LP4N7STJBCEVFZ4UNNK6E5KYT4FXNFQEPCSSRJNYVOHCOPCCIYJFKI6J7Z6D2XEVVWRXRJXLE
+#\\\|53GLO5R22WWUAYKXOMIAKQPIX4WQSDKBWPCFUSFJ6CT236PUSQO \ / AMOS7 \ YOURUM ::
+#\[7]OFQH263TOXW7HDV455BNNFSEFKOUNI2TNGIEGJQAKH62EQCWQWBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

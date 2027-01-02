@@ -26,15 +26,20 @@ my $screen = Gtk3::Gdk::Screen::get_default();
 my $visual = $screen->get_rgba_visual;
 foreach my $strip ( $state->{'strips'}->@* ) {
 
-    ## width and place in percent of the monitor, the height in pixels ##
-    my $width  = int( $monitor->{'width'} * $strip->{'width'} / 100 );
+    ## width and place in percent of the monitor, the height in pixels a ##
+    ## width in pixels goes before one in percent                        ##
+    my $width = $strip->{'pixels'}
+        // int( $monitor->{'width'} * $strip->{'width'} / 100 );
     my $height = $strip->{'height'};
-    my $left = $monitor->{'x'} + int( ( $monitor->{'width'} - $width ) / 2 );
-    my $top  = $monitor->{'y'}
+    my $left
+        = $monitor->{'x'}
+        + int(
+        ( $monitor->{'width'} - $width ) * ( $strip->{'left'} // 50 ) / 100 );
+    my $top = $monitor->{'y'}
         + int( ( $monitor->{'height'} - $height ) * $strip->{'place'} / 100 );
 
     my $window = Gtk3::Window->new(qw| popup |);
-    $window->set_title('mix-view strand');
+    $window->set_title("mix-view $state->{'view'}");
     $window->set_type_hint(qw| dock |);
     $window->set_accept_focus(FALSE);
     $window->set_keep_above(TRUE);
@@ -48,7 +53,8 @@ foreach my $strip ( $state->{'strips'}->@* ) {
         'draw' => sub {
             my $context = $ARG[1];
             eval {
-                <[plugin.mix-view.strand.paint]>
+                $code{ $state->{'paint'}
+                        // qw| plugin.mix-view.strand.paint | }
                     ->( $state, $strip, $context );
                 TRUE;
             } or $state->{'error'} = $EVAL_ERROR;
@@ -67,8 +73,8 @@ $state->{'window'} = TRUE;
 
 return undef;
 
-#,,.,,..,,..,,,.,,..,,...,,,.,,..,..,,,,,,,,,,..,,...,..,,,.,,,..,.,,,,,.,,,.,
-#76XEYJDLUZNQTKTVDJFCOK5TJSVANEPMQ3S2P6K5LHOUSRFLKN27F4UBOXVU6F4KBYY555B5TDXGG
-#\\\|TNNTDPZBKBCTUKDBTN6XEPT2SYW7VWIOAZYGZLXJO6VFZE54YER \ / AMOS7 \ YOURUM ::
-#\[7]CJEWNWKCAXXHV77M2H6X2VI5WLPOBPZYZ4VB5R6GS5G2QCDZGECA 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,..,..,,..,,,..,,,,,...,.,,,.,,,..,,...,...,...,...,,.,,,.,,,,.,
+#7NW2UJQBXSEIO5OHA6CCHXYZ7BIUAJY5ZKLGF3ZS552O75LH7B43XZLH7WOFUSO2ZUHMFHROOWHN4
+#\\\|ZDVVLFMJRJUINGTETHNJD6WZXVNYDYHEPBQN42FDYGYP3K3KO2J \ / AMOS7 \ YOURUM ::
+#\[7]IV6QBW6BUNIE2JXF42WKOL7VNV5IVDTZH2QYFWZIEADE27LT3CAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

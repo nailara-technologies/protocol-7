@@ -1,0 +1,162 @@
+## [:< ##
+
+# name  = plugin.mix-view.stargate.paint
+# descr = paint the ring, its twelve mirrors and the one that descends
+# param = \%state, \%strip, $cairo
+
+my ( $state, $strip, $cairo ) = @ARG;
+$cairo->set_operator(qw| source |);
+$cairo->set_source_rgba( 0, 0, 0, 0 );
+$cairo->paint;
+my $record = $state->{'record'};
+my $place  = <[mix-view.place]>;
+return if not defined $record or not defined $place;
+
+my $cfg    = <mix-view.cfg.stargate> // {};
+my $half   = $strip->{'pixels'} / 2;
+my $outer  = 0.8 * $half;
+my $beat   = <[mix-view.record.beat]>->( $record, $place );
+my $sums   = $state->{'sums'};
+my $last   = $sums->[0]->$#*;
+my $near   = $cfg->{'near'} // 8;    ## beats at a quarter of the ring ##
+my $far    = $cfg->{'far'}  // 1;    ## more : far things are wider    ##
+my $pieces = 240;
+my $step   = 2 * 3.14159265 / $pieces;
+
+$cairo->translate( $half, $half );
+$cairo->push_group;
+$cairo->set_operator(qw| over |);
+
+## angle -> quarter beats. the back is infinity ##
+my $when = sub {
+    my $angle = abs $ARG[0];
+    return $ARG[0] < 0 ? 0 : $last if $angle > 3.1405;
+    my $ahead   = 4 * $near * ( sin( $angle / 2 ) / cos( $angle / 2 ) )**$far;
+    my $quarter = 4 * $beat + ( $ARG[0] < 0 ? -$ahead : $ahead );
+    return $quarter < 0 ? 0 : $quarter > $last ? $last : $quarter;
+};
+my $sum = sub {
+    my ( $band, $at ) = @ARG;
+    my $low = int $at;
+    return $band->[$low] if $low >= $last;
+    return $band->[$low]
+        + ( $at - $low ) * ( $band->[ $low + 1 ] - $band->[$low] );
+};
+
+my $start = -$pieces / 2;
+my $from  = $when->( $start * $step );
+foreach my $nr ( $start .. $pieces / 2 - 1 ) {
+    my $to     = $when->( ( $nr + 1 ) * $step );
+    my $length = $to - $from;
+    my $side   = $nr < 0 ? 0.42 : 0.72;            ## what was is darker ##
+    my @color  = ( 7, 5, 32 );
+    if ( $length > 0 ) {
+        $color[$ARG]
+            += $side
+            * (
+            $sum->( $sums->[$ARG], $to ) - $sum->( $sums->[$ARG], $from ) )
+            / $length
+            foreach 0 .. 2;
+    }
+    $cairo->set_source_rgb( map { $ARG > 255 ? 1 : $ARG / 255 } @color );
+    $cairo->move_to( 0, 0 );
+    $cairo->arc(
+        0, 0, $half,
+        $nr * $step - 1.5707963,
+        ( $nr + 1.4 ) * $step - 1.5707963
+    );
+    $cairo->close_path;
+    $cairo->fill;
+    $from = $to;
+}
+
+## the present breathes as in every other view ##
+my $alive = <[mix-view.glow]>->(
+    $record, { 'beat' => $beat },
+    1,                [ 9, 5, 42 ],
+    $state->{'keep'}, 0
+)->[0][3];
+foreach my $wide ( 5, 3, 1.6 ) {
+    $cairo->set_source_rgba( 23 / 255, 20 / 255, 1, 0.62 * $alive );
+    $cairo->move_to( 0, 0 );
+    $cairo->arc(
+        0, 0, $half,
+        -1.5707963 - $wide / 57.3,
+        -1.5707963 + $wide / 57.3
+    );
+    $cairo->close_path;
+    $cairo->fill;
+}
+$strip->{'mask'} //= <[plugin.mix-view.stargate.mask]>->( 2 * $half );
+$cairo->set_operator(qw| dest-in |);
+$cairo->set_source_surface( $strip->{'mask'}, -$half, -$half );
+$cairo->paint;
+$cairo->pop_group_to_source;
+$cairo->set_operator(qw| over |);
+$cairo->paint;
+
+## mirror nr holds 2 ** nr by 13 : its axis is bass, mid or high, its     ##
+## quarter is its angle. TRUE looks to the centre, FALSE lies on the ring ##
+my $round = <[plugin.mix-view.stargate.round]>->( $beat, $cfg->{'beats'} );
+my @axis  = (
+    [ 0.16, 0.24, 1, qw| bass | ],
+    [ 0.56, 0.24, 1, qw| mid | ],
+    [ 0.43, 0.65, 1, qw| high | ]
+);
+my @level
+    = map { <[mix-view.signal]>->( $ARG->[3], $record, $beat ) } @axis;
+$cairo->set_line_width( 0.018 * $half );
+
+foreach my $nr ( 0 .. 11 ) {
+    my ( $red, $green, $blue ) = $axis[ $nr % 3 ]->@*;
+    my $lit = $round->{'mirrors'}[$nr] * ( 0.35 + 0.65 * $level[ $nr % 3 ] );
+    $cairo->save;
+    $cairo->rotate( -( 30 * $nr + 15 ) / 57.2957795 );
+    $cairo->translate( 0, -0.9 * $half );
+    $cairo->rotate(1.5707963) if $nr % 2;
+    $cairo->set_source_rgba( $red, $green, $blue, 0.2 + 0.8 * $lit );
+    $cairo->move_to( -0.04 * $half, 0 );
+    $cairo->line_to( 0.04 * $half, 0 );
+    $cairo->stroke;
+    $cairo->restore;
+}
+
+## the one that descends, behind it the wake that brakes it ##
+if ( defined $round->{'drop'} ) {
+    my $head = -( 1 - $round->{'drop'} ) * 0.3 * $half;
+    my $wide = 0.03 * $half;
+    my $long = $wide * ( 1.5 + 6 * $round->{'speed'} );
+    my $wake = Cairo::LinearGradient->create( 0, $head - $long, 0, $head );
+    $wake->add_color_stop_rgba( 0, 0.2,  0.17, 1, 0 );
+    $wake->add_color_stop_rgba( 1, 0.55, 0.55, 1, 0.9 );
+    $cairo->new_path;
+    $cairo->arc( 0, $head, $wide, 0, 3.14159265 );
+    $cairo->curve_to(
+        -$wide, $head - 0.5 * $long,
+        0,      $head - 0.6 * $long,
+        0,      $head - $long
+    );
+    $cairo->curve_to(
+        0,     $head - 0.6 * $long,
+        $wide, $head - 0.5 * $long,
+        $wide, $head
+    );
+    $cairo->close_path;
+    $cairo->set_source($wake);
+    $cairo->fill;
+}
+$cairo->set_line_width( 0.011 * $half );
+foreach my $ring ( $round->{'rings'}->@* ) {
+    $cairo->set_source_rgba( 0.3, 0.3, 1, 0.5 * $ring->[1] );
+    $cairo->new_path;
+    $cairo->arc( 0, 0, 0.29 * $half * $ring->[0], 0, 6.2831853 );
+    $cairo->stroke;
+}
+
+return;
+
+#,,.,,,.,,,,.,...,,..,...,.,.,,,,,,..,,..,...,..,,...,...,...,..,,,,.,,,,,,,,,
+#GBNAJGXOMYHWTR5T36M46QW2SKF3X5ZII54SAS2M5QYKME22C66EZNHRP4QFNLIE7XSCIW6JT6PNI
+#\\\|VRXMGAXBKNNJPUCSLJYLVHNAATOALUZYBOVKDLSZWSWEQYHDZGV \ / AMOS7 \ YOURUM ::
+#\[7]H5YJHSPLUKQ4YWNPTPKF5IG4BD7YJOPFLWG25YXZXKOJ4DUYH6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

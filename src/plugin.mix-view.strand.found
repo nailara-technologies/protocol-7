@@ -5,7 +5,8 @@
 
 my $reply = shift;
 my $state = $reply->{'params'}{'state'};
-return if ( <mix-view.open>->{'strand'} // '' ) ne $state;  ## closed since ##
+my $view  = $state->{'view'};
+return if ( <mix-view.open>->{$view} // '' ) ne $state;    ## closed since ##
 
 my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
 my $error = 'no display';
@@ -14,16 +15,16 @@ $error = <[plugin.mix-view.strand.window]>->( $state, $text )
     and ( $text // '' ) =~ m|\A:\d+(?:\.\d+)?\z|;
 
 if ( defined $error ) {
-    <[base.logs]>->( 0, 'view strand : %s', $error );
-    <[mix-view.close]>->('strand');
+    <[base.logs]>->( 0, 'view %s : %s', $view, $error );
+    <[mix-view.close]>->($view);
     return;
 }
 <[mix-view.tick]>;
 
 return;
 
-#,,,,,,.,,,.,,.,.,.,,,,,,,,..,,,,,,.,,,,,,.,,,..,,...,...,,,,,.,,,..,,,,,,...,
-#DMPSKMB2QN2JRQBED3X6APNPLV547G2IY7MMCZYTXVAFRNWR6L2BJI7MPTMKW5HAHP6L3MPFIKYAY
-#\\\|N6BELEOOYUECSHBUT3F2FHQP66VR32B7UL7K236ZSNEY4M3MKFN \ / AMOS7 \ YOURUM ::
-#\[7]UN4RKLZ7IOLTZ7BU2P37U5AS3AEIINNM6EEWTNOTTJO46MD2L2BA 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,,.,,,,.,.,,,,.,,.,,,..,,.,.,,..,..,,...,..,,.,.,..,,,..,.,.,,,.,
+#TMOJXMGJUFT7NZU2GVCLEQMBRHUEQV6MDPCS3NXUPFFAFK5RP7NH5WME7PHO5LO4RT5QYAMHHT76M
+#\\\|KOPNUEWGXS5VHCLRLITBQAZO6LKXYIHRETPRLW3NN4Z3Y462AES \ / AMOS7 \ YOURUM ::
+#\[7]JWFARKCFB4VLL6IYSTRUUTCC4XTZI2AZMVIX47A4KMECOHR7P4BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

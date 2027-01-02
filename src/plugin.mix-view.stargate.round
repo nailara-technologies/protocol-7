@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = plugin.mix-view.stargate.round
+# descr = where the round is : struck mirrors, the drop, its rings
+# param = $beat, [$beats] -> { mirrors drop speed rings }
+
+## twelve mirrors, one per beat. the 13th is the first one of the next     ##
+## round, so a round is 12 beats. in the last beat the drop falls from the ##
+## ring to the centre : 0 at the ring, 1 when it arrives. its own wake     ##
+## brakes it, as induction does : the force goes with the speed, so it     ##
+## falls in fast and lands softly                                          ##
+
+my ( $beat, $beats ) = @ARG;
+$beats //= 12;
+$beat = 0 if $beat < 0;
+my $inside = $beat - $beats * int( $beat / $beats );
+my $brake  = 3;
+my $round  = {
+    'mirrors' => [
+        map {
+            my $age = $inside - $ARG;
+            $age += $beats if $age < 0 and $beat >= $beats;
+            $age < 0 ? 0 : 2**( -$age / 1.7 )
+        } 0 .. 11
+    ],
+    'rings' => []
+};
+
+my $fallen = $inside - ( $beats - 1 );
+if ( $fallen >= 0 ) {
+    $round->{'drop'}
+        = ( 1 - exp( -$brake * $fallen ) ) / ( 1 - exp( -$brake ) );
+    $round->{'speed'} = exp( -$brake * $fallen );
+}
+
+## nothing is on the far side yet, so the gate is blocked : the beam comes ##
+## back a beat later and darker. open : the rings belong to the far gate   ##
+elsif ( $beat >= $beats ) {
+    foreach my $nr ( 0 .. 2 ) {
+        my $age = $inside - 1 - 0.5 * $nr;
+        next if $age <= 0;
+        my $wide = 1 - exp( -$age / 2.4 );
+        my $left = exp( -$age / 1.9 ) * ( $age < 0.25 ? 4 * $age : 1 );
+        push $round->{'rings'}->@*, [ $wide, $left ] if $left > 0.02;
+    }
+}
+return $round;
+
+#,,.,,..,,,,,,,.,,..,,,,.,...,,..,.,,,.,.,...,..,,...,...,.,,,,,,,.,.,,,.,...,
+#2CSRKISF2T3GIGT4ZLWDHG2U3ERQUNQ3BATDQOD4MATPGFXZNF7OFFXP257RA5HGVRPA2R6RJRX52
+#\\\|RH5DXYFKDJ2JZWRGWBQ6XIBZD2XW4QJLJB5OISRS7TTIVKWT237 \ / AMOS7 \ YOURUM ::
+#\[7]Z5XACAGWCHB2K63AGQX3EOI2ERMM3HCLMEYNCLFXOL2F6CTZLQBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

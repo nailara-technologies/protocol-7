@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = plugin.mix-view.stargate.draw
+# descr = take the record and the moment, and keep the ring moving
+# param = \%state, \%record, \%moment -> seconds to the next change
+
+## the ring moves between the beats too, so it has its own timer. the other ##
+## views are not drawn more often because of it                             ##
+
+my ( $state, $record, $moment ) = @ARG;
+return undef          if not defined $state->{'window'};    ## not yet ##
+die $state->{'error'} if defined $state->{'error'};
+
+$state->{'record'} = defined $moment ? $record : undef;
+$state->{'sums'}   = <[plugin.mix-view.stargate.sums]>->($record)
+    if defined $moment
+    and ( $state->{'summed'} // '' ) ne $record;
+$state->{'summed'} = "$record" if defined $moment;
+<[plugin.mix-view.stargate.step]>->($state)
+    if not defined $state->{'step'}
+    or not $state->{'step'}->is_active;
+
+return <[mix-view.wake]>->( $record, $moment );
+
+#,,,.,..,,,,,,,.,,..,,.,.,,.,,...,,,.,,,.,,,,,..,,...,...,,,.,,.,,.,.,.,.,.,,,
+#EQRT75WCR4OISVPFUZQAZC2RM3HGSRBUB5WCLZZZGAZRRVSWXZCMUQT5RNR4KCDEL46IFJMF3KIKM
+#\\\|GDUTM7I6O277Z5YBBLFAQ5LXYP2WDSGEGMCU7M2CI5X6VQ225XJ \ / AMOS7 \ YOURUM ::
+#\[7]OP4KLFJVJMLWE6HOKNH7SW73MBTGXRQLPRN2TJD3KTTNSDSOFOCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

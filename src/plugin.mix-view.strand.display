@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.display
+# descr = windows of a view, display configured or found
+# param = \%state -> $error | undef
+
+## a display of the configuration, or the one the X-11 zenka names. that ##
+## answer comes later, the window opens with it                          ##
+my $state = shift;
+my $known = <mix-view.cfg.strand.display> // '';
+return <[plugin.mix-view.strand.window]>->( $state, $known )
+    if length $known;
+
+<[protocol-7.route-send]>->(
+    {   'command' => qw| X-11.get_display |,
+        'reply'   => {
+            'handler' => qw| plugin.mix-view.strand.found |,
+            'params'  => { 'state' => $state }
+        }
+    }
+);
+return undef;
+
+#,,,,,...,,..,.,.,..,,,.,,...,...,.,,,..,,.,,,..,,...,...,..,,.,,,.,,,.,.,,,,,
+#63HYSH7ZRYEDC6D7IV6CFEXULRNLJOCHX56FMHJFKS6NMUM7UXMBD4C6646BHO7RJESW2X25DHJ3C
+#\\\|DWINCXORBVHUMGMF4XV3JP7T2N4QSPFCFKRVY3MA3AKSL6CAUNA \ / AMOS7 \ YOURUM ::
+#\[7]EOCEKCPGIMCGCLJW7HBDV3HWZ7LRXVQXQ7MMECS2XWDD3DZNAQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
