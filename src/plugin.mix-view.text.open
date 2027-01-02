@@ -14,24 +14,37 @@ return ( undef, $error ) if not defined $layers;
 return ( undef, 'no text colour is set' )
     if ( $cfg->{'color'} // '' ) !~ m|\A[0-9A-F]{6}\z|;
 
-## how a colour is set, how it is given back, and its base ##
-my @targets = ( [ qw| 10 110 |, $cfg->{'color'} ] );
+## how a colour is set, how it is given back, its base, and how much of the ##
+## offsets it takes : a ground moves less than a text, full without a       ##
+## number                                                                   ##
+my @targets = ( [ qw| 10 110 |, $cfg->{'color'}, 1 ] );
 foreach my $entry ( split ' ', $cfg->{'palette'} // '' ) {
     return ( undef, "not a colour of the palette : $entry" )
-        if $entry !~ m|\A(\d{1,3}):([0-9A-F]{6})\z|
+        if $entry !~ m|\A(\d{1,3}):([0-9A-F]{6})(?:\*([01](?:\.\d+)?))?\z|
         or $1 > 255;
-    push @targets, [ "4;$1", "104;$1", $2 ];
+    push @targets, [ "4;$1", "104;$1", $2, $3 // 1 ];
 }
 
-my $state = { 'layers' => $layers, 'targets' => \@targets, 'age' => 0 };
+## offsets while nothing is heard ##
+my @rest = split m|,|, $cfg->{'rest'} // '0,0,0';
+return ( undef, 'rest is <hue>,<chroma>,<light>' )
+    if @rest != 3
+    or grep { $ARG !~ m|\A-?\d+(?:\.\d+)?\z| } @rest;
+
+my $state = {
+    'layers'  => $layers,
+    'targets' => \@targets,
+    'rest'    => \@rest,
+    'age'     => 0
+};
 <[plugin.mix-view.text.terminals]>->($state);
 return ( undef, 'no terminal shows a tmux' )
     if not $state->{'terminals'}->@*;
 
 return $state;
 
-#,,..,.,,,.,,,...,..,,...,.,,,,..,,..,,,.,,..,..,,...,...,...,.,,,.,,,,,.,,,.,
-#YZNJXZ7FOUO342TQWZNA7LTMUVL42MECULVXG4P75RUZ3XFB5QH6ZSPISGMU2WNPAAZF3GIKATCIE
-#\\\|YT6C7K57Q3R7W6RQYNZLFIRU4NIQVKDPWKFDGINFQQALH6PXIHE \ / AMOS7 \ YOURUM ::
-#\[7]FX7QO3RIOLLKUZR6GCKKJZCHN33PUZFLT7DII37OJPJVBQYTXUAI 7  DATA SIGNATURE ::
+#,,,,,,,,,...,.,,,..,,,..,,,.,..,,...,..,,..,,..,,...,...,..,,,..,..,,,..,,..,
+#ANNDEBG5BW36IQOFYHFGUKYCKKNS6ZN2JIMTKSNJ23PACHS2FVFZKOBX336KGOSFBBPJXW2YR5Z3Y
+#\\\|YXQO6OKIUYNGJ5BKAHTL2SFC6D5TVNW5VTNZMQ5SXNDPCYDB4UC \ / AMOS7 \ YOURUM ::
+#\[7]TU4VPCEFBMXHNM2WHE3XLDAHUUDCHJVL6GLX3STXLIJYY5PBWWCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

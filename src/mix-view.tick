@@ -21,6 +21,11 @@ $moment = {
     if defined $record
     and defined $place;
 
+## the mix is over : as if nothing is heard ##
+undef $moment
+    if defined $moment
+    and $moment->{'beat'} > $record->{'beats'} + 16;
+
 my $wait;
 foreach my $name ( sort keys $open->%* ) {
     my $drawn = eval {
@@ -62,8 +67,8 @@ $wait = 0.013  if $wait < 0.013;
 
 return;
 
-#,,,.,.,,,.,,,,,.,...,..,,.,,,.,.,,..,.,.,,..,..,,...,...,..,,...,,,,,,,,,.,,,
-#KIPKD6ENIAWWYBU7M5Q4ICTZCA45SFTJFMYTS6CTMN4GX54JFUTKOE5NXFLOGQELXV7RHWZYYZLDG
-#\\\|W6BGQ4B5RGHMTXPMT7H6JKB3XIGJO5YZRFUXRLMBBIWDMZAVGN2 \ / AMOS7 \ YOURUM ::
-#\[7]IUS3G24432DFSUBQUUNIA73MBCGU2JHCHHSDIGO2ZWCJEDUWDCAQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,..,,,..,,.,,,,.,.,,,.,,,,,,,..,,..,,...,..,,,,.,,,.,,.,,,.,,,,.,
+#ZC5YD2YTRFJM3NJYL2XLQZFYWNPZYGXH27AYBR52KWFDLOOTFBA6IJJONFXCA4ZRRXKKTC5JFM2NA
+#\\\|KKCEMCX2SRKKHXFIWJQUWY3DTDSKKL3EVHPNU4AHTMGFA3XWJQE \ / AMOS7 \ YOURUM ::
+#\[7]3K6RNXEN2RMWBTJKTTVACS4Z3DT56G3RMFHNWNOSO4LM2BD7UUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

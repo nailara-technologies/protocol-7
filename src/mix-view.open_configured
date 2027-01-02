@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = mix-view.open_configured
+# descr = open the views that are named in the configuration
+# note  = <mix-view.cfg.open> : names, none by default
+
+foreach my $name ( split ' ', <mix-view.cfg.open> // '' ) {
+    my $reply = <[mix-view.cmd.show]>->( { 'args' => $name } );
+    <[base.logs]>->( 0, 'view %s : %s', $name, $reply->{'data'} )
+        if $reply->{'mode'} eq qw| false |;
+}
+
+return;
+
+#,,,,,,.,,...,,.,,.,,,...,,..,..,,,.,,..,,,,,,..,,...,..,,..,,,.,,.,.,..,,,.,,
+#BCMQ5ZGGSQUM4DURV34EOW2YRP47IJF4YF7HFXWT3J3D4KBEBI7J5SGRBPPF7AWJ2WGBHN6Q5N44O
+#\\\|QUTM6XNBA3444GDTKTQB4MTNLPXUBMLTBCQ5GA2MJQMULJNBEVA \ / AMOS7 \ YOURUM ::
+#\[7]FPGNAW4GH5QVILKBY3BQJOH6GUUJEY7L5M6BDWW645XHSWWRNWBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -265,7 +265,8 @@ $code{'plugin.mix-view.text.terminals'}
 $code{'plugin.mix-view.text.tell'} = sub { push @wrote, $ARG[1] };
 $data{'mix-view'}{'cfg'}{'text'} = {
     'color'       => 'B2B2B2',
-    'palette'     => '244:808080 248:A8A8A8',
+    'palette'     => '244:808080 248:1D1A4A*0',
+    'rest'        => '0,0.07,0',
     'hue_of_grey' => 273,
     'layer'       => { '1' => 'bass 0:0,0,0 1:0,0.07,0' }
 };
@@ -274,9 +275,26 @@ ok( good( 'show', 'text' )
         =~ m|\A\e\]10;#\w{6}\e\\\e\]4;244;#\w{6}\e\\\e\]4;248;#\w{6}\e\\\z|,
     'text : the usual colour and the greys of the palette'
 );
+ok( $wrote[-1] =~ m|248;#1D1A4A|, '.. a ground that takes no part' );
+{
+    my $held = $clock;
+    $clock = 9000;
+    $code{'mix-view.tick'}->();
+    my $grey
+        = AMOS7::Desktop::Color::shift_oklch( 'B2B2B2', 0, 0.07, 0, 273 );
+    ok( $wrote[-1] =~ m|10;#$grey|,
+        '.. the mix is over : its resting colour' );
+    $clock = $held;
+}
 good( 'show', 'text off' );
 ok( $wrote[-1] eq "\e]110\e\\\e]104;244\e\\\e]104;" . "248\e\\",
     '.. and its own colour again' );
+
+$data{'mix-view'}{'cfg'}{'open'} = 'text other';
+$code{'mix-view.open_configured'}->();
+ok( exists $data{'mix-view'}{'open'}{'text'} && $logs[-1] =~ m|no such view|,
+    'views of the configuration open, an unknown one is logged'
+);
 
 $status = '2';
 ok( !good( 'show', 'tmux' ), 'lines in use by others are not taken' );
@@ -288,8 +306,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,,,,,,,,..,..,,.,,,...,..,,,,.,,,,,,,.,..,,...,...,,.,,,.,,,.,,.,.,.,.,
-#VIBE6J32AU4ZNMNYZXEVEAGWR5ZF4CXHMQ5IJBLRNV3FERFR6EG6ZALHUMUUHVIHFQU4APOS4RDTO
-#\\\|GYCZDKFLLHCOYLKRVO7TAID3GDRYWY5WL5Z2CDARBXTI6R7XOAE \ / AMOS7 \ YOURUM ::
-#\[7]IRETTFIBTMCUG27RHCX4QDW75ORNXSFHAIIBHCKC7JNKTNX67GBY 7  DATA SIGNATURE ::
+#,,.,,,,,,...,,,,,...,..,,,,.,,,,,,..,.,,,,,,,..,,...,.,.,,,.,,.,,,.,,..,,.,,,
+#AQ5SVKMNAZLHEHALRCU56TONW36FROR7VO5NYGE5NDAMY7YLRNA6RMGI7Z24OYMFB4BYXYILDYO4I
+#\\\|67DF3M3HIVJMBZTTRQ6H7TLNFYC6ZCR3IAVSP2OFA4PKYZWHRL4 \ / AMOS7 \ YOURUM ::
+#\[7]STGSWWC7FAXW2Y4XHH5MB7J64ZQUDY7ZBTM3DEJONBGM7F7UOWAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

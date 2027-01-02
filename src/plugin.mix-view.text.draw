@@ -8,16 +8,21 @@ my ( $state, $record, $moment ) = @ARG;
 
 <[plugin.mix-view.text.terminals]>->($state) if not $state->{'age'}++ % 55;
 
-my $shift = [ 0, 0, 0 ];
+my $shift = $state->{'rest'};
 $shift = <[mix-view.layers.shift]>->(
     $state->{'layers'}, $record, $moment->{'beat'}
 ) if defined $moment;
 
-my $text = join '', map {
-    sprintf "\e]%s;#%s\e\\", $ARG->[0],
-        AMOS7::Desktop::Color::shift_oklch( $ARG->[2], $shift->@*,
-        <mix-view.cfg.text.hue_of_grey> )
-} $state->{'targets'}->@*;
+my $text = '';
+foreach my $target ( $state->{'targets'}->@* ) {
+    my ( $set, undef, $base, $part ) = $target->@*;
+    $text .= sprintf "\e]%s;#%s\e\\", $set,
+        AMOS7::Desktop::Color::shift_oklch(
+        $base,
+        ( map { $part * $ARG } $shift->@* ),
+        <mix-view.cfg.text.hue_of_grey>
+        );
+}
 return 0.2 if $text eq ( $state->{'drawn'} // '' );
 
 $state->{'drawn'} = $text;
@@ -25,8 +30,8 @@ $state->{'drawn'} = $text;
 
 return 0.2;
 
-#,,..,,,,,.,.,...,.,.,,.,,,,.,...,.,,,.,.,,..,..,,...,...,,,.,,..,,.,,...,,..,
-#UFMAH3FDYGMZAXO2RXRSVM6INFTYHAR6EZLGF257LVLLP4PCZ6DHNO4M7UOD2BUKLDQLLPLYEDOJK
-#\\\|KY33EEV4QQV2TEA4YHSQRFXCTSA3BPPK35H763IZAUQVYLJ2DZR \ / AMOS7 \ YOURUM ::
-#\[7]XPU45EMDYUO26PGK5DHQAAWPFIUH2ZTQETA7WAU74MOS6ET6MUBA 7  DATA SIGNATURE ::
+#,,..,,.,,...,..,,.,.,,.,,.,.,,.,,.,.,..,,..,,..,,...,...,...,.,.,,..,,,,,,..,
+#CLTVWE5IWMF76S6AKYHB4AY75GIDRFP5JN4F2PL37ZGTNOY62WEXICWDQB5JDHAAPYYOFE2WAMSBU
+#\\\|TPONZXFVRK4EFY34C55PNSXJ4I2AQ5T7AZ3VUJYHBIKDML57LN7 \ / AMOS7 \ YOURUM ::
+#\[7]KSD6FVLCD6OX7NPCIQ7CHSR4VQGEPORFWH2QFMLP4HENCHUESYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -23,13 +23,23 @@ base.interval.cfg.type.mix-view.cap_jitter = 0.02
 ## limited.  <signal[/beats]> <level>:<hue>,<chroma>,<light> ..           ##
 mix-view.cfg.text.color       = B2B2B2
 mix-view.cfg.text.hue_of_grey = 273
-## more greys of the 256 colours that stand on the screens ##
-mix-view.cfg.text.palette     = 244:808080 248:A8A8A8
+## more greys of the 256 colours that stand on the screens                 ##
+## <number>:<base>[*<part of the offsets it takes>]. 231 on 236 : what was ##
+## sent in claude code, a ground moves less than its text                  ##
+mix-view.cfg.text.palette     = 244:808080 248:A8A8A8 231:D0D6FF*0.5 236:1D1A4A*0.3
+## offsets while nothing is heard ##
+mix-view.cfg.text.rest        = 0,0.07,0
 mix-view.cfg.text.layer.1-bass  = bass/8 0:14,0.02,-0.02 1:0,0.07,0
 mix-view.cfg.text.layer.2-high  = high/4 0:0,0,0 0.5:-6,0.01,0 1:-36,0.03,0.02
 mix-view.cfg.text.layer.3-mid   = mid/4 0:0,0,0 0.5:6,0.01,0 1:32,0.03,0
 mix-view.cfg.text.layer.4-wave  = wave/128 0:-9,0,0 1:9,0,0
 mix-view.cfg.text.layer.5-pulse = pulse 0:0,0,0 1:0,0.015,0
+
+## views that open at the start. none here : nobody's terminal changes its ##
+## colours unasked. for one host : host-config/mix-view.cfg                ##
+mix-view.cfg.open = ''
+
+[load_host_config]
 
 modules.load = auth.client net protocol io.unix ui mix-view
 [load_modules:<modules.load>]
@@ -46,10 +56,12 @@ plugins.load = plugin.mix-view
 
 [base.get_session_id]
 
+[mix-view.open_configured]
+
 [zenka.loop]
 
-#,,..,,..,..,,.,,,..,,..,,,..,..,,.,.,,,.,,,,,..,,...,..,,..,,...,,.,,,,.,...,
-#ZCUQQX3OGSPCTEO6HKERCWF3OGDGUDXKG7NW2ZCBFUWPFH3HURMJ73ZDMGPPISOJE6O6F3ZINFXL6
-#\\\|Y7COON5TIT3LSHKUNXMX3IGLHD6XCW6DPSBD22IINHRY4UMUJZR \ / AMOS7 \ YOURUM ::
-#\[7]FPWSNKKBNL5IKHUXI3CNO6EQ5KITYWQCDO7IONB2YLOPTSSCX2CA 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,,..,.,,,.,.,,.,,,..,.,.,..,,...,..,,...,...,..,,..,,,.,,..,,,.,,
+#AYZBG3PHDNMCB2YDKBPF5U4IRLTZWCED32VTF2OE2HWF3OSHW47ZPHK2Z35PGRB23HKAQ7APGLIOE
+#\\\|5XZALNBL5ZBH4UFNMABOIKTF6B2F4LMQMEXANBNGRO3YYTUSGSC \ / AMOS7 \ YOURUM ::
+#\[7]W6UEQPAO7LBYWAK5DQJCSTCXOG2VX3PHVD66TTLDKHYU5GP46ADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
