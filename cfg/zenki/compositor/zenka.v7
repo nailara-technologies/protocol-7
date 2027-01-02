@@ -10,7 +10,12 @@ access.cmd.usr.cube = commands heart working reload verify-instance list-deps \
                       list show-buffer load-times buffer-erase buffer-erase-level \
                       src-ver src-age cur-pid
 
-# add compositor options here
+## a window that fills the screen turns the compositor off, for speed.  ##
+## parts of window names that keep it on, for what is translucent above ##
+## them. for one host : host-config/compositor.cfg                      ##
+compositor.cfg.keep_on = ''
+
+[load_host_config]
 
 modules.load = auth.client net protocol io.unix ui compositor
 [load_modules:<modules.load>]
@@ -35,8 +40,8 @@ compositor.shadow_color = [base.X-11.get_bg_color]
 
 [zenka.loop]
 
-#,,.,,,..,,..,,.,,.,.,,,,,,..,,..,,..,.,.,..,,..,,...,...,,.,,,.,,.,,,,.,,..,,
-#S6M7ROHDYKKOFN5BYD7XM5UZPJK4YRIHN5O57RDKDHD4O5NOAPI7EY77IUCIFPRO7JOHWU3KUY4DG
-#\\\|ERZNUZIEKFJA2MS3YZBTPRLUUAIZQSZTPPXM252RYYHMVA3XI6E \ / AMOS7 \ YOURUM ::
-#\[7]6CW2DOB2O32GEOAKX5CZ7I2IMD6XNA4D43JKBKZSGKA6DIO4KYCA 7  DATA SIGNATURE ::
+#,,,.,...,.,,,,.,,,,,,...,...,.,,,..,,,.,,...,..,,...,...,,..,..,,.,,,,.,,.,,,
+#OTE7EFREGURB3HW33B7XODB4LCA4WLFLXF6OTE6A3OISTKXQHBTYYILI5PK72AF3WZKK5VLEKKIFM
+#\\\|TCNMRM2N7YCT43DU7S5DCCY6YJZ72V7673P75TNONA5QD5BFZNC \ / AMOS7 \ YOURUM ::
+#\[7]JZSV3BDLZGLTJFA7LPMKVYYEVAGLLODGKXNWLNKTKZT5LSIPEEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

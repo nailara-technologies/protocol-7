@@ -62,6 +62,12 @@
   two movements against each other : with the kick the present flares and the
   stripes beside it duck, then it lets go and they return. the sum of the
   light stays about the same, so it seems to travel in and out
+- strand on a real desktop : above a window that fills the screen it is only
+  translucent when the compositor stays on [ compositor.cfg.keep_on ].
+  screenshots of the root go past the compositor and show black, only the eye
+  tells. Taeki : 14 pixels looked thick while opaque, translucent it is right
+- a player and its views belong into one player-group : pause, jump and speed
+  by hand carry over. next : that group from the configuration of a host
 - judge a view from the corner of the eye too [ Taeki ] : it is seen that way
   most of the time. two movements of the same sound at two speeds, the line
   with every kick and the text over eight beats and more, work there together
@@ -73,8 +79,8 @@
 - measured : the bass is at its full level more than half of the time in
   twelve mixes. for more movement there : against its own recent mean
 
-#,,,.,,.,,...,,..,..,,,,.,.,.,...,,,.,...,.,,,..,,...,..,,...,,..,,..,,,,,.,.,
-#3YGA3YGCPCBZXAASWUZ4QSJ3O7FGRJWDQYYQAEFRKCFLDMF6XP42MBJYSV7K65WETQGEHJRH2ALSQ
-#\\\|KMM5HIQLWGZANC5SZJ5QXLDJNNDB2ZMCVSLWYBQI6YYH6MEQSWL \ / AMOS7 \ YOURUM ::
-#\[7]FJOG6EL6CGMYSZK75NJS26PAHAJSAEQVC3C4YM67WIOPYGJF56CI 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,...,..,,...,.,,,...,..,,,.,,,..,..,,...,..,,.,,,.,,,,..,.,.,.,.,
+#AU2YGNIWSHIU74QXR4KKJ3HHVKYUG45SUVJLE5VRCKYZY3OGBWLSG76CXZAZ6KNAHIHD3DDP6ZIJG
+#\\\|3QI4GA7DWT5HWSAPXWE4J6647VWFZJAXCBGHY2W54KC43H47T3P \ / AMOS7 \ YOURUM ::
+#\[7]NZJ2JQPVMVO2REXKP4LBGPNUERLPVXIGET6JCSLGQU6YW6KAJOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

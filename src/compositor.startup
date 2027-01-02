@@ -67,6 +67,17 @@ $picom_config
 $picom_config .= sprintf "    { match = \"%s\"; opacity = %s; },\n",
     $ARG->[1], $ARG->[0]
     for @opacity_rules;
+## a window that fills the screen turns the compositor off, what is above ##
+## it is no longer translucent then. names listed here keep it on         ##
+foreach my $name ( split ' ', <compositor.cfg.keep_on> // '' ) {
+    if ( $name !~ m|\A[\w\-]+\z| ) {
+        <[base.logs]>->( 0, 'not a window name : %s', $name );
+        next;
+    }
+    $picom_config
+        .= sprintf "    { match = \"name *= '%s'\"; unredir = false; },\n",
+        $name;
+}
 $picom_config .= ");\n";
 
 <[file.zenka_dir.write]>->( 'picom.conf', \$picom_config ) // do {
@@ -146,8 +157,8 @@ delete <compositor.prio_fh>;
     }
 );
 
-#,,,,,,,,,...,,,.,..,,.,,,..,,..,,.,.,,,.,,,.,..,,...,...,...,,..,,.,,,..,...,
-#WHI3UKKEMVM3EKRP27Y7Z4GNZX5ZOHSNPALKJPZMPVK2FJSRUSKTBUOLU3H4PTI3AZYS3ZRVKNKOO
-#\\\|N6A5VBBAGAW6DKHCJ3QAT65TVRYXAUMSWQ6TOSMK4ZYE2H3LV5H \ / AMOS7 \ YOURUM ::
-#\[7]4IBLVAUKORTFXWGMZSK7BD5FI2RWW3MVNEAGO54QOII44RIJQ4BY 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,,,.,,,,,,..,..,,,,.,...,,..,.,,,..,,...,..,,.,,,.,,,,,.,,.,,,,,,
+#GSFCT3RX7GJR4SYM4Q6IO3UQLNQGAJCVG4Z652TGU4GEUMP7GSEGAVBNOLQQMDGS4GPDPFUKZFE62
+#\\\|HV63NNVCZH7MTDXIUDCKP33PNBJ3OKL4PXBAFCUO5NTK2WQZCI5 \ / AMOS7 \ YOURUM ::
+#\[7]E5XSJ2U4G2JNT5AAMLPYNOTNZHCNO66RRLJGOEFRQRQW2CS26WAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -24,6 +24,7 @@ access.cmd.usr.cube    = verify-instance commands heart working reload subname \
                          *.task.next *.task.subscribe *.task.touch \
                          *.task.release \
                          *.input-router.frame \
+                         *.mix-view.follow-time \
                          *.mpv.follow-time *.mpv[audio-0].follow-time \
                          *.mpv[audio-1].follow-time *.mpv[audio-2].follow-time \
                          *.mpv[audio-3].follow-time \
@@ -53,8 +54,9 @@ link.cfg.timeout = 32
 
 ## commands a linked host may send back to us, by a role in its host record ##
 ## [ link.access.back ]. 'follow' : a player group there keeps our players  ##
-## on its line of time, for a host that cannot be dialed itself             ##
+## and views on its line of time, for a host that cannot be dialed itself   ##
 link.cfg.back.follow = cube.mpv.follow-time \
+                       cube.mix-view.follow-time \
                        cube.mpv[audio-3].follow-time \
                        cube.mpv[audio-2].follow-time \
                        cube.mpv[audio-1].follow-time \
@@ -90,8 +92,8 @@ base.interval.cfg.type.link-clock.cap_jitter = 47
 
 [zenka.loop]
 
-#,,,.,,..,.,.,..,,.,,,..,,.,,,,.,,,,,,,,.,.,,,..,,...,...,,.,,,..,...,,,.,.,,,
-#RAAG63ZAWBKLVBFF3VKTRIYO7JXGL3UDNOV5L4PC4FKN6A2IQAF5K6U4HVEZAFGKZHVGCTO6GCUMC
-#\\\|PJHJ7AROON75O6MY5U6HQZJBDKUPUWN7Q4H5KBO6WR4CMEKECYO \ / AMOS7 \ YOURUM ::
-#\[7]5ST2TKD2K2QPDT6BZG55TSWJ5IPYMT6O2UCWYF3VOGPRCNDJUWCQ 7  DATA SIGNATURE ::
+#,,..,.,,,,..,..,,...,,,,,,,,,,..,,..,,,,,.,.,..,,...,...,..,,..,,,.,,.,,,,.,,
+#ESNQTTAHYOH2PXPDSAXBQTP2CL6MTWRR6KXL3YRJ3I3N7X4JSOYKZPMRAMM62QBC72JX5X27N7QY6
+#\\\|FTLPH7M3BDLATGCVXHHRWVO7PVLHWGHYLBVBSW5WOXCNVX6NUZT \ / AMOS7 \ YOURUM ::
+#\[7]EZW3TZDU73TI6RVERT5PVGWXBXFGRT7GRA6JNMIGV7KDK5C2HACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
