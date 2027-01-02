@@ -50,6 +50,7 @@ of Taeki are marked. the test for a passage is in COMPATIBILITY-GATE.md.
   exists : `nameserv.publish-node` [ asks nodes for a command name that is not
   there ], `discover-nodes` [ blocks while it waits ], the signed query of
   data/tasks/dns-knock-dynamic-ingress.md
+- its design : DNS-RHIZOME-REFLECTOR.md
 - needed for it : only hosts of one group can read or even recognize an entry.
   inner addresses never stand in a public zone. answers live for minutes
 
@@ -85,8 +86,8 @@ of Taeki are marked. the test for a passage is in COMPATIBILITY-GATE.md.
 4. a type beside the name in both filters
 5. a child with a made root, as a test without risk : the far side of the stargate
 
-#,,.,,.,,,..,,.,.,.,.,.,,,,..,..,,.,.,,.,,,,,,..,,...,...,..,,..,,.,.,,..,,,.,
-#AD57PVGRDTCDZCE6E33FMHS7E5EYGUD7ZGXN7CKEU66JGWZHRTCULNJUKFS2PKVXCMOMEOOPNVG5U
-#\\\|W6BBOGIJ5Y7EWHDHMJED3HQDUXIK3ZQEUB7G3YN3OATLBC4KWER \ / AMOS7 \ YOURUM ::
-#\[7]GTNKIXXAG6KXNARJNG5TQP7TPPDRACIHMNKG7PPEOS52VH6VWEBI 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,,,,,.,,,,..,,,,,,,,,.,.,.,.,.,,,..,,...,...,,..,,,.,..,,,..,..,,
+#L757KV4AXS4SIW56Q5BKXXSZVBBW5LSWZUSXXQZVIQVVAJNVFQMBVFRIEHSYFKBJFJ6XFS4RU2KWS
+#\\\|2J7VUGY5ARDYDS2JOO7GT56SU6B44QKLW7FLH7CK2SRW46HZTN4 \ / AMOS7 \ YOURUM ::
+#\[7]2SAXWFM34NLT2APHW5OMXRDXHZXI7NMR3R3KP3ZG44UZ7FU7WYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
