@@ -18,6 +18,13 @@ base.interval.cfg.type.mix-view.factor     = 1
 base.interval.cfg.type.mix-view.cap        = 0.17
 base.interval.cfg.type.mix-view.cap_jitter = 0.02
 
+## compressor : above the threshold only 1 / ratio of a step goes through ##
+## lifted so that full stays full. floor : light that is left in silence, ##
+## the lower it is the more steps the dark parts have                     ##
+mix-view.cfg.press.threshold = 0.3
+mix-view.cfg.press.ratio     = 3
+mix-view.cfg.light.floor     = 0.08
+
 ## text : the usual colour of the terminal and what moves it. every layer ##
 ## has its own signal and gradient, they add up and only the sum is       ##
 ## limited.  <signal[/beats]> <level>:<hue>,<chroma>,<light> ..           ##
@@ -32,7 +39,7 @@ mix-view.cfg.text.hue_of_grey = 273
 mix-view.cfg.text.palette     = 244:808080 248:A8A8A8 231:B5BCEB*0.5 236:15113D*0.3 237:1E1B4E*0.3 238:27245E*0.3 174:8D52DB*0.3 220:4679DB*0 44:6DA0D4*0
 ## offsets while nothing is heard ##
 mix-view.cfg.text.rest        = 0,0.07,0
-mix-view.cfg.text.layer.1-bass  = bass/8 0:14,0.02,-0.02 1:0,0.07,0
+mix-view.cfg.text.layer.1-bass  = bass/8:press 0:14,0.02,-0.02 1:0,0.07,0
 mix-view.cfg.text.layer.2-high  = high/4 0:0,0,0 0.5:-6,0.01,0 1:-36,0.03,0.02
 mix-view.cfg.text.layer.3-mid   = mid/4 0:0,0,0 0.5:6,0.01,0 1:32,0.03,0
 mix-view.cfg.text.layer.4-wave  = wave/128 0:-9,0,0 1:9,0,0
@@ -63,8 +70,8 @@ plugins.load = plugin.mix-view
 
 [zenka.loop]
 
-#,,.,,.,.,,,,,..,,.,.,.,.,,,,,,..,.,,,,,.,,,.,..,,...,...,.,,,.,.,,.,,,,,,..,,
-#SDVLAECNSLV3UVMHQXGK5WVB5Z46BFPKASQB4DISZL5AIX7WI3VHNINBAU76L45K25GL4IKN2D7X6
-#\\\|CPGVOYX6QONIR73DQEJMGABZRAHPB3VSC3MXP5HGHLMWNCYKPUE \ / AMOS7 \ YOURUM ::
-#\[7]UUIQH2SF2IPXPHWXLXSJCBTLLNOHWA7RTAGAPCHBD2PDR6LDCAAI 7  DATA SIGNATURE ::
+#,,.,,.,,,...,,,.,,.,,,,,,..,,,,.,.,.,..,,.,,,..,,...,...,,..,,..,,,,,..,,,..,
+#E6ZXJNHU3XVMTJ3OQFYFPXDEMWUPXECKRN3S6WYUTFZABMXSHGKGXR552PEONAFOL6WCAMQYGQI4I
+#\\\|2XPSYYVGM5J4IVSEZPBKVZDF55SF7SQM4R36COJ53GMSZMLAJBW \ / AMOS7 \ YOURUM ::
+#\[7]IMCPUX5NTMB2YUJPD5FGM2TCD4HEMJUCZ67CQJF4DDWXS2Y2I4BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -52,7 +52,9 @@ if ( defined $record and defined $moment ) {
         = <[mix-view.curve]>->( $record->{'bands'}{'bass'}->[$beat] // 0 );
     my $struck = ( substr( $record->{'kick'}, $beat, 1 ) || 0 ) / 9;
     my $pulse  = $struck * 2**( -( $step < 0 ? 0 : $step ) / 1.1 );
-    my $alive  = ( 0.3 + 0.7 * $level ) * ( 0.6 + 0.4 * $pulse );
+    my $floor  = <mix-view.cfg.light.floor> // 0.08;
+    my $alive
+        = ( $floor + ( 1 - $floor ) * $level ) * ( 0.6 + 0.4 * $pulse );
 
     my @shown;
     foreach my $nr ( 0 .. $count - 1 ) {
@@ -101,8 +103,8 @@ die "tmux does not answer\n"
 
 return $wait;
 
-#,,..,,..,,..,,,.,...,...,.,,,..,,.,,,,,,,...,..,,...,...,,.,,,,,,,,.,.,.,.,.,
-#52TIYB2UYHNOBQHWL4F335ZO5MRQUPH64LEYFKSPQ62JBZD3XQXSFJR2GN4OGU3UONLN3SGVSBIZO
-#\\\|YUWSEF3D52ZLXOGA4FV35JRWNBP4GXPYAOVYSWLR37K472TVJOQ \ / AMOS7 \ YOURUM ::
-#\[7]GQ36AQ7JUQFJJ7S7TB66XHZ6JGKCLHRRYRKCGMORNMAPXJDA3GDA 7  DATA SIGNATURE ::
+#,,,,,..,,,..,.,.,,.,,..,,.,,,...,..,,..,,,..,..,,...,...,.,,,.,,,..,,..,,.,.,
+#E5PX4MXFRK66OF677RUTLKEXOYCR3A32V7DWA7E2KI4NZGVTV2YAAWBX45Y3TEWZUGW4DHM2DEQLI
+#\\\|I5HJ7MXWYFBN2RBFGLBQR7IMYC4WDEPUBOYUNSQL6JCZGLLUNR5 \ / AMOS7 \ YOURUM ::
+#\[7]JKN7GY7EAZ6JOUR33NMQSOGTCOBQSVUIT7TJDP56PFWFB7MSTMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,7 +3,7 @@
 # name  = mix-view.layers.read
 # descr = layers of colour offsets from their lines of text
 # param = @lines -> \@layers, $error
-# note  = a line : <signal[/beats]> <level>:<hue>,<chroma>,<light> ..
+# note  = a line : <signal[/beats][:press]> <level>:<hue>,<chroma>,<light> ..
 #         two or more stops of a gradient, level 0 to 1, hue in degrees
 
 my @layers;
@@ -12,19 +12,22 @@ foreach my $line (@ARG) {
     my $number = qr{-?\d+(?:\.\d+)?};
     return ( undef, "not a layer : $line" )
         if @stops < 2
-        or $signal !~ m{\A(?:bass|mid|high|kick|pulse|wave|place)(?:/\d+)?\z}
+        or $signal
+        !~ m{\A(?:bass|mid|high|kick|pulse|wave|place)(?:/\d+)?(?::press)?\z}
         or grep { $ARG !~ m{\A$number:$number,$number,$number\z} } @stops;
+    my $press = $signal =~ s|:press\z||;    ## through the compressor ##
     push @layers,
         {
         'signal' => $signal,
+        'press'  => $press,
         'stops'  =>
             [ sort { $a->[0] <=> $b->[0] } map { [ split m{[:,]} ] } @stops ]
         };
 }
 return ( \@layers, undef );
 
-#,,,.,,..,,..,..,,.,.,...,..,,.,,,.,.,..,,,,.,..,,...,...,..,,..,,,,,,.,.,.,.,
-#TJDQS7TS2FZ3KZ5Y4LYQ2LGODEFCCTN757MIZ2LWQMB4VJ7NJWUFO6PMWYRCFRO3DIZVY5DNOF5S4
-#\\\|GOKX56KBXDZDABMNLH3K46B6HVYRSZVCVBAWJOW4FT4GR2IIGSC \ / AMOS7 \ YOURUM ::
-#\[7]GGO4FHRKAIZG4ROPCPZ6ESRB2LTA3PJB745U2HLEFIRWYACLVACA 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,,..,.,,,..,,,.,,,..,,..,..,,.,,,..,,...,...,.,.,.,.,.,,,.,,,,.,,
+#PS56WAGPGZU2FYY22QJ2VGZGGNBHXVO534KTSKMNZGXYA5RRYFNVJBXPYM2OYOX2OESG4B5PWW2H2
+#\\\|FT24Q6BKMUQYRYAMPM65YPZBSIIMUN2PKXZQRQVRRQLLKCZBDLS \ / AMOS7 \ YOURUM ::
+#\[7]X2KZHOPSZ6TZCO4NBMHJDRP33MQVPZGBJ4QMFMW3HPQPIJQK74CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

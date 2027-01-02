@@ -8,8 +8,9 @@
 ## through. then all is raised until full is full again [ make-up gain ] ##
 
 my ( $level, $threshold, $ratio ) = @ARG;
-$threshold //= 0.3;
-$ratio     //= 3;
+$threshold //= <mix-view.cfg.press.threshold> // 0.3;
+$ratio     //= <mix-view.cfg.press.ratio>     // 3;
+$ratio = 1 if $ratio < 1;
 $level = $level < 0 ? 0 : $level > 1 ? 1 : $level;
 
 my $pressed = sub {
@@ -19,8 +20,8 @@ my $pressed = sub {
 };
 return $pressed->($level) / $pressed->(1);
 
-#,,,.,,.,,...,...,...,,..,..,,...,,,,,,,.,,,.,..,,...,...,..,,,,,,,.,,...,...,
-#3EFAV75K5YHFNSVJFPOXNWENC7UMFPEQJ6JZKPYSNVBAZAH6CCJYYOQETW6IIRWCR7THBDJ6CW27W
-#\\\|P3SFUM67CNRM53WLERHPIEH37SYXQ72BG2EUWY7JQCTZHJ3ZGQU \ / AMOS7 \ YOURUM ::
-#\[7]CBMD4L5C2S66Q74OZTBS6UKHRV6IXZJTC2443STBNHII6JXUBMAQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,..,,,.,,,..,,,,,...,.,.,,..,...,..,,...,..,,,..,.,.,...,..,,.,,,
+#JADNWNISSLX3PFEF27YDCY23PZP52V6IRJWCH4L3YGD4KPGD6WMLWVVCPHY3PO4UCICV7VLZ2SRBS
+#\\\|U7FVP532HEZIDGBQ33HLWG5WBW47RE5DHJG2YH5427N56MNQFE3 \ / AMOS7 \ YOURUM ::
+#\[7]RMO7XKDLYIXVTMDYVZ447H2P3I245DDFLFSWHGIHBFPUFZAM3SDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

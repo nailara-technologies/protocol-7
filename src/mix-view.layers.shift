@@ -10,6 +10,7 @@ my @sum = ( 0, 0, 0 );
 foreach my $layer ( $layers->@* ) {
     my $level = <[mix-view.signal]>->( $layer->{'signal'}, $record, $beat )
         // next;
+    $level = <[mix-view.curve]>->($level) if $layer->{'press'};
     my $stops = $layer->{'stops'};
     my ( $from, $to ) = ( $stops->[0], $stops->[0] );
     foreach my $stop ( $stops->@* ) {
@@ -35,8 +36,8 @@ return [
     } 0 .. 2
 ];
 
-#,,.,,..,,,,.,,..,.,.,,,.,,,.,,,,,,,.,.,,,,.,,..,,...,...,,.,,,,.,,.,,,..,.,,,
-#JAKCOWQDR33UQYGUBTRRAXMT5YIOWC7KZFKNZLWUXCDJJUQB2QMRRY5NAFRN6MZRVADKJHIJHQMD6
-#\\\|IF7ISLULTMI4DECBGRLEL5K3DZGAJAILPHLJKQTM25TBL4ERFQX \ / AMOS7 \ YOURUM ::
-#\[7]CP2UYYYT2EHEXDKQ6OGIYPWGQIIU22JDHU4L3PKQSTY3KTXQK4CA 7  DATA SIGNATURE ::
+#,,.,,...,,,.,..,,,,.,..,,..,,..,,,,.,,.,,,,.,..,,...,...,,.,,,,.,...,,,,,.,.,
+#VCSMKNTPG5G3HC7FHYQAAOP2ETAUU2TWEITJCIAACKVTMVBYAFTM6VUXZ7O434ILJUXMUCOW6RD5C
+#\\\|P2IK6FSPHR6NT3P6SFWJPZDAVB52X4AHWRVFJU5I6BZICQABBPM \ / AMOS7 \ YOURUM ::
+#\[7]67XIWXWC4H7F75DBMYOVQPRNYTYYRBRXTONBHXIF44LYWEVX5SAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -146,6 +146,10 @@ ok( $shift->( 2, @one ) eq '-10.000 0.000 0.000'
         && $shift->( 1, @one ) eq '15.000 0.030 0.000',
     '.. and a second layer on top'
 );
+ok( $shift->( 0.5, 'place:press 0:0,0,0 1:10,0,0' ) eq
+        sprintf( '%.3f 0.000 0.000', 10 * $code{'mix-view.curve'}->(0.25) ),
+    '.. a layer through the compressor'
+);
 ok( $shift->( 1, 'kick 0:0,0,0 1:900,9,9' ) eq '60.000 0.150 0.040',
     '.. the sum is limited : a text stays readable' );
 ok( !defined( ( $code{'mix-view.layers.read'}->($ARG) )[0] ),
@@ -315,8 +319,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,.,,.,.,,,,,,..,.,,,..,,..,,,,.,,.,,.,.,..,,...,...,...,.,.,.,.,,..,,,.,
-#FA5E56M3C7CTNUTY5YHDYVG23FWAVFSVS3WKO4HLPWQFL6PYDIM343WGYBP6LR4WH6LRLM7HFPVJC
-#\\\|B5NPA3IASZNH2CDUQ4A254DX4BZNYSHLS5CCDC5NEYV56RLEUQF \ / AMOS7 \ YOURUM ::
-#\[7]PFFGO46F24TTTE7VCHBIHDFXJ7R2YFUXJ4R2A2ZEVAJGAWWATECA 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,...,,,.,..,,,..,..,,,,,,,,,,...,..,,...,...,,,,,,..,,,,,..,,.,.,
+#7QDSIGYDDZ23KSQ74H2QMIRRMS5RCADT3U74SUPGGMHQJXXHTQCNCS7KSQVNQVXT7S2OWP52NKVWS
+#\\\|UXJCEDTDET73HZIRRIMU3QGVKOYAROUO7IFSSRPBI2K726PDJFE \ / AMOS7 \ YOURUM ::
+#\[7]267L3BJ6O3US5TQ3KKCVBQR76WUROOUKSVNUTVT4IMN3ET66YWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
