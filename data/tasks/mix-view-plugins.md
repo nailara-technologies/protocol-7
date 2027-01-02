@@ -99,6 +99,13 @@
   around the thick head of the other. fits alpha -> omega -> gamma
   [ omega-gate-resonance ] : the present is the gate where the one turns into
   the other, nothing ends there
+- round view, first still made from a record : all of time on one ring, time =
+  s * tan( angle / 2 )^p. front +-0, the present : back, minus and plus
+  infinity in one point. as thick as there is room for time, which gives the two
+  counter-drops by itself. p = 1 is calm, p = 2 shows a break minutes ahead
+- PY-TAU-RA-ZUMA : `-13 = 5 + 42 = .. = -+0` [ Taeki ]. it can be expanded, the
+  `= .. =` are slots for processing statements. for views : record = place =
+  light = shape = picture, a slot may be changed while both ends stay
 - judge a view from the corner of the eye too [ Taeki ] : it is seen that way
   most of the time. two movements of the same sound at two speeds, the line
   with every kick and the text over eight beats and more, work there together
@@ -110,8 +117,8 @@
 - measured : the bass is at its full level more than half of the time in
   twelve mixes. for more movement there : against its own recent mean
 
-#,,,.,,.,,,,.,,,.,,,,,,,,,,,,,,,,,,,.,,,,,..,,..,,...,...,,,,,.,,,.,.,...,,,.,
-#JXIBM6EOF2TCUWE6YN2VFVOTNTGPDP3MIIULREW3UFQ6VSEJNP2AXAHPWCWK4X3UI3HZYJGEBHYDS
-#\\\|OHYFEKE3X6Z572DLB5G32U4AQF5HGTW73QYHRK6EM6FWLDSWYMR \ / AMOS7 \ YOURUM ::
-#\[7]JPZELDEKPFLA5YMVRSIHIL33HPKTXF3NILGYLSDDLNJNRJVWMECQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,,.,...,..,,.,,,...,.,.,..,,...,..,,...,...,,..,...,,,,,..,,.,.,
+#2AQQNRRU3EVPVKKK6YJT4OZBEIYDKDFZISWR44PTINFLN4736WRWHTDDZN3DIQNTTCKYLMGWHHJWU
+#\\\|KVPJIBOEV7252AIJGQ2OXHSDGQSBTNRJFHJACA3SRZQCJ6AFOIY \ / AMOS7 \ YOURUM ::
+#\[7]GQQCJ3KLVPCPXWZRNELWPPFJEGDNKKILM4DOUUHPQZTBLXKU64AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

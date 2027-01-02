@@ -628,8 +628,30 @@ not a usable review-priority signal.
   rank-correlate felt strength with chain depth, far less chance-prone than
   a binary match ; needs a quiet harmony mode that prints the depth.
 
-#,,,,,,..,..,,.,,,,,,,,,.,,..,.,.,,,.,,,,,..,,.,.,...,...,,,,,,.,,,..,,..,,,.,
-#WARKABUJKKXZ7L7G3B6EHOYBFSLPIKPEG7I4DGJFYAZAVTY3PUN3CO37CDW2SOEBUAXJCUBDDSD6C
-#\\\|4UUHCE5LUBDWZF7LBLSZISJJS4YBOHQ627QWOCGESYS6L7UBXNC \ / AMOS7 \ YOURUM ::
-#\[7]EP6FX4ERHP5LUYBBBZD7MMELZ2RMWTZMPN7LD3NOQFMRQPSRBIAY 7  DATA SIGNATURE ::
+## four crossings and a zero at the end : PYTAURAZUMA counted -- STRONG [ 2027-01-02 ]
+
+user : 'must cross 4 times 0 and end with 0', the `=` of
+`-13 = 5 + 42 = .. = -+0` as bearings at a crossing of zero, `.. ` as slots for
+statements, and it is about the absence of hidden context.
+
+- the ring `076923` holds one zero. its rotations move it through all six
+  places : x1 first, then **x4 x3 x12 x9 inside, four crossings, and x10
+  `769230` at the end**. that is the user's wording to the digit
+- section 6 of `harmonic-transit-vision-architecture.md` lists x3 x4 x9 and x10,
+  counts 3 + 1 and leaves out x12 `923076` [ place 3, counted from 0 ]
+- a zero stands in the FALSE rotations only, all six of them, and in none of
+  the TRUE ones
+- oscillation : `1/13 = +077 -077 +077 ..`, every partial sum lies on the other
+  side of 1/13 than the one before. each step crosses, none arrives
+- `1001` read in binary is 9, in decimal it leaves 0 by 13. so a 9 can stand
+  for 'modulo 13' by that one reading, not as a number
+- no hidden context : `769230 / 10 = 076923` is checked from the value alone
+- reading, not derived : a statement counts only while all that follows still
+  ends at -+0, like a configuration bound to its assertion target. as a
+  consensus it lacks a rule for who may fill a slot
+
+#,,,,,,,,,.,.,,..,.,.,.,.,,..,,,,,,.,,,..,,..,.,.,...,...,..,,...,,..,,,,,,,.,
+#GFFN5OABBYKOX6KLBXANLAP7VO3VLRCORXPBKTI5C3MN3EZJUMKG2OX2G6BJBOOZR7HODBPRWQZ4W
+#\\\|TBLO5PLDGCFC4FGZPIR7SDFLTWJRJQNADR4Y4ZCMVCS4WG3JWBV \ / AMOS7 \ YOURUM ::
+#\[7]VO3RNE7RKXUZSLKRTOWVE6VFUU3H2FZLMNL6HQIRSYU3DCZ3K4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
