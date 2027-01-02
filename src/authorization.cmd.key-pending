@@ -8,7 +8,7 @@ my @entry = sort { $a->{'first_seen'} <=> $b->{'first_seen'} }
 return { qw| mode | => qw| true |, qw| data | => 'no key arrivals' }
     if not @entry;
 
-my $output = join "\n", qw| ID TYPE STATE USER ROLE FINGERPRINT CHANNELS |;
+my $output = join ' ', qw| ID TYPE STATE USER ROLE FINGERPRINT CHANNELS |;
 foreach my $entry (@entry) {
     $output .= sprintf "\n%s %s %s %s %s %s %s",
         @{$entry}
@@ -17,8 +17,8 @@ foreach my $entry (@entry) {
 }
 return { qw| mode | => qw| size |, qw| data | => "$output\n" };
 
-#,,.,,,.,,.,,,,.,,,,.,,.,,,.,,.,,,.,,,,,.,,,.,..,,...,...,..,,...,...,...,,..,
-#EETZMDI66YUKPHXECTHXJLLACIHFI4S7MYREZGX6G42UVMB6PJ75E2UVVBPUMIHSM3XNAMUMDV4VS
-#\\\|D6YYLHRLUSSFWASPAO6RT4U4MDTV3ZQCAHAXBLEMW34KHI5NSA5 \ / AMOS7 \ YOURUM ::
-#\[7]4DXHJSANMTSNPURLUKZCTE7CU7SY2HXQXKUDWQAS4ERYHG5YQ4CY 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,,..,...,.,.,,.,,,,,,,,.,,,,,.,,,..,,...,...,,..,,,,,,.,,,,,,,,,,
+#2QSPNJ5RXRCHJ4QVFZ7MUMZA74ZYJIGCL5MPMSQK32FTJGO3SHLXXIWELMUCYWQDQPODVFEJKT3X6
+#\\\|EYZ64RM75ISQ36H4M5OTULJ2AU6DQMOAHRWJCLEQAGBPS5WEGKD \ / AMOS7 \ YOURUM ::
+#\[7]HEPNR7X3QDCUXWQE75LTZZJ5KL5IMSF35BEWTGQH7PCQON377SDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -6,6 +6,7 @@ core patterns/templates. Settled conventions: cube auth prefix, .cmd. reply cont
 vs base., timer/config gotchas, file-io API, deferred-init callbacks, C25519 config paths.
 
 ## Reference
+- [new-zenka-known-by-reload-init](feedback-new-zenka-known-by-reload-init.md) — a new start.cfg : `v7-zenki.reload init` makes it known at once
 - [cloud-sessions-first-run](reference-cloud-sessions-first-run.md) — claude --cloud needs a terminal [ script ], agents \ logs see only local sessions, a session must prove its push path first [ remote w/ write access, real history, empty dev/<topic> pushed ] ; results only as a pushed branch ; follow-ups into a running \ completed session [ claude -p --cloud <id> ] are cheap -- extend over re-dispatch
 - [list-subroutines-signed-set-membership](reference-list-subroutines-signed-set-membership.md) — why base.list.subroutines exists : a restored deleted file keeps its valid signature, only the signed SET refuses it ; any replacement [ signed tree root ] must keep set signing
 - [host-and-domain-labels](reference-host-and-domain-labels.md) — live server \ wanted domain names never in tracked text : derived labels srv-<x> \ dom-<x>, NO stored map ; amos-chksum -T<d>%s -T<p>-<d>%s -T<P>-<d>%s -L1,<d> [ order fixed ], depth = digit + offset, freeze rule ; legacy srv-U srv-F srv-V srv-A
@@ -125,8 +126,8 @@ vs base., timer/config gotchas, file-io API, deferred-init callbacks, C25519 con
 - [topic-vterm](topic-vterm.md) — vterm.* : generic visual consensus buffer for any zenka
 - [topic-zenka-push](topic-zenka-push.md) — base.zenka.push — well-behaved offline-aware push helper; reference pattern for fire-and-forget to potentially offline zenki
 
-#,,.,,.,.,..,,,.,,,,.,,.,,,..,,,.,,.,,.,.,,,,,..,,...,...,.,.,.,.,,,.,...,.,,,
-#KQ4A463JDVFWGOQ2P3HP3SCW5RNMMM5VZ7IJVRY2KPCRLBV3Z6D2CXUPDUBMU42A43SXPYJOFMCKG
-#\\\|FJ2IUCE7VX5D2GWVQLXAJBHHX7WGN5JV2QMXVCHYDP4NBPBCW7F \ / AMOS7 \ YOURUM ::
-#\[7]XH4QZOYOODLBXJSUP7IKNAV77F2MYHHREVJPPPCLD4DTBOMTHKBA 7  DATA SIGNATURE ::
+#,,.,,,.,,..,,..,,,.,,.,,,.,.,,,,,,,,,.,,,...,..,,...,...,,..,.,,,.,,,.,,,...,
+#CDT26W5FFSXLNNEPIX6BWJWUIZSZO2FWXRIZNTWC2ZGCPCJ3V6KARTUBIHP6ZVMVGRMUWGZRL6TCE
+#\\\|TIJKS6PTIOWRVLMFJYJLRPXASFAWZYSLUCX2YZDNMFDBYSED5KA \ / AMOS7 \ YOURUM ::
+#\[7]64C6IZJ5OUUAZQ2F2YHMMXROLKZ2IEAI74ZCM2TBTS7H3K6OH4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

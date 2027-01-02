@@ -185,17 +185,20 @@ a port of the machine, behind a small hub it was seen but took no packet. a user
 needs a udev rule to reach it. tried with the real token : a touch signed a test
 statement, valid for that host, refused for another one.
 
-- the verifier demands the flag for the touch inside the signed answer. asked only
-  whether it knows a key, this token says 9000 and not 6985 as the standard has it,
-  so nothing is concluded from a status
-- to be tried : whether it signs without a touch when asked to. then the flag is the
-  only thing that tells
+- tried without a touch, five times each : a normal request is refused with 6985, a
+  request to sign without one with 6a80. no signature came back
+- asked only whether it knows a key it says 9000 without a signature, the standard
+  has 6985 there. so nothing is concluded from a status alone
+- the verifier demands the flag for the touch inside the signed answer all the same,
+  another model may sign without one
+- the token forgets its channel after a few seconds of silence, so each request
+  opens a new one. it blinks by itself while it waits for the touch
 
 missing for it : `authorization` starts nowhere by itself, asking and taking back
 a question, remembering `not ours`, starting host-edit prefilled, `CERTIFY`.
 
-#,,,.,,,.,,..,,.,,...,,.,,,.,,,,,,,..,...,,.,,..,,...,...,...,.,.,,.,,,..,.,.,
-#VYBEWXPB5RDZ56TBZKZIFDOZZ25R27YWK5SXUHLKLRIN7MH6RYPUMVTBM7QKDYCV5XS2AGIC7LXVC
-#\\\|YHB7SHDFEGUGZPBWBVJN6XCVEQHBFJBTFFXUKAIDWBZNHS3B53W \ / AMOS7 \ YOURUM ::
-#\[7]QH23LDXG3P4JJOEIJBIEFFIFIUH4B4C3CNF4TK5VGJ62JJQG7OCY 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,.,.,,,,,.,,,,.,,,,,,,,,,.,,,,.,,..,,...,.,.,.,,,...,.,,,.,,,...,
+#NXVB3EOYWZH54IGS6XTWV5RQORZTDUJGVUBHTYLNBU47XFJAS4W3ZM6NJ4XILH7ZFOBD7NDN4XQNS
+#\\\|5QFLD52SOQ5IYXDC7VXWUZSCOKOMFPNJBEDH6P4ZYBNARMWK2G2 \ / AMOS7 \ YOURUM ::
+#\[7]AV26GRLBHSCJ7YWEKHJ6QLV7DNQLPTYKPN4BUI4DIDZ54HUWRUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

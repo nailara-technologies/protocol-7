@@ -15,7 +15,7 @@ return {
     if not defined $public_b32
     or not length $public_b32;
 
-return <[authorization.buffer.arrive]>->(
+my $arrival = <[authorization.buffer.arrive]>->(
     {   qw| public_b32 |     => $public_b32,
         qw| channel |        => qw| discover |,
         qw| source |         => "discover:$hostname",
@@ -25,8 +25,15 @@ return <[authorization.buffer.arrive]>->(
     }
 );
 
-#,,..,,.,,,,,,.,,,,,.,,,,,...,.,,,,,,,,..,,.,,..,,...,...,.,,,,..,..,,,..,..,,
-#AE3DNVTFJPAZTU67ZAESKJJMJNJSMWWJKJGTV3UIPG3X3LXGEUIHYMVYVNIYN2YRBYJNCGVJ4CAJ2
-#\\\|GTGC5FUXGEVJ73U4RYX45X7F2IJGBMWSH72G2LEHQ7ZEBGVXJPS \ / AMOS7 \ YOURUM ::
-#\[7]QAESJ4VSBL56NC6DEQH66TBHLP7X662OUSJCTHXWBOKCG6CMNKBY 7  DATA SIGNATURE ::
+## a reply carries text, never the entry itself ##
+return $arrival if $arrival->{'mode'} ne qw| true |;
+return {
+    qw| mode | => qw| true |,
+    qw| data | => join( ' ', $arrival->{'data'}->@{qw| id state |} )
+};
+
+#,,,,,,.,,,..,,..,,..,,.,,..,,.,.,,,.,..,,,,,,..,,...,...,...,,,,,.,.,.,.,,,.,
+#RUCV4XTAKF3OUMPLUVREP23PI2EGAHM56CDMRDIHGOVRGVNIMFZWAGI452EKKHJIRIFKOLICSJ5VY
+#\\\|3SQ4PIXY2O3UW3E5YQ2IGROG6W2MOZCK4JWNZVAXIEETTEM2Q7Q \ / AMOS7 \ YOURUM ::
+#\[7]ORQEF2WNZM2MZPXFT626L2BWBUTQBWP6CIIW26EDYEFUGHEQQEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

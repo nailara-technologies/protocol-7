@@ -262,14 +262,18 @@ delete $data{'discover.host-root-log'}->{$pkey_L13};
 
 ## delivery only : the authorization buffer verifies any owner certificate  ##
 ## again ; discover's packet verification and pin state never approve a key ##
-<[protocol-7.command.send.local]>->(
-    {   'command'   => qw| authorization.key-arrive |,
-        'call_args' => {
-            'args' => join( ' ',
-                $hostname, $pkey, defined $delegation ? $delegation : () )
+## a pinned host is known already, it raises no question and wakes nobody   ##
+if ( $trust ne qw| pinned | ) {
+    <[protocol-7.command.send.local]>->(
+        {   'command'   => qw| authorization.key-arrive |,
+            'call_args' => {
+                'args' => join( ' ',
+                    $hostname, $pkey,
+                    defined $delegation ? $delegation : () )
+            }
         }
-    }
-);
+    );
+}
 
 my %trust_field = ( qw| trust | => $trust );
 $trust_field{'root_fp'}        = $root_fp        if defined $root_fp;
@@ -428,8 +432,8 @@ if ( defined $orbital_p7ref and length $orbital_p7ref ) {
     <[discover.orbital.share_grid_fragment]>->( $hostname, $pkey );
 }
 
-#,,.,,.,,,.,.,,.,,,.,,.,,,,.,,,..,..,,..,,.,,,..,,...,...,...,..,,,,.,...,,,,,
-#4YRG753KYYJAMYEL47BAKAG3P7ADY22UUAANFZSKKTOOV2IWORVSHHBCFBYYDX75UOUWZ5WZB2AHY
-#\\\|H6KNNAL3IVI2G4OFUJB6VIMJHNCCBQHQWAR2SFC2GKP2RORZRZW \ / AMOS7 \ YOURUM ::
-#\[7]HMFTOQHFQ2H3WLFXQEJBOLMTQHXUW2RH5YP2TD464ZP3534I4ICA 7  DATA SIGNATURE ::
+#,,,,,..,,...,.,,,..,,.,.,,,,,.,,,,.,,...,.,.,..,,...,...,,,.,.,.,,,.,,.,,.,.,
+#H6RGHTHK4EEORGNRY3BOWO2MKEB34UFRTCCU52HBESHRTCA4HNVMHVWMNFTP7NI6VWB5PP2NFUOR6
+#\\\|7PRY2B6BZHT6WSPCYOWJPTREBVU23TVEVM2LF6P532WHLDIJ2FR \ / AMOS7 \ YOURUM ::
+#\[7]IDJMJK2SR7LNK3ETWLHOZKX5DB22XGS6677ZWDHJD2CE5SHYLIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
