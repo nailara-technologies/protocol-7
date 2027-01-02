@@ -79,6 +79,26 @@
   moment of arrival, 3.2 s or 8 beats at 151 bpm. the front of the cylinder
   turns to the present, so there the stripes are widest. two rims may have two
   places : 0 above and 100 below lets the sound run around the screen once
+- next look, `drop` [ Taeki ] : a drop that moves to the right, its shape is the
+  weight map too. thickness gives opacity, width of the stripes and the fading
+  tail, one shape in place of three rules. y = sin t * sin^m( t / 2 ) is thickest
+  at 1 - 1 / ( 2 + m ) : m = 1 gives 2/3, m = 4/3 gives 0.7. bass fills it, a break
+  stretches it, the volume stays. also the form for the glass
+- Taeki's link : 0.7 as a threshold where a branch is let go and repelled, and
+  1001. found in our notes : jump-back below a threshold, 70 + gate = 77 and
+  77 * 13 = 1001 [ BRANCH-OPEN-CAPACITY-SESSION-DAG ], a closed gate as a pinched
+  neck. 0.7 itself as that threshold is not written there
+- the drop in a cylinder and PYTAURAZUMA [ Taeki ]. in our notes : a drop on a
+  surface is one cycle, its rings the stacked cylinders, a gate jump a drop that
+  lands at 0 [ topic-orbital-data-space-archive ]. PYTAURAZUMA is the 13th frame,
+  12 sweep and one cleans the canvas [ harmonic-transit-vision-architecture ].
+  for the view : 3 bars of 4 beats sweep, the next beat lets the drop go
+- a drop in a tight orbit bends, a cashew [ Taeki ] : two of them, half a turn
+  apart, fill the circle without a gap. working name `counter-drops`, in place
+  of yin and yang. one is what comes and one what was, each thin tail runs
+  around the thick head of the other. fits alpha -> omega -> gamma
+  [ omega-gate-resonance ] : the present is the gate where the one turns into
+  the other, nothing ends there
 - judge a view from the corner of the eye too [ Taeki ] : it is seen that way
   most of the time. two movements of the same sound at two speeds, the line
   with every kick and the text over eight beats and more, work there together
@@ -90,8 +110,8 @@
 - measured : the bass is at its full level more than half of the time in
   twelve mixes. for more movement there : against its own recent mean
 
-#,,.,,.,,,.,,,,,,,...,,.,,,,.,...,.,,,,.,,...,..,,...,...,...,...,,,,,.,.,.,,,
-#LRNSYPDRARUWZCUZRAY7ZIZ4H5SG5Q6FYUXWPZZ2ESE3VIMUKO2VO2Y5IX63X25W23Z4TFRFI5IWU
-#\\\|UKNBXUPBMV6HHBV4B32EX34LVLUD5KGFPQHGJM3MXQIFFAWQI33 \ / AMOS7 \ YOURUM ::
-#\[7]43L5V3TWOTSVDYQ4RBI7ZKVTRZGLYV5ZQCTYNZCMMC6R4PDA2KCI 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,,,.,,,,,,,,,,,,,,,,,,,.,,,,,..,,..,,...,...,,,,,.,,,.,.,...,,,.,
+#JXIBM6EOF2TCUWE6YN2VFVOTNTGPDP3MIIULREW3UFQ6VSEJNP2AXAHPWCWK4X3UI3HZYJGEBHYDS
+#\\\|OHYFEKE3X6Z572DLB5G32U4AQF5HGTW73QYHRK6EM6FWLDSWYMR \ / AMOS7 \ YOURUM ::
+#\[7]JPZELDEKPFLA5YMVRSIHIL33HPKTXF3NILGYLSDDLNJNRJVWMECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
