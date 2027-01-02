@@ -86,13 +86,16 @@ ok( $beat->(25) == 40, '.. where the mix has become slower' );
 ok( $beat->(0) == -2 && $beat->(50) == 65, '.. before and after the marks' );
 
 my $cells = $code{'mix-view.record.colors'}->( $record, -2, 2, 4 );
-ok( !defined $cells->[0] && "$cells->[1]->@*" eq '0 0 127.5',
+ok( !defined $cells->[0] && "$cells->[1]->@*" eq '0 0 127.5 1',
     'colours : nothing before the mix, blue on the beat'
 );
-ok( "$cells->[2]->@*" eq '0 0 0', '.. and dark between' );
+ok( "$cells->[2]->@*" eq '0 0 0 0', '.. and dark between' );
 $cells = $code{'mix-view.record.colors'}->( $record, 252, 4, 2 );
 ok( $cells->[0][2] < 10 && !defined $cells->[1],
     '.. a silent beat has hardly any light, then the mix is over' );
+
+ok( $code{'mix-view.record.colors'}->( $record, 80, 2, 1 )->[0][3] == 0,
+    '.. and no kick in a break' );
 
 my $return = sub {
     my $found = $code{'mix-view.record.return'}->( $record, @ARG ) // [];
@@ -133,9 +136,13 @@ ok( good( 'show', 'tmux' ) && @timers == 1, 'a view opens and it runs' );
 my ($line) = grep {m|\@mix-view #\[|} @told;
 my @shown = $line =~ m|[fb]g=#(\w{6})|g;
 ok( @shown == 120, 'two cells in each of 60 characters' );
-ok( $shown[40] eq '090594' || $shown[40] eq '0905A9',
-    "the present stands at a third and glows [ $shown[40] ]"
-);
+ok( hex( substr $shown[40], 4 ) > 120,
+    "the present stands at a third and glows [ $shown[40] ]" );
+## it must not compete with the text beside it ##
+my @store = @shown[ 0 .. 36, 44 .. 119 ];
+my $sum   = 0;
+$sum += hex( substr $ARG, 4 ) - 42 foreach @store;
+ok( $sum / @store < 9, '.. the store lies just above the ground' );
 ok( $shown[42] lt $shown[40] && $shown[44] lt $shown[40],
     '.. what comes is darker' );
 ok( hex( substr $shown[38], 4 ) > hex( substr $shown[26], 4 ),
@@ -177,8 +184,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,,.,.,.,.,,,,,.,.,.,.,.,...,.,,,...,,.,,..,,...,...,,.,,,..,,,,,,,.,..,,
-#CUZ3BZGCMKNWFFC23ITM6I46PHL4WW7UA3IFNF5DPR42JSRYAFUPDHBKUE2LI76WXQQR5IC2SXIKW
-#\\\|UOYXYD3DQRLJ6VMEVXCEEKFEA4JMX5ARGU2EFQBTSSQTT6D4TXK \ / AMOS7 \ YOURUM ::
-#\[7]LJ7MYPWAM7GHSJQL3SDKCVZ4KZ5C2REMJMHW4EPRGXSVC2DKAEDY 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,..,..,,.,.,...,...,,,.,,.,,..,,..,,...,...,,,.,.,,,..,,,,.,..,,
+#F5ZM5QSKC7HFIRL3VQEJ2DIZOECXTZUS7Q4RIOHXZU5RUZBC6MJQRCOSUPESRGIHGTPTDCTZT4HZ4
+#\\\|XFUQZHTYCRTNTI47MWJGRWTVL23G7LLV23UMTHDOANEGIAOWFMI \ / AMOS7 \ YOURUM ::
+#\[7]2Z4N4537GRVGJIJ5V66LIQLLOCF3IA2WXSKUUSFO7D4N5S5HEMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

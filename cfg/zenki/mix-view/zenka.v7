@@ -18,8 +18,13 @@ base.interval.cfg.type.mix-view.factor     = 1
 base.interval.cfg.type.mix-view.cap        = 0.17
 base.interval.cfg.type.mix-view.cap_jitter = 0.02
 
-modules.load = auth.client net protocol io.unix ui mix-view plugin.mix-view
+modules.load = auth.client net protocol io.unix ui mix-view
 [load_modules:<modules.load>]
+
+## all views, a new one is covered [ reload plugins ] ##
+plugins.load = plugin.mix-view
+[load_plugins:<plugins.load>]
+
 [init_modules]
 
 [root.drop_privs:<system.AMOS-user>]
@@ -30,8 +35,8 @@ modules.load = auth.client net protocol io.unix ui mix-view plugin.mix-view
 
 [zenka.loop]
 
-#,,..,,,.,,..,...,..,,.,.,...,.,,,,.,,.,.,,..,..,,...,...,.,,,,.,,,,,,.,.,,,,,
-#RU4TFYGJ62YIBKM7CXXJ5YECIADKBFPRG4ZGKE6HZUQYXHS4IXDXBVCKDSOZQF6KOTQLS5XIO4LDQ
-#\\\|5NRCDUVVDZ7TCY7P7ZGVCQPTYWKNTC3Y7QMNMVMRCLYIYF2DLAP \ / AMOS7 \ YOURUM ::
-#\[7]MFVZKUFLBHSP3QW5GNYDA3KTZJJZZAVB65VGB4EXHDTD4OGIN6BI 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,,,,,.,,,,,.,...,.,,,,..,,.,,.,,,..,,...,.,,,,..,,..,,..,.,,,,,,,
+#6KJ5A3EWMJZIB2DR3BAOHDBDKEJD7BXPS54WPXHEXGFUHAL4AQ6FN74FRDUOMWPTJGAEV5AZIMQS4
+#\\\|UNGRCJE7OKWR6PGUKXBKK3X2PPE7ILG5AAB4LHEFQ43D2VDAJE4 \ / AMOS7 \ YOURUM ::
+#\[7]CI3YFCFKUCDE75TKX6VVUQPSXKHUWNVMJSWT5RIVMYGVRKA5VIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

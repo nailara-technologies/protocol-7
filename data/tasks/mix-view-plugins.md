@@ -8,6 +8,13 @@
 - one core module answers : colours from beat A to beat B, where is now, when is the next break. no view reads the record itself
 - rules for all : only the present glows, the store is still and dark, breaks are gaps and carry no marker, no setting is needed
 
+## light : a view must not compete with what is around it
+- measured as perceived lightness [ L*, 0 black to 100 white ]. first case, the tmux line : ground 3, text 45
+- average of the store : future at most 9, past 5. the present may glow, up to just below the text
+- loud music is equally bright everywhere, so the light goes to the kicks : the line gets darker and clearer at once
+- an average is not enough on a translucent surface : a single bright spot under a text can make it unreadable, so the brightest spot has a limit as well
+- mid term [ Taeki ] : calculate the available ranges from ground, text and translucency, for views, terminals and background images alike. `AMOS7::Desktop::Color` has the perceptual colour math
+
 ## the plugin interface
 - place : `src/plugin.mix-view.<name>.*`, in the way of the existing `plugin.viewer.*` and `plugin.media.*`
 - a plugin says what it needs [ size, beats before and after now, frame rate ] and has three parts : open, draw, close
@@ -39,8 +46,8 @@
 ## open for you
 - present at a third from the left, or in the middle ?
 
-#,,,,,.,,,.,.,.,.,..,,,.,,,,.,,..,,,,,,,.,..,,..,,...,...,,..,,,,,,,,,...,,..,
-#DJ6C6Y4SDZS5P45GLIMMB2GZ3NPRB4Q4B237QWM3I5I2TGJUKL4FD2N4CVGAC2IMXF4XLXMYQ7YWC
-#\\\|RJZJWE3W7TF6JMKRYKEMEWC3QR7MLBBJUJGHD5G2IG3IQ6KEYSS \ / AMOS7 \ YOURUM ::
-#\[7]L3PLFOQQOJZJP6EGIK32JDUJRPCP26N6MQN3R5PY73ZNZAAQ4YAI 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,...,.,.,.,,,..,,.,.,.,,,.,.,..,,..,,...,..,,...,.,,,.,,,,.,,.,.,
+#XY7K3HGMOE6VTREZOQYBLZ46C6WO2BIJ6G2OZ5PPFMBGAHI32GODBOF4GPXKZMS4EQCYNYIZAVZ2W
+#\\\|6HHHTK5H6L652JWJK4GLNQHAL7WI6RKAW6VDSDUOYF5PVLEBH4Y \ / AMOS7 \ YOURUM ::
+#\[7]KS5R5GSCHJQW2TK4EYUOBAUZ3WSNMS4XDZCNCMRRVXAKYPRXGIBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

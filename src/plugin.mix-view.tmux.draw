@@ -35,13 +35,14 @@ if ( defined $record and defined $moment ) {
     foreach my $nr ( 0 .. $count - 1 ) {
         my $color = $cells->[$nr] // [ 0, 0, 0 ];
 
-        ## still and dark, only the present glows. the past fades out ##
+        ## the light goes to the kicks, between them it sinks nearly into ##
+        ## the ground. the line must not compete with the text around it, ##
+        ## so the store is hardly above it and only the present glows     ##
+        my $clear    = 0.13 + 0.87 * ( $color->[3] // 0 );
         my $distance = abs( $nr - $now );
-        my $light
-            = $nr < $now
-            ? 0.07 + 0.23 * $nr / $now
-            : 0.37;
-        $light += ( 1 - $light ) * 2**( -$distance / 1.3 );
+        my $store    = $nr < $now ? 0.02 + 0.12 * $nr / $now : 0.2;
+        my $light    = $store * $clear
+            + ( 0.67 - $store * $clear ) * 2**( -$distance / 0.7 );
         push @shown, sprintf '#%02X%02X%02X', map {
             my $value = $ground[$ARG] + $light * $color->[$ARG];
             $value > 255 ? 255 : $value
@@ -61,8 +62,8 @@ die "tmux does not answer\n"
 
 return;
 
-#,,,,,.,,,,,,,,.,,.,,,..,,...,,,,,,..,..,,,..,..,,...,...,..,,.,.,...,,..,.,.,
-#NIVKOZ6EMHCBNGLIOERMQTJJRBRR4TWFKNLIXA57RXIB6R2UUNK7LLI6PJUMEJQHTMSXXE7UA6EZA
-#\\\|IFK7NCSJA6Y32PMEBVZTNZQ5BUXQO5NZMIPWWNLMLYEMHDJ6J2W \ / AMOS7 \ YOURUM ::
-#\[7]EH53E2FPTMQVEUGJSB6OE2B6SAXT66RTIFIOCU6PCY5X4Y36BMCI 7  DATA SIGNATURE ::
+#,,..,.,,,,..,,,.,,..,.,,,.,.,,,.,,,,,..,,,,.,..,,...,.,.,...,,.,,.,,,.,,,,..,
+#3XABV7WHMUWQZKIVNVIEB6JPB6I4TLVH7LVG4XLIWDHKTS2NTZRGXNCRVZWJS26CB2FTWWWURCSWK
+#\\\|U6HMZISRC3PU64VKZFPCJQ5BRBDEEN6BZT53PD36Z6PC3KIHEY3 \ / AMOS7 \ YOURUM ::
+#\[7]7DE6I6SWNATD76H2V44LNFZJ76YI2KOUPKRTVSX3NXTJJZDULICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

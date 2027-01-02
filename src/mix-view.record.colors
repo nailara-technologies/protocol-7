@@ -2,9 +2,11 @@
 
 # name  = mix-view.record.colors
 # descr = colours of a stretch of a mix in equal cells
-# param = $record, $first, $width, $count -> \@cells | [ red green blue ]
+# param = $record, $first, $width, $count -> \@cells | [ red green blue kick ]
 
-## first, width : quarter beats, whole numbers. undef : outside the mix ##
+## first, width : quarter beats, whole numbers. undef : outside the mix     ##
+## kick : 0 to 1 where a beat begins, 0 in the cells between. loud music is ##
+## equally bright everywhere, only the kick tells the beats apart           ##
 
 my ( $record, $first, $width, $count ) = @ARG;
 my $last = $record->{'beats'} * 4;
@@ -21,13 +23,19 @@ foreach my $nr ( 0 .. $count - 1 ) {
     $sum[ $ARG % 3 ] += $values[$ARG] foreach 0 .. $#values;
 
     ## a beat that is silent keeps no light ##
-    my $light = substr( $record->{'quiet'}, int( $from / 4 ), 1 ) ? 0.1 : 1;
-    push @cells, [ map { $light * $ARG / $width } @sum[ 2, 1, 0 ] ];
+    my $light  = substr( $record->{'quiet'}, int( $from / 4 ), 1 ) ? 0.1 : 1;
+    my $begins = 4 * int( ( $from + 3 ) / 4 );    ## next start of a beat ##
+    my $kick
+        = $begins < $from + $width
+        ? substr( $record->{'kick'}, $begins / 4, 1 ) / 9
+        : 0;
+    push @cells,
+        [ ( map { $light * $ARG / $width } @sum[ 2, 1, 0 ] ), $kick ];
 }
 return \@cells;
 
-#,,..,,,,,.,,,.,,,.,,,,,,,...,...,,,,,...,,,,,..,,...,...,...,.,,,,,.,,,,,,.,,
-#AMSJD4HWGFD3TYTCEJGAVSBWAQXNBBTI6O363327UZDHLARTY62COF6HWGACBDS4RWHBV2R4ISIKU
-#\\\|F276RNN43LJ2CEA3U73AZFP6QVCPLTIL54WPQR2VK76ZMTKNPGX \ / AMOS7 \ YOURUM ::
-#\[7]T4E6GVF7F44DGC2MURJLBANUASIK2M7OGU2BSLN4RDOUAEDT4WBA 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,,,.,,,,,.,.,,,.,.,,,.,,,,,,,.,,,..,,...,...,.,.,,,,,.,.,,..,..,,
+#J2F3YGOJYJLR7FRODHJHKM4MZPRGM2UI6TRKGQ2MLSEOB6W5W4QYDGNDBXEPYQDM4WSI3YRNMPZTY
+#\\\|YHV5MVGN6Z2KG4FOXXEJCEURDL36K2GRM6IRDCB6MUYYTKEZHN4 \ / AMOS7 \ YOURUM ::
+#\[7]QFKBRHM76XMPRLTSFHRJH5JFNJN355STQO73TZ3LIODRQ7CJYGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
