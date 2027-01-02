@@ -106,6 +106,23 @@
 - PY-TAU-RA-ZUMA : `-13 = 5 + 42 = .. = -+0` [ Taeki ]. it can be expanded, the
   `= .. =` are slots for processing statements. for views : record = place =
   light = shape = picture, a slot may be changed while both ends stay
+- the gate, the round view after our stargate notes. Taeki's words there : '13
+  descends from 12 clock position to activate the link .. the 13 are laser
+  mirrors that route blacklight counter-clockwise around the gate-ring'. so :
+  the present at 12, what comes on the right, flowing counter-clockwise, minus
+  and plus infinity at 6. twelve mirrors outside, one per beat, mirror k holds
+  2^k by 13 : its axis [ k mod 3 ] is bass, mid or high, its quarter [ k mod 4 ]
+  is its angle, TRUE points to the centre, FALSE lies along the ring. the 13th
+  beat is a drop from 12 to the centre, its rings are the start of the next
+  round [ the 5th crossing : the end of the child is the parent speaking ].
+  13 and 16 beats meet every 208, 13 and bars of 4 every 52
+- correction [ Taeki ] : the one that descends can only route into the event
+  horizon, to the +1 on the other side. so the centre is a passage : the drop
+  vanishes there and no rings come back on this side, they belong to the far
+  gate. the 13th here is the 1st there, one shared beat, and 2^12 = 1 by 13
+  says the same. rounds that share a beat advance by 12, three bars of 4, and
+  meet phrases of 16 every 48 beats [ not 208 ]. to compare live : 12 and 13.
+  the far side may be the next round, the next mix or the gate of another host
 - judge a view from the corner of the eye too [ Taeki ] : it is seen that way
   most of the time. two movements of the same sound at two speeds, the line
   with every kick and the text over eight beats and more, work there together
@@ -117,8 +134,8 @@
 - measured : the bass is at its full level more than half of the time in
   twelve mixes. for more movement there : against its own recent mean
 
-#,,,,,,,,,,,.,,,.,...,..,,.,,,...,.,.,..,,...,..,,...,...,,..,...,,,,,..,,.,.,
-#2AQQNRRU3EVPVKKK6YJT4OZBEIYDKDFZISWR44PTINFLN4736WRWHTDDZN3DIQNTTCKYLMGWHHJWU
-#\\\|KVPJIBOEV7252AIJGQ2OXHSDGQSBTNRJFHJACA3SRZQCJ6AFOIY \ / AMOS7 \ YOURUM ::
-#\[7]GQQCJ3KLVPCPXWZRNELWPPFJEGDNKKILM4DOUUHPQZTBLXKU64AA 7  DATA SIGNATURE ::
+#,,,.,,..,,,,,.,.,,..,...,.,,,...,,,,,,,.,,.,,..,,...,...,..,,.,,,...,...,...,
+#N3XIIO44Z2WCO7SVXRZO5UZ5AMLXKELIC2VZ5TFQWM26EBRAXV6CWAFUCBZAHDDGKBUTWNHONHS3K
+#\\\|FK2U5LEU7F5I7ATN3EPMZYMF3RNRWEKMK3MY7BLHXDM7ZNHOAUO \ / AMOS7 \ YOURUM ::
+#\[7]KTRRDPPEWQ4AMOG3XK7AW5XR66QE2H233MKMPKD54HFL7FHHKKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
