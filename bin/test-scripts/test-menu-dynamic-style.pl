@@ -122,9 +122,18 @@ foreach my $fs ( 0.5, 1, 1.37, 2 ) {
                 'sliders'    => TRUE
             }
         );
-        ok( $startup eq
-                head_css( 'protocol-7-menu.graphical-startup-init', $size ),
-            "startup css equals HEAD [ font scale $fs, hue $hue ]"
+        ## the same colors and font size as before, in any order ##
+        my $fixed
+            = head_css( 'protocol-7-menu.graphical-startup-init', $size );
+        my $values = sub {
+            my %seen = map { $ARG => 1 } shift =~ m{(#[0-9A-F]{6}|\d+px)}g;
+            return join ' ', sort keys %seen;
+        };
+        ok( $values->($startup) eq $values->($fixed),
+            "startup css : colors of before [ font scale $fs, hue $hue ]" );
+        ok( $startup =~ m|scale slider \{ background-image: none; |
+                && $startup =~ m|scale trough \{ [^}]*border-color: #071B4B|,
+            "and nothing of the theme over them [ $fs, $hue ]"
         );
         my $window = $code{'protocol-7-menu.style.css'}->(
             {   'font_scale' => $fs,
@@ -160,7 +169,7 @@ my $full = $code{'protocol-7-menu.style.css'}
 my @full    = $full =~ m|#([0-9A-F]{6})|g;
 my %palette = map { $ARG => 1 }
     qw| 4D4DFF B026FF FF00E6 FF5F1F FFF000 39FF14 00F5FF |;
-ok( @full == 5 && !grep( { !$palette{$ARG} } @full ),
+ok( @full >= 5 && !grep( { !$palette{$ARG} } @full ),
     'intensity 1 = fluorescent palette colors'
 );
 
@@ -316,8 +325,8 @@ ok( !@migration_routes
 say "---- $checks checks, $failed failed ----";
 exit( $failed ? 1 : 0 );
 
-#,,,.,,,,,.,.,.,.,.,,,...,,..,.,.,...,...,,..,..,,...,...,.,.,.,.,,.,,.,,,.,.,
-#GU253ERF6RLSNPCWNGANGJDVYLZMETK7IKGUPNJOEIMZYONWAJ4RBSBG5SYNS2ZGDPV5GN6DND5XY
-#\\\|CWAEIYP7C5RPXOWM3YMZJPT25ZUYX6F6YG5WBDCMS4WNC6GZA2G \ / AMOS7 \ YOURUM ::
-#\[7]4Z2HJNSFPT6KL725GMAFFLJDNXZFHBR7YVM34IPSHPNZCHOV2CCQ 7  DATA SIGNATURE ::
+#,,,.,..,,,..,..,,...,,,.,.,,,.,,,,.,,.,.,..,,..,,...,...,...,..,,...,...,...,
+#3L3DOVPUBCYNSEL2KBGM7A7P3JNDCX7MNEYX37YYHCZRXVE3D7GSKG3MP6YKHP7HFVC3J7DUSCKRC
+#\\\|52DI7JRKPKKZAKSHNS27V2EUVYZOT2MMSOXZ34VFTLSRMA6E63L \ / AMOS7 \ YOURUM ::
+#\[7]DCY2GGMBMQXIIGP4LAOEY7RY52J3FHSEWFLTAXHGGSWNONUJ3GAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

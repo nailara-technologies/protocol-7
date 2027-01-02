@@ -59,18 +59,24 @@ my $css = sprintf(
         . "grid { background-color: transparent; }\n",
     $font_size
 );
-$css .= sprintf(
-    "scale trough { background-color: %s; }\nscale trough highlight { "
-        . "background-color: %s; }\nscale slider { background-color: %s; "
-        . "border-color: %s; color: %s; }\n",
-    $tint->(qw| 071B4B |), $tint->(qw| 00E5FF |), $tint->(qw| B14CFF |),
-    $tint->(qw| 00E5FF |), $tint->(qw| 00FF9C |)
-) if $opt->{'sliders'};
+## the gtk theme puts a gloss, light borders and shadows over these colors ##
+## : they are taken away in every state [ hover, pressed, backdrop ]       ##
+my ( $track, $filled, $knob )
+    = ( $tint->(qw| 071B4B |), $tint->(qw| 00E5FF |), $tint->(qw| B14CFF |) );
+$css
+    .= sprintf(
+    "scale trough, scale trough highlight, scale slider { background-image: "
+        . "none; box-shadow: none; outline-style: none; }\nscale trough { "
+        . "background-color: %s; border-color: %s; }\nscale trough highlight "
+        . "{ background-color: %s; border-color: %s; }\nscale slider { "
+        . "background-color: %s; border-color: %s; color: %s; }\n",
+    $track, $track, $filled, $filled, $knob, $filled, $tint->(qw| 00FF9C |) )
+    if $opt->{'sliders'};
 
 return $css;
 
-#,,,.,...,.,,,...,,..,,..,..,,.,,,,.,,..,,..,,..,,...,...,.,,,.,.,..,,.,,,,.,,
-#H7JMVPVQWI7RV27WBL2BBJA5URXDV6Q6Z56I43D3ACKLPEWAQKLO4JCS5TOCROQN55WISCZONWW6Y
-#\\\|QOAQCJEB5VDANS23MXPKXOO5PIF3MQP4GYEBQ5AXLC3TC6CI66Z \ / AMOS7 \ YOURUM ::
-#\[7]S25TNSGAFZAHS2YTA3O76BBTUM5V442MRPZLHFMHJZ3ARZQ2VWDQ 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,.,,,,,,,...,.,.,,.,,..,,..,,..,,..,,...,...,.,,,.,,,..,,..,,.,,,
+#4R56ABES7GOXPAP7X5KPV4SZY5XGL5DB25LSWW6WIPTA6T4EXFBBS6AAIYKFV7J2BFSDVPUP5R72G
+#\\\|7XVRVXM2PGMZEHVTXMLBYQ3INR6AL7OF6WFNOODTFLIZFZ7RY4B \ / AMOS7 \ YOURUM ::
+#\[7]EUPRVADWY2LTK2UL77LJQFF7D6INLCEFCVSJC6VCXAT3QQ342GDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
