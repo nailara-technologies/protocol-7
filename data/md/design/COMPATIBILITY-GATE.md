@@ -43,6 +43,34 @@ Taeki's where marked, measured and read are kept apart.
   same limit. louder does not get more than its channel
 - one step is 77.48 microsiemens. the 77 depends on our units, no evidence
 
+## carriers : three blacklights, two blues, and the blue of the other side
+
+- [ Taeki ] transmission on three blacklight frequencies, the neon palette is
+  mixed from them and each neon colour can be split into its parents again.
+  the disc record does this with bass, mid and high. measured : split from 8
+  bit colours the shares are off by 0.2 %, when clipped by 22 %. three fit in
+  one colour, a fourth does not
+- [ Taeki ] two blue and three blacklight, the yellow is the blue from the other
+  side : 5 of 7. base frame : LITTER-FIELD-AND-COLOR-SEED.md, 'amber is blue
+  inverted'. checked : 23 20 255 inverted is 232 235 0
+- yellow as the mirror of its blue saves 4 of 21 pairs of losses. as two
+  different sums over all five, by 13, it saves 21 of 21
+
+## the two are coupling polarities of a larger system [ Taeki ]
+
+- older notes : a decision node has 'escalation and repelling polarities', used
+  in many layers, its geometry is 5 of 7 [ topic-decision-node-polarity-geometry ].
+  the two form a ring that is 'complementary, not just protective'
+  [ topic-checksum-parenting-namespace-trees ]. 'two pairs of two polarities'
+  [ RING-FIELD-SPHERE-PRIMITIVE.md ]
+- follows : my yellow is your blue and your yellow is my blue. two groups of 7
+  share these four, each keeps its three blacklights : 3 + 4 + 3 = 10
+- the polarities read as the two answers of the gate : pull in, send back
+- the three never leave their group, only blue and yellow are seen outside. so
+  a group looks the same from outside, whatever its size
+- a conflict to solve : the notes also use the two as idle reserve. after two
+  losses they work inside and the group is whole but alone, a closed gate
+
 ## first uses
 
 - the visible gate in mix-view shows a decision, the player group makes it
@@ -54,8 +82,8 @@ Taeki's where marked, measured and read are kept apart.
 - who may fill a channel when two fit, 5 of 7 is a candidate
 - what the four independent tests are, for music and for data
 
-#,,,,,,..,,,,,,..,,..,,..,...,.,.,,..,,.,,..,,..,,...,...,,,.,...,...,,,.,..,,
-#WBSLGYW43QTX4DF7YZ5CC3Q6SGVTDILSHYPWDECOYVITHCSG3GRL6WWVPPHSIDT6DTBKZMPH27R32
-#\\\|UU3B5VHTEWK7WSLY5KNLYVUKIBNKYCHIF6527W6U23UP5YLITCZ \ / AMOS7 \ YOURUM ::
-#\[7]7G6CX24LDE6GUDJEIIE5KDMVALCATB6BHUMYAINYPEILDWYMOCDA 7  DATA SIGNATURE ::
+#,,..,,..,...,.,,,.,,,,..,...,,.,,..,,..,,,..,..,,...,...,.,.,...,..,,,.,,,,.,
+#TAGJVVE2WJESZE7OOWZV24KNALJCJG77TM2SZ3JJ74KPTHMYD3573V4U4S23TGDUA2X6SBTTQSBXG
+#\\\|EG7NUENHCMQCICFASKL5QIHJVEQT4ON4UHFLWZVTHPJE4QAMK5I \ / AMOS7 \ YOURUM ::
+#\[7]D74SQ6QS5ARENY44ITAHABDG4BCYP2P7APSUPXYU73XMNPQUPICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
