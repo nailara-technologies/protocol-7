@@ -17,6 +17,11 @@ base.interval.cfg.type.mix-view.start      = 0.17
 base.interval.cfg.type.mix-view.factor     = 1
 base.interval.cfg.type.mix-view.cap        = 0.17
 base.interval.cfg.type.mix-view.cap_jitter = 0.02
+## looks of the strip at its window between two pictures ##
+base.interval.cfg.type.mix-view-pump.start      = 0.42
+base.interval.cfg.type.mix-view-pump.factor     = 1.2
+base.interval.cfg.type.mix-view-pump.cap        = 0.91
+base.interval.cfg.type.mix-view-pump.cap_jitter = 0.13
 
 ## compressor : above the threshold only 1 / ratio of a step goes through ##
 ## lifted so that full stays full. floor : light that is left in silence, ##
@@ -36,8 +41,10 @@ mix-view.cfg.text.hue_of_grey = 273
 ## while it works. 220 and 44 : its mode and its shells, a state keeps its ##
 ## colour. a blue away from cyan  237, 238 : the same ground under the     ##
 ## pointer, a step lighter each  211 : its errors, a calm rose, still the  ##
-## warmest colour of the window                                            ##
-mix-view.cfg.text.palette     = 244:808080 248:A8A8A8 231:B5BCEB*0.5 236:15113D*0.3 237:1E1B4E*0.3 238:27245E*0.3 174:8D52DB*0.3 220:4679DB*0 44:6DA0D4*0 211:C26594*0
+## warmest colour of the window  22 \ 52 : grounds of added and removed    ##
+## lines, a deep blue and a plum.  114 : the mark of an added one. 28, 88, ##
+## 124 : single words in them                                              ##
+mix-view.cfg.text.palette     = 244:808080 248:A8A8A8 231:B5BCEB*0.5 236:15113D*0.3 237:1E1B4E*0.3 238:27245E*0.3 174:8D52DB*0.3 220:4679DB*0 44:6DA0D4*0 211:C26594*0 22:092B5F*0.3 52:3A112B*0 114:70A1E2*0 28:18438F*0.3 88:631F4A*0 124:631F4A*0
 ## offsets while nothing is heard ##
 mix-view.cfg.text.rest        = 0,0.07,0
 mix-view.cfg.text.layer.1-bass  = bass/8:press 0:14,0.02,-0.02 1:0,0.07,0
@@ -45,6 +52,16 @@ mix-view.cfg.text.layer.2-high  = high/4 0:0,0,0 0.5:-6,0.01,0 1:-36,0.03,0.02
 mix-view.cfg.text.layer.3-mid   = mid/4 0:0,0,0 0.5:6,0.01,0 1:32,0.03,0
 mix-view.cfg.text.layer.4-wave  = wave/128 0:-9,0,0 1:9,0,0
 mix-view.cfg.text.layer.5-pulse = pulse 0:0,0,0 1:0,0.015,0
+
+## strand : a translucent strip on the desktop. width and place            ##
+## [ 0 top, 100 bottom ] in percent of the monitor, height in pixels, body ##
+## : how opaque the store is. not for mix-view.cfg.open yet : when its     ##
+## display ends, gtk ends the whole zenka                                  ##
+mix-view.cfg.strand.width  = 62
+mix-view.cfg.strand.place  = 97
+mix-view.cfg.strand.height = 14
+mix-view.cfg.strand.cells  = 97
+mix-view.cfg.strand.body   = 0.6
 
 ## views that open at the start. none here : nobody's terminal changes its ##
 ## colours unasked. for one host : host-config/mix-view.cfg                ##
@@ -71,8 +88,8 @@ plugins.load = plugin.mix-view
 
 [zenka.loop]
 
-#,,,.,,..,.,,,,.,,,..,...,,.,,.,,,,,,,.,,,...,..,,...,...,,..,,,,,..,,..,,,.,,
-#ZL5X6KE72JNQYVRKZMW6QS22R5IJ644QUIM3QQKTV6US5KAO4A6KK5FCTKTDCDIZJOIFBZUJKDPWS
-#\\\|UICTE7H3V2B7W3PSD4CG7UXWFTRMZCDUU7N2M2MMJYCPOZTHPSA \ / AMOS7 \ YOURUM ::
-#\[7]PWLFQHNAPSIPMVV5YID2CVL27A6GCZPBMJCQDCASBFJD7FCOEWCI 7  DATA SIGNATURE ::
+#,,.,,..,,...,,,.,..,,,,.,...,.,,,.,,,,,.,,,,,..,,...,...,,.,,,.,,.,,,...,,,.,
+#ZAWE34L3PFM64QBIY4UX4JD326YSL3VR6ERCPQURX3E7V3WGB77CT3FTQ2FWYI5E2MWK5EKULQOI4
+#\\\|H3B4TRYFN3LH6GZ7QDFGH3B2OFDM4F7WYQTPBRHBHJEWO4TA6W3 \ / AMOS7 \ YOURUM ::
+#\[7]PWNAIIAKZG3H3W6YEDNSI5BFMNXURYDXLS7CJXYCYLLLTBHFA2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

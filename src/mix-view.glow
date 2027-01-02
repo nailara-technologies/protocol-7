@@ -1,0 +1,75 @@
+## [:< ##
+
+# name  = mix-view.glow
+# descr = the light of a mix around now, finished colours for a view
+# param = $record, \%moment, $count, \@ground, \%keep -> \@cells
+# note  = a cell is half a beat : [ red green blue glow ], the present is
+#         at $count / 2. \%keep belongs to the view, unchanged cells stay
+
+## the present collects light : with the kick it flares and the stripes  ##
+## beside it duck, then it lets go and they return. the sum of the light ##
+## stays about the same. every view takes its light from here            ##
+
+my ( $record, $moment, $count, $ground, $keep ) = @ARG;
+my @present = ( 23, 20, 255 );
+my $now     = int( $count / 2 );
+my $cell    = int( $moment->{'beat'} * 2 );
+
+## the cells stay as they are for half a beat, only the light changes ##
+my $key = join ' ', $cell, $count, $record;
+if ( ( $keep->{'key'} // '' ) ne $key ) {
+    $keep->{'key'}   = $key;
+    $keep->{'cells'} = <[mix-view.record.colors]>->(
+        $record, 2 * ( $cell - $now ),
+        2,       $count
+    );
+}
+my $cells = $keep->{'cells'};
+
+## the present breathes : the bass is its level, in silence it sinks to an ##
+## ember. the kick lifts it at once and lets go over the beat              ##
+my $beat = $moment->{'beat'} < 0 ? 0 : int $moment->{'beat'};
+$beat = $record->{'beats'} - 1 if $beat >= $record->{'beats'};
+my $step = int( 4 * ( $moment->{'beat'} - $beat ) );
+my $level
+    = <[mix-view.curve]>->( $record->{'bands'}{'bass'}->[$beat] // 0 );
+my $struck = ( substr( $record->{'kick'}, $beat, 1 ) || 0 ) / 9;
+my $pulse  = $struck * 2**( -( $step < 0 ? 0 : $step ) / 1.1 );
+my $floor  = <mix-view.cfg.light.floor> // 0.08;
+my $alive  = ( $floor + ( 1 - $floor ) * $level ) * ( 0.6 + 0.4 * $pulse );
+
+my @shown;
+foreach my $nr ( 0 .. $count - 1 ) {
+    my $color = $cells->[$nr] // [ 0, 0, 0 ];
+
+    ## the light goes to the kicks, between them it sinks nearly into the ##
+    ## ground. a view must not compete with the text around it, so the    ##
+    ## store is hardly above the ground and only the present glows        ##
+    my $clear    = 0.13 + 0.87 * ( $color->[3] // 0 );
+    my $distance = abs( $nr - $now );
+    my $store    = $nr < $now ? 0.02 + 0.12 * $nr / $now : 0.16;
+    $store *= 1 - 0.6 * $pulse * 2**( -$distance / 5 );
+    my $glow = $alive * 2**( -$distance / 0.7 );
+
+    ## the present is a deep blue whatever is heard : it can glow and is ##
+    ## still darker to the eye than the text                             ##
+    push @shown, [
+        (   map {
+                my $value
+                    = ( 1 - $glow )
+                    * ( $ground->[$ARG] + $store * $clear * $color->[$ARG] )
+                    + $glow
+                    * $present[$ARG];
+                $value > 255 ? 255 : $value
+            } 0 .. 2
+        ),
+        $glow
+    ];
+}
+return \@shown;
+
+#,,.,,.,.,,,,,.,.,,,.,...,,..,..,,...,...,,,,,..,,...,...,,,.,...,.,,,,.,,.,,,
+#CSCOGB24Z3KC2PIFYKQ52OFLYWM7XTDY2DUWU27URJDU4NCOV7SWVOMELTGNM45HHZKVOVY5Q5PR2
+#\\\|ZFCJL6ER2HUWZDV5DIJGABSBZJMOOPZUBCPWXSQLX6QF2VBLRVR \ / AMOS7 \ YOURUM ::
+#\[7]FKGMPBVYMGJOZ5T2FRODHEC2GVOFIWAS4Z7G7ENG25XSMLDHLACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

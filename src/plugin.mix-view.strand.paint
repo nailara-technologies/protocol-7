@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.paint
+# descr = paint the cells as if they lay around an upright cylinder
+# param = \%state, $cairo
+
+## equal steps of angle : wide in the middle, narrow to the sides. the ends ##
+## fade into the desktop. only the present is nearly opaque                 ##
+
+my ( $state, $cairo ) = @ARG;
+my $cells = $state->{'cells'} // [];
+
+$cairo->set_operator(qw| source |);
+$cairo->set_source_rgba( 0, 0, 0, 0 );
+$cairo->paint;
+return if not $cells->@*;
+
+my $reach = 72 / 57.29578;
+my $count = scalar $cells->@*;
+my $body  = <mix-view.cfg.strand.body> // 0.6;    ## how opaque it is ##
+my $place = sub {
+    my $angle = $reach * ( 2 * $ARG[0] / $count - 1 );
+    return
+        int(
+        0.5 + $state->{'width'} / 2 * ( 1 + sin($angle) / sin($reach) ) );
+};
+
+my $from = 0;
+foreach my $nr ( 0 .. $count - 1 ) {
+    my $to     = $place->( $nr + 1 );
+    my $facing = cos( $reach * ( ( 2 * $nr + 1 ) / $count - 1 ) );
+    my $fade   = ( $facing - cos $reach ) / ( 1 - cos $reach );
+    my ( $red, $green, $blue, $glow ) = $cells->[$nr]->@*;
+    $cairo->set_source_rgba(
+        ( map { $ARG / 255 * ( 0.4 + 0.6 * $facing ) } $red, $green, $blue ),
+        $fade**0.5 * ( $body + ( 0.95 - $body ) * $glow )
+    );
+    $cairo->rectangle( $from, 0, $to - $from, $state->{'height'} );
+    $cairo->fill;
+    $from = $to;
+}
+
+return;
+
+#,,,.,..,,..,,..,,,.,,...,.,.,...,,.,,,,,,,,,,..,,...,...,...,,,.,...,,..,.,.,
+#OZJ6ZTMPLMP6LMSANAO33QKHJLGVHTXY2X5NWPUSHFCWNV7NN5RXS7NGTLEQ6FW5WDCLEGTQOWFN4
+#\\\|LH2OVLV7N4JNCJ3XT2IGO5KWDHSRSYYFDTHFPOFXYJ37NVZSDS4 \ / AMOS7 \ YOURUM ::
+#\[7]F6WFBIR72TIC7CLHQTBSE3M5J42OA6RR53V57WX6RET7YI3QTEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

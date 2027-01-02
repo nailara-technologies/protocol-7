@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.window
+# descr = make the window of the strip on a display
+# param = \%state, $display -> $error | undef
+
+my ( $state, $display ) = @ARG;
+
+$ENV{'DISPLAY'}     = $display;
+$ENV{'GDK_BACKEND'} = qw| x11 |;
+delete $ENV{'WAYLAND_DISPLAY'};
+<[base.perlmod.autoload]>->($ARG) foreach qw| Gtk3 Cairo |;
+
+## the plain init ends the whole process without a display, this one asks ##
+if ( not <base.gtk.inited> ) {
+    return "no display at $display" if not Gtk3::init_check();
+    <base.gtk.inited> = TRUE;
+}
+
+## the primary one, else the first ##
+my $monitors = <[base.gtk.list_monitors]> // [];
+my ($monitor) = sort { $b->{'primary'} <=> $a->{'primary'} } $monitors->@*;
+return 'no monitor' if not defined $monitor;
+
+## percent of the monitor, the height in pixels ##
+my $cfg    = <mix-view.cfg.strand> // {};
+my $width  = int( $monitor->{'width'} * ( $cfg->{'width'} // 62 ) / 100 );
+my $height = $cfg->{'height'} // 14;
+my $left   = $monitor->{'x'} + int( ( $monitor->{'width'} - $width ) / 2 );
+my $top
+    = $monitor->{'y'}
+    + int(
+    ( $monitor->{'height'} - $height ) * ( $cfg->{'place'} // 97 ) / 100 );
+
+my $window = Gtk3::Window->new(qw| popup |);
+$window->set_title('mix-view strand');
+$window->set_type_hint(qw| dock |);
+$window->set_accept_focus(FALSE);
+$window->set_keep_above(TRUE);
+$window->set_app_paintable(TRUE);
+my $visual = $window->get_screen->get_rgba_visual;
+$window->set_visual($visual) if defined $visual;
+$window->set_default_size( $width, $height );
+$window->move( $left, $top );
+
+my $canvas = Gtk3::DrawingArea->new;
+$canvas->signal_connect(
+    'draw' => sub {
+        my $context = $ARG[1];
+        eval {
+            <[plugin.mix-view.strand.paint]>->( $state, $context );
+            TRUE;
+        } or $state->{'error'} = $EVAL_ERROR;
+        return TRUE;
+    }
+);
+$window->add($canvas);
+$window->realize;
+$window->input_shape_combine_region( Cairo::Region->create );    ## clicks ##
+$window->show_all;
+
+$state->@{qw| window canvas width height |}
+    = ( $window, $canvas, $width, $height );
+<[plugin.mix-view.strand.pump]>->($state);
+
+return undef;
+
+#,,.,,..,,...,.,.,,..,,,.,...,,..,..,,.,.,,.,,..,,...,...,,,,,,.,,...,.,.,...,
+#SEKZNPBNCLELOO2CDMBAMATPWXS6UUN5VRJYXI25O6I2RGD32CYYYU3JA3LOJDNXN5Z623EG3XCRQ
+#\\\|C7D7OEEWJRCVIJBXK4ZSV42CMNYSBBSQIRTLGF5X4ZD2P7XJPY6 \ / AMOS7 \ YOURUM ::
+#\[7]T4PYBTK63LJFUDV2M5RBDCMPBPWKP5JJNX5ITL4MEBNJI2JQIUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

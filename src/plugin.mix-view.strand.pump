@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.pump
+# descr = let gtk do what is waiting, at once again after a new picture
+# param = \%state
+
+## gtk paints a little after it is asked to, so three short looks follow a ##
+## picture. between pictures it looks now and then, for a window that was  ##
+## covered                                                                 ##
+
+my $state = shift;
+$state->{'timer'}->cancel
+    if defined $state->{'timer'}
+    and $state->{'timer'}->is_active;
+delete $state->{'timer'};
+return if not defined $state->{'window'};
+
+my $limit = 50;
+Gtk3::main_iteration_do(FALSE) while $limit-- and Gtk3::events_pending();
+
+my $wait
+    = ( $state->{'soon'} // 0 ) > 0
+    ? 0.013
+    : <[base.interval.next]>->(
+    {   'type' => qw| mix-view-pump |,
+        'state' => $state->{'rhythm'} //= {}
+    }
+    );
+$state->{'soon'}-- if ( $state->{'soon'} // 0 ) > 0;
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $wait,
+        'repeat'  => FALSE,
+        'handler' => qw| plugin.mix-view.strand.pumped |,
+        'data'    => $state
+    }
+);
+
+return;
+
+#,,..,.,,,,,.,,,,,.,.,,.,,,,.,,,,,.,,,.,,,,..,..,,...,...,,.,,...,.,.,,,,,,..,
+#VYA4746WWNFWAXA3C47MGVJ6NU4XFBTJKI4QZUDWIJM5Y73X7K6LNDB6CFWCXPAIVYLC3LVBWNYZW
+#\\\|7Z5H7UHKGUGCLKCQ3CYVE2Y7HYK2DZSROB6XN2M2552SAHNCGPB \ / AMOS7 \ YOURUM ::
+#\[7]LFD3MFXA3LP6HBBD4XK6BIS6S5AFXM4XXFCNAQXUTXRTYS547GBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

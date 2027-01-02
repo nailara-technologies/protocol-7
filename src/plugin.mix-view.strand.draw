@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.draw
+# descr = new light for the strip, painted when gtk asks for it
+# param = \%state, \%record, \%moment -> seconds to the next change
+
+my ( $state, $record, $moment ) = @ARG;
+return undef          if not defined $state->{'window'};    ## not yet ##
+die $state->{'error'} if defined $state->{'error'};
+
+## an odd number, so one cell stands right in the middle ##
+my $cells = [];
+$cells = <[mix-view.glow]>->(
+    $record, $moment,
+    <mix-view.cfg.strand.cells> // 97,
+    [ 9, 5, 42 ],
+    $state->{'keep'}
+) if defined $record and defined $moment;
+
+my $wait = <[mix-view.wake]>->( $record, $moment );
+my $key  = join ' ', map { sprintf '%.0f' x 3, $ARG->@[ 0 .. 2 ] } $cells->@*;
+return $wait if $key eq ( $state->{'drawn'} // '' );
+
+$state->@{qw| drawn cells soon |} = ( $key, $cells, 3 );
+$state->{'canvas'}->queue_draw;
+<[plugin.mix-view.strand.pump]>->($state);
+
+return $wait;
+
+#,,,.,,,,,,.,,,..,..,,.,.,,.,,.,,,..,,,,,,...,..,,...,...,.,,,.,.,,.,,..,,,,.,
+#3NRLKDQDTWLPNFJEF4IIG2XW2STK3GCDMJZL44RSJ4X4FWNBZY7XPXBBJYH4OGSN7T22MWWD55BIS
+#\\\|UNGEL3ZOZO3CPP3KEBUCHBBAIBSFGJGQUC3ETO54N7V7QIS6EJ5 \ / AMOS7 \ YOURUM ::
+#\[7]5TRI7LNS6SMFAUHIILAHHR7LCGOOUPI4P7YXJTNQN55VXO6WMQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -53,6 +53,10 @@
 
 ## what the views taught us [ 2027-01-02 ]
 
+- `mix-view.glow` is the one light for all views, `mix-view.wake` the moment of
+  its next change. the strip is the view `strand` : equal steps of angle make
+  the flat strip a cylinder. a lost display ends the zenka [ gtk ], so it gets
+  a process of its own before it may open by itself
 - the present collects light [ Taeki : "it feels like it is collecting light
   for processing by the sound" ]. wanted, keep it in every view. it comes from
   two movements against each other : with the kick the present flares and the
@@ -69,8 +73,8 @@
 - measured : the bass is at its full level more than half of the time in
   twelve mixes. for more movement there : against its own recent mean
 
-#,,,,,..,,.,.,,,,,.,,,,.,,...,.,.,.,,,.,.,,..,..,,...,...,.,,,,.,,,..,,,,,.,,,
-#6EQ5FVMWGGPWBYSHTWLSYAB4L5J2XJQ75MFP34NEGWIV32MIOOUVXVKEJJGHLHWJV2D5NHMFAFQXW
-#\\\|LUUCKH62RCR46WBYASAXJCNPBGXH4P2AHED26V43N5NUP2QQP4H \ / AMOS7 \ YOURUM ::
-#\[7]VI7OWZWBX7CUMHBDBDLPGNTXMZLIU5J4MES6YKMJVBLQRGPVSKDI 7  DATA SIGNATURE ::
+#,,,.,,.,,...,,..,..,,,,.,.,.,...,,,.,...,.,,,..,,...,..,,...,,..,,..,,,,,.,.,
+#3YGA3YGCPCBZXAASWUZ4QSJ3O7FGRJWDQYYQAEFRKCFLDMF6XP42MBJYSV7K65WETQGEHJRH2ALSQ
+#\\\|KMM5HIQLWGZANC5SZJ5QXLDJNNDB2ZMCVSLWYBQI6YYH6MEQSWL \ / AMOS7 \ YOURUM ::
+#\[7]FJOG6EL6CGMYSZK75NJS26PAHAJSAEQVC3C4YM67WIOPYGJF56CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

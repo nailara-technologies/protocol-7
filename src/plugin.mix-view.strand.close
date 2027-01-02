@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.close
+# descr = take the strip off the desktop
+# param = \%state
+
+my $state = shift;
+$state->{'timer'}->cancel
+    if defined $state->{'timer'}
+    and $state->{'timer'}->is_active;
+delete $state->{'timer'};
+
+my $window = delete $state->{'window'} // return;
+$window->destroy;
+my $limit = 50;
+Gtk3::main_iteration_do(FALSE) while $limit-- and Gtk3::events_pending();
+
+return;
+
+#,,,,,,..,...,,.,,,.,,.,.,...,,,.,.,,,.,.,.,.,..,,...,..,,,,,,...,.,.,,.,,.,.,
+#OVITI3K6NZOI27VUG2UDPXXMRXDI25CS54SMSKME34AH56MR7W4QUTNGU2GR2D6ADRN2MBRBBBB3W
+#\\\|EYV4QQMNGAVEKVG5FV6V6SBRYQ5VPSDN2HJE4O3EH6BYGQ4IMV6 \ / AMOS7 \ YOURUM ::
+#\[7]WHZ6O3E64V4ZEQ6MMAUEMEFANNQOWSO2OYBACZBRGUGLYWAJSCBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

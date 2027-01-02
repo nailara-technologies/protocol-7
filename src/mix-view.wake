@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = mix-view.wake
+# descr = seconds of the mix to the next quarter beat, the next new light
+# param = $record, \%moment -> $seconds | undef
+
+my ( $record, $moment ) = @ARG;
+return undef if not defined $moment or $moment->{'held'};
+
+my $ahead = <[mix-view.record.beat]>->( $record, $moment->{'place'} + 1 );
+my $tempo = $ahead - $moment->{'beat'};
+return undef if $tempo <= 0.1 or $moment->{'beat'} < 0;
+
+my $left = ( int( $moment->{'beat'} * 4 ) + 1 ) / 4 - $moment->{'beat'};
+return $left / $tempo;
+
+#,,..,,,,,,.,,.,,,,..,,,.,,.,,,,,,..,,.,,,,.,,..,,...,...,.,,,,..,...,,.,,..,,
+#DJCNI4M2DJVP7ULS4OMO326USGYCDEDB5UEIJT256EDF3YUTYTKJHSSLQT5YQQ34OKXZMVLZTBNEY
+#\\\|QZHIVDRP6FEP5TVRBBNFJBCMQJBORGETANQUSH6T5RXZ3IZGGRF \ / AMOS7 \ YOURUM ::
+#\[7]RU76KB4SRTWWOMCCS3W4LZGAIPLBBCPHLGVQPJWBD7LWPI3UBQCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,8 +9,6 @@
 ## line moves by whole cells and does not shimmer                           ##
 
 my ( $state, $record, $moment ) = @ARG;
-my @ground  = ( 9,  5,  42 );
-my @present = ( 23, 20, 255 );
 
 ## a window may have been resized, asked now and then ##
 if ( not defined $state->{'width'} or $state->{'age'}++ > 21 ) {
@@ -26,73 +24,19 @@ my $count = 2 * $state->{'width'};
 
 my $text = '';
 if ( defined $record and defined $moment ) {
-    my $now  = int( $count / 2 );
-    my $cell = int( $moment->{'beat'} * 2 );
-
-    ## the cells stay as they are for half a beat, only the light changes ##
-    my $known = $state->{'cells'} // {};
-    my $key   = join ' ', $cell, $count, $record;
-    $known = $state->{'cells'} = {
-        'key'   => $key,
-        'cells' => <[mix-view.record.colors]>->(
-            $record, 2 * ( $cell - $now ),
-            2,       $count
-        )
-        }
-        if ( $known->{'key'} // '' ) ne $key;
-    my $cells = $known->{'cells'};
-
-    ## the present breathes : the bass is its level, in a break it sinks to ##
-    ## an ember. the kick lifts it at once and lets go over the beat, and   ##
-    ## the stripes beside it duck meanwhile : it pumps, the sum of the      ##
-    ## light stays about the same                                           ##
-    my $beat = $moment->{'beat'} < 0 ? 0 : int $moment->{'beat'};
-    my $step = int( 4 * ( $moment->{'beat'} - $beat ) );
-    my $level
-        = <[mix-view.curve]>->( $record->{'bands'}{'bass'}->[$beat] // 0 );
-    my $struck = ( substr( $record->{'kick'}, $beat, 1 ) || 0 ) / 9;
-    my $pulse  = $struck * 2**( -( $step < 0 ? 0 : $step ) / 1.1 );
-    my $floor  = <mix-view.cfg.light.floor> // 0.08;
-    my $alive
-        = ( $floor + ( 1 - $floor ) * $level ) * ( 0.6 + 0.4 * $pulse );
-
-    my @shown;
-    foreach my $nr ( 0 .. $count - 1 ) {
-        my $color = $cells->[$nr] // [ 0, 0, 0 ];
-
-        ## the light goes to the kicks, between them it sinks nearly into ##
-        ## the ground. the line must not compete with the text around it, ##
-        ## so the store is hardly above it and only the present glows     ##
-        my $clear    = 0.13 + 0.87 * ( $color->[3] // 0 );
-        my $distance = abs( $nr - $now );
-        my $store    = $nr < $now ? 0.02 + 0.12 * $nr / $now : 0.16;
-        $store *= 1 - 0.6 * $pulse * 2**( -$distance / 5 );
-        my $glow = $alive * 2**( -$distance / 0.7 );
-
-        ## the present is a deep blue whatever is heard : it can glow and ##
-        ## is still darker to the eye than the text                       ##
-        push @shown, sprintf '#%02X%02X%02X', map {
-            my $value
-                = ( 1 - $glow )
-                * ( $ground[$ARG] + $store * $clear * $color->[$ARG] )
-                + $glow
-                * $present[$ARG];
-            $value > 255 ? 255 : $value
-        } 0 .. 2;
-    }
+    my $cells = <[mix-view.glow]>->(
+        $record, $moment, $count,
+        [ 9, 5, 42 ],
+        $state->{'keep'} //= {}
+    );
+    my @shown = map { sprintf '#%02X%02X%02X', $ARG->@[ 0 .. 2 ] } $cells->@*;
     $text = join '', map {
         sprintf "#[fg=%s,bg=%s]\x{258C}", @shown[ $ARG * 2, $ARG * 2 + 1 ]
     } 0 .. $count / 2 - 1;
 }
 
 ## the light changes with the next quarter beat, not earlier ##
-my $wait;
-if ( defined $moment and not $moment->{'held'} ) {
-    my $ahead = <[mix-view.record.beat]>->( $record, $moment->{'place'} + 1 );
-    my $tempo = $ahead - $moment->{'beat'};
-    my $left  = ( int( $moment->{'beat'} * 4 ) + 1 ) / 4 - $moment->{'beat'};
-    $wait = $left / $tempo if $tempo > 0.1 and $moment->{'beat'} >= 0;
-}
+my $wait = <[mix-view.wake]>->( $record, $moment );
 return $wait if $text eq $state->{'drawn'};    ## nothing has moved ##
 
 $state->{'drawn'} = $text;
@@ -103,8 +47,8 @@ die "tmux does not answer\n"
 
 return $wait;
 
-#,,,,,..,,,..,.,.,,.,,..,,.,,,...,..,,..,,,..,..,,...,...,.,,,.,,,..,,..,,.,.,
-#E5PX4MXFRK66OF677RUTLKEXOYCR3A32V7DWA7E2KI4NZGVTV2YAAWBX45Y3TEWZUGW4DHM2DEQLI
-#\\\|I5HJ7MXWYFBN2RBFGLBQR7IMYC4WDEPUBOYUNSQL6JCZGLLUNR5 \ / AMOS7 \ YOURUM ::
-#\[7]JKN7GY7EAZ6JOUR33NMQSOGTCOBQSVUIT7TJDP56PFWFB7MSTMBY 7  DATA SIGNATURE ::
+#,,..,.,,,,..,,.,,,.,,..,,,..,,,,,,,.,,.,,.,.,..,,...,...,.,.,.,,,.,,,..,,..,,
+#4WTSS6VFPES4JENV27WN2YPOY6VE55UT3XAZG7T3F6NPI5TEOWERHVTBQ3SN4OPIIIEXRBVBNKPQO
+#\\\|2H54QXM5JTR7QVV7UES2TT45ROSJ5FX6AHP6737YJE6B7DCIRK6 \ / AMOS7 \ YOURUM ::
+#\[7]DVRBIWZGKXTRZ5LA3RXUASHT7SE2H7BHCBJDFWW6UIRQO2NNCCBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

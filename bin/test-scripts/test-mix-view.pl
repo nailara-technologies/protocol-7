@@ -303,6 +303,39 @@ ok( $wrote[-1] eq "\e]110\e\\\e]104;244\e\\\e]104;" . "248\e\\",
     good( 'show', 'text off' );
     $data{'mix-view'}{'line'} = $line;
 }
+## the strip on the desktop, its window is only noted here ##
+my @windows;
+$code{'plugin.mix-view.strand.window'} = sub {
+    my ( $state, $display ) = @ARG;
+    push @windows, $display;
+    return 'no display' if $display eq ':9';
+    $state->{'window'} = 1;
+    return undef;
+};
+$code{'plugin.mix-view.strand.pump'}  = sub { };
+$code{'plugin.mix-view.strand.close'} = sub { };
+my $display_is = sub {
+    $code{'plugin.mix-view.strand.found'}->(
+        {   'params'    => $sent[-1]{'reply'}{'params'},
+            'cmd'       => 'TRUE',
+            'call_args' => { 'args' => shift }
+        }
+    );
+};
+@sent = ();
+ok( good( 'show', 'strand' )
+        && $sent[-1]{'command'} eq 'X-11.get_display'
+        && !@windows,
+    'strand : it asks for the display and does not wait'
+);
+good( 'show', 'strand off' );
+$display_is->(':3');
+ok( !@windows, '.. closed meanwhile : the answer opens nothing' );
+good( 'show', 'strand' );
+$display_is->(':9');
+ok( !exists $data{'mix-view'}{'open'}{'strand'},
+    '.. no window : the view closes' );
+
 $data{'mix-view'}{'cfg'}{'open'} = 'text other';
 $code{'mix-view.open_configured'}->();
 ok( exists $data{'mix-view'}{'open'}{'text'} && $logs[-1] =~ m|no such view|,
@@ -319,8 +352,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,.,,,..,...,,,.,..,,,..,..,,,,,,,,,,...,..,,...,...,,,,,,..,,,,,..,,.,.,
-#7QDSIGYDDZ23KSQ74H2QMIRRMS5RCADT3U74SUPGGMHQJXXHTQCNCS7KSQVNQVXT7S2OWP52NKVWS
-#\\\|UXJCEDTDET73HZIRRIMU3QGVKOYAROUO7IFSSRPBI2K726PDJFE \ / AMOS7 \ YOURUM ::
-#\[7]267L3BJ6O3US5TQ3KKCVBQR76WUROOUKSVNUTVT4IMN3ET66YWCA 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,...,,..,,,.,,..,..,,,.,,..,,...,..,,...,...,...,,,,,...,.,.,..,,
+#HIU3OAMEHD4Y2BR5IMZVCI7FKPJZRRAHX6DHSLVGZL3P4XDCER75QXYU3GTWI3DUVANN5DSV4PBFK
+#\\\|DVGTOZFAEWGQK4TGR6XVD5GPL4RQM7XZ55XSXXFY6GQXP5MRMEJ \ / AMOS7 \ YOURUM ::
+#\[7]D7LZBW7XGUDA44NLF4G76SS5GEFEY6E6SGLAODG3GQYY52FHL2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

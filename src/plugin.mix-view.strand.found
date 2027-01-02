@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = plugin.mix-view.strand.found
+# descr = the display is known, the window opens on it
+
+my $reply = shift;
+my $state = $reply->{'params'}{'state'};
+return if ( <mix-view.open>->{'strand'} // '' ) ne $state;  ## closed since ##
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+my $error = 'no display';
+$error = <[plugin.mix-view.strand.window]>->( $state, $text )
+    if $mode eq qw| true |
+    and ( $text // '' ) =~ m|\A:\d+(?:\.\d+)?\z|;
+
+if ( defined $error ) {
+    <[base.logs]>->( 0, 'view strand : %s', $error );
+    <[mix-view.close]>->('strand');
+    return;
+}
+<[mix-view.tick]>;
+
+return;
+
+#,,,,,,.,,,.,,.,.,.,,,,,,,,..,,,,,,.,,,,,,.,,,..,,...,...,,,,,.,,,..,,,,,,...,
+#DMPSKMB2QN2JRQBED3X6APNPLV547G2IY7MMCZYTXVAFRNWR6L2BJI7MPTMKW5HAHP6L3MPFIKYAY
+#\\\|N6BELEOOYUECSHBUT3F2FHQP66VR32B7UL7K236ZSNEY4M3MKFN \ / AMOS7 \ YOURUM ::
+#\[7]UN4RKLZ7IOLTZ7BU2P37U5AS3AEIINNM6EEWTNOTTJO46MD2L2BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
