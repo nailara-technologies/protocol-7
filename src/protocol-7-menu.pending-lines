@@ -21,13 +21,13 @@ foreach my $q ( @{$questions} ) {
         if ref $q->{'options'} eq qw| ARRAY | and @{ $q->{'options'} };
     push @out, "question.$id.added = " . $esc->( $q->{'added'} );
     push @out, "question.$id.decision = yes" if $q->{'decision'};
-    push @out, "question.$id.answer-to = " . $esc->( $q->{'answer-to'} )
-        if defined $q->{'answer-to'};
+    push @out, "question.$id.$ARG = " . $esc->( $q->{$ARG} )
+        foreach grep { defined $q->{$ARG} } qw| answer-to next |;
 }
 return @out;
 
-#,,,,,...,,,,,,..,.,,,,,.,,,,,.,,,,,.,,.,,.,.,..,,...,...,...,.,.,..,,,..,,..,
-#YVW7PX2BZPX7Q43PG2IVPK4AVKPSEXND2DMSF2F4EXM2XYFUNZ4CT5H62UOEBIUXR5SEUDMRQT3R6
-#\\\|G7FFMACLHHU6KNOXJCJFHLARJGXBBXCYRCZRP3RQNMKJK3I2FIO \ / AMOS7 \ YOURUM ::
-#\[7]MLF2MH33Y24VS2N56ZJJXCPVIZT2ZC3YJLODOQG3ECUBQTNAIQAY 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,..,,.,.,,.,,,.,,,.,,,,,,,,.,,,.,..,,...,...,...,.,.,,,,,...,,..,
+#UIKFGBB42VQSMGGEF7NPNDHVM3K7JIKRLPYU752H6RJZH2UROOKMODAIPJAROI7YSIE5CXVNFWLS6
+#\\\|GLLYEFN6JLZ4U2E6HTZI57Q555GD4KWC35YW3VXT5K3GSH3WJLG \ / AMOS7 \ YOURUM ::
+#\[7]7MZJ53ZR2T6QMWYHH3MVIJNLMLWKJTURRIRYDUDXFLJ4JAZA7GBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

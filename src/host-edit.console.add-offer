@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = host-edit.console.add-offer
+# descr = open a host that was found, its fields filled in
+# param = <name> <address>
+
+## the name and the address are what a stranger said on the network : they ##
+## fill a NEW record only, one that exists is opened as it is. nothing is  ##
+## pinned or certified here, the form does that step by step               ##
+
+my ( $name, $address, @rest ) = split m| +|, ( shift // '' ) =~ s{^ +}{}r;
+
+if (   not defined $address
+    or @rest
+    or not <[host-edit.record.name_valid]>->($name)
+    or $address !~ m|\A\d{1,3}(?:\.\d{1,3}){3}\z| ) {
+    print "\n  usage : add-offer <name> <ipv4 address>\n\n";
+    return FALSE;
+}
+
+if ( defined <[host-edit.record.read]>->($name) ) {
+    print "\n  '$name' is known already, its record stays as it is\n\n";
+} else {
+    my $fields = <[host-edit.record.default_fields]>->($name);
+
+    ## a cube listens on its own host only, the way there is ssh. an alias ##
+    ## of the ssh config with this address knows user and port             ##
+    my $config  = sprintf qw| %s/.ssh/config |, $ENV{'HOME'} // '';
+    my ($alias) = grep {
+                ( $ARG->{'field'} // '' ) eq qw| addresses |
+            and ( $ARG->{'value'} // '' )
+            =~ m|\A\Q$address\E(?::\d+)?\z|
+    } <[hints.ssh_config]>->( $config, $name );
+
+    $fields->{'addresses'} = [$address];
+    $fields->{'ssh'}       = defined $alias ? $name : $address;
+
+    my $now = <[base.ntime]>;
+    my ( $written, $error ) = <[host-edit.record.write]>->(
+        $name,
+        {   'name'    => $name,
+            'created' => $now,
+            'updated' => $now,
+            'fields'  => $fields,
+        }
+    );
+    if ( not $written ) {
+        print "\n  << add-offer : $error >>\n\n";
+        return FALSE;
+    }
+}
+return <[form.console.start]>->($name);
+
+#,,..,.,.,,,.,.,.,.,.,,.,,,,.,.,,,.,,,..,,,.,,..,,...,...,,,.,,,.,,,,,,,.,,.,,
+#ZD2CW3WUKAMBKQN7RVMK6EN47FH3QNY7CFUXVLEZFSRSCZQIWGJE6Y57MZAOBEDQAIL4SEJAFEDKA
+#\\\|R5K4VKUM4UFG7FT47EYV2DTV73NU5FZII7RRMICVE5T6YTEBWIM \ / AMOS7 \ YOURUM ::
+#\[7]7JRGFVLG26GFVBVMFFDHMXPWJPZPV56OUCUM72EOKPEIOUS6Y6CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

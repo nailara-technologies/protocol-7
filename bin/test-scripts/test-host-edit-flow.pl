@@ -8,15 +8,15 @@ use warnings;
 use bytes;
 
 ## host-edit lane B2c : the add-host FLOW [ host-edit.flow.* ] driven with  ##
-## a pumped timer queue -- pin-only live [ fake ssh, compiled p-7-r, temp   ##
-## HOME ], the owner path with the actions stubbed [ tested on their own ]. ##
-## was : host-edit lane B2b : ssh forward + probe [                         ##
-## data/md/design/HOST-SETUP.md 'add-host flow' ]. a FAKE ssh [ a local     ##
-## port forwarder ] replaces the real one, p-7-r is compiled from bin/c_src ##
-## into a temp dir [ the installed one may predate -host ] and the probe    ##
-## runs against the LIVE cube on 127.0.0.1:42 -- strict only : the client   ##
-## pin store must be byte-identical afterwards. skips cleanly without gcc   ##
-## or a cube.                                                               ##
+## a pumped timer queue -- pin-only live                                    ##
+## [ fake ssh, compiled p-7-r, temp HOME ], the owner path with the actions ##
+## stubbed [ tested on their own ].  was : host-edit lane B2b : ssh forward ##
+## + probe [  data/md/design/HOST-SETUP.md 'add-host flow' ]. a FAKE ssh    ##
+## [ a local port forwarder ] replaces the real one, p-7-r is compiled from ##
+## bin/c_src into a temp dir [ the installed one may predate -host ] and    ##
+## the probe runs against the LIVE cube on 127.0.0.1:42 -- strict only :    ##
+## the client pin store must be byte-identical afterwards. skips cleanly    ##
+## without gcc or a cube.                                                   ##
 
 use File::Spec;
 use Cwd        qw| abs_path |;
@@ -179,9 +179,18 @@ if ( not $cube_up or not $gcc ) {
 } else {
     close($cube_up);
     my $p7r = File::Spec->catfile( $tmp, 'p-7-r' );
-    system( 'gcc', '-O2', '-o', $p7r,
+    ## the installer writes the root path into the source, so does the test ##
+    my $c_source = File::Spec->catfile( $tmp, 'p-7-r.c' );
+    open( my $c_in, '<:raw',
         File::Spec->catfile( $main::root_path, qw| bin c_src p-7-r.c | ) )
-        == 0
+        or die $OS_ERROR;
+    open( my $c_out, '>:raw', $c_source ) or die $OS_ERROR;
+    print {$c_out} map {s|\[P7_ROOT_PATH\]|$main::root_path|gr} <$c_in>;
+    close($c_in);
+    close($c_out);
+    system( 'gcc', '-O2', '-I',
+        File::Spec->catdir( $main::root_path, qw| bin c_src | ),
+        '-o', $p7r, $c_source ) == 0
         or die 'p-7-r did not compile';
     $data{'host-edit'}{'cfg'}{'p7r_bin'} = $p7r;
     $ENV{'PROTOCOL_7_BIN_P7R_USER'} //= getpwuid($UID);
@@ -438,7 +447,7 @@ say ': needs_passphrase [ which owner keys make the form ask ]';
     ok( $needs->('plain'), 'an encrypted key on disk : passphrase' );
     $encrypted = 0;
     ok( $needs->('derived'),
-        'a passphrase-derived key [ ' . 'nothing on disk ] : passphrase' );
+        'a passphrase-derived key [ nothing on disk ] : passphrase' );
     $virtual = 5;
     ok( $needs->('seed'),
               'a VIRTUAL seed-phrase key : passphrase '
@@ -469,8 +478,8 @@ say '';
 say "passed : " . ( $test_count - $fail_count ) . "  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,.,,.,.,,.,,,,,,.,.,,..,,..,.,.,.,,,,..,..,,...,...,..,,,.,,.,.,...,...,
-#7POSHPNR3IXNAOAHLUJBZH6PKSC32X7DR6CIWSRBCNB2BB2D6LPVVC6H4EWF7UFG67Y6SQERBKKZA
-#\\\|2EEIPARM5RPAFZMVRCOAFMV2CLOO32BT7EO2LITJQJOYWVVTJI7 \ / AMOS7 \ YOURUM ::
-#\[7]QZMAFMLYQPYFSAYZ6IZ37DFHKFHERQ2NGSQZCQAEL257BI7UQSAI 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,.,.,.,,,,,.,,,,,,..,..,,,,.,,,.,..,,...,...,..,,.,,,.,.,,,.,,,.,
+#RR6ALTVZTK2KYQ3YYDCXBJFBHOIOABJZIB24FQLKEDU74DGF6Y7AXIBI5UQ4PLHCSYB4IQMQ2TE56
+#\\\|P5I3YAFHCYNTZX26O63BVQBG6D7NU3UPZSYJBJBN3KVNL4G6BNV \ / AMOS7 \ YOURUM ::
+#\[7]MBWH7U4OHNY6CRGCZSSHHZALZ7FP33JTVPDZWJKYVKUQ5AQF7QDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

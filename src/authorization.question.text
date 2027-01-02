@@ -28,13 +28,21 @@ push @line, join ' ', splice( @group, 0, 4 ) while @group;
 
 return join ' ',
     qw| type=choice |,
-    "id=$entry->{'id'}",
-    qw| answer-to=authorization.key-answer |,
+    "id=$entry->{'id'}", qw| answer-to=authorization.key-answer |,
+    (
+    defined $entry->{'address'}
+    ? sprintf(
+        "next=\x22host-edit %s %s\x22",
+        lc $entry->{'requested_user'},
+        $entry->{'address'}
+        )
+    : ()
+    ),
     "options=\x22later,not ours,add\x22",
     sprintf "question=\x22%s\x22", join ' || ', @line;
 
-#,,..,,.,,,,,,,,,,,,.,..,,...,...,,.,,...,...,..,,...,...,...,...,,,.,,.,,,,.,
-#HZRBKOFMMCVD6RILCPUVXF5DQH4ZCZYQNHYVIU5DAIU7CTU5UO5TQIXR3TOA4GPJNAGZO23S2QRGO
-#\\\|4ETPSSIVN76DRJOF6X4STAPTW4U7WF6IRI5CUABRCIHCO5U6REJ \ / AMOS7 \ YOURUM ::
-#\[7]4S7K3YERZVMWHYBDQKCWTE6YP3DPIODSKOT7237WT4HKRFVOV6AA 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,,..,,..,,.,,,.,,...,...,.,,,.,,,..,,...,.,.,,,,,,,,,..,,,,.,,..,
+#SYAD24NHACQFFUJVKB72WHML6BTRNYT2HQ3U2A5W6EP2AQXMJKWXUHYGPPGF2RMCUEHDIW65JP7SK
+#\\\|Q67M6E454U47GWQBY7DXSDGANDRQKITXYM5KEK3YCSWGEXJGNTU \ / AMOS7 \ YOURUM ::
+#\[7]ID5GAJN666XY33SDL3ZS26N4FVTNRCBCMBB3NKRJPWZIS4NK7IBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

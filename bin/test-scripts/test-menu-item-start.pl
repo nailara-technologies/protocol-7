@@ -68,11 +68,40 @@ select undef, undef, undef, 0.13 while !-e $file and $waited++ < 42;
 ok( -e $file && @sent == 0,  'and it runs' );
 ok( !defined $start->('  '), 'an empty command does nothing' );
 
+## the window an answer leads to ##
+my @begun;
+$code{'protocol-7-menu.item.start'} = sub { push @begun, shift };
+open $fh, '<:raw', "$main::root_path/src/protocol-7-menu.answer.next"
+    or die "cannot read the module : $OS_ERROR";
+$source = do { local $INPUT_RECORD_SEPARATOR = undef; <$fh> };
+close $fh;
+my $next = eval 'sub {' . p7_syntax__translate($source) . "\n}"
+    or die $EVAL_ERROR;
+my $found = { 'next' => 'host-edit host-b 192.0.2.13' };
+$next->( $found, $ARG ) foreach 'later', 'not ours';
+ok( @begun == 0, 'later, not ours : no window' );
+$next->( $found, 'add' );
+ok( "@begun" eq 'xterm -e p7-host-edit add-offer host-b 192.0.2.13',
+    'add : host-edit with the host' );
+
+foreach my $wrong (
+    '',
+    'sh host-b 192.0.2.13',
+    'host-edit host-b;id 192.0.2.13',
+    'host-edit host-b $(id)',
+    'host-edit -e 192.0.2.13',
+    "host-edit host-b 192.0.2.13\n",
+    'host-edit host-b 192.0.2.13 x'
+) {
+    $next->( { 'next' => $wrong }, 'add' );
+    ok( @begun == 1, 'nothing starts for : ' . $wrong =~ s{\n}{\\n}r );
+}
+
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,...,...,...,,,,,,,.,.,,,,,,,,,.,...,..,,..,,...,...,...,,,.,...,,,,,,.,,
-#S42AQ5D4Q5WEZ23GR3RFMO4GJXOR2ZVXKFDPJZ6FFW37NMZUEWXBLJJS5M7ATT6W6EBIZMGGDJHZ4
-#\\\|KVIU44XUXVG6AH5XWY242MYOGE646ZSZWY3K2NC3LNO7LBBHIHH \ / AMOS7 \ YOURUM ::
-#\[7]VIWHZDLPG4KNUPRW3RLTGNVTIGBCOWB3UEI2UJKVBIVIXW4PDOAY 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,..,,,,.,,..,...,..,,.,.,.,.,.,,,..,,...,...,.,.,,.,,,,,,,..,..,,
+#4YCYDTRQPXJ4GD7INMAN7I3Y62DF3MD4BFRJAZMOXVT3NPSVDSNKW5URS4HM2SEAJSIBHUET2BB52
+#\\\|GA2L45WOW2K7O24KNOEANTAW7W2UPKVXILXKJAXILDQ7DLDVWW4 \ / AMOS7 \ YOURUM ::
+#\[7]4EPQF26Z4LVJYFX55LPVAIKZCR4VEE2FODDS76K35BB7W7N26CBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

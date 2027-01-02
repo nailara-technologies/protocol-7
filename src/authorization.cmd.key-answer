@@ -25,18 +25,11 @@ return { 'mode' => qw| false |, 'data' => 'expected : later, not ours, add' }
 return { 'mode' => qw| true |, 'data' => "$id is asked about later" }
     if $answer eq qw| later |;
 
-## until the sign agent can certify : say where it goes on ##
-my $text = sprintf "'%s' : pin and certify it in host-edit",
-    $entry->{'requested_user'};
-<[zenka.push]>->(
-    {   'command' => qw| notify.message |,
-        'args'    => { 'args' => $text }
-    }
-);
-return { 'mode' => qw| true |, 'data' => $text };
+## the menu opens host-edit for it, pinning and certifying happen there ##
+return { 'mode' => qw| true |, 'data' => "$id goes on in host-edit" };
 
-#,,,,,..,,...,,,,,...,.,,,..,,.,.,.,.,,..,..,,..,,...,..,,...,,,.,.,.,,.,,..,,
-#AZYZF5NOW4W7T7CFYXSJSU4JGX3CHJ5637RVL7MBSBFGRFATAJX72J6WVR77PVAXY3S7MZC5WEOI2
-#\\\|E4JBOA4UBKVK5SQRAT5T5F4GHE3OFMOI75FX53O2HNL5VKXH6TR \ / AMOS7 \ YOURUM ::
-#\[7]F4XJT3NHYWBFXROPAETXES4W4ZEQ3X5G6IIQKT3PBDTHFC3ZISBY 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,,,,,,.,,,.,,,.,...,...,,.,,,..,..,,...,...,.,.,.,.,..,,,..,...,
+#T7DNU2S2ETFTFFQ6FVGBBVVBRFWKOYBUTUFITXQFHFWW542RGNOJBGCRJ662CNXHLEED6IYW53DJI
+#\\\|46GC6GJX45XJTOX2X65RBMVPMFXJUKAR2ASX7HLXNKPCBBEOTYX \ / AMOS7 \ YOURUM ::
+#\[7]N5GFN6DZOH76WWUZI2IIBOC23MMHE5KSAKHQ2EXOZ3RILWKNA6AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

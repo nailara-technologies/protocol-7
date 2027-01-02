@@ -11,6 +11,7 @@ use File::Spec;
 use Cwd        qw| abs_path |;
 use FindBin    qw| $RealBin |;
 use File::Temp qw| tempdir |;
+use File::stat ();
 use JSON::XS;
 use POSIX ();
 
@@ -185,6 +186,56 @@ $result = $code{'host-edit.cmd.migrate-native'}->( { qw| args | => '' } );
 ok( $result->{'data'} =~ m|dry run : converted 0 - later 0 - unreadable 0|,
     'a resumed dry run has no pending records' );
 
+## a host that was found opens with its fields filled in ##
+compile_module($ARG) foreach qw| host-edit.record.default_fields
+    host-edit.record.name_is_host hints.candidate hints.sanity
+    hints.ssh_config host-edit.console.add-offer |;
+$code{'base.ntime'} = sub { return 'NTIME' };
+my @opened;
+$code{'form.console.start'} = sub { push @opened, shift; return TRUE };
+my $offer = sub {
+    my $printed = '';
+    open( my $fh, '>', \$printed ) or die;
+    my $before = select $fh;
+    $code{'host-edit.console.add-offer'}->(shift);
+    select $before;
+    return $printed;
+};
+local $ENV{'HOME'} = $var_dir;
+mkdir "$var_dir/.ssh";
+open( my $ssh_fh, '>', "$var_dir/.ssh/config" ) or die;
+print {$ssh_fh} "Host host-q\n  HostName 192.0.2.14\n  Port 2222\n";
+close($ssh_fh);
+
+$offer->('host-p 192.0.2.13');
+my $made = $code{'host-edit.record.read'}->('host-p')->{'fields'};
+ok( "@opened" eq 'host-p'
+        && $made->{'addresses'}[0] eq '192.0.2.13'
+        && $made->{'ssh'} eq '192.0.2.13',
+    'found host : address and ssh filled in, the form opens'
+);
+$offer->('host-q 192.0.2.14');
+ok( $code{'host-edit.record.read'}->('host-q')->{'fields'}{'ssh'} eq 'host-q',
+    'an alias of the ssh config is taken'
+);
+$offer->('host-p 192.0.2.66');
+ok( $code{'host-edit.record.read'}->('host-p')->{'fields'}{'addresses'}[0] eq
+        '192.0.2.13' && @opened == 3,
+    'a known host keeps its address, whatever the network says'
+);
+
+foreach my $wrong (
+    '',
+    'host-r',
+    '../x 192.0.2.1',
+    'host-r 192.0.2.1 x',
+    '-oX 192.0.2.1',
+    'host-r $(id)'
+) {
+    my $said = $offer->($wrong);
+    ok( $said =~ m|usage| && @opened == 3, "refused : '$wrong'" );
+}
+
 say '';
 if ( $fail_count == 0 ) {
     say sprintf '[ done ] %d checks, all passed', $pass_count;
@@ -193,8 +244,8 @@ if ( $fail_count == 0 ) {
 say sprintf '[ done ] %d passed, %d FAILED', $pass_count, $fail_count;
 exit 1;
 
-#,,,.,..,,.,,,,.,,,..,..,,,,.,,,,,,.,,.,.,,..,..,,...,...,..,,,,,,,,.,,,.,,,.,
-#4VINX7LMHCEK3FKNNENAVL7MG2ZEI6TXYDYKSGBPIHHIGTFFBZ7BYXJ4KEI2QSQOL5R2A35CRMGAU
-#\\\|UOKNKGKLAEOKDKWGD4IEBGYX2444LMHLECNMFJ7D76Q7HCWMM7I \ / AMOS7 \ YOURUM ::
-#\[7]JRKQGWBG2BCMD6AWINWNK4GQPQZ6YPBCPXV7QSQ2AF47VMXJAGDI 7  DATA SIGNATURE ::
+#,,.,,..,,,..,...,,..,,..,.,.,,..,.,.,,,.,.,,,..,,...,...,...,,,,,,..,.,.,...,
+#LL4V53JKFGOIN334TRCXGMEXC622K4OLGGYFSWSUUR4SKAWN2U6NBM5X6ADJEBXPZZ52CLXEMMQX2
+#\\\|IX2FGNO5PAIHMEUF3PAGMXG2BEVTIH3ZFRZN2INZJ46CEYMCLCT \ / AMOS7 \ YOURUM ::
+#\[7]CK55UGN35AFU5Z6ZPUIY4GCDOAGQD2NYCQWJ6B4YEM7NHRO64YDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -7,12 +7,13 @@ use warnings;
 ## the production runtime loads the bytes pragma transitively ##
 use bytes;
 
-## host-edit lane B2b : ssh forward + probe [ data/md/design/HOST-SETUP.md ##
-## 'add-host flow' ]. a FAKE ssh [ a local port forwarder ] replaces the   ##
-## real one, p-7-r is compiled from bin/c_src into a temp dir [ the        ##
-## installed one may predate -host ] and the probe runs against the LIVE   ##
-## cube on 127.0.0.1:42 -- strict only : the client pin store must be      ##
-## byte-identical afterwards. skips cleanly without gcc or a cube.         ##
+## host-edit lane B2b : ssh forward + probe                                 ##
+## [ data/md/design/HOST-SETUP.md 'add-host flow' ]. a FAKE ssh             ##
+## [ a local port forwarder ] replaces the real one, p-7-r is compiled from ##
+## bin/c_src into a temp dir [ the installed one may predate -host ] and    ##
+## the probe runs against the LIVE cube on 127.0.0.1:42 -- strict only :    ##
+## the client pin store must be byte-identical afterwards. skips cleanly    ##
+## without gcc or a cube.                                                   ##
 
 use File::Spec;
 use Cwd        qw| abs_path |;
@@ -159,7 +160,7 @@ ok( !defined $ready && $ready_why =~ m|ssh exited|,
     'forward_ready reports the dead ssh'
 );
 ok( !exists $data{'host-edit'}{'forwards'}{'zz-dead'},
-    '  :.. and ' . 'forgets it' );
+    '  :.. and forgets it' );
 
 ######################################################################
 say ': transport + probe against the live cube';
@@ -175,9 +176,18 @@ if ( not $cube_up or not $gcc ) {
 } else {
     close($cube_up);
     my $p7r = File::Spec->catfile( $tmp, 'p-7-r' );
-    system( 'gcc', '-O2', '-o', $p7r,
+    ## the installer writes the root path into the source, so does the test ##
+    my $c_source = File::Spec->catfile( $tmp, 'p-7-r.c' );
+    open( my $c_in, '<:raw',
         File::Spec->catfile( $main::root_path, qw| bin c_src p-7-r.c | ) )
-        == 0
+        or die $OS_ERROR;
+    open( my $c_out, '>:raw', $c_source ) or die $OS_ERROR;
+    print {$c_out} map {s|\[P7_ROOT_PATH\]|$main::root_path|gr} <$c_in>;
+    close($c_in);
+    close($c_out);
+    system( 'gcc', '-O2', '-I',
+        File::Spec->catdir( $main::root_path, qw| bin c_src | ),
+        '-o', $p7r, $c_source ) == 0
         or die 'p-7-r did not compile';
     $data{'host-edit'}{'cfg'}{'p7r_bin'} = $p7r;
     $ENV{'PROTOCOL_7_BIN_P7R_USER'} //= getpwuid($UID);
@@ -310,14 +320,13 @@ say ': fetch_chain + install [ a fake p-7-r prints the reply ]';
     );
 
     my $wire = 'A' x 300;
-    $fake_reply->(
-        'installed [ owner ABCDEFG.. ' . '] ; delegation re-issued', 0
-    );
+    $fake_reply->( 'installed [ owner ABCDEFG.. ] ; delegation re-issued',
+        0 );
     my ( $i, $iwhy )
         = $code{'host-edit.action.install'}
         ->( 'zz-test', 42, '127.0.0.1', 4242, $wire );
     ok( ref $i eq 'HASH' && $i->{'state'} eq 'installed',
-        'install : ' . 'installed' );
+        'install : installed' );
     $fake_reply->( 'this owner statement is already installed', 1 );
     ( $i, $iwhy )
         = $code{'host-edit.action.install'}
@@ -340,8 +349,8 @@ say '';
 say "passed : " . ( $test_count - $fail_count ) . "  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,,..,,..,..,,.,,,,..,.,.,,..,,,.,,,.,,.,,..,,...,...,...,...,,..,..,,..,,
-#JQKX3WYYLHCBRVAND7TWBO2XQKFLCGXCU75NRRRDAVB67MNT4CZARDE4UG3ZDVM5I6BFSNLPLDANK
-#\\\|JFL55JZ3Q53B3PKJ2VFGBAOMEKV6TS5WDV2CIIBGCY3SFD63VSE \ / AMOS7 \ YOURUM ::
-#\[7]ZQRTZXDP2O3XNHBLD7TBP5D52BBYBU3N55AYX2FPXQAORSMXL6CY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,.,,,.,,.,.,.,,,,,,,,.,,..,,..,,..,,...,...,.,,,...,,,.,,..,...,
+#S63EJ26MKMHIFLQBMG7OWIJNKNUZMTCM4DZRM7IFVCMKJWX453GWHTTFBDYGHZ2UVNNVLGKRGYT2S
+#\\\|QQFOFJC2ENH6S7RGZH2W77MRJW27ZLTWQXYVEFX465FJFI3T55U \ / AMOS7 \ YOURUM ::
+#\[7]F6FWQEM657QS6XW6NZWGJ4ZW6BRCUAI3AJO6KSSJYCTAMJPFQECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

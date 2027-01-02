@@ -1,0 +1,33 @@
+## [:< ##
+
+# name   = protocol-7-menu.answer.next
+# descr  = open the window an answer leads to
+# args   = question [ hash ], answer text
+# return = TRUE when one was opened
+
+## a question only names one of the steps known HERE and its values, never  ##
+## a program. called for a click in the dialog, not for an answer that came ##
+## over the network : a window opens for the person in front of it          ##
+
+my ( $question, $answer ) = @ARG;
+return FALSE
+    if ref $question ne qw| HASH |
+    or ( $answer // '' ) ne qw| add |;
+
+my ( $step, $name, $address, @rest ) = split m| +|, $question->{'next'} // '';
+return FALSE
+    if @rest
+    or ( $step    // '' ) ne qw| host-edit |
+    or ( $name    // '' ) !~ m|\A[a-z0-9][a-z0-9._-]{0,62}\z|
+    or ( $address // '' ) !~ m|\A\d{1,3}(?:\.\d{1,3}){3}\z|;
+
+my $terminal = <protocol-7-menu.cfg.terminal> // 'xterm -e';
+<[protocol-7-menu.item.start]>
+    ->("$terminal p7-host-edit add-offer $name $address");
+return TRUE;
+
+#,,,.,.,.,,.,,,..,...,..,,,,,,.,.,..,,.,.,..,,..,,...,...,,..,,.,,.,.,.,.,,..,
+#KH2P2J5DQUAE4JIYXKAUSSJJUZ3FRQATDTOTQB5HN4DOCUDCKLJDAXYTZSOW6ZWK6WD4D2KO222TQ
+#\\\|6H4Y5FJM4W2ALOFXNIDFO2NBTOCDUDQKKS7LBOJZFGCNDEPXNG5 \ / AMOS7 \ YOURUM ::
+#\[7]XLWX37XFFICNPBHVZAWRT2GU5VK33VXS3HR65MWUDCM6SN2VRUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
