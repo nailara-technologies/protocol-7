@@ -102,13 +102,44 @@ chain vision, the ring :
 - first version : one secret per epoch, new when a host leaves. the structure of
   mls later, as decided there
 
-## open
+what the older designs already decide :
 
-- may a host open a link by itself to one that is certified, or does it ask the
-  first time
+- EXTERNAL-ACCESS-ARCHITECTURE.md : a key certified by the root of the AMOS user
+  is the one automatic case, everything else waits in the approval queue. so a
+  certified host may open its link without being asked about
+- HOST-SETUP.md : `host-edit` leads a new host through probe, pin, certify and
+  install, the phrase of the root is typed there and never stored
+- `external.authorize-link` lets nobody in without a list of commands written
+  before. the signature says who belongs to us, the list says what they may do
 
-#,,,,,...,...,.,.,,.,,...,..,,,..,,,,,,,,,..,,..,,...,...,,..,,,,,,..,,..,,.,,
-#HRM7JBRMCWQKECH24OHQXLR2PIXQGCIXBFJPPTAKKID6G3AQYI4F6AXLUIZYC2WCYLBKR4XX44HXU
-#\\\|ZMAOZJ6YA6JQUOZ7WCKVM5A4765HVYKGJ5ORBCDQJNVTOVB7ECW \ / AMOS7 \ YOURUM ::
-#\[7]2PUPNS4EP6EPBSY2AWXTXTS5ZTEQXLP2I4RPZ2NV3FSFVMSXZ2AY 7  DATA SIGNATURE ::
+## onboarding from the menu
+
+[ Taeki ] a way to authorize it in protocol-7-menu. the menu has a queue of open
+questions with an indicator, and tts already says that one waits.
+
+1. `discover` hears an unknown host and gives its key to `authorization`. known
+   and certified ones pass without a question
+2. `authorization` puts one question into the menu : name, address, where it was
+   heard, key id in groups to compare with the other screen
+3. later \ not ours \ add. `not ours` is remembered for this key, so a stranger
+   in a cafe network asks once at most
+4. `add` opens `host-edit` in a terminal with name and address filled in. there
+   the phrase is typed, and the steps of HOST-SETUP.md run
+
+- the click is no approval. an answer of the menu travels as a message, and who
+  may write to the menu could send one. only the signature of the root counts
+- the phrase is never typed into the menu, its input would go through the cube
+- strangers cannot flood it : one line for all that wait, the limits of the queue
+  hold
+- texts of a stranger are data : name and address are checked and shortened, never
+  taken as markup or as a command
+- several desktops may show the question. one answer takes it from all of them
+
+missing for it : `authorization` starts nowhere by itself, asking and taking back
+a question, remembering `not ours`, opening host-edit prefilled.
+
+#,,,,,,,.,..,,..,,,.,,,,.,,.,,..,,,,.,,,.,.,,,..,,...,...,,..,,,.,,,,,,.,,.,.,
+#NLROF3Q4CSFPFITN6AQZMLBP6QOCRLJDNN5KYAHN2SVYXFZOFMLXZB2SQK6D2JE4ME6BIKHUCFO5I
+#\\\|5DIYANOSPED3RK5R3Z2QSVZYTH5PRYWM57CQPGNE2PBMXPNMGSB \ / AMOS7 \ YOURUM ::
+#\[7]ILOPOS73W5YDSXBPF6CRJNT3F56PEJQEKXCCGB75I5ECOMBTDACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
