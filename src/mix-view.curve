@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = mix-view.curve
+# descr = compressor for light : weak is lifted, strong held back
+# param = $level, [$threshold, $ratio] -> $level [ all 0 to 1 ]
+
+## straight up to the threshold, above it only a part of every step goes ##
+## through. then all is raised until full is full again [ make-up gain ] ##
+
+my ( $level, $threshold, $ratio ) = @ARG;
+$threshold //= 0.3;
+$ratio     //= 3;
+$level = $level < 0 ? 0 : $level > 1 ? 1 : $level;
+
+my $pressed = sub {
+    my $in = shift;
+    return $in if $in <= $threshold;
+    return $threshold + ( $in - $threshold ) / $ratio;
+};
+return $pressed->($level) / $pressed->(1);
+
+#,,,.,,.,,...,...,...,,..,..,,...,,,,,,,.,,,.,..,,...,...,..,,,,,,,.,,...,...,
+#3EFAV75K5YHFNSVJFPOXNWENC7UMFPEQJ6JZKPYSNVBAZAH6CCJYYOQETW6IIRWCR7THBDJ6CW27W
+#\\\|P3SFUM67CNRM53WLERHPIEH37SYXQ72BG2EUWY7JQCTZHJ3ZGQU \ / AMOS7 \ YOURUM ::
+#\[7]CBMD4L5C2S66Q74OZTBS6UKHRV6IXZJTC2443STBNHII6JXUBMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

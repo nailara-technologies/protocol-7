@@ -43,11 +43,16 @@
 - strip on azurum [ openbox, picom ], as wslg does not move windows reliably
 - glass : one small trial with 13 light maps before the large render
 
+## seen on the tmux line
+- Taeki : with the pulse the flat line looks like an upright cylinder that rolls, while it is active
+- likely why : even stripes that pass a fixed light and fade to both sides look like a curved surface. the pulse adds the turning
+- for the cylinder views : shading, even steps and a fixed light may do most of it, before any glass is rendered. try the flat strip with stripes that get narrower to the sides first
+
 ## decided
 - the present stands in the middle and glows in a deep blue
 
-#,,.,,,,,,,,.,.,,,,,,,..,,,..,.,.,,,.,,.,,.,.,..,,...,...,...,,,.,...,..,,.,,,
-#FGXJVHK4X57XVGO4Y2R7DQZLPALLZ7QTKHIRTSVZGNMCHXTVELDOKKU5CSBMKCWD7DLH2QDQSFOUS
-#\\\|5MIBLGJIPXRBY4TJGYNB3DX6B4KLEX4LYN53TBZC2VJYUG2OFH3 \ / AMOS7 \ YOURUM ::
-#\[7]DTYY3PLTB4LTFRW5K5L7HKM62AFFHAGOSTSO46SGUNK7H253FQCY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,..,,...,,,,,,,,,,,.,..,,.,,,,,,,..,,...,...,,,,,,,.,..,,...,.,,,
+#FFXIRVQIN65YRTSYG3SAAMBSW7HUCZRXBCAJZZXFYUDZYLQRXDHJOYS4IRZVFOJPTNAUSGJEFLQN2
+#\\\|LVEUBZR73TVWDYS2ZCHJJHNFUHKYQPZ7KFPXB2LBKGU5DQWC5UF \ / AMOS7 \ YOURUM ::
+#\[7]N4Y2LRODUCC4VRQW7KQJS2323WR4D3Y4YHMXVRWEEDKQUQPQFMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

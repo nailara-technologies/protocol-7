@@ -26,19 +26,32 @@ my $count = 2 * $state->{'width'};
 
 my $text = '';
 if ( defined $record and defined $moment ) {
-    my $now   = int( $count / 2 );
-    my $cell  = int( $moment->{'beat'} * 2 );
-    my $cells = <[mix-view.record.colors]>->(
-        $record, 2 * ( $cell - $now ),
-        2,       $count
-    );
+    my $now  = int( $count / 2 );
+    my $cell = int( $moment->{'beat'} * 2 );
+
+    ## the cells stay as they are for half a beat, only the light changes ##
+    my $known = $state->{'cells'} // {};
+    my $key   = join ' ', $cell, $count, $record;
+    $known = $state->{'cells'} = {
+        'key'   => $key,
+        'cells' => <[mix-view.record.colors]>->(
+            $record, 2 * ( $cell - $now ),
+            2,       $count
+        )
+        }
+        if ( $known->{'key'} // '' ) ne $key;
+    my $cells = $known->{'cells'};
 
     ## the present breathes : the bass is its level, in a break it sinks to ##
-    ## an ember. the kick lifts it softly, a flicker would be a distraction ##
-    my $beat  = $moment->{'beat'} < 0 ? 0 : int $moment->{'beat'};
-    my $bass  = $record->{'bass'}->[$beat]    // 0;
-    my $kick  = ( $cells->[$now] // [] )->[3] // 0;
-    my $alive = ( 0.3 + 0.7 * $bass ) * ( 0.67 + 0.33 * $kick );
+    ## an ember. the kick lifts it at once and lets go over the beat, and   ##
+    ## the stripes beside it duck meanwhile : it pumps, the sum of the      ##
+    ## light stays about the same                                           ##
+    my $beat   = $moment->{'beat'} < 0 ? 0 : int $moment->{'beat'};
+    my $step   = int( 4 * ( $moment->{'beat'} - $beat ) );
+    my $level  = <[mix-view.curve]>->( $record->{'bass'}->[$beat] // 0 );
+    my $struck = ( substr( $record->{'kick'}, $beat, 1 ) || 0 ) / 9;
+    my $pulse  = $struck * 2**( -( $step < 0 ? 0 : $step ) / 1.1 );
+    my $alive  = ( 0.3 + 0.7 * $level ) * ( 0.6 + 0.4 * $pulse );
 
     my @shown;
     foreach my $nr ( 0 .. $count - 1 ) {
@@ -50,7 +63,8 @@ if ( defined $record and defined $moment ) {
         my $clear    = 0.13 + 0.87 * ( $color->[3] // 0 );
         my $distance = abs( $nr - $now );
         my $store    = $nr < $now ? 0.02 + 0.12 * $nr / $now : 0.16;
-        my $glow     = $alive * 2**( -$distance / 0.7 );
+        $store *= 1 - 0.6 * $pulse * 2**( -$distance / 5 );
+        my $glow = $alive * 2**( -$distance / 0.7 );
 
         ## the present is a deep blue whatever is heard : it can glow and ##
         ## is still darker to the eye than the text                       ##
@@ -68,12 +82,12 @@ if ( defined $record and defined $moment ) {
     } 0 .. $count / 2 - 1;
 }
 
-## the cells move on with the next half beat, not earlier ##
+## the light changes with the next quarter beat, not earlier ##
 my $wait;
 if ( defined $moment ) {
     my $ahead = <[mix-view.record.beat]>->( $record, $moment->{'place'} + 1 );
     my $tempo = $ahead - $moment->{'beat'};
-    my $left  = ( int( $moment->{'beat'} * 2 ) + 1 ) / 2 - $moment->{'beat'};
+    my $left  = ( int( $moment->{'beat'} * 4 ) + 1 ) / 4 - $moment->{'beat'};
     $wait = $left / $tempo if $tempo > 0.1 and $moment->{'beat'} >= 0;
 }
 return $wait if $text eq $state->{'drawn'};    ## nothing has moved ##
@@ -86,8 +100,8 @@ die "tmux does not answer\n"
 
 return $wait;
 
-#,,.,,,,,,...,,,.,,,,,,,.,,..,,,.,.,.,..,,.,,,..,,...,...,.,.,,.,,,.,,,,.,,.,,
-#VTL3TJ4WEIW2ZNGLHK5KFLXH4Q2B4GLLYQPU6YPXLKIBXIFRAPUAUY4YH7OWL6SJTITC7WFFAG2IQ
-#\\\|L3PUFIE2FJWAVTYYO2G7WADJIJBKL3EXMEIFL2UGB64N7KC4ODY \ / AMOS7 \ YOURUM ::
-#\[7]APJ6VNETSYIFHZVM5U3MQCIDE7ZA3ALR2RWM2SSU5HZVP5GKB2BY 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,...,,..,.,.,,..,,..,...,,..,,..,..,,...,...,..,,,,.,,.,,..,,.,,,
+#MIGMCB5TF7GVBDHI3B4G4RL4XFBHVNOZ6LVCLLJEH7G5J5TFCKMEYWIRMWFPS7LUP5VIKF6LYQ7RW
+#\\\|OLFLNP6GPXBG4JP4LUHMOUZOUK3DWXWBCXF5LWGNLTAEOOVXQUI \ / AMOS7 \ YOURUM ::
+#\[7]B6KFZJGYTHNR2SE2KQVXWOBFSXKSOAAKUUKWNK6547H7TRIE44DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

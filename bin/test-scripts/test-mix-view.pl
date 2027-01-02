@@ -112,6 +112,12 @@ my $mixed = {
 $bass = $code{'mix-view.record.bass'}->($mixed);
 ok( $bass->[1] > 0.99 && $bass->[2] < 0.02, '.. and highs are none' );
 
+my $curve = $code{'mix-view.curve'};
+ok( $curve->(0) == 0 && abs( $curve->(1) - 1 ) < 1e-9 && $curve->(7) == 1,
+    'curve : nothing stays nothing, full stays full' );
+ok( $curve->(0.3) > 0.5 && $curve->(0.9) - $curve->(0.8) < 0.07,
+    '.. weak is lifted, strong held back' );
+
 my $return = sub {
     my $found = $code{'mix-view.record.return'}->( $record, @ARG ) // [];
     return "$found->@*";
@@ -170,9 +176,8 @@ $clock += 0.5;
 $code{'mix-view.tick'}->();
 ok( @told == $before + 1, 'a beat later it has' );
 
-ok( abs( $timers[-1]{'after'} - 0.253 ) < 0.001,
-    "woken at the next half beat [ $timers[-1]{'after'} ]"
-);
+ok( abs( $timers[-1]{'after'} - 0.128 ) < 0.001,
+    "woken at the next quarter beat [ $timers[-1]{'after'} ]" );
 {
     my $glow = sub {
         my $at = shift;
@@ -184,8 +189,11 @@ ok( abs( $timers[-1]{'after'} - 0.253 ) < 0.001,
         my @line = $told[-1] =~ m|[fb]g=#(\w{6})|g;
         return hex substr $line[60], 4;
     };
-    my ( $on, $off, $break ) = map { $glow->($ARG) } 5.01, 5.26, 12.01;
-    ok( $on > 240 && $off < 190 && $off > 150, "a soft pulse [ $on $off ]" );
+    my ( $on, $less, $off, $break ) = map { $glow->($ARG) } 5.01, 5.14, 5.39,
+        12.01;
+    ok( $on > 240 && $less < $on && $off < $less && $off > 150,
+        "at once, and it lets go softly [ $on $less $off ]"
+    );
     ok( $break < $on, ".. less without the kick [ $break ]" );
 }
 @timers = ();
@@ -217,8 +225,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,..,,.,.,,,,,..,,,.,,,,,,,,.,.,,,,,,,,,,,..,,...,...,,,,,.,.,,..,.,,,,,,,
-#IKT4AUSI4FA25TBE73RZVAHH3T5P7ZFSLGLTNOT7I4WDSAFM6FDJFDREBNM4XFUQ3JYSQTMAI4FS2
-#\\\|7DUXPMEVQLMHTEVMJVIOZO2ERPWYHCH32GYTPWHUP4GACJ4ES2R \ / AMOS7 \ YOURUM ::
-#\[7]NFQIS5J57JTOEEIZBYLNFOVBRXNT4ZPBTMKPKVMXIEZSC6T2TYCA 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,...,,,.,.,,,,..,...,,..,,.,,.,.,..,,...,...,,.,,,,,,.,,,.,,,.,,,
+#IGYRPOQ45RQYLZFNKYUTCYOONS3NZCTCTSVHGRFPXPBZRKODBCWBQAPM2XRLKYABPQAE6DS5HM7V2
+#\\\|CWUJ7RCZYZRWURJIH2RXLHCQI4IC2WHXIRZ6Z7L36FSA7CINPP4 \ / AMOS7 \ YOURUM ::
+#\[7]QSSSYEGK6J3IJAPAMMXW5YIPXZYEBQXRBXE6LR7H3T3NBLMCKMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
