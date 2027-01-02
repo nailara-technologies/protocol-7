@@ -14,7 +14,7 @@ return {
     if not defined $public_b32
     or not length $public_b32;
 
-return <[authorization.buffer.arrive]>->(
+my $arrival = <[authorization.buffer.arrive]>->(
     {   qw| public_b32 |     => $public_b32,
         qw| channel |        => qw| manual |,
         qw| source |         => $call->{'session'}->{'user'} // qw| manual |,
@@ -24,8 +24,15 @@ return <[authorization.buffer.arrive]>->(
     }
 );
 
-#,,,,,,,.,,.,,.,,,,.,,,.,,,.,,,,.,.,.,..,,.,.,..,,...,...,..,,..,,,.,,,,.,.,,,
-#VL2D5AXQWQ7ZLSWYUGX3CQRBNWQAXZYPIN5C3CVL7P6VXHGU7KCM45K3KEACBZQQJYYZRQVFZ3YFC
-#\\\|XOZERD255XMPMOUJPBB23EMRIUL6BVIE2V5E26MELQKEOT52NMP \ / AMOS7 \ YOURUM ::
-#\[7]4N5STQO2KHHQNKWNCT3LIS36GPLHSKKRGH5RCFXI4FPGMOGELUAA 7  DATA SIGNATURE ::
+## a reply carries text, never the entry itself ##
+return $arrival if $arrival->{'mode'} ne qw| true |;
+return {
+    qw| mode | => qw| true |,
+    qw| data | => join( ' ', $arrival->{'data'}->@{qw| id state |} )
+};
+
+#,,..,..,,...,...,,,,,..,,,.,,..,,...,..,,,.,,..,,...,...,,.,,..,,...,...,,,,,
+#YGVOPTCYYRMBD5ZADFIZUFGLDNZ7K23Z7CAVPXPNSGF22B2GSDMJMOIJCPN5ETKKIWDDPOWBA4U64
+#\\\|YGZOIYVZN6VQZKWOJGYGW7XVGUABE4DUKLN5HJ3HJ3TCQ4B6RYZ \ / AMOS7 \ YOURUM ::
+#\[7]MDXWJHOG7A2KBGRQTBLWBM6VC7ZG56K4JNZ6AFIBGZTNVYGVZACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

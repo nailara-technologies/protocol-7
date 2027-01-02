@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = authorization.cmd.key-not-ours
+# param = <entry id>
+# descr = refuse a key, it is not asked about again
+
+my $id    = $call->{'args'} // '';
+my $entry = $data{'authorization.buffer'}->{$id};
+return { 'mode' => qw| false |, 'data' => 'no open key with this id' }
+    if ref $entry ne qw| HASH |
+    or $entry->{'state'} ne qw| pending |;
+
+$entry->{'state'}   = qw| refused |;
+$entry->{'expires'} = 0;
+
+return {
+    'mode' => qw| false |,
+    'data' => 'refused, but not written : asked again after a restart'
+    }
+    if not <[authorization.buffer.keep]>;
+
+<[base.logs]>->( 1, ': key refused : %s', $id );
+return { 'mode' => qw| true |, 'data' => "$id refused" };
+
+#,,,.,,,,,.,.,..,,...,,,,,..,,...,.,,,,.,,,..,..,,...,...,,,.,,..,,,,,,,.,..,,
+#WJL6GL32S35YVXD2DMDZGZL6G2ILOKBZ3JQ5TCLG7MQ4DFSJYY2TXUGMPXEFVMKTJ3VGXD5KRWNDU
+#\\\|ZNWV5UJEK5EW6QW7C6DCNDMGYO246ZNK7YAMXOAJAX7URLIQJHR \ / AMOS7 \ YOURUM ::
+#\[7]TWHJ5ZI3AWNYGD7L5AURIXKO46D7FHDXVYYRHEF6WPYY6VDBCGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

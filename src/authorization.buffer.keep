@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = authorization.buffer.keep
+# descr  = write open and refused keys to the zenka dir
+# return = TRUE when written
+
+## one line per key, name=value. no value holds a space, all were checked ##
+## when they arrived. approvals are not written, they live in the key     ##
+## mapping of the host                                                    ##
+
+my $buffer = $data{'authorization.buffer'} // {};
+my @field  = qw| id state public_b32 source last_source first_seen last_seen
+    created expires requested_user requested_role |;
+
+my @line = 'format=key-arrivals-1';
+foreach my $entry ( sort { $a->{'id'} cmp $b->{'id'} } values $buffer->%* ) {
+    next if $entry->{'state'} !~ m{\A(?:pending|refused)\z};
+    push @line, join ' ', ( map {"$ARG=$entry->{$ARG}"} @field ),
+        'channels=' . join( ',', $entry->{'channels'}->@* );
+}
+my $content = join "\n", @line, '';
+
+return <[file.zenka_dir.write]>->(
+    qw| key-arrivals.state |,
+    \$content, qw| > |, 0600
+) ? TRUE : FALSE;
+
+#,,,,,...,...,...,..,,,,.,,.,,,,,,.,,,..,,.,.,..,,...,...,,,.,,,.,.,.,..,,...,
+#OORDM6YWEEAX3XYLAXJB2KCVBUG6UWB2HV2PC34PXWPKVWYY2FHEPJ3ATATHQS6HXKEABRSXB5IEE
+#\\\|GHRMSKYMSL7HTQ7HSWF7FTKAH2PPLF7KX4NZZSHOMLRWCT3X466 \ / AMOS7 \ YOURUM ::
+#\[7]ZFEULHLFK7FMSVZKLHX3ELBEOOPYERVOMCC3ETV7HKNNZXNYSOCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

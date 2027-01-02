@@ -241,11 +241,99 @@ my $expired  = $code{'authorization.buffer.approve'}
 ok( $expired->{'mode'} eq qw| false | && $expired->{'data'} =~ m|expired|,
     'expired entry cannot be approved' );
 
+my $again = $arrive->(
+    $carol_pub,  qw| discover |, qw| lan-carol |,
+    qw| carol |, qw| chain |,    [$wire]
+);
+ok( $again->{'duplicate'}
+        && $again->{'data'}->{'id'} eq $automatic->{'data'}->{'id'},
+    'a certified key that comes again leaves no second entry'
+);
+
+## what is kept over a restart ##
+my $kept;
+$code{'file.zenka_dir.write'} = sub { $kept = $ARG[1]->$*; 5 };
+$code{'file.zenka_dir.load'}  = sub { defined $kept ? \$kept : undef };
+compile_module($ARG)
+    foreach qw| authorization.buffer.keep authorization.buffer.resume |;
+foreach my $name (qw| key-not-ours key-reconsider key-submit |) {
+    my $path
+        = File::Spec->catfile( $main::root_path, 'src',
+        "authorization.cmd.$name" );
+    open my $fh, '<:raw', $path or die "cannot read $path : $!";
+    my $source = do { local $INPUT_RECORD_SEPARATOR = undef; <$fh> };
+    close $fh;
+    $code{$name}
+        = eval 'sub { my $call = shift; '
+        . p7_syntax__translate($source) . "\n}"
+        or die "$name : $EVAL_ERROR";
+}
+$code{'base.ntime.b32'}
+    = sub { return 'NTAAAA' . ( 'A' .. 'Z' )[ $clock++ % 26 ] };
+my $new_run = sub {
+    delete $data{'authorization.buffer'};
+    return $code{'authorization.buffer.resume'}->(2010);
+};
+
+$data{'authorization.buffer'} = {};
+my ($stranger) = Crypt::Ed25519::generate_keypair( "\x21" x 32 );
+my ($guest)    = Crypt::Ed25519::generate_keypair( "\x22" x 32 );
+my $sid = $arrive->( $stranger, qw| discover |, qw| s1 |, qw| stranger | )
+    ->{'data'}->{'id'};
+my $gid = $arrive->( $guest, qw| discover |, qw| s2 |, qw| guest | )->{'data'}
+    ->{'id'};
+ok( $code{'key-not-ours'}->( { 'args' => $sid } )->{'mode'} eq 'true',
+    'a key can be refused' );
+ok( $code{'authorization.buffer.keep'}->() && $new_run->() == 2,
+    'an open and a refused key are there after a restart'
+);
+ok( $data{'authorization.buffer'}->{$sid}->{'state'} eq 'refused'
+        && $data{'authorization.buffer'}->{$gid}->{'state'} eq 'pending',
+    'each with its state'
+);
+my $back = $arrive->( $stranger, qw| discover |, qw| s1 |, qw| stranger | );
+ok( $back->{'duplicate'} && $back->{'data'}->{'state'} eq 'refused',
+    'the refused one comes again and is not asked about'
+);
+ok( $code{'authorization.buffer.approve'}->( $sid, 'A' x 103, 2011 )->{'data'}
+        =~ m|not pending|,
+    'a refused key cannot be approved'
+);
+
+my $good = $kept;
+$kept = $good =~ s|state=pending|state=approved|r;
+ok( $new_run->() == 1, 'the file never brings an approval' );
+$kept = $good =~ s|format=key-arrivals-1|format=other|r;
+ok( $new_run->() == 0, 'an unknown format is not read' );
+$kept = $good =~ s|requested_user=guest|requested_user=../guest|r;
+ok( $new_run->() == 1, 'a line with a bad name is left out' );
+$kept = $good;
+delete $data{'authorization.buffer'};
+ok( $code{'authorization.buffer.resume'}->( 2000 + 86400 ) == 1,
+    'an open key that expired meanwhile is gone, the refusal stays'
+);
+
+$new_run->();
+ok( $code{'key-reconsider'}->( { 'args' => $sid } )->{'mode'} eq 'true'
+        && $arrive->( $stranger, qw| discover |, qw| s1 |, qw| stranger | )
+        ->{'data'}->{'state'} eq 'pending',
+    'reconsidered : the key may ask again'
+);
+$data{'authorization'}{'buffer'}{'open_max'} = 2;
+ok( $arrive->( $dave_pub, qw| discover |, qw| s3 |, qw| dave | )->{'data'}
+        =~ m|too many|,
+    'a flood of new keys ends at the limit'
+);
+ok( not(ref $code{'key-submit'}
+        ->( { 'args' => 'guest cube ' . $b32->($guest) } )->{'data'} ),
+    'a reply is text'
+);
+
 say sprintf ': %d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,.,,..,,,.,,,,,,,.,,..,.,,,,..,,,,,,..,..,,...,...,...,,..,,..,.,.,,..,
-#TIW7JAGSG46ZVRXAY23BP5IZDZH55H5WSZG6JKISSQWOKNHWBFUGCAWBDSAC47VHCUPZIAQPLLGGQ
-#\\\|HBALF4WFQECAAN752DPA7OJRPKGHAVLSNJ5MBWOBB53Q4QMEDK2 \ / AMOS7 \ YOURUM ::
-#\[7]IWFBCP5V6M7CWH2QQTZQN5UQYV5USZAJ2EYCU4MZDE4ELDR4IWBY 7  DATA SIGNATURE ::
+#,,..,...,,,,,..,,,..,.,.,,,.,...,.,.,,..,,,,,..,,...,.,.,,..,,,,,..,,,,.,,,,,
+#Z7VN5QVI4RNG3KWORYDWL5ZNY74LNYQH3VDB72ONNZZXY3S2VPPPIPRAU2D25B6DEKMLF2XTE2GA2
+#\\\|4CWWISYEHV5C2KLPD7KC6RAN4NHXZJYPRYXSNB2C56SL2S7CFBA \ / AMOS7 \ YOURUM ::
+#\[7]7IFCYGC7755FL6XDS2FP2YRGOL5IKCNY5GQAHOXCUTZK6Q3BXUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

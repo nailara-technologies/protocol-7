@@ -194,11 +194,16 @@ statement, valid for that host, refused for another one.
 - the token forgets its channel after a few seconds of silence, so each request
   opens a new one. it blinks by itself while it waits for the touch
 
-missing for it : `authorization` starts nowhere by itself, asking and taking back
-a question, remembering `not ours`, starting host-edit prefilled, `CERTIFY`.
+built 2027-01-02 : `authorization` starts with the first unknown key, pinned hosts
+are not sent to it. open and refused keys are written at the end of the zenka and
+taken again at its start, `key-not-ours` refuses one, `key-reconsider` lets it ask
+again. the file never brings an approval, and at most 130 keys wait.
 
-#,,.,,,,,,..,,.,.,,,,,.,,,,.,,,,,,,,,,.,,,,.,,..,,...,.,.,.,,,...,.,,,.,,,...,
-#NXVB3EOYWZH54IGS6XTWV5RQORZTDUJGVUBHTYLNBU47XFJAS4W3ZM6NJ4XILH7ZFOBD7NDN4XQNS
-#\\\|5QFLD52SOQ5IYXDC7VXWUZSCOKOMFPNJBEDH6P4ZYBNARMWK2G2 \ / AMOS7 \ YOURUM ::
-#\[7]AV26GRLBHSCJ7YWEKHJ6QLV7DNQLPTYKPN4BUI4DIDZ54HUWRUBA 7  DATA SIGNATURE ::
+missing for it : asking in the menu and taking the question back, starting
+host-edit prefilled, `CERTIFY` in the agent with the touch.
+
+#,,..,..,,...,..,,,.,,..,,,,,,...,.,,,.,.,,,.,..,,...,...,,,.,,,,,..,,,,,,..,,
+#4W3DFNCYWTOG3VOAV5HFCAHLYL7Y6S2MCGN5K7DRGL32CSBQJV4NHIH5E6CFUAGUI3ZT6UM2GFLIM
+#\\\|MGQUJRRBB6UPD2AAVZKKTZ3D5NBOLPWASQWDCB4D4622QIGCTVO \ / AMOS7 \ YOURUM ::
+#\[7]4OLSZWNXYWRWLFFQO7K7TIXEV4Q7B7XGFDB33J6W7N3LN2O4ECBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

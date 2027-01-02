@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = authorization.cmd.key-reconsider
+# param = <entry id>
+# descr = forget a refusal, the key may ask again
+
+my $id    = $call->{'args'} // '';
+my $entry = $data{'authorization.buffer'}->{$id};
+return { 'mode' => qw| false |, 'data' => 'no refused key with this id' }
+    if ref $entry ne qw| HASH |
+    or $entry->{'state'} ne qw| refused |;
+
+delete $data{'authorization.buffer'}->{$id};
+
+return { 'mode' => qw| false |, 'data' => 'forgotten, but not written' }
+    if not <[authorization.buffer.keep]>;
+return { 'mode' => qw| true |, 'data' => "$id forgotten" };
+
+#,,,,,...,,.,,...,.,.,..,,,,.,.,.,..,,.,.,,,.,..,,...,...,...,,..,,,,,,,,,.,.,
+#7GG4ALBG2VCD3KMGETWSCFRLWHZEX7JJGLRKKIT7TTJHBRVDU6TKDSAN4WYVLXB23P5JIUECEIEEG
+#\\\|SEIZGQHVGASYAPVZTKYBUOZJ36PW5EJPF63DDRVQD2BKIF2IVCC \ / AMOS7 \ YOURUM ::
+#\[7]GEQZSMFWCGPLS2GAFAKAQ56I26EIW4BTRT4DCFNMBJTEDS52XIAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

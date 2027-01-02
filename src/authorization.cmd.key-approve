@@ -11,10 +11,14 @@ return {
     if not defined $signature_b32
     or not length $signature_b32;
 
-return <[authorization.buffer.approve]>->( $id, $signature_b32 );
+my $approval = <[authorization.buffer.approve]>->( $id, $signature_b32 );
 
-#,,..,,..,.,.,,.,,...,.,,,,,,,,.,,,,,,...,.,.,..,,...,...,...,.,,,.,.,.,.,,,.,
-#3DGDONTEDME4OBZOL7HI4EC3R7HGUATE6267LG345PVNAOMZAMTZI5AL6ELVUXIGJSIP7QA2YMJWU
-#\\\|IT6JEQYHYRLPQZ25GCMQ36TUAXVJ7LCQUXOPHZ7IN6JWU2UEEBH \ / AMOS7 \ YOURUM ::
-#\[7]5DQCGY7LM7EMKX3HLQIYNKLTCWPQDELVOFOUYRORQZAONQ3M4YDI 7  DATA SIGNATURE ::
+## a reply carries text, never the entry itself ##
+return $approval if $approval->{'mode'} ne qw| true |;
+return { qw| mode | => qw| true |, qw| data | => "$id approved" };
+
+#,,.,,..,,,.,,.,,,..,,,.,,...,...,,.,,.,,,..,,..,,...,...,..,,,..,.,,,,..,.,,,
+#4X675JRFO7XYKOA4MTBAFIWPMUTPOGFEJURRD243TWKXUS3KRCGNHTB3WCJ7KRNS2VHXEEYMZF4GO
+#\\\|TDNQUJ3E4KJ7XNU5WXS75SXN4EKN2DTR2OBBE3T2BFI7RCUBR5Q \ / AMOS7 \ YOURUM ::
+#\[7]THUHHZK2KPZY725JU2NCG446XCALKK537A7RFPVFRVYAWDYYBGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -52,9 +52,24 @@ foreach my $id ( keys $buffer->%* ) {
 my $entry;
 foreach my $candidate ( values $buffer->%* ) {
     next if $candidate->{'fingerprint'} ne $fingerprint;
-    next if $candidate->{'state'} ne qw| pending |;
+    next if $candidate->{'state'} !~ m{\A(?:pending|refused)\z};
     $entry = $candidate;
     last;
+}
+
+## approved already, for the same user and role : nothing to do again ##
+foreach my $approved ( values $buffer->%* ) {
+    next
+        if $approved->{'state'} ne qw| approved |
+        or $approved->{'fingerprint'} ne $fingerprint
+        or grep { $approved->{$ARG} ne $param->{$ARG} }
+        qw| requested_user requested_role |;
+    $approved->{'last_seen'} = $now;
+    return {
+        qw| mode |      => qw| true |,
+        qw| data |      => $approved,
+        qw| duplicate | => TRUE,
+    };
 }
 
 my $duplicate = defined $entry ? TRUE : FALSE;
@@ -75,6 +90,14 @@ if ($duplicate) {
         }
         if @{$rate} >= $limit;
     push @{$rate}, $now;
+
+    ## a stranger can invent names and keys without end ##
+    return {
+        qw| mode | => qw| false |,
+        qw| data | => 'too many open keys'
+        }
+        if ( grep { $ARG->{'state'} eq qw| pending | } values $buffer->%* )
+        >= ( <authorization.buffer.open_max> // 130 );
 
     my $created = <[base.ntime.b32]>->( 3, TRUE );
     my $id = sprintf 'AUTH-%s-%s', $created, substr( $fingerprint, 0, 13 );
@@ -143,8 +166,8 @@ return {
     qw| duplicate | => $duplicate,
 };
 
-#,,.,,,..,.,,,...,..,,,,.,..,,,,.,.,.,,,,,,.,,..,,...,...,..,,.,.,,,,,.,.,,,.,
-#VY7DBGBZWAQADTFY5PCIZRI5TI6J47ETM3VKDPDMRWALHEHRIYJRCEBX4A5K2JQGGCYIYJM7BISJU
-#\\\|R4SNYSPLBNZXZUIEUP6DNCGRI2UKY5Q5K5MJQJJNHIVI45G6UOS \ / AMOS7 \ YOURUM ::
-#\[7]JUY6JGMTNO42Y62KY2TISAZAVIUJORKA3IM7X4MGJPHLFOZHG4BY 7  DATA SIGNATURE ::
+#,,,,,.,,,,..,.,,,,..,.,.,,.,,.,,,..,,.,.,,.,,..,,...,..,,.,.,..,,,.,,,,,,,.,,
+#VGPPM33XJI7F5PTKM53TIM5JSCII6N2PJR6EJNUFIIHVLHYHWLSJWSQTRBAJ2OHH5ZLTP7CXU7CI2
+#\\\|UBF5J3MGIFT264KSCNDEDK6V73UDHTRLI7QVHHUCGOWK6GJYEQV \ / AMOS7 \ YOURUM ::
+#\[7]VN76GCJ354C6JUVWKZS2LMPORNIE4G2VQ6SCI7B6R5X2LB4WNWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

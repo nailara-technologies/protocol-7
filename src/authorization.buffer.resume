@@ -1,0 +1,78 @@
+## [:< ##
+
+# name   = authorization.buffer.resume
+# descr  = open and refused keys of the last run, checked again
+# param  = [ now ]
+# return = number of keys taken
+
+## the file never approves : any other state than open or refused is left ##
+## out, the fingerprint is made from the key and not read                 ##
+
+my $now     = shift // time;
+my $content = <[file.zenka_dir.load]>->(qw| key-arrivals.state |);
+return 0 if ref $content ne qw| SCALAR |;
+
+my ( $format, @line ) = split m|\n|, $content->$*;
+if ( ( $format // '' ) ne 'format=key-arrivals-1' ) {
+    <[base.log]>->( 0, 'key-arrivals.state : unknown format, not read' );
+    return 0;
+}
+
+my $word   = qr|\A[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\z|;
+my $number = qr|\A\d{1,12}\z|;
+my %check  = (
+    'id'             => qr|\AAUTH-[A-Z2-7]+-[A-Z2-7]{13}\z|,
+    'state'          => qr{\A(?:pending|refused)\z},
+    'public_b32'     => qr|\A[A-Z2-7]{52}\z|,
+    'created'        => qr|\A[A-Z2-7]+\z|,
+    'channels'       => qr|\A[A-Za-z0-9._:,-]{1,255}\z|,
+    'source'         => $word,
+    'last_source'    => $word,
+    'requested_user' => $word,
+    'requested_role' => $word,
+    'first_seen'     => $number,
+    'last_seen'      => $number,
+    'expires'        => $number,
+);
+
+my $buffer = $data{'authorization.buffer'} //= {};
+my ( $taken, $left_out ) = ( 0, 0 );
+
+LINE: foreach my $line (@line) {
+    next LINE if not length $line;
+    my %entry = map { split m|=|, $ARG, 2 } grep {m|=|} split m| |, $line;
+    foreach my $name ( keys %check ) {
+        next if ( $entry{$name} // '' ) =~ $check{$name};
+        $left_out++;
+        next LINE;
+    }
+    next LINE
+        if $entry{'state'} eq qw| pending | and $entry{'expires'} <= $now;
+
+    my $public_bin
+        = eval { Crypt::Misc::decode_b32r( $entry{'public_b32'} ) };
+    my $fingerprint
+        = length( $public_bin // '' ) == 32
+        ? <[trust.key_id]>->($public_bin)
+        : undef;
+    if ( not defined $fingerprint ) { $left_out++; next LINE }
+
+    my $taken_entry = { map { $ARG => $entry{$ARG} } keys %check };
+    $taken_entry->{'type'}        = qw| key_arrival |;
+    $taken_entry->{'fingerprint'} = $fingerprint;
+    $taken_entry->{'channels'}    = [ split m|,|, $entry{'channels'} ];
+    $buffer->{ $entry{'id'} }     = $taken_entry;
+    $taken++;
+}
+
+<[base.logs]>->( 1, ': %d keys of the last run taken', $taken ) if $taken;
+<[base.logs]>->( 0, 'key-arrivals.state : %d lines left out', $left_out )
+    if $left_out;
+
+return $taken;
+
+#,,.,,,,.,,.,,.,.,...,,,,,,..,.,,,..,,,,.,,,.,..,,...,...,,,.,,.,,,,.,.,.,,..,
+#4KHIY4YZMMZC6WRUIN7PQKBW7OTR5SGAFYRAXL4PSG5KR76SJL7UDDTIKT6YDXTUWYKUWPSMBTPXC
+#\\\|H3FF4IIVYKFNVBQQYVLEXYJBEEUPDKKBVZL22R6OYIAG5FVFTES \ / AMOS7 \ YOURUM ::
+#\[7]5VOWTBCG3DKCEJX6U5CKEKCPUP4BIC76UBWRX3E3Z3E5ITKPFIAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
