@@ -75,6 +75,37 @@ Taeki's where marked, measured and read are kept apart.
 - so a description names its scale and its reading, then both can be true. only
   one node that computes has to choose at one moment what it does
 
+## older designs that hold parts of this
+
+- DANCING-ZENKI-RHIZOME-STATE.md, 'boundary reflection' : 'a reflected route
+  doesn't fail, it returns carrying proof of how far it reached'. 10 outward, 11
+  the pivot, 01 inward. that is the blocked gate, with its memory of the way
+- NESTED-CUBE-NETWORK-SEGMENTATION.md : the gateway is `cube` to the inner
+  network and `ext-cube` to the outer one. one process, two names by side
+- topic-nested-zenka-simulation : a child with a synthetic root instead of the
+  real one
+- [ Taeki ] depth as nested virtualization, which may be one and the same as the
+  topology of protocol-7. holds as far as a name answers alike, whether one
+  zenka, a host or a whole network stands behind it
+- what tells them apart is time : every layer adds its delay
+
+## what runs, and what scale needs
+
+- [ Taeki ] `external` covers the passage between networks today. it combines the
+  link, the filter, the clock and the way back. dedicated filter zenki are
+  missing [ ROUTE-COLLAPSE-AND-LIVENESS.md names them, command-relay maps ]
+- its filter is a list of names, each view and each player has its own line.
+  that holds for a few hosts. at scale the gate has to ask for the type, not for
+  the name, which is the test above
+- [ Taeki ] it may wait for `@INDEXCUBE`. that exists as a stack per zenka, push
+  goes one level down, pop comes back [ indexcube-routing-stack.md ]. only
+  `nodes` and `decoder` load a user of it, `external` and the cube do not
+- the seam : `external` pushes on the way out, a blocked beam pops. so the way is
+  the address, and the way back is known without asking
+- from the views [ SPAWNABLE-PERSPECTIVE-LAYERS.md, GRID-HARDNODE-CURSOR-MODEL.md ] :
+  a node knows its neighbours only, what is below the threshold exists and is
+  not sent. a network is one pixel until somebody zooms in
+
 ## first uses
 
 - the visible gate in mix-view shows a decision, the player group makes it
@@ -86,8 +117,8 @@ Taeki's where marked, measured and read are kept apart.
 - who may fill a channel when two fit, 5 of 7 is a candidate
 - what the four independent tests are, for music and for data
 
-#,,..,...,.,,,.,.,.,,,.,.,.,,,,..,..,,..,,.,.,..,,...,...,...,,.,,...,.,.,.,,,
-#Y5LUV6VWCHFSCI7GMLP23ANEOXFI3DEY52X3LW3OLUFMCMPLE4SEIRGW6MFTOKNQ2J533U6QOZEXC
-#\\\|AIU7PW7LA5BIFQ7VHXKQHOYG4BG3NSRZEECGMUSXU5RF77MWNSM \ / AMOS7 \ YOURUM ::
-#\[7]OAFXYH7GWEKUAUXKQV3ST5AZFHUNVQNVU5J7NUN45IQO3DZVROBI 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,,,,,,,,,,,,,..,,...,,.,,...,.,,,..,,...,...,,..,,,.,...,...,,,,,
+#4ZWQ7IVZED54T2FQUSTS5TB3SWC6DF2V3SZHZFZKPON2NUFMNTZON7YGXPBPNZCBZ3XA7CS676NRC
+#\\\|WS44O5YJRZ4YIRWY4EMQWUEJ5GHAEYBAMDKZTOIUS7MWUAAMBIF \ / AMOS7 \ YOURUM ::
+#\[7]QAA2XXYEPMJSF5MV326QUAHIVGFUUEF3FS3BWFJDJ22NU5DTKKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
