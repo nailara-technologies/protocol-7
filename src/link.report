@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = link.report
+# descr = tell the nodes zenka that a link is up or down
+# param = <name> <up|down>
+
+## nodes is the registry of this host for who is here now. a link that is ##
+## up is told again with every look at its clock, so a restarted nodes    ##
+## knows it after a while, and an external that is gone is noticed there  ##
+
+my ( $name, $state ) = @ARG;
+my $entry = <external.links>->{ $name // '' } // return FALSE;
+return FALSE if not $entry->{'supervised'};
+
+<[zenka.push]>->(
+    {   'command' => qw| nodes.link-status |,
+        'args'    => {
+            'args' => join ' ',
+            $state, $name,
+            $entry->{'host'} // $name,
+            $entry->{'port'} || 0,
+            $entry->{'transport'} // '-'
+        },
+        'queue_max' => 13
+    }
+);
+return TRUE;
+
+#,,,,,,.,,,,.,.,.,,..,,.,,.,.,.,,,.,.,,,,,.,.,..,,...,..,,,,,,,..,..,,,,,,.,.,
+#UGCXSCZCTUPWHKHFLJPR37TKG4XDVBMH6TE6U5DHNAA4FJBQYK6SIAEKJ2VWL45CKWCLIP2YOQOGY
+#\\\|D3IR5Q2C2NYCU7VM54PSM45DSDELMXM337RGCPDCLSAJQHVD4KY \ / AMOS7 \ YOURUM ::
+#\[7]QTUSZ3KKDQA5GAFPM65NT47ZUU4AADJYS7K5JPVGAHFBXSGHJCDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

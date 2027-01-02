@@ -79,24 +79,20 @@
     'key'      => qw| nodes.remote-nodes |,
     'sort_key' => 'alpha-len:node_name',
     'descr'    => 'remote nodes with TOFU pinning and authorization status',
-    'mask'     => 'node:node_name host:remote_host port:node_port '
-        . 'status:pinning_status auth:auth_status '
-        . 'pinned:timestamp_pinned',
-    'align' => {
-        'node'   => 'right-2',
-        'host'   => 'left+2',
-        'port'   => 'center-1',
-        'status' => 'center',
-        'auth'   => 'center',
-        'pinned' => 'left+1'
+    'mask'     => 'node_name:node remote_host:host node_port:port '
+        . 'link:link since:for via:via pinning_status:key',
+    'defaults' => { 'link' => '-', 'via' => '-', 'pinning_status' => '-' },
+    'align'    => {
+        'node_name'      => 'right-2',
+        'remote_host'    => 'left+2',
+        'node_port'      => 'center',
+        'link'           => 'center',
+        'since'          => 'right',
+        'via'            => 'center',
+        'pinning_status' => 'center'
     },
-    'filters' => {
-        'status' => qw| base.parser.tofu_status |,
-        'auth'   => qw| base.parser.auth_status |,
-        'pinned' => qw| base.parser.timestamp_short |
-    }
+    'filters' => { 'since' => qw| base.parser.duration | }
 };
-
 <[base.list.init]>->(
     {   'name'         => qw| truncs |,
         'key_ref'      => \<nodes.trunc>,
@@ -135,8 +131,8 @@
 
 0;
 
-#,,..,.,.,..,,.,,,,,.,,,,,,..,.,.,,.,,...,...,..,,...,...,,.,,.,,,.,,,,,.,.,.,
-#5DCKKZRLNFCODIFQLZKUQUBTAG3BPKIQZJHJA4BOP2L3DHUTYN6T7W7HBP7RUR7KCQ74XMB3H64PY
-#\\\|JWBJV4LRKLN5BKDUWOTSU226KSULIYE7U44N3U4UDAJHFHWGHA3 \ / AMOS7 \ YOURUM ::
-#\[7]TRCQOXPLET26DNY34P3RHLZ24PYBZ3HHEHMWIYHUOV6TW4HXDGDY 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,,,.,,,,,,..,,.,,,..,,,.,..,,.,.,..,,...,..,,.,,,.,,,..,,.,,,,..,
+#ABBJX3JF3NUAZUCFOF3R5EK5DFRB4OKIR7HIR3BPIMT6PYYJJYH72KMDX73UHLFPFMX47VMAJVWHW
+#\\\|VTRS62HNJWDNI7WFOLH7QQZGWKZQ7DYXLUGQCNRBUCHTHCOMZNC \ / AMOS7 \ YOURUM ::
+#\[7]NIVNN2KG7XFGMHM5AGGZ37STTFLFW6VK3UOAZJT5ZV2EH77DR4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

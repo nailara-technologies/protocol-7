@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = nodes.cmd.link-status
+# descr = a link to another host is up, or went down
+# param = <up|down> <name> <host> <port> <transport>
+
+my ( $state, $name, $host, $port, $via, $extra ) = split ' ',
+    $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <up|down> <name> <host> <port> <transport>'
+    }
+    if defined $extra
+    or not defined $via
+    or $state !~ m{\A(?:up|down)\z}
+    or $name  !~ m|\A[\w\-\.]{1,63}\z|
+    or $host  !~ m|\A[\w\-\.:]{1,253}\z|
+    or $port  !~ m|\A\d{1,5}\z|
+    or $via   !~ m|\A[\w\-]{1,31}\z|;
+
+my $table = <nodes.remote-nodes>;
+my ($id)
+    = grep { ( $table->{$ARG}{'node_name'} // '' ) eq $name } keys $table->%*;
+return { 'mode' => qw| true |, 'data' => 'was not known' }
+    if not defined $id and $state eq qw| down |;
+$id //= <[base.gen_id]>->($table);
+
+my $node = $table->{$id} //= { 'node_name' => $name };
+<[base.logs]>->( 1, ': node %s : link %s', $name, $state )
+    if ( $node->{'link'} // '' ) ne $state;
+$node->{'since'} = time
+    if ( $node->{'link'} // '' ) ne $state;
+$node->@{qw| link remote_host node_port via |}
+    = ( $state, $host, $port || '-', $via );
+
+## a link is only up when the pinned key of the host was proven ##
+$node->{'pinning_status'} = qw| pinned | if $state eq qw| up |;
+
+## nobody tells of it any more : not down, but not known to be up either ##
+my $timer = delete $node->{'timer'};
+$timer->cancel if defined $timer and $timer->is_active;
+$node->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => 60 * ( <nodes.cfg.link_silent_minutes> // 13 ),
+        'repeat'  => FALSE,
+        'desc'    => "link silent [$name]",
+        'handler' => qw| nodes.callback.link_silent |,
+        'data'    => { 'id' => $id }
+    }
+) if $state eq qw| up |;
+
+return { 'mode' => qw| true |, 'data' => "$name is $state" };
+
+#,,.,,.,,,.,,,.,.,,,,,,..,,.,,,,.,,..,.,.,,..,..,,...,...,,,,,..,,.,.,.,.,.,,,
+#AZ6YSJA2IN4HQLAYTAUOY2TEGR4VFCAFIACEF573HSMCSEHZ4FJJEWKAK2J27EPNYIPIP7KRPN56C
+#\\\|7C5FCY565IA3HXLWTOXOTR2MY77Y66DUEYHO6NENEBCDZBJUB5H \ / AMOS7 \ YOURUM ::
+#\[7]2JEU6J2FJPDQL2XMJHOE3VRKBAHDE76VGMAJ7SQ6PRT6LRCVT2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

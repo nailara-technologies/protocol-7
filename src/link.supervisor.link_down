@@ -25,14 +25,15 @@ $entry->{'state'} = qw| down |;
 
 <[base.logs]>->( 1, ': link %s : down [ %s ]', $name, $why // '?' );
 
+<[link.report]>->( $name, qw| down | );
 <[link.supervisor.teardown]>->( $name, $shutdown_session );
 
 <[link.supervisor.retry]>->( $name, qw| transport | );
 
 return TRUE;
 
-#,,,.,,,.,,,,,,..,,.,,.,,,.,.,,,,,,..,.,.,,..,..,,...,...,.,,,,..,,,.,..,,,.,,
-#VEMO5ICE3RGV5Z247DCG45QUW34GLGIACCQQMRCPSYHL62X5CGJWUDNNGNFVLFN4DS3MH4PL5K5KS
-#\\\|AVKPCZJIFIKAJOUXYFF4ZB2KZO57WIHBP7F6EQ7OXS76ZZIMKQL \ / AMOS7 \ YOURUM ::
-#\[7]TEJACVJJLUBPXOPNHIWW6DQXJKBJQTFIXUOP6O6ZUKHD3NVC3YBI 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,...,,,.,,,,,..,,..,,,,.,,.,,..,,..,,...,...,..,,.,,,...,,..,.,.,
+#GMJ3IMV5UUR5R52IMDXG7YSAAGWD5HWTD2FLQW32PL5KCAWTUMJUZ47Y37CVXTJMOJGPNXLHH26UM
+#\\\|DXVNOIUR4F3DCVHP7RLP4LJT4CW5LGDXSRVZ7PVZILPVU7GZLZF \ / AMOS7 \ YOURUM ::
+#\[7]RPVX7RPYSFXOALCD4GUNIRY2ZLLP5KSI6HAYJGMFKA6AWRJ3HQAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

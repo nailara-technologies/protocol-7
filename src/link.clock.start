@@ -13,6 +13,7 @@ return FALSE if not length $name;
 
 my $entry = <external.links>->{$name} // return FALSE;
 return FALSE if ( $entry->{'state'} // '' ) ne qw| up |;
+<[link.report]>->( $name, qw| up | );
 
 my $timers = <link.supervisor.timers> //= {};
 my $last   = delete $timers->{$name}{'clock'};
@@ -39,8 +40,8 @@ $entry->{'clock_run'} = {
 
 return <[link.clock.ask]>->($name);
 
-#,,.,,,,.,,,,,.,,,.,,,.,,,,,.,,,.,.,,,,..,,,,,..,,...,...,...,...,..,,,,.,,,,,
-#KIUEGSH2532OEBVAUFRY2XWJXGQNQLQAWUWHGOON3TMRXKLWQXZEG6SKUDWYDYUFH4PXZD2N5AI5K
-#\\\|UZBWKCDWMEZPXFKKGW6YN4DHAZPFNH3ABJGUBA7USF5XV7F7SGY \ / AMOS7 \ YOURUM ::
-#\[7]FWBG4XSSL4FFGYQ2RR5SYDHW4L3RNXWPZQXG6HZINIVGD7HQYKDA 7  DATA SIGNATURE ::
+#,,..,..,,,..,,,.,.,,,.,.,,,,,,,,,..,,.,,,.,,,..,,...,...,.,.,,,,,,,.,...,,..,
+#F3YGOGBELY6RQYY6NT5DIU3SBIKV7VQ4ZSQBREBFHHZLECALHDZQP7LZJBK7SLYAC4ID5DEH4MFMA
+#\\\|TKPZ6YO5MCQPMBHP4YMDCJCBCDTWYLBISR7OO5P3FBHNMKKYW6E \ / AMOS7 \ YOURUM ::
+#\[7]F5LJGPN4DTZGADT4JDIIQP55CF6AF74FLGVRKFXBY4MGWJM3ZOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

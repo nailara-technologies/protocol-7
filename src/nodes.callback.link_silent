@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = nodes.callback.link_silent
+# descr = nothing was told of a link for a while
+
+my $id   = shift->w->data->{'id'};
+my $node = <nodes.remote-nodes>->{$id} // return;
+delete $node->{'timer'};
+return if ( $node->{'link'} // '' ) ne qw| up |;
+
+$node->@{qw| link since |} = ( qw| silent |, time );
+<[base.logs]>->( 1, ': node %s : link silent', $node->{'node_name'} );
+
+return;
+
+#,,,.,,,,,.,,,...,...,,.,,.,.,...,..,,...,,,.,..,,...,...,,,.,.,.,,..,..,,,..,
+#I22OTHQ4YH37JDFSPRONVHTEOHATLK3ELTQR72ASU3CN22ERVV26NLFVSWMA5TWIROMSNSVH5MEDI
+#\\\|7JDUNJG7AEHOKDH2TDUSG5SW6ESOUPEDOQU4URLZA4ZGNAIOKWG \ / AMOS7 \ YOURUM ::
+#\[7]HJZMGJM6BHCTENAVAYL5QPWTPIKB6LRC4N3Y2X4N4Z6UORVPEKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

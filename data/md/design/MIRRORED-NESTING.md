@@ -35,6 +35,24 @@ of Taeki are marked. the test for a passage is in COMPATIBILITY-GATE.md.
   is an empty branch too
 - a first piece of up runs : `link.cfg.back`, for named commands of one link
 
+## who is here, and how one finds the other
+
+- [ Taeki ] `nodes` is the local registry at run time, `discover` its vision.
+  `external` is the hand, the host records say who should be there
+- built 2027-01-02 : `external` tells `nodes` of every link, up, still up, down.
+  nothing told for 13 minutes : silent, which is not down
+- `discover` calls on 239.13.5.42 port 47, `-13 = 5 + 42` as an address, in git
+  since 2019-05-26
+- a hyphen in the name of a network card made the others throw the call away, so
+  two laptops in one network saw each other in one direction only. fixed
+- [ Taeki ] our dns as an outside reflector for discover : all hosts reach it, so
+  they find each other where multicast does not get through [ wsl behind nat ].
+  exists : `nameserv.publish-node` [ asks nodes for a command name that is not
+  there ], `discover-nodes` [ blocks while it waits ], the signed query of
+  data/tasks/dns-knock-dynamic-ingress.md
+- needed for it : only hosts of one group can read or even recognize an entry.
+  inner addresses never stand in a public zone. answers live for minutes
+
 ## the mirror
 
 | | down, the nested one | up, the parent |
@@ -67,8 +85,8 @@ of Taeki are marked. the test for a passage is in COMPATIBILITY-GATE.md.
 4. a type beside the name in both filters
 5. a child with a made root, as a test without risk : the far side of the stargate
 
-#,,..,,..,...,.,,,..,,...,...,.,.,..,,,,,,,,,,..,,...,...,..,,,.,,.,,,.,.,.,,,
-#AMIFON34ERHAUFTDETWJZDVWHRW4SQZPKUQQZU7PGECJH7RNCXCSOGLRMXCQ2YWRSXLEEZGNZ6C7K
-#\\\|KCHRE74RSYIEMHI77LQWBQZSL3XIDOXA7LPKAR7TAPPQL7YZZEA \ / AMOS7 \ YOURUM ::
-#\[7]2E4EKLAJ55HXJG6K463VLE26CAAVX25K5I24OMP4QKMF4PVKVMCA 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,.,.,.,.,.,,,,..,..,,.,.,,.,,,,,,..,,...,...,..,,..,,.,.,,..,,,.,
+#AD57PVGRDTCDZCE6E33FMHS7E5EYGUD7ZGXN7CKEU66JGWZHRTCULNJUKFS2PKVXCMOMEOOPNVG5U
+#\\\|W6BBOGIJ5Y7EWHDHMJED3HQDUXIK3ZQEUB7G3YN3OATLBC4KWER \ / AMOS7 \ YOURUM ::
+#\[7]GTNKIXXAG6KXNARJNG5TQP7TPPDRACIHMNKG7PPEOS52VH6VWEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

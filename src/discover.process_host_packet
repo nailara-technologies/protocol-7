@@ -16,7 +16,7 @@ return ( warn 'HOST packet syntax error [ packet format ] <{C1}>' and undef )
                            )(?<payload>(?: {10,81}(?#
                            )[A-Fa-f\d\.:]{5,29}  (?#
                            )(?:(?:[0-9a-f]{2}:){5}[0-9a-f]{2})  (?#
-                           )<[\w\.\:]{1,15}>\n)*)(?#
+                           )<[\w\.\:\-]{1,15}>\n)*)(?#
                            ) {10,81}\}\n|;
 
 my $hostname = $+{'hostname'};
@@ -292,7 +292,7 @@ if ( not length $host_payload ) {
                 and undef )
             if $line !~ m| {13,81}(?<ip_address>[A-Fa-f\d\.:]{5,29})  (?#
                      )(?<hwaddr>(?:[0-9a-f]{2}:){5}[0-9a-f]{2})  (?#
-                     )<(?<iface>[\w\d\.:]{1,15})>|;
+                     )<(?<iface>[\w\d\.:\-]{1,15})>|;
 
         my $entry_id = join qw| : |, $pkey_L13,
             <[chk-sum.bmw.L13-str]>->(
@@ -420,8 +420,8 @@ if ( defined $orbital_p7ref and length $orbital_p7ref ) {
     <[discover.orbital.share_grid_fragment]>->( $hostname, $pkey );
 }
 
-#,,,.,...,..,,,,.,,..,,..,,,,,..,,...,,,.,,,.,..,,...,...,..,,,.,,,..,,..,.,.,
-#7URVAVY4MSLOQWB24QL5EKDNMVAPVRHMDH37E3Q5BP6FC5NCDNFFZ4XPQ7DNPQPR4RW43PO3HDZJW
-#\\\|TQXSLQI2U2RI5U524SA5FJATIQQ7MSIVUOFM5G2J3GOHJBSWOAH \ / AMOS7 \ YOURUM ::
-#\[7]2FDMLHHUFWX2UEAM4623GU5NBRPEIPNS25O2YFDV4AYZBXZD6GAA 7  DATA SIGNATURE ::
+#,,.,,..,,,..,.,,,.,,,.,,,,.,,...,,.,,..,,...,..,,...,...,...,.,.,,.,,.,,,.,,,
+#FSWLPRFUI43QC4DTIAV2FRYZINM5DRZL4BLCMDMCHLGUDUMMCH5RF5H2ASYS5MEDPFPQE3BDPAMWG
+#\\\|3PUBW6ADCE6PS6QKZ5JJYXF5NUCEQQKXS2WQY6K64A4MQ54SUSN \ / AMOS7 \ YOURUM ::
+#\[7]DXK6LU2K22PF3PIY2BEJSDNJEV6WWI7QKR3D7DWA3UDPOG34OEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
