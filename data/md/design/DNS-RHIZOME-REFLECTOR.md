@@ -132,6 +132,12 @@ questions with an indicator, and tts already says that one waits.
   B2K : bound to the real user, carrying the request id and a checksum of what was
   shown. until then the terminal of the agent is the place
 
+- strangers cannot flood it : one line for all that wait, the limits of the queue
+  hold
+- texts of a stranger are data : name and address are checked and shortened, never
+  taken as markup or as a command
+- several desktops may show the question. one answer takes it from all of them
+
 ## the root signs in the agent
 
 [ Taeki ] like the sign agent of today. VAULT-AGENT-SIGNING.md, USER-ROOT-KEY.md
@@ -156,17 +162,33 @@ zenka, one approval on its own terminal, no general "sign this".
 - missing in the agent : it has one key for its whole life, read from a file. the
   root needs a second one for a moment, also derived from a seed phrase
 
-- strangers cannot flood it : one line for all that wait, the limits of the queue
-  hold
-- texts of a stranger are data : name and address are checked and shortened, never
-  taken as markup or as a command
-- several desktops may show the question. one answer takes it from all of them
+## the touch as the second signature
+
+[ Taeki ] the two security tokens of cfg/zenki/udev/rules-set-up.U2F-tokens. what
+one knows, and what one has. levels 1 and 2 of WEB-UI-USER-LOGIN.md, category
+`token` of USER-ROOT-KEY.md.
+
+- a token signs a challenge of 32 bytes together with its counter. the checksum of
+  the statement is the challenge, so a touch signs this one certification and no
+  other. simulated, the other host and a changed counter were refused
+- it has no display : a touch is worth what was read before in the agent
+- udev is the bell, it says that a token is there. any device can claim a model, the
+  proof is the signature
+- the check belongs to the base, p-256 by CryptX, see
+  data/tasks/device-database-auto-install.md. `AMOS7::KeySnapshot` knows one type
+  of signature so far and needs this one too
+- all tokens are registered from the start, one of them is put away
+
+looked at 2027-01-02, the black one : u2f only, no fido2. it can sign, it cannot
+keep or derive a key that encrypts the root. it answers from wsl through usbipd on
+a port of the machine, behind a small hub it was seen but took no packet. a user
+needs a udev rule to reach it. a signature of the real token is not tried yet.
 
 missing for it : `authorization` starts nowhere by itself, asking and taking back
 a question, remembering `not ours`, starting host-edit prefilled, `CERTIFY`.
 
-#,,.,,..,,,,.,,.,,,,,,...,,,,,,,.,,,.,.,.,,,.,..,,...,...,,.,,...,..,,,..,,.,,
-#6HH25JQ3SR4DMLMASXIZK6IH4JFTCB45QG3QV337YGMH372WEWPLG6URNANW3C433ULFDDJWMUPTU
-#\\\|23UKSBXJZQJR3RBUXQVHFM72Z6YMYJR6DYIPCY5IHZEETQY2RDY \ / AMOS7 \ YOURUM ::
-#\[7]E25ZQNXDSMXRZ76CL4YMDPMBASPT5YM4YVLJFWICRLIGKANVK2BI 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,.,.,.,,,...,,.,,..,,,,.,,,.,...,..,,...,...,,..,.,,,,,.,.,,,,..,
+#6WRT4CJ5K7YZT2OT522YZZIT2MTWPFWNOMRFC7BFRNSICZU6UVPMTE2FBXVDYXFHJGCVSUJDGZ5FS
+#\\\|FGLCJC6IOJGL3WXO3SOBSR2S4ZIJ3KIHUYMSCBODTKFSNWETZSI \ / AMOS7 \ YOURUM ::
+#\[7]4ZT6Q5GMZTPOKCLXTK52CX6XDMYCC324VGP42QRC4G5WFF4FI4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
