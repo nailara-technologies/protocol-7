@@ -94,6 +94,9 @@ Taeki's where marked, measured and read are kept apart.
 - [ Taeki ] `external` covers the passage between networks today. it combines the
   link, the filter, the clock and the way back. dedicated filter zenki are
   missing [ ROUTE-COLLAPSE-AND-LIVENESS.md names them, command-relay maps ]
+- [ Taeki ] cube-13 and zulum are built like the ext-cube, and cube-13 is a gate
+  already : it passes one of 13 streams on. the parts, what each lacks and the
+  way up as the mirror of the way down : MIRRORED-NESTING.md
 - its filter is a list of names, each view and each player has its own line.
   that holds for a few hosts. at scale the gate has to ask for the type, not for
   the name, which is the test above
@@ -117,8 +120,8 @@ Taeki's where marked, measured and read are kept apart.
 - who may fill a channel when two fit, 5 of 7 is a candidate
 - what the four independent tests are, for music and for data
 
-#,,,,,,,,,,..,,,,,,,,,,,,,..,,...,,.,,...,.,,,..,,...,...,,..,,,.,...,...,,,,,
-#4ZWQ7IVZED54T2FQUSTS5TB3SWC6DF2V3SZHZFZKPON2NUFMNTZON7YGXPBPNZCBZ3XA7CS676NRC
-#\\\|WS44O5YJRZ4YIRWY4EMQWUEJ5GHAEYBAMDKZTOIUS7MWUAAMBIF \ / AMOS7 \ YOURUM ::
-#\[7]QAA2XXYEPMJSF5MV326QUAHIVGFUUEF3FS3BWFJDJ22NU5DTKKDQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,,.,,,..,,,.,.,.,..,,,..,.,.,...,..,,...,..,,,,.,,,.,.,.,.,,,.,.,
+#IKDWXUHTTNZUNPBPJDGRNPGE36ULL4OXMJFMDO7TXHB7UDOLPSXC7TWMC24INZDG2FNTYLPXFYQ4M
+#\\\|SARQMLFF7JOA32756PBGSYCJH4R2E4IUV74NFVWZGJWSV3TX4CI \ / AMOS7 \ YOURUM ::
+#\[7]4FDWMVBFY2QGTK57IUEN37ZU6C4ZXR6CT4FFK3KVBJMCC4WAGODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
