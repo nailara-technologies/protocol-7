@@ -94,6 +94,7 @@ of their section, never below the signature. handovers and finished work belong 
 - [rename-scope-policy](feedback-rename-scope-policy.md) — never cite scope/blast-radius as a reason to hesitate on a rename; judge renames on improvement ..
 - [terms-upgrade-freely](feedback-terms-upgrade-freely.md) — design \ visualization terms : switch to a more accurate one at once, terms shape later design
 - [no-smart-contract-term](feedback-no-smart-contract-term.md) — keep "smart contracts" out of docs : plain technical descriptions until a better generic ..
+- [ui-colour-family](feedback-ui-colour-family.md) — terminal \ view colours : blue to violet family, no cyan, no signal yellow, no orange ; values + why
 - [no-dull-grey-in-fields](feedback-no-dull-grey-in-fields.md) — visual fields never use dull grey : it sums to white noise and shortens visible reach ..
 - [hour-of-day-hedging-not-genuine](feedback-hour-of-day-hedging-not-genuine.md) — citing "the hour"/lateness as a reason to suggest stopping is a ..
 - [git-color-forced-verification-pitfall](feedback-git-color-forced-verification-pitfall.md) — this shell's git output is color-forced even when piped ..
@@ -169,8 +170,8 @@ of their section, never below the signature. handovers and finished work belong 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,.,.,,..,,,.,,,.,,..,,..,,.,,,,,,,..,.,.,..,,...,...,,,,,...,...,...,.,.,
-#R3EMIHETUCWAZDIWU7WU3LFBRWDDBAVVLAJY54YTGJESFX3NQBRSA47F57CB7X5GH74QK262SEB4C
-#\\\|23XVP2LHIRWFN34PATIBH6NIOOTYRESBQQCYUXZY5EP7ABZKIVR \ / AMOS7 \ YOURUM ::
-#\[7]3ZVBL5EHPGSTQUWPNC6M2OW6E2MDISPTGJHGV7MFYGYDVHWKDWBI 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,,,.,.,.,,,.,,,,,,.,,..,,.,.,,..,..,,...,..,,...,,..,,,,,.,.,,.,,
+#AOYIVFWWPG5NS5KX3GOA4HI6H2NFJBQ5HFNNC3MUZCUUXHWRL52SUIN5JTNXD5WWG652MUROSE7SI
+#\\\|YYRRXTN3A7PV334WWCSA6ME6K3ZP5OVNNMNQYNXM7DIUSEC2EKO \ / AMOS7 \ YOURUM ::
+#\[7]4Y64RWGRSS6XBAEDXKGJCVHEGHZVPSQT76KNGRUKMNOBNSU726BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

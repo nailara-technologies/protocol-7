@@ -290,6 +290,15 @@ good( 'show', 'text off' );
 ok( $wrote[-1] eq "\e]110\e\\\e]104;244\e\\\e]104;" . "248\e\\",
     '.. and its own colour again' );
 
+{
+    my $line = delete $data{'mix-view'}{'line'};
+    @timers = ();
+    good( 'show', 'text' );
+    ok( @timers == 1 && $timers[0]{'after'} == 5,
+        'nothing is heard : it looks for new terminals now and then' );
+    good( 'show', 'text off' );
+    $data{'mix-view'}{'line'} = $line;
+}
 $data{'mix-view'}{'cfg'}{'open'} = 'text other';
 $code{'mix-view.open_configured'}->();
 ok( exists $data{'mix-view'}{'open'}{'text'} && $logs[-1] =~ m|no such view|,
@@ -306,8 +315,8 @@ ok( !good( 'follow-time', $ARG ), "refused : $ARG" )
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,,,,,...,,,,,...,..,,,,.,,,,,,..,.,,,,,,,..,,...,.,.,,,.,,.,,,.,,..,,.,,,
-#AQ5SVKMNAZLHEHALRCU56TONW36FROR7VO5NYGE5NDAMY7YLRNA6RMGI7Z24OYMFB4BYXYILDYO4I
-#\\\|67DF3M3HIVJMBZTTRQ6H7TLNFYC6ZCR3IAVSP2OFA4PKYZWHRL4 \ / AMOS7 \ YOURUM ::
-#\[7]STGSWWC7FAXW2Y4XHH5MB7J64ZQUDY7ZBTM3DEJONBGM7F7UOWAI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,,,,,..,.,,,..,,..,,,,.,,.,,.,.,..,,...,...,...,.,.,.,.,,..,,,.,
+#FA5E56M3C7CTNUTY5YHDYVG23FWAVFSVS3WKO4HLPWQFL6PYDIM343WGYBP6LR4WH6LRLM7HFPVJC
+#\\\|B5NPA3IASZNH2CDUQ4A254DX4BZNYSHLS5CCDC5NEYV56RLEUQF \ / AMOS7 \ YOURUM ::
+#\[7]PFFGO46F24TTTE7VCHBIHDFXJ7R2YFUXJ4R2A2ZEVAJGAWWATECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

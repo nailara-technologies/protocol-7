@@ -6,7 +6,11 @@
 
 my ( $state, $record, $moment ) = @ARG;
 
-<[plugin.mix-view.text.terminals]>->($state) if not $state->{'age'}++ % 55;
+## at rest it only looks for new terminals now and then ##
+my $wait = defined $moment && !$moment->{'held'} ? 0.2 : 5;
+<[plugin.mix-view.text.terminals]>->($state)
+    if $wait > 1
+    or not $state->{'age'}++ % 55;
 
 my $shift = $state->{'rest'};
 $shift = <[mix-view.layers.shift]>->(
@@ -23,15 +27,15 @@ foreach my $target ( $state->{'targets'}->@* ) {
         <mix-view.cfg.text.hue_of_grey>
         );
 }
-return 0.2 if $text eq ( $state->{'drawn'} // '' );
+return $wait if $text eq ( $state->{'drawn'} // '' );
 
 $state->{'drawn'} = $text;
 <[plugin.mix-view.text.tell]>->( $state, $text );
 
-return 0.2;
+return $wait;
 
-#,,..,,.,,...,..,,.,.,,.,,.,.,,.,,.,.,..,,..,,..,,...,...,...,.,.,,..,,,,,,..,
-#CLTVWE5IWMF76S6AKYHB4AY75GIDRFP5JN4F2PL37ZGTNOY62WEXICWDQB5JDHAAPYYOFE2WAMSBU
-#\\\|TPONZXFVRK4EFY34C55PNSXJ4I2AQ5T7AZ3VUJYHBIKDML57LN7 \ / AMOS7 \ YOURUM ::
-#\[7]KSD6FVLCD6OX7NPCIQ7CHSR4VQGEPORFWH2QFMLP4HENCHUESYCI 7  DATA SIGNATURE ::
+#,,..,,,,,..,,.,.,...,,..,,..,.,.,.,.,,.,,,,,,..,,...,...,.,.,.,.,,,,,...,...,
+#TGIHDXI65VIQIYYUXOC27N6ONBRCZZZJJE5ZKKYNSIMJDKJU6ZXHOL3OW5Q34D3XP2IQ2HOTEY67M
+#\\\|L4CBVMGQZXJ4ES6CQLDZM43SDHY7TR227Z5DGXPR2MJ2ET7CH3L \ / AMOS7 \ YOURUM ::
+#\[7]P6ND4UHLV6A47LU6TMBFIKFQKOAO457ESZKECYDXKXV2YVWETUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

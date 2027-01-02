@@ -16,7 +16,8 @@ my $place  = <[mix-view.place]>;
 my $moment;
 $moment = {
     'place' => $place,
-    'beat'  => <[mix-view.record.beat]>->( $record, $place )
+    'beat'  => <[mix-view.record.beat]>->( $record, $place ),
+    'held'  => <mix-view.line>->{'held'}
     }
     if defined $record
     and defined $place;
@@ -44,18 +45,17 @@ foreach my $name ( sort keys $open->%* ) {
     <[mix-view.close]>->($name);
 }
 
-## nothing moves : the next line wakes it ##
-return
-       if not keys $open->%*
-    or not defined $moment
-    or <mix-view.line>->{'held'};
+## nothing moves : the next line wakes it, or a view that asks for it ##
+my $still = ( not defined $moment or <mix-view.line>->{'held'} );
+return if not keys $open->%* or $still and not defined $wait;
 
 ## a view that knows when it changes next is woken by the music, a little ##
 ## after the beat and never in a rush. others have the usual rhythm       ##
 my $usual = <[base.interval.next]>
     ->( { 'type' => qw| mix-view |, 'state' => <mix-view.rhythm> } );
-$wait = $wait / <mix-view.line>->{'rate'} + 0.003 if defined $wait;
-$wait = $usual if not defined $wait or $wait > 1;
+$wait = $wait / <mix-view.line>->{'rate'} + 0.003
+    if defined $wait and not $still;
+$wait = $usual if not defined $wait or $wait > 1 and not $still;
 $wait = 0.013  if $wait < 0.013;
 
 <mix-view.timer> = <[event.add_timer]>->(
@@ -67,8 +67,8 @@ $wait = 0.013  if $wait < 0.013;
 
 return;
 
-#,,.,,..,,,..,..,,,..,,.,,,,.,.,,,.,,,,,,,..,,..,,...,..,,,,.,,,.,,.,,,.,,,,.,
-#ZC5YD2YTRFJM3NJYL2XLQZFYWNPZYGXH27AYBR52KWFDLOOTFBA6IJJONFXCA4ZRRXKKTC5JFM2NA
-#\\\|KKCEMCX2SRKKHXFIWJQUWY3DTDSKKL3EVHPNU4AHTMGFA3XWJQE \ / AMOS7 \ YOURUM ::
-#\[7]3K6RNXEN2RMWBTJKTTVACS4Z3DT56G3RMFHNWNOSO4LM2BD7UUCY 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,,,,,,.,,..,,,.,,..,,,,,.,.,..,,..,,...,..,,,,,,.,.,..,,.,,,..,,
+#CX7SRJXZXLMHZ6YPMRSPRZNSTCOPNYU3MQ2ZWDWRECHK4OYAGL2JSJJYBUVKWVLOZE2KMQGKHZMNY
+#\\\|PDJ4OTLLBYZETI4HEYKASTJJF76EMABCC224TZTDUHURQMYB7BA \ / AMOS7 \ YOURUM ::
+#\[7]5NTDSAIDPZGAB7NVJVNA54XMHHWJAL65LXXQC27KZ4BSDCQON2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

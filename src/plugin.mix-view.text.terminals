@@ -11,10 +11,15 @@ $state->{'terminals'}
     = [ grep { m|\A/dev/pts/\d+\z| and -c $ARG and -O _ } split "\n",
     $names ];
 
+## a new one has its own colours still ##
+my $known = join ' ', $state->{'terminals'}->@*;
+delete $state->{'drawn'} if $known ne ( $state->{'known'} // '' );
+$state->{'known'} = $known;
+
 return;
 
-#,,,.,,.,,...,.,.,,,.,...,,..,,,.,,.,,,..,.,,,..,,...,...,..,,,..,...,...,,,,,
-#X54VMBWHVPSWCT5RYUETIVZRRUK6IFOSCGPMDTAEXHEXND6LWKU45LEZ5CRZ5SXKIXCD7QA5I3ZPK
-#\\\|3ZN3OAQ4POAPMGPOULNHOBU4O6B2DVBCJVVA5GTKFXSFFG57XOL \ / AMOS7 \ YOURUM ::
-#\[7]4IBJWJ2CG5QOKQB7MATUXRLDGBB4VXNVR2PHTFAZUF5BLH2NJ6DA 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,,,,,...,,.,,,..,.,,,,..,.,,,..,,..,,...,.,.,..,,.,,,,,.,,..,.,,,
+#R7F6ADV5DKI5ZHJE6EC5GCW24UMSK62EQ2CBRLAT2U6JXEYTKDYIDOZE2QHVT3YOF6ZO4U2XOGJAG
+#\\\|A6J6EL3GHPK2Z4WRZKZAKTELVHLEDXIN24L4247KALTP2H45E6Y \ / AMOS7 \ YOURUM ::
+#\[7]IEYFPOCRGUUAYZZSXXN6C35QGYMMDS4IA6YFDO35WSVXGN5N6SDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
