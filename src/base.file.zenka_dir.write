@@ -66,12 +66,18 @@ if ( not -d $zenka_write_dir
         push @check_zenka_paths_options, $subdir_path;
     }
 
-    if (not
-        <[base.path-set-up.check-zenka-paths]>->(@check_zenka_paths_options)
-        or not -d $zenka_write_dir ) {    ##  success creating dir ?  ##
+    ## it also checks the shared parents, which a zenka with another user ##
+    ## may not change : what counts is that the directory asked for is    ##
+    ## there                                                              ##
+    <[base.path-set-up.check-zenka-paths]>->(@check_zenka_paths_options);
+    my $wanted_dir
+        = defined $subdir_path
+        ? catdir( $zenka_write_dir, $subdir_path )
+        : $zenka_write_dir;
+    if ( not -d $wanted_dir ) {
         <[base.s_warn]>->(
             'cannot create temporary zenka output directory [ %s ]',
-            $zenka_write_dir
+            $wanted_dir
         );
         return undef;
     }
@@ -216,8 +222,8 @@ if ( not close($fh) ) {
 ##  returning ammount of characters written  ##
 return length $content_sref->$*;
 
-#,,.,,.,,,..,,..,,..,,..,,,,,,,.,,...,..,,.,,,..,,...,...,,..,.,.,..,,..,,..,,
-#4XAQVDLTQGJMGEBOVCVHSBZBTPMFQONX7RXPRLKAEQ66NFLRTDH3PAH6LGC3O3QHOXLML4PBPRBHA
-#\\\|XBEG7RUPO33QXL4JG6CAXOPUSTX54G7OH6CFUCOXRSEORGL2JMZ \ / AMOS7 \ YOURUM ::
-#\[7]GVI2IA2IDIZB7SICSDSOZ4ZJL3BVB6PK7CFPDCBABG4CTLUV44BA 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,...,...,,,.,,.,,,..,,,.,,..,,.,,..,,...,...,..,,,..,...,.,,,,,,,
+#N2BZEXHUMZ3GZJLSALMLF2N3ML2BYGSNB4GQXGMMB2WPUKOXNT3FATTFU3MEVFGAI5ZIJMBDJVXCM
+#\\\|THEGGYGXPPZ3KGX6V6KNNZCLUII7GQQEYQYMVVPWJR2GH5KRXAW \ / AMOS7 \ YOURUM ::
+#\[7]FJZACKEOXS44JPPMIAM6FUQ6XR4BCUR4ESGY24P6AVQWAW5VXKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
