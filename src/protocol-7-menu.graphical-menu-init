@@ -44,7 +44,8 @@ foreach my $action_key ( sort keys %{$graphical_actions} ) {
             'activate' => $action_config->{callback} );
     } elsif ( defined $action_config->{command} ) {
         my $cmd = $action_config->{command};
-        $menu_item->signal_connect( 'activate' => sub {qx| $cmd |} );
+        $menu_item->signal_connect(
+            'activate' => sub { <[protocol-7-menu.item.start]>->($cmd) } );
     }
 
     $menu->append($menu_item);
@@ -67,8 +68,8 @@ foreach my $provider ( sort keys %{$providers} ) {
 
 return 0;
 
-#,,..,,,.,.,.,..,,,,,,.,.,,,,,,,,,,,.,.,.,,,,,.,.,...,..,,,,.,.,,,.,,,...,,,,,
-#NYEDF7TYE6XMWSONPAGGGD7I2KUILVWN6WULXTTI5K5R5ZPBAC6A5LY3O4UCCZRGJAITLQCUR2FQ4
-#\\\|4M6FC6UGWVYLJV66Q5USSPKOWKBWFN5JKQQ2LVJUPG5ZYW5HVR7 \ / AMOS7 \ YOURUM ::
-#\[7]P6EYKUJOAGIL44LH3P7YGYFIOCPCEMBE3DHWYMU5BCQL3YBZ7AAI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,...,,,.,..,,,..,.,,,,,,,,,.,,,,,.,.,...,.,.,,,.,,,.,,,.,..,,.,.,
+#3ORRWEVOSKVVQRWS67YGQV5VRBGSDEQNCBMY2C73ST4BXFCDPWU7GEPTOIBZXBAWUXADER4F5YVY6
+#\\\|TLINSRJABADIET2B7YTDXHFHNJRSK2ICQLG6LDOCEE3YG2RQPYU \ / AMOS7 \ YOURUM ::
+#\[7]PC3RTA4EEK2HOL6U7CYMTJ2GGQFPVMBDHBGS6ZWYRORFMHBY5CDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

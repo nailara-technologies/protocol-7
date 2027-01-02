@@ -1,0 +1,52 @@
+## [:< ##
+
+# name   = protocol-7-menu.item.start
+# descr  = carry out the command of a clicked menu entry
+# param  = <command> [ zenka.command args, 'p7c ' before it or not ]
+# return = own, network, program or undef
+
+## own commands are called here, those of other zenki go over the           ##
+## connection the menu has, with its rights. only the rest is a program for ##
+## the shell                                                                ##
+
+my $command = ( shift // '' ) =~ s{\A\s+|\s+\z}{}gr;
+return undef if not length $command;
+
+my $for_network = $command =~ s{\A(?:p7c|::)\s+}{} ? TRUE : FALSE;
+
+if ( $command =~ m|\A([\w-]+)\.([\w-]+)(?:\s+([^\n]*))?\z| ) {
+    my ( $zenka, $name, $args ) = ( $1, $2, $3 // '' );
+    my $own = "protocol-7-menu.cmd.$name";
+
+    if ( $zenka eq qw| protocol-7-menu | and defined $code{$own} ) {
+        ## a dialog runs its own loop : let the menu close before it ##
+        <[event.add_timer]>->(
+            {   'after'  => 0.07,
+                'repeat' => FALSE,
+                'cb'     => sub { $code{$own}->( { 'args' => $args } ) }
+            }
+        );
+        return qw| own |;
+    }
+    if ($for_network) {
+        <[protocol-7.route-send]>->(
+            {   'command'   => "$zenka.$name",
+                'call_args' => { 'args' => $args }
+            }
+        );
+        <[base.logs]>->( 1, ': menu entry : %s.%s', $zenka, $name );
+        return qw| network |;
+    }
+}
+
+## what the network form does not cover stays a command line ##
+$command = "p7c $command" if $for_network;
+qx{( $command ) >/dev/null 2>&1 &};
+<[base.logs]>->( 1, ': menu entry : program started' );
+return qw| program |;
+
+#,,..,..,,,.,,,,,,,,.,,..,...,.,,,,,.,.,.,.,.,..,,...,...,..,,,.,,,.,,...,...,
+#4RTPTRXOBH6PUUXUKE3AR35TTV4LKPIRUPU7GGQD67D6E5VBC3USP6MF6M4YRQFDNETQDHQTO5HBM
+#\\\|YAQM2UZXFG3UZRF6UDP2LIQGATYR5LRVKEYR23PRMHD4ENSWCXE \ / AMOS7 \ YOURUM ::
+#\[7]P7JM6DJEEW3LYKMZRKA7E26MFVXVZP54RXVPXJQFRLHQLEDNTKAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

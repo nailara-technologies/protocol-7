@@ -65,7 +65,8 @@ foreach my $item_key ( keys %all_keys ) {
             } elsif ( ref $curr_item eq qw| HASH |
                 && defined $curr_item->{command} ) {
                 my $cmd = $curr_item->{command};
-                $menu_item->signal_connect( 'activate' => sub {qx| $cmd |} );
+                $menu_item->signal_connect( 'activate' =>
+                        sub { <[protocol-7-menu.item.start]>->($cmd) } );
             }
 
             $submenu->append($menu_item);
@@ -106,8 +107,8 @@ $submenu->show_all;
 
 return 0;
 
-#,,,.,,.,,,..,,..,..,,..,,.,.,.,.,.,,,...,,,.,..,,...,...,...,..,,.,,,,..,..,,
-#3W6P62QYGBLBTN2NRSRID5KA45AC6REB6EUW2Y7T6IPL5ICOWLJSITXRSFNKTWLR5M3B4DGIU72YE
-#\\\|SMO3DO2JVWQ7EYTGUJQHI5E5C4O5GIMDFC3PBEF33TMDCIVQV7Z \ / AMOS7 \ YOURUM ::
-#\[7]F42ENACGAM4TVJ22WQF3S5SJ2TYG6DZUDDXKKYDTBDEODLNXWYBY 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,.,,,..,,.,,,...,,,,,..,,.,,,,.,,..,,...,...,..,,.,.,..,,.,.,...,
+#CBXTXVUHGG7HQVZGQGJY2GLNL2M3SQAOJAHYLVOV3QT2ZODXAYLLXOPYZGZNE452M4D6TGWU6XGGS
+#\\\|7T3ZBJLNF2YZPJIQ3IEHAP2QDAREAEJULZEURJAW4JPHAB7O3GF \ / AMOS7 \ YOURUM ::
+#\[7]Z47L4X67OV4YOEOUGJMQ4DIETY2XZZ47VKSVZH36HVYKOZZ3JWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
