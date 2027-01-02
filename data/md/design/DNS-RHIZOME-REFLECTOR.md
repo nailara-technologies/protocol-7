@@ -182,13 +182,20 @@ one knows, and what one has. levels 1 and 2 of WEB-UI-USER-LOGIN.md, category
 looked at 2027-01-02, the black one : u2f only, no fido2. it can sign, it cannot
 keep or derive a key that encrypts the root. it answers from wsl through usbipd on
 a port of the machine, behind a small hub it was seen but took no packet. a user
-needs a udev rule to reach it. a signature of the real token is not tried yet.
+needs a udev rule to reach it. tried with the real token : a touch signed a test
+statement, valid for that host, refused for another one.
+
+- the verifier demands the flag for the touch inside the signed answer. asked only
+  whether it knows a key, this token says 9000 and not 6985 as the standard has it,
+  so nothing is concluded from a status
+- to be tried : whether it signs without a touch when asked to. then the flag is the
+  only thing that tells
 
 missing for it : `authorization` starts nowhere by itself, asking and taking back
 a question, remembering `not ours`, starting host-edit prefilled, `CERTIFY`.
 
-#,,.,,,,,,,,.,.,.,.,,,...,,.,,..,,,,.,,,.,...,..,,...,...,,..,.,,,,,.,.,,,,..,
-#6WRT4CJ5K7YZT2OT522YZZIT2MTWPFWNOMRFC7BFRNSICZU6UVPMTE2FBXVDYXFHJGCVSUJDGZ5FS
-#\\\|FGLCJC6IOJGL3WXO3SOBSR2S4ZIJ3KIHUYMSCBODTKFSNWETZSI \ / AMOS7 \ YOURUM ::
-#\[7]4ZT6Q5GMZTPOKCLXTK52CX6XDMYCC324VGP42QRC4G5WFF4FI4CA 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,.,,...,,.,,,.,,,,,,,..,...,,.,,..,,...,...,...,.,.,,.,,,..,.,.,
+#VYBEWXPB5RDZ56TBZKZIFDOZZ25R27YWK5SXUHLKLRIN7MH6RYPUMVTBM7QKDYCV5XS2AGIC7LXVC
+#\\\|YHB7SHDFEGUGZPBWBVJN6XCVEQHBFJBTFFXUKAIDWBZNHS3B53W \ / AMOS7 \ YOURUM ::
+#\[7]QH23LDXG3P4JJOEIJBIEFFIFIUH4B4C3CNF4TK5VGJ62JJQG7OCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -119,11 +119,33 @@ foreach my $card (qw| wlp2s0 rni-000 eth0.13 |) {
     ok( scalar eval "\$packet =~ $pattern", "the card $card is understood" );
 }
 
+## the same state is told again, for a registry that started anew ##
+my ($part)
+    = source('discover.process_host_packet')
+    =~ m{(my \$notify_nodes = sub \{.*?\n\};)}s;
+@sent                                   = ();
+$code{'base.is_defined_recursive'}      = sub {TRUE};
+$code{'base.cfg_bool'}                  = sub {TRUE};
+$code{'protocol-7.command.send.local'}  = sub { push @sent, shift };
+$data{'discover'}{'notify-nodes-zenka'} = TRUE;
+my $again
+    = eval 'sub { my ( $nodes_update_cmd, $pkey_L13, $hostname ) '
+    . q|= ( 'nodes.host-status', 'KEY', 'host-a' ); |
+    . p7_syntax__translate($part)
+    . ' return $notify_nodes }'
+    or die $EVAL_ERROR;
+$again = $again->();
+$again->( undef, 'pinned' ) for 1 .. 9;
+ok( @sent == 3, 'nine packets of a host : told at once, then every 4th' );
+$again->( undef, 'owner' );
+ok( @sent == 4 && $sent[-1]{'call_args'}{'args'} eq 'online host-a - owner',
+    'a change is told at once' );
+
 say "$checks checks, $failed failed";
 exit( $failed ? 1 : 0 );
 
-#,,,,,,..,,,,,,..,.,,,..,,.,.,,..,,,.,.,.,..,,..,,...,..,,...,.,,,.,,,,.,,..,,
-#QQW3NMAHZMQDRXUSO3UTXUBVPW4357MOYJNZAU5QN2CSISCOJKHJLAQKEGYJPCIPMCERXSCRE3ZBM
-#\\\|A4Z6ELXLS3B7NSQ6RUUNKWWGHWFFGLZF6NR2HO4G4MA6Q5E6LSY \ / AMOS7 \ YOURUM ::
-#\[7]CKLSAYMILVCYCB7UOEMBLWERQ62QK72YKPLWZNKCC2LZIQK22ABY 7  DATA SIGNATURE ::
+#,,..,..,,..,,,..,.,.,,.,,,,.,,..,.,.,.,.,,,,,..,,...,.,.,..,,,,,,,..,.,,,,.,,
+#3VHJILVAKWZUJ4BTZLXCPZD47VXJZGDJQG67KTDOY2GLDCIBHAAOO4HMVIL6YY7O3S4E6WTQZEAHG
+#\\\|YUOCRZEAOI7MLPF3SUW73HJYDE23AAJ2VPO2QIPKWGZMM7KVTSE \ / AMOS7 \ YOURUM ::
+#\[7]U6RNKSNAWAU5ZON6WNKVXTUDJLVDKF7B5D2NM4ANWQOXYGAZL2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

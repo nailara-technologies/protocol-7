@@ -166,7 +166,15 @@ my $notify_nodes = sub {
     my ( $n_root_fp, $n_trust, $force ) = @ARG;
     my $state = join ' ', ( $n_root_fp // qw| - | ), $n_trust;
     my $sent  = $data{'discover.nodes-trust'}->{$pkey_L13};
-    return if not $force and defined $sent and $sent eq $state;
+
+    ## the same again with every 4th packet : nodes may have restarted ##
+    my $silent = \$data{'discover.nodes-silent'}->{$pkey_L13};
+    return
+            if not $force
+        and defined $sent
+        and $sent eq $state
+        and ++$silent->$* < ( <discover.cfg.nodes.tell_again> // 4 );
+    $silent->$* = 0;
     return
         if not defined $nodes_update_cmd
         or not
@@ -420,8 +428,8 @@ if ( defined $orbital_p7ref and length $orbital_p7ref ) {
     <[discover.orbital.share_grid_fragment]>->( $hostname, $pkey );
 }
 
-#,,.,,..,,,..,.,,,.,,,.,,,,.,,...,,.,,..,,...,..,,...,...,...,.,.,,.,,.,,,.,,,
-#FSWLPRFUI43QC4DTIAV2FRYZINM5DRZL4BLCMDMCHLGUDUMMCH5RF5H2ASYS5MEDPFPQE3BDPAMWG
-#\\\|3PUBW6ADCE6PS6QKZ5JJYXF5NUCEQQKXS2WQY6K64A4MQ54SUSN \ / AMOS7 \ YOURUM ::
-#\[7]DXK6LU2K22PF3PIY2BEJSDNJEV6WWI7QKR3D7DWA3UDPOG34OEDY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,.,,,.,,.,,,,.,,,..,..,,..,,.,,,..,,...,...,...,..,,,,.,...,,,,,
+#4YRG753KYYJAMYEL47BAKAG3P7ADY22UUAANFZSKKTOOV2IWORVSHHBCFBYYDX75UOUWZ5WZB2AHY
+#\\\|H6KNNAL3IVI2G4OFUJB6VIMJHNCCBQHQWAR2SFC2GKP2RORZRZW \ / AMOS7 \ YOURUM ::
+#\[7]HMFTOQHFQ2H3WLFXQEJBOLMTQHXUW2RH5YP2TD464ZP3534I4ICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
