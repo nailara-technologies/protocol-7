@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = protocol-7-menu.cmd.pending-question-cancel
+# param = <question_id>
+# descr = take a question back without an answer
+
+my $id        = $call->{'args'} // '';
+my $questions = <protocol-7-menu.pending-questions> //= [];
+my $before    = scalar $questions->@*;
+
+$questions->@* = grep { ( $ARG->{'id'} // '' ) ne $id } $questions->@*;
+return { 'mode' => qw| false |, 'data' => 'no such question' }
+    if $before == $questions->@*;
+
+<[protocol-7-menu.pending-save]>;
+<[protocol-7-menu.pending-indicator-update]>;
+return { 'mode' => qw| true |, 'data' => "$id taken back" };
+
+#,,.,,..,,,,.,..,,.,,,,,,,..,,.,.,,,.,,,,,..,,..,,...,...,...,,,.,,,.,...,.,.,
+#DVIYI6QCPYHXMDB6A3L5CQKBMYT2ZZCTQT4FQPBOXPDTZMI477RGECBALDURE3ZM2B2J32J3NOQ6C
+#\\\|HSZYWSIPTJ7X4UHL5ZTEJCPMHPMSDZ3TH4PHNB2W6Z5BXU4RM27 \ / AMOS7 \ YOURUM ::
+#\[7]FP5SVNQ3BUZH7T3XZTDQRFAKWUG5O2GRX6I3RBUSV6ZXUASG4QCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

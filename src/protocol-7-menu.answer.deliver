@@ -1,0 +1,39 @@
+## [:< ##
+
+# name   = protocol-7-menu.answer.deliver
+# descr  = bring an answer to the zenka that asked for it
+# args   = question [ hash ], answer text
+# return = TRUE when sent, FALSE when nobody asked for it
+
+## a question names its command in 'answer-to'. whether this zenka may send ##
+## it there is decided by the access list of the cube, not here             ##
+
+my ( $question, $answer ) = @ARG;
+return FALSE
+    if ref $question ne qw| HASH |
+    or ( $question->{'answer-to'} // '' ) !~ m|\A[\w-]{1,63}\.[\w-]{1,63}\z|
+    or ( $question->{'id'}        // '' ) !~ m|\A[\w-]{1,40}\z|
+    or ( $question->{'type'}      // '' ) eq qw| password |;
+
+$answer = ( $answer // '' ) =~ s{\s+}{ }gr =~ s{\A | \z}{}gr;
+return FALSE if not length $answer;
+
+<[protocol-7.route-send]>->(
+    {   'command'   => $question->{'answer-to'},
+        'call_args' => {
+            'args' =>
+                join( ' ', $question->{'id'}, substr( $answer, 0, 200 ) )
+        }
+    }
+);
+<[base.logs]>->(
+    1,                 ':. answer to %s sent to %s',
+    $question->{'id'}, $question->{'answer-to'}
+);
+return TRUE;
+
+#,,.,,,..,,,,,,,,,...,,,,,,.,,,.,,,..,.,.,,..,..,,...,.,.,,,,,..,,.,,,,.,,..,,
+#EQAQBZG6J7MPHISPRHNKXLBH647VRXJZOP256SCPFOTVSISTV5RRZPJ263CGRVRLXU2GQT3E5BFWQ
+#\\\|IHVBD6Z27OWVZCXU67T4KGA2XJAOPOAI5HXQ2XUDTQ4X6EXPD5Z \ / AMOS7 \ YOURUM ::
+#\[7]TH233JBA6VDWALGXYNINMXCKJL3OGKHT7IG5VCYVMBUQGBRU2OCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

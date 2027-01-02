@@ -19,11 +19,17 @@ return {
     }
     if not <[authorization.buffer.keep]>;
 
+<[zenka.push]>->(
+    {   'command'   => qw| protocol-7-menu.pending-question-cancel |,
+        'args'      => { 'args' => $id },
+        'queue_max' => 13
+    }
+);
 <[base.logs]>->( 1, ': key refused : %s', $id );
 return { 'mode' => qw| true |, 'data' => "$id refused" };
 
-#,,,.,,,,,.,.,..,,...,,,,,..,,...,.,,,,.,,,..,..,,...,...,,,.,,..,,,,,,,.,..,,
-#WJL6GL32S35YVXD2DMDZGZL6G2ILOKBZ3JQ5TCLG7MQ4DFSJYY2TXUGMPXEFVMKTJ3VGXD5KRWNDU
-#\\\|ZNWV5UJEK5EW6QW7C6DCNDMGYO246ZNK7YAMXOAJAX7URLIQJHR \ / AMOS7 \ YOURUM ::
-#\[7]TWHJ5ZI3AWNYGD7L5AURIXKO46D7FHDXVYYRHEF6WPYY6VDBCGAA 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,...,,,,,,,,,.,,,...,.,.,...,..,,..,,...,...,,.,,..,,.,,,,..,,,.,
+#M6UVOADVGXHEKO4PQTNQV2RMT7E5YF3OAA3GPEFSGAQLUFOXHL64ELNHSXOHVYEJBQN33AJN6R2YG
+#\\\|MFK2R7EMGTMWSF6EDVAY7EULEZZ2ES3G26ZMKHRXJKPJEHWP6Y5 \ / AMOS7 \ YOURUM ::
+#\[7]PX76C4JZ5LAC7WFYTXFOEM7RPPBUYSMXRFZIRZ7NQSUWW3R6UWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

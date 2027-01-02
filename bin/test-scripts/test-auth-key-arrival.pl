@@ -250,12 +250,16 @@ ok( $again->{'duplicate'}
     'a certified key that comes again leaves no second entry'
 );
 
+my @pushed;
+$code{'zenka.push'}         = sub { push @pushed, shift };
+$code{'base.interval.next'} = sub { return 1000 };
 ## what is kept over a restart ##
 my $kept;
 $code{'file.zenka_dir.write'} = sub { $kept = $ARG[1]->$*; 5 };
 $code{'file.zenka_dir.load'}  = sub { defined $kept ? \$kept : undef };
 compile_module($ARG)
     foreach qw| authorization.buffer.keep authorization.buffer.resume |;
+
 foreach my $name (qw| key-not-ours key-reconsider key-submit |) {
     my $path
         = File::Spec->catfile( $main::root_path, 'src',
@@ -329,11 +333,110 @@ ok( not(ref $code{'key-submit'}
     'a reply is text'
 );
 
+## the question in the menu ##
+delete $data{'authorization'}{'buffer'}{'open_max'};
+compile_module($ARG) foreach qw| authorization.question.text
+    authorization.question.submit park.parse_args |;
+my %call;
+foreach my $name (
+    qw| authorization.cmd.key-arrive authorization.cmd.key-answer
+    authorization.cmd.key-not-ours protocol-7-menu.cmd.pending-question-add
+    protocol-7-menu.cmd.pending-question-answer
+    protocol-7-menu.cmd.pending-question-cancel |
+) {
+    open my $fh, '<:raw',
+        File::Spec->catfile( $main::root_path, 'src', $name )
+        or die "cannot read $name : $!";
+    my $source = do { local $INPUT_RECORD_SEPARATOR = undef; <$fh> };
+    close $fh;
+    $code{$name}
+        = eval 'sub { my $call = shift; '
+        . p7_syntax__translate($source) . "\n}"
+        or die "$name : $EVAL_ERROR";
+}
+$data{'authorization.buffer'} = {};
+$data{'auth.rate'}            = {};
+@pushed                       = ();
+my ( $root_pub, $root_priv )
+    = Crypt::Ed25519::generate_keypair( "\x31" x 32 );
+my ($host_pub) = Crypt::Ed25519::generate_keypair( "\x32" x 32 );
+my $vouch = $code{'trust.statement'}->(
+    qw| build |,
+    {   qw| issuer_pub |  => $root_pub,
+        qw| subject_pub | => $host_pub,
+        qw| name |        => qw| host-n.cube |,
+        qw| not_before |  => time - 99,
+        qw| not_after |   => time + 999,
+        qw| scope |       => '',
+    }
+);
+my $vouch_wire = $code{'trust.statement'}->(
+    qw| wire |, $vouch, Crypt::Ed25519::sign( $vouch, $root_pub, $root_priv )
+);
+my $packet = join ' ', qw| host-n |, $b32->($host_pub), $vouch_wire,
+    qw| 192.0.2.13 |;
+$code{'authorization.cmd.key-arrive'}->( { 'args' => $packet } ) for 1 .. 3;
+ok( @pushed == 1, 'three packets, one question' );
+
+my $asked   = $pushed[0]{'args'}{'args'};
+my $root_id = $code{'trust.key_id'}->($root_pub);
+ok( $asked =~ s{[ |]}{}gr =~ m|\Q$root_id\E|,
+    'it shows the host root, as host-root-id does'
+);
+ok( $asked =~ m|192\.0\.2\.13|, 'and the address' );
+
+## the menu : stubs for its surface, its own parsing ##
+my @answer;
+$code{"protocol-7-menu.$ARG"} = sub {5}
+    foreach qw| pending-save pending-indicator-update decision.raise |;
+$code{'protocol-7.route-send'}                = sub { push @answer, shift };
+$code{'base.time'}                            = sub {1};
+$data{'protocol-7-menu'}{'pending-questions'} = [];
+compile_module('protocol-7-menu.answer.deliver');
+my $menu = sub {
+    my ( $command, $args ) = @ARG;
+    $code{"protocol-7-menu.cmd.pending-question-$command"}
+        ->( { 'args' => $args } );
+};
+my $open = $data{'protocol-7-menu'}{'pending-questions'};
+ok( $menu->( 'add', $asked )->{'mode'} eq 'true' && $open->@* == 1,
+    'the menu takes the question' );
+ok( join( '|', $open->[0]{'options'}->@* ) eq 'later|not ours|add',
+    'with its three answers' );
+$menu->( 'add', $asked );
+ok( $open->@* == 1, 'asked again : still one question' );
+
+my $nid = $open->[0]{'id'};
+$menu->( 'answer', "$nid not ours" );
+my ($reply) = grep { $ARG->{'command'} =~ m|key-answer| } @answer;
+ok( $reply && $reply->{'call_args'}{'args'} eq "$nid not ours",
+    'the answer goes to the zenka that asked' );
+my $entry = $data{'authorization.buffer'}{$nid};
+$code{'authorization.cmd.key-answer'}->( { 'args' => "$nid add" } );
+ok( $entry->{'state'} eq 'pending', 'add alone lets nobody in' );
+ok( $code{'authorization.cmd.key-answer'}->( { 'args' => "$nid approve" } )
+        ->{'mode'} eq 'false' && $entry->{'state'} eq 'pending',
+    'an invented answer is refused'
+);
+$code{'authorization.cmd.key-answer'}->( $reply->{'call_args'} );
+ok( $entry->{'state'} eq 'refused', 'not ours refuses it' );
+@pushed = ();
+$code{'authorization.cmd.key-arrive'}->( { 'args' => $packet } );
+ok( @pushed == 0, 'and it is not asked about again' );
+
+$menu->( 'add', $asked );
+ok( $menu->( 'cancel', $nid )->{'mode'} eq 'true' && $open->@* == 0,
+    'a question can be taken back' );
+$menu->( 'add', 'type=choice question="x" id=a answer-to="v7-zenki.x; y"' );
+ok( not( exists $open->[0]{'answer-to'} ),
+    'a wrong target for the answer is dropped'
+);
+
 say sprintf ': %d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,,,.,,,,,..,,.,,,,,.,.,.,,,,,,,.,..,,..,,...,..,,...,...,,,,,,..,,.,,
-#YOXRR2EPAT5GQ73R2Y6RGNX4EHOKTVDTZJ4JU4RJBLD2DK7OLDQS6SMHDXDBT7G3HTQSSHUDOFV32
-#\\\|RK2EKY3A2J6UNMJSSROIKXFDUNWLG2KLRVA5V55NQOXKJAZOX5Z \ / AMOS7 \ YOURUM ::
-#\[7]ZJRSG43PCNNMTMEMKVVASD3F4B3I7U5ZX7YMNNLOWT52MNQPKYBY 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,.,,,,,,,,..,..,,,,.,..,,,..,.,.,..,,...,...,..,,.,.,,..,...,.,.,
+#22UPZPROHLXWU5PS7R2X5UQSKR6CKT46DSLGJHLNTYXOKO23L4GYODEE7VJCJRSXCXVTZ7IRDSXEE
+#\\\|6WB54LGQH3LVO5AT5VU3YKOPSEQBUO656HVDUN7JPANCWJX4LES \ / AMOS7 \ YOURUM ::
+#\[7]6MXZFW5ULCH6QS3CIF3SHXGLSXZQ7KRHAGLK4FHLSFD5LN7CHABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

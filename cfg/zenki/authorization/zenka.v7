@@ -8,9 +8,16 @@ access.cmd.usr.cube = heart working subname name commands reload verify-instance
                       list src-age src-ver show-buffer load-times buffer-erase \
                       buffer-erase-level request_session \
                       key-arrive key-submit key-pending key-inspect key-approve \
-                      key-not-ours key-reconsider
+                      key-not-ours key-reconsider key-answer
 
 authorization.buffer.ttl        = 86400
+
+## an unanswered question comes back, rarer each time ##
+base.interval.cfg.type.key-question.start      = 2820
+base.interval.cfg.type.key-question.factor     = 3
+base.interval.cfg.type.key-question.cap        = 46800
+base.interval.cfg.type.key-question.cap_jitter = 900
+
 authorization.buffer.rate_limit = 12
 authorization.buffer.rate_window = 60
 
@@ -33,8 +40,8 @@ modules.load = authorization auth.client net protocol io.unix ui crypt.C25519 tr
 [base.get_session_id]
 [zenka.loop]
 
-#,,..,,,.,.,.,.,.,,.,,...,..,,..,,...,...,..,,..,,...,...,,,.,,,,,,.,,.,,,,,,,
-#MILPVNPADL5H2IJ4CDRFVO3KXXDCVA77VVJDRZVMTH5YWWLF75KS5FXLGE7BDKSUAGIA7XC6ADRUU
-#\\\|WNJT7LXAQLZJI3SAE6BGODFJGWAK3EJMB3YGSBD2NBMDJ5TKZJX \ / AMOS7 \ YOURUM ::
-#\[7]NZHR7UNZ4WKV73KIGUUKZL7K252CVHPLEXCIHTKCZG55MZUNWIDI 7  DATA SIGNATURE ::
+#,,..,,..,,.,,.,.,..,,.,.,.,,,,..,,.,,...,...,..,,...,...,,..,...,,..,,.,,.,.,
+#G3V6UQ6ZWC42CW34CN2FX2SFKDP35IN4NFNPWK3U2GEZ73SJWBHKIL6W47AR5CO6OTYWACEITWDGG
+#\\\|O65OXE4YGAYGN2B5MPNFIZIGD3U3VLZ3YPT6GBDMOL4SCOA5JYP \ / AMOS7 \ YOURUM ::
+#\[7]4BOHOHEGQM6SZ23LJSPX4WG4V6OP5W7U62ZWPTWEBBQI4EEJ2ODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -35,6 +35,12 @@ my %check  = (
     'expires'        => $number,
 );
 
+my %may = (
+    'host_root' => qr|\A[A-Z2-7]{77}\z|,
+    'address'   => qr|\A[A-Fa-f\d.:]{5,45}\z|,
+    'ask_after' => $number,
+);
+
 my $buffer = $data{'authorization.buffer'} //= {};
 my ( $taken, $left_out ) = ( 0, 0 );
 
@@ -58,6 +64,10 @@ LINE: foreach my $line (@line) {
     if ( not defined $fingerprint ) { $left_out++; next LINE }
 
     my $taken_entry = { map { $ARG => $entry{$ARG} } keys %check };
+    foreach my $name ( grep { defined $entry{$ARG} } keys %may ) {
+        $taken_entry->{$name} = $entry{$name}
+            if $entry{$name} =~ $may{$name};
+    }
     $taken_entry->{'type'}        = qw| key_arrival |;
     $taken_entry->{'fingerprint'} = $fingerprint;
     $taken_entry->{'channels'}    = [ split m|,|, $entry{'channels'} ];
@@ -71,8 +81,8 @@ LINE: foreach my $line (@line) {
 
 return $taken;
 
-#,,.,,,,.,,.,,.,.,...,,,,,,..,.,,,..,,,,.,,,.,..,,...,...,,,.,,.,,,,.,.,.,,..,
-#4KHIY4YZMMZC6WRUIN7PQKBW7OTR5SGAFYRAXL4PSG5KR76SJL7UDDTIKT6YDXTUWYKUWPSMBTPXC
-#\\\|H3FF4IIVYKFNVBQQYVLEXYJBEEUPDKKBVZL22R6OYIAG5FVFTES \ / AMOS7 \ YOURUM ::
-#\[7]5VOWTBCG3DKCEJX6U5CKEKCPUP4BIC76UBWRX3E3Z3E5ITKPFIAI 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,..,,,,.,,,.,.,.,.,.,,.,,.,,,,,.,..,,...,...,.,.,...,,,,,,,.,,..,
+#M2CEVHYX2GHOIVK2LMARGSFQ5R4ZACEHY66Y74RIHVZPOG7EDH7IVTGDXBWAKRA5BCATU4QFDXEOW
+#\\\|HTDHY3UKAO2QSEC4TVPS7XA6Y54FCC4QAOSDYGVURNVXLGWBX4D \ / AMOS7 \ YOURUM ::
+#\[7]7AX4KAAGP27VPX3LVA3BPKOH7TY5B4YTSQEGB2STXA46DFEFGGDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

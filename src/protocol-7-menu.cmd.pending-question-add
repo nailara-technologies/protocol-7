@@ -22,6 +22,9 @@ if ( $args =~ m|\A\s*\{| ) {
         if defined $question->{'options'};
     my $decision = delete $question->{'decision'} // '';
     $question->{'decision'} = TRUE if $decision =~ m{\A(?:1|yes|true)\z}i;
+    delete $question->{'answer-to'}
+        if ( $question->{'answer-to'} // '' )
+        !~ m|\A[\w-]{1,63}\.[\w-]{1,63}\z|;
     return { 'mode' => qw| false |, 'data' => 'id : letters digits _ -' }
         if defined $question->{'id'}
         and $question->{'id'} !~ m|\A[\w-]{1,40}\z|;
@@ -41,6 +44,14 @@ $question->{'id'}    //= <[base.gen_id]>->( $data{'route'}, undef, undef, 0 );
 $question->{'added'} //= <[base.time]>->(4);
 
 <protocol-7-menu.pending-questions> //= [];
+## asked again under the same id : the new words, the old place, no speech ##
+foreach my $known ( <protocol-7-menu.pending-questions>->@* ) {
+    next if ( $known->{'id'} // '' ) ne $question->{'id'};
+    $question->{'added'} = $known->{'added'};
+    $known->%* = $question->%*;
+    <[protocol-7-menu.pending-save]>;
+    return { 'mode' => qw| true |, 'data' => $question->{'id'} };
+}
 push <protocol-7-menu.pending-questions>->@*, $question;
 <[protocol-7-menu.pending-save]>;
 
@@ -84,8 +95,8 @@ return {
     'data' => $question->{'id'}
 };
 
-#,,..,,.,,,,.,,,,,..,,,.,,...,,,,,.,.,.,,,.,.,..,,...,...,.,,,,.,,...,.,.,,.,,
-#A32VTVGSJI55BHKWCBKOOFE23K5AJI277A7ENKULMAFDJ3A7QSAXNBWNMQ34FKAKT7CXVUF5R4NDM
-#\\\|45NMXCG7KWEBAL7E2T7BL254QTOIMVFCR7LRG26PXGO4SUY2CT3 \ / AMOS7 \ YOURUM ::
-#\[7]N2JCM75ZWQAODO6PZ3Z6UYNLMWNT77QWTDAH3SPVAKT3QSW2LYAI 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,.,,.,,,,,.,.,,,.,,,,,,,.,.,,,.,..,,...,...,.,,,,.,,.,.,.,.,,..,
+#GKAVZAL7BFGINW5EMROPLVN7W6CHONQHE2VRVPCU65XGPG563OGER3WDLE4HOESU3NBARM3MLAXKC
+#\\\|4NINYMH4XY7CH26ZWCT6QHZK2WYRG5WVHSFW6GLNSCEI3YT3XDW \ / AMOS7 \ YOURUM ::
+#\[7]LMOVB6LP5N7JD3R5UFOIYPHWDXH5TTRR7MTJZ3OJBYAZKL7OEQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

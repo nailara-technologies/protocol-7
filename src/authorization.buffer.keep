@@ -15,7 +15,9 @@ my @field  = qw| id state public_b32 source last_source first_seen last_seen
 my @line = 'format=key-arrivals-1';
 foreach my $entry ( sort { $a->{'id'} cmp $b->{'id'} } values $buffer->%* ) {
     next if $entry->{'state'} !~ m{\A(?:pending|refused)\z};
-    push @line, join ' ', ( map {"$ARG=$entry->{$ARG}"} @field ),
+    my @may
+        = grep { defined $entry->{$ARG} } qw| host_root address ask_after |;
+    push @line, join ' ', ( map {"$ARG=$entry->{$ARG}"} @field, @may ),
         'channels=' . join( ',', $entry->{'channels'}->@* );
 }
 my $content = join "\n", @line, '';
@@ -25,8 +27,8 @@ return <[file.zenka_dir.write]>->(
     \$content, qw| > |, 0600
 ) ? TRUE : FALSE;
 
-#,,,,,...,...,...,..,,,,.,,.,,,,,,.,,,..,,.,.,..,,...,...,,,.,,,.,.,.,..,,...,
-#OORDM6YWEEAX3XYLAXJB2KCVBUG6UWB2HV2PC34PXWPKVWYY2FHEPJ3ATATHQS6HXKEABRSXB5IEE
-#\\\|GHRMSKYMSL7HTQ7HSWF7FTKAH2PPLF7KX4NZZSHOMLRWCT3X466 \ / AMOS7 \ YOURUM ::
-#\[7]ZFEULHLFK7FMSVZKLHX3ELBEOOPYERVOMCC3ETV7HKNNZXNYSOCA 7  DATA SIGNATURE ::
+#,,..,,..,...,..,,.,,,.,,,.,.,,,,,,,.,..,,.,.,..,,...,...,..,,..,,,,.,...,,.,,
+#TPI23BRBI5MFNCBBHXNQFFFQOPVWQB6IDD4M2EXE4GWTYUMVYXJ72GAEPDTUSXAUKJXBERWYHCVGG
+#\\\|UV4FXPZXXLKSVPF7JRTEUO24C2EANDBIGPERE4CGOZMBVTUOFS4 \ / AMOS7 \ YOURUM ::
+#\[7]AH6FJLIQQNYEOWBSRF5OS2OJEXNWNVV24IMEHIMOFHWEVNVMBSCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

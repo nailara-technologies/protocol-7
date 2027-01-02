@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = authorization.question.submit
+# descr = ask about an open key in the menu, rarer each time
+# param = <entry hashref> [ now ]
+
+## no menu, no question : it goes out when one comes online, none is ##
+## started                                                           ##
+
+my $entry = shift;
+my $now   = shift // time;
+
+return FALSE
+    if ref $entry ne qw| HASH |
+    or $entry->{'state'} ne qw| pending |
+    or ( $entry->{'ask_after'} // 0 ) > $now;
+
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| key-question |,
+        'state' => $entry->{'ask_state'} //= {}
+    }
+);
+$entry->{'ask_after'} = int( $now + ( $delay // 46800 ) );
+
+<[zenka.push]>->(
+    {   'command' => qw| protocol-7-menu.pending-question-add |,
+        'args'    => { 'args' => <[authorization.question.text]>->($entry) },
+        'queue_max' => 13
+    }
+);
+return TRUE;
+
+#,,..,.,.,.,.,..,,,..,...,,.,,,,,,.,,,,,,,,,.,..,,...,...,..,,..,,,.,,,..,,,,,
+#FY7KZ6FJQGNGB2IALBMZAQQ6FIJUQXXEKDG2QW76DMNQDE6HKH4O3BOOR33XWMDO6K2RRR6DGSHAM
+#\\\|3FCRDPPUUAXJC2LAT4PK2FEMJRC24IYEWSTFY3QEH2EZA7OZKZW \ / AMOS7 \ YOURUM ::
+#\[7]VEPE7WIU4U5WELXT32NOGTGRP25UNWGOG2H7SVKB777ABKG42EBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -120,6 +120,9 @@ if ($duplicate) {
     $buffer->{$id} = $entry;
 }
 
+$entry->{'address'} = $param->{'address'}
+    if ( $param->{'address'} // '' ) =~ m|\A[A-Fa-f\d.:]{5,45}\z|;
+
 ## the only automatic case : a currently valid chain from the configured  ##
 ## owner key to this exact public key. duplicate count never enters here. ##
 my $chain = $param->{'chain'};
@@ -128,6 +131,25 @@ if ( defined $chain and not ref $chain ) {
     $chain = undef if ref $chain ne qw| ARRAY |;
 }
 if ( ref $chain eq qw| ARRAY | ) {
+
+    ## the host root that vouches for this key : shown to compare, no right ##
+    my $leaf = <[trust.statement]>->( qw| parse_wire |, $chain->[-1] );
+    my $root_fp
+        = ref $leaf eq qw| HASH |
+        ? <[trust.key_id]>->( $leaf->{'issuer_pub'} )
+        : undef;
+    my $vouched
+        = defined $root_fp
+        ? <[trust.verify]>->(
+        {   qw| chain |   => [ $chain->[-1] ],
+            qw| anchors | => [$root_fp],
+            qw| subject | => $public_bin,
+            qw| now |     => $now,
+        }
+        )
+        : undef;
+    $entry->{'host_root'} = $root_fp if ref $vouched eq qw| HASH |;
+
     my ($owner_pub) = <[authorization.owner_public_key]>;
     if ( defined $owner_pub ) {
         my $owner_fp = <[trust.key_id]>->($owner_pub);
@@ -166,8 +188,8 @@ return {
     qw| duplicate | => $duplicate,
 };
 
-#,,,,,.,,,,..,.,,,,..,.,.,,.,,.,,,..,,.,.,,.,,..,,...,..,,.,.,..,,,.,,,,,,,.,,
-#VGPPM33XJI7F5PTKM53TIM5JSCII6N2PJR6EJNUFIIHVLHYHWLSJWSQTRBAJ2OHH5ZLTP7CXU7CI2
-#\\\|UBF5J3MGIFT264KSCNDEDK6V73UDHTRLI7QVHHUCGOWK6GJYEQV \ / AMOS7 \ YOURUM ::
-#\[7]VN76GCJ354C6JUVWKZS2LMPORNIE4G2VQ6SCI7B6R5X2LB4WNWCQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,.,,,,,.,,,,,,.,,..,,.,.,,.,,.,.,..,,...,...,...,,..,...,,.,,,..,
+#SAT6O7CFGHAHSTXJVN4I7FROLRGZZKZ4AAW6BHCWNSFHCKUBMRNF4HVOYCHBENJASBNNST2M6MOPS
+#\\\|GAWZPIWWYN5BOZYSBOWWJCRD2UAGI4BTJMXO75Q3PZ7KFHX7RT3 \ / AMOS7 \ YOURUM ::
+#\[7]KWKPKDY2QQ3OFAFW333JGGRIIKYWN4TCGKSTJD3AEP2SVCFFB4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

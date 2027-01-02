@@ -1,0 +1,40 @@
+## [:< ##
+
+# name   = authorization.question.text
+# descr  = the question about an unknown host for the menu
+# param  = <entry hashref>
+# return = arguments for protocol-7-menu.pending-question-add
+
+## all values were checked when the key arrived, none holds a quote or a ##
+## space. what a stranger says about itself is called that               ##
+
+my $entry = shift;
+
+## the host root is what host-edit pins and 'host-root-id' shows ##
+my $shown = $entry->{'host_root'} // $entry->{'fingerprint'};
+my $name
+    = defined $entry->{'host_root'}
+    ? 'host root'
+    : 'key [ no host root ]';
+my @group = $shown =~ m|(.{1,7})|g;
+my @line  = (
+    "a host calls itself '$entry->{'requested_user'}' and is not known here",
+    defined $entry->{'address'}
+    ? "it says its address is $entry->{'address'}"
+    : (),
+    "$name, compare it with 'p7c host-root-id' over there :"
+);
+push @line, join ' ', splice( @group, 0, 4 ) while @group;
+
+return join ' ',
+    qw| type=choice |,
+    "id=$entry->{'id'}",
+    qw| answer-to=authorization.key-answer |,
+    "options=\x22later,not ours,add\x22",
+    sprintf "question=\x22%s\x22", join ' || ', @line;
+
+#,,..,,.,,,,,,,,,,,,.,..,,...,...,,.,,...,...,..,,...,...,...,...,,,.,,.,,,,.,
+#HZRBKOFMMCVD6RILCPUVXF5DQH4ZCZYQNHYVIU5DAIU7CTU5UO5TQIXR3TOA4GPJNAGZO23S2QRGO
+#\\\|4ETPSSIVN76DRJOF6X4STAPTW4U7WF6IRI5CUABRCIHCO5U6REJ \ / AMOS7 \ YOURUM ::
+#\[7]4S7K3YERZVMWHYBDQKCWTE6YP3DPIODSKOT7237WT4HKRFVOV6AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

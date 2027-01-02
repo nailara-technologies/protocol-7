@@ -17,7 +17,7 @@ my ( @order, %by_id );
 foreach my $line ( split m|\n|, $sref->$* ) {
     next
         unless $line
-        =~ m{\Aquestion\.(.+)\.(type|question|options|added|decision) = (.*)\z};
+        =~ m{\Aquestion\.(.+)\.(type|question|options|added|decision|answer-to) = (.*)\z};
     my ( $id, $key, $value ) = ( $1, $2, $3 );
     push @order, $id unless $by_id{$id};
     my $q = $by_id{$id} //= { 'id' => $id };
@@ -47,8 +47,8 @@ foreach my $id (@order) {
 <[base.logs]>->( 1, "pending questions loaded : %d", $loaded ) if $loaded;
 return $loaded;
 
-#,,..,,.,,.,.,.,,,,,.,,,.,,,,,,,,,.,,,,,.,,,.,..,,...,.,.,.,,,.,.,,.,,,,.,..,,
-#33IBAB4EYMXSDFVRQESDAW64ATCW33CE4MQXXMRWHH6J2XBQPJGC7GXIXPQJZZXB3457KPVLMOUJK
-#\\\|AALMGDLQYTQJILORJYFLU22YNLMRMK4C6NY43LH3P3PYBDMGOHQ \ / AMOS7 \ YOURUM ::
-#\[7]XRK6RE2C2VUC5CEK36UF7DDRITHMGJEKS7RJUG4F72L6SCNOB2BI 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,,.,,.,,,,,,...,,..,,,.,...,,..,..,,...,..,,...,...,.,.,,,,,..,,
+#TE3I3ADPSEU3Y3DBZMEHWEWRUDYCZH7G5C7Q4MOQF6JV7SP66QNLDRRDUKFJZJFSFPQAYC4M3ND3W
+#\\\|B5TWS7N6PUIQIXTMITYGL7CFIUXL6BM54DFFMVOF7WMYNDR57ZH \ / AMOS7 \ YOURUM ::
+#\[7]WGS3546B2ZYIGWU4AB3XRX4HVVTH74FP25ZMGCGMBFLSS6YXY6AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

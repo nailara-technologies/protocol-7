@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = authorization.cmd.key-answer
+# param = <entry id> <later|not ours|add>
+# descr = the answer of the menu about an unknown host
+
+## an answer is a message, whoever may write to the menu could send one : ##
+## it can put a key off or refuse it, never let one in                    ##
+
+my ( $id, $answer ) = split m| +|, $call->{'args'} // '', 2;
+my $entry = $data{'authorization.buffer'}->{ $id // '' };
+
+return { 'mode' => qw| false |, 'data' => 'no open key with this id' }
+    if ref $entry ne qw| HASH |
+    or $entry->{'state'} ne qw| pending |;
+
+$answer //= '';
+return <[authorization.cmd.key-not-ours]>->( { 'args' => $id } )
+    if $answer eq 'not ours';
+
+return { 'mode' => qw| false |, 'data' => 'expected : later, not ours, add' }
+    if $answer !~ m{\A(?:later|add)\z};
+
+<[base.logs]>->( 1, ': %s : %s', $id, $answer );
+return { 'mode' => qw| true |, 'data' => "$id is asked about later" }
+    if $answer eq qw| later |;
+
+## until the sign agent can certify : say where it goes on ##
+my $text = sprintf "'%s' : pin and certify it in host-edit",
+    $entry->{'requested_user'};
+<[zenka.push]>->(
+    {   'command' => qw| notify.message |,
+        'args'    => { 'args' => $text }
+    }
+);
+return { 'mode' => qw| true |, 'data' => $text };
+
+#,,,,,..,,...,,,,,...,.,,,..,,.,.,.,.,,..,..,,..,,...,..,,...,,,.,.,.,,.,,..,,
+#AZYZF5NOW4W7T7CFYXSJSU4JGX3CHJ5637RVL7MBSBFGRFATAJX72J6WVR77PVAXY3S7MZC5WEOI2
+#\\\|E4JBOA4UBKVK5SQRAT5T5F4GHE3OFMOI75FX53O2HNL5VKXH6TR \ / AMOS7 \ YOURUM ::
+#\[7]F4XJT3NHYWBFXROPAETXES4W4ZEQ3X5G6IIQKT3PBDTHFC3ZISBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

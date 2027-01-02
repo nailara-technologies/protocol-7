@@ -11,18 +11,18 @@ my $count     = scalar @$questions;
 
 my $label
     = $count > 0
-    ? sprintf( "coding zenka: %d pending", $count )
-    : qq|coding zenka: no pending questions|;
+    ? sprintf( "open questions : %d", $count )
+    : 'no open questions';
 
 my $provider_data = {
     'items' => {
         'count' => {
             'label'   => $label,
-            'command' => 'p7c protocol-7-menu.cmd.pending-question-open',
+            'command' => 'p7c protocol-7-menu.pending-question-open',
         },
         'open' => {
             'label'   => 'open oldest pending question',
-            'command' => 'p7c protocol-7-menu.cmd.pending-question-open',
+            'command' => 'p7c protocol-7-menu.pending-question-open',
         }
     }
 };
@@ -35,8 +35,8 @@ $menu_structure->{'last-changed'} = <[base.ntime.b32]>;
 
 return 0;
 
-#,,,.,...,...,.,.,,.,,,.,,.,,,,,.,,,,,.,.,.,,,..,,...,...,,..,.,,,.,.,.,.,.,.,
-#HI4K2JRZRNNBQDQYHYN3UBGLFARPOTL4BFIORQSE5RFNGK6WYC52HFE5GUTK6LJID26GEZ3PSAL7W
-#\\\|FVIBIM6CRUQQDQ2RAW4IXPG5FNUB4FB6ANQUGMT3TPUPOG53F57 \ / AMOS7 \ YOURUM ::
-#\[7]LL7PEHJLVFV6NOZHNADU2RG3AY5M743UTP75S5W6JPEW6KAEY4BI 7  DATA SIGNATURE ::
+#,,.,,,,,,...,..,,.,,,,.,,.,,,,..,.,,,,,.,,.,,..,,...,..,,...,.,,,..,,,..,,.,,
+#4H3GG5QCYRXWFB7DMZFFYPHBF32JCUXZY7SIFOLCEW4UZI2OX46FJZDMQPJBRXWRGIUOZEC7OMGXY
+#\\\|OXBG6LHB56AG3JUCFKTCI7D2RJSPFKCUAHE5HWN2WMLD3XRVKTH \ / AMOS7 \ YOURUM ::
+#\[7]XNPJMD7TCFFX4AYQ3KKCECTIKVZH2THZOCAY5IQSCPVPL4DFM2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

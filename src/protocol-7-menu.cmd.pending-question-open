@@ -9,8 +9,8 @@ return { 'mode' => qw| false |, 'data' => 'no pending questions' }
     unless scalar @$questions;
 
 my $question = shift @$questions;
-my $type     = $question->{'type'}     // '';
-my $text     = $question->{'question'} // '';
+my $type     = $question->{'type'} // '';
+my $text     = ( $question->{'question'} // '' ) =~ s{ \|\| }{\n}gr;
 my $result;
 
 if ( $type eq qw| text | ) {
@@ -38,6 +38,7 @@ if (    ref $result eq qw| HASH |
         $question->{'id'} // '?'
     );
     <[protocol-7-menu.decision.raise]>->( $question, $result->{'data'} );
+    <[protocol-7-menu.answer.deliver]>->( $question, $result->{'data'} );
 } else {
     ## Return to queue if no selection ##
     unshift @$questions, $question;
@@ -48,8 +49,8 @@ if (    ref $result eq qw| HASH |
 
 return $result;
 
-#,,,.,,,,,.,.,.,.,,..,.,,,,,.,.,.,,.,,,,,,.,,,..,,...,...,..,,.,.,..,,...,,.,,
-#27BBCAFR4ZT5M56RL4TV24U6GQ4VGSR2YQKSRTCKYAVX32ZZFJIVE7IG3DLSZ3XV4VYGBOLCHVUTA
-#\\\|DVAJEF3NGZMQSEBYJ4PUZ7KHUEEMRWUAV7OBHIDQSDMFRNAX4BG \ / AMOS7 \ YOURUM ::
-#\[7]HQEGTMICNOSFACUKD2GYS2M4RT4Y57FS26YIZT7VVL46RFCAVSCI 7  DATA SIGNATURE ::
+#,,,.,...,,,.,,..,,..,,,.,.,.,...,...,.,,,,.,,..,,...,..,,.,,,.,.,,,,,,.,,..,,
+#R4RORQ74V7DLQ32OBB7MO6R4T4MFHTELAVA4E23YUSXYUJITG3Q7ROCFT664MJCI25NQJRNDMUAJS
+#\\\|N4KJGWNUCWTGEASLQ5MQGK2KPWLKZ357RPZM4UTV3JLHDHOUKFX \ / AMOS7 \ YOURUM ::
+#\[7]7N2HO6V5L3UUVARI7HFOZXO4PEL7HVEULZTVLLUS6IPJHUPAYCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

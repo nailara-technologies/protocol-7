@@ -194,16 +194,36 @@ statement, valid for that host, refused for another one.
 - the token forgets its channel after a few seconds of silence, so each request
   opens a new one. it blinks by itself while it waits for the touch
 
+## when all tokens are lost
+
+[ Taeki ] a key in the vault that can do the same, registered like a token, not used
+while a token is there. so nobody is locked out, unless it is chosen.
+
+- it is one more signer of the category `token`, made at the same time as the first
+  token is registered. USER-ROOT-KEY.md has it as 'one wrap in the vault'
+- whoever can open the vault then needs no token : the second factor is as strong as
+  the vault and its passphrase. so the vault is not opened by the phrase of the root,
+  else one secret would be both factors
+- that it is not used while a token is there is a habit, the signature itself is valid
+  at any time. so its use is never silent : every host tells it, and says which token
+  was expected
+- exclusive is a choice per snapshot : only tokens count. it is refused with fewer
+  than two tokens registered, and says in words that losing them is final
+
 built 2027-01-02 : `authorization` starts with the first unknown key, pinned hosts
 are not sent to it. open and refused keys are written at the end of the zenka and
 taken again at its start, `key-not-ours` refuses one, `key-reconsider` lets it ask
 again. the file never brings an approval, and at most 130 keys wait.
 
-missing for it : asking in the menu and taking the question back, starting
-host-edit prefilled, `CERTIFY` in the agent with the touch.
+the question : `authorization` asks in the menu, one per key, `later`, `not ours`,
+`add`, again after about 47 minutes and then rarer. it shows the host root, the same
+as `p7c host-root-id` over there. an answer can put off or refuse, never let in.
 
-#,,..,..,,...,..,,,.,,..,,,,,,...,.,,,.,.,,,.,..,,...,...,,,.,,,,,..,,,,,,..,,
-#4W3DFNCYWTOG3VOAV5HFCAHLYL7Y6S2MCGN5K7DRGL32CSBQJV4NHIH5E6CFUAGUI3ZT6UM2GFLIM
-#\\\|MGQUJRRBB6UPD2AAVZKKTZ3D5NBOLPWASQWDCB4D4622QIGCTVO \ / AMOS7 \ YOURUM ::
-#\[7]4OLSZWNXYWRWLFFQO7K7TIXEV4Q7B7XGFDB33J6W7N3LN2O4ECBY 7  DATA SIGNATURE ::
+missing for it : `add` starting host-edit prefilled, `CERTIFY` in the agent with the
+touch.
+
+#,,,.,,.,,...,.,,,,,.,,.,,...,,..,..,,..,,.,,,..,,...,..,,,.,,,,,,,..,.,.,,,,,
+#P2NX7XG23CL7BAXZM3CGRUFT3SQ2G2MDUDMGPC6B42QH67TYZB6BVW4CGPKIND2RA6NK7ZNJEGPVY
+#\\\|EA3HOCOSHHWJ4GQMXN3GNZMGKOEU4ZCOXNMFABQMYJ3A45HUIWA \ / AMOS7 \ YOURUM ::
+#\[7]I3IRYYOURYMZVCMUO2JJ4ZEG4JBYAHF22R7SVI5NQZMNGEFRZEBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,12 +1,13 @@
 ## [:< ##
 
 # name  = authorization.cmd.key-arrive
-# param = <host name> <public b32> [ delegation chain ]
+# param = <host> <public b32> [ <chain>|- ] [ address ]
 # descr = discover delivery into the key-arrival buffer
 # note  = cube grants this to discover only ; delivery never approves
 
-my ( $hostname, $public_b32, $chain )
-    = split( m|\s+|, $call->{'args'} // '', 3 );
+my ( $hostname, $public_b32, $chain, $address )
+    = split( m|\s+|, $call->{'args'} // '', 4 );
+undef $chain if ( $chain // '' ) eq qw| - |;
 
 return {
     qw| mode | => qw| false |,
@@ -21,9 +22,13 @@ my $arrival = <[authorization.buffer.arrive]>->(
         qw| source |         => "discover:$hostname",
         qw| requested_user | => $hostname,
         qw| requested_role | => qw| cube |,
-        defined $chain ? ( qw| chain | => $chain ) : (),
+        defined $chain   ? ( qw| chain |   => $chain )   : (),
+        defined $address ? ( qw| address | => $address ) : (),
     }
 );
+
+<[authorization.question.submit]>->( $arrival->{'data'} )
+    if $arrival->{'mode'} eq qw| true |;
 
 ## a reply carries text, never the entry itself ##
 return $arrival if $arrival->{'mode'} ne qw| true |;
@@ -32,8 +37,8 @@ return {
     qw| data | => join( ' ', $arrival->{'data'}->@{qw| id state |} )
 };
 
-#,,,,,,.,,,..,,..,,..,,.,,..,,.,.,,,.,..,,,,,,..,,...,...,...,,,,,.,.,.,.,,,.,
-#RUCV4XTAKF3OUMPLUVREP23PI2EGAHM56CDMRDIHGOVRGVNIMFZWAGI452EKKHJIRIFKOLICSJ5VY
-#\\\|3SQ4PIXY2O3UW3E5YQ2IGROG6W2MOZCK4JWNZVAXIEETTEM2Q7Q \ / AMOS7 \ YOURUM ::
-#\[7]ORQEF2WNZM2MZPXFT626L2BWBUTQBWP6CIIW26EDYEFUGHEQQEAQ 7  DATA SIGNATURE ::
+#,,.,,,.,,..,,,,.,..,,.,,,...,,.,,,..,...,,..,..,,...,...,.,,,.,,,,..,,..,,.,,
+#G2IRKPY6PIG2Z2WTUPCEARR3KCVVEYZSX3IKL5QACZKWB5GJLKVAHSQ6YUZ5YW47MMQQHFNPX746K
+#\\\|JUD7HIAMNMRCJUGL3TQKHGZUUI5DKQEV5FO24KU4BFEGUG2O54V \ / AMOS7 \ YOURUM ::
+#\[7]BRVZOPJVOCZUE3CW7PV63NAWKVHLSLWWFABFGIVR7L24FPZWVCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -268,8 +268,11 @@ if ( $trust ne qw| pinned | ) {
         {   'command'   => qw| cube.authorization.key-arrive |,
             'call_args' => {
                 'args' => join( ' ',
-                    $hostname, $pkey,
-                    defined $delegation ? $delegation : () )
+                    $hostname,
+                    $pkey,
+                    $delegation // qw| - |,
+                    ( $host_payload // '' )
+                        =~ m|^ {13,81}([A-Fa-f\d\.:]{5,29}) |m )
             }
         }
     );
@@ -432,8 +435,8 @@ if ( defined $orbital_p7ref and length $orbital_p7ref ) {
     <[discover.orbital.share_grid_fragment]>->( $hostname, $pkey );
 }
 
-#,,..,,..,..,,...,,,,,,,,,..,,,,,,.,.,.,,,,..,..,,...,...,,,.,...,,..,,..,,..,
-#6DBXY6HCLB5RQXY6MCIZR52K3SUVXD2M7UUFMGXBGUJ4T6PP2QGJ7KBPQPQEYWXSHB3CM5FOZYPQS
-#\\\|XJ3WIFBYEZSWWA74FCWMLTQIDAYO7KLDRIAQCMULY7GXWTR5M7T \ / AMOS7 \ YOURUM ::
-#\[7]NOC2B4BLYDRPUZBBDYLWX6CTZYLECS54WTL25DX42VZLEK2WTKBA 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,,..,..,,,,,,...,,.,,,,,,..,,,.,,..,,...,...,,.,,..,,...,...,.,.,
+#QRMQYS2ODF7ZFQF5Y6J7HVWZY4GPANYLRLYC3PBSTQS3GNPSUNHUPSTRG3YES5J5ERAJUMJQQDJME
+#\\\|XPE73Q3FGQ7LV74LVQLC6DHQAH3FBNMMB7COBUK53KZ56TOWWNI \ / AMOS7 \ YOURUM ::
+#\[7]SVXEZVNQOYSYTLKYW5ZFNWS44GFC56SXB33TQM4NLOCA4DEN2IAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

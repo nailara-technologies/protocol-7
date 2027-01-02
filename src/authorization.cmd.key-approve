@@ -15,10 +15,16 @@ my $approval = <[authorization.buffer.approve]>->( $id, $signature_b32 );
 
 ## a reply carries text, never the entry itself ##
 return $approval if $approval->{'mode'} ne qw| true |;
+<[zenka.push]>->(
+    {   'command'   => qw| protocol-7-menu.pending-question-cancel |,
+        'args'      => { 'args' => $id },
+        'queue_max' => 13
+    }
+);
 return { qw| mode | => qw| true |, qw| data | => "$id approved" };
 
-#,,.,,..,,,.,,.,,,..,,,.,,...,...,,.,,.,,,..,,..,,...,...,..,,,..,.,,,,..,.,,,
-#4X675JRFO7XYKOA4MTBAFIWPMUTPOGFEJURRD243TWKXUS3KRCGNHTB3WCJ7KRNS2VHXEEYMZF4GO
-#\\\|TDNQUJ3E4KJ7XNU5WXS75SXN4EKN2DTR2OBBE3T2BFI7RCUBR5Q \ / AMOS7 \ YOURUM ::
-#\[7]THUHHZK2KPZY725JU2NCG446XCALKK537A7RFPVFRVYAWDYYBGAQ 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,..,,.,.,..,,.,,,.,.,.,.,...,.,.,..,,...,...,,,,,.,,,,.,,..,,..,,
+#CYLITGOV34EW4DX4OO7JML2ANA7VEMP7S2IK2SMOD4TGC5UA6SJJCEJYWLHIXDR7MRF3UWKJNN734
+#\\\|4V7FHVLQNUTMDLFOYPEDXI3Y3RVJ4ETR2HWMHIJVKUUCM5KTYVT \ / AMOS7 \ YOURUM ::
+#\[7]IKPXU7DZXKFWFT44ZCD4HFNYC2623ON2X4BI64QQXNOUATITAYDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

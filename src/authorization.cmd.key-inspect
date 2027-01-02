@@ -18,6 +18,10 @@ foreach my $field (
 ) {
     $output .= sprintf "%s : %s\n", $field, $entry->{$field};
 }
+foreach my $field ( grep { defined $entry->{$ARG} }
+    qw| host_root address ask_after | ) {
+    $output .= sprintf "%s : %s\n", $field, $entry->{$field};
+}
 $output .= sprintf "channels : %s\n", join( ',', $entry->{'channels'}->@* );
 if ( ref $entry->{'decision'} eq qw| HASH | ) {
     $output .= sprintf "decision : %s by %s at %s\n",
@@ -25,8 +29,8 @@ if ( ref $entry->{'decision'} eq qw| HASH | ) {
 }
 return { qw| mode | => qw| size |, qw| data | => $output };
 
-#,,,,,,,.,.,.,,.,,,,.,.,,,.,.,...,,,.,...,...,..,,...,...,,,,,,,,,,.,,.,,,.,.,
-#AZTL5Y2EMTMYNBHUX5BX2GY5G4R3Z42S2GKDGYMVWOIVCAABJUDM7O24XAX2MECQSKFJCTYXA27NA
-#\\\|IFKC3YSAQFJZW6HZECBHF2RJVM6AUM7ICYTUQMUEG4SXZ3JJKVD \ / AMOS7 \ YOURUM ::
-#\[7]7EKR74DIW2QVPHLOQ2ADQ5K4PXWDFHK6A7WKMRPT6YLOKZGZZ4CQ 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,,,,,,..,,.,,.,.,.,,,..,,...,..,,..,,...,...,,.,,.,,,,,,,...,,,,,
+#MSUBQLTEXIW3NCNLDWZRA65VUKE5W6AY7PS547MBWBTL4PBSJ4MIESY72Q6MARAAYNAY2UMZYKP6U
+#\\\|N2AQD726KOQKWLI3D65AY4ZHILJHPVWHQCEYHBCKV5J7ORVUQRT \ / AMOS7 \ YOURUM ::
+#\[7]624VZJ7WYG7U3RP7IJWC55UHT4QMEHSL77V5LQOFN66WINFBK6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
