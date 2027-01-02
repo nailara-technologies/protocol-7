@@ -18,7 +18,9 @@ authorization.buffer.rate_window = 60
 ## authorization.owner.public_key = <52 character b32>                               ##
 ## no default : without it every signed approval is refused                 ##
 
-modules.load = authorization auth.client net protocol io.unix ui crypt.C25519 trust keys
+## never 'keys' here : its init takes the zenka user from the environment, ##
+## which is root below v7-zenki. 'keystore' holds what is shared           ##
+modules.load = authorization auth.client net protocol io.unix ui crypt.C25519 trust keystore
 [load_modules:<modules.load>]
 [init_modules]
 
@@ -31,8 +33,8 @@ modules.load = authorization auth.client net protocol io.unix ui crypt.C25519 tr
 [base.get_session_id]
 [zenka.loop]
 
-#,,,.,...,..,,,.,,,..,..,,.,,,...,,..,,,,,..,,..,,...,...,.,.,,..,..,,,.,,.,,,
-#2INF722VF24VUZHFMGYATGW2Z2I3B5MLGEYIYLOULPC65GXJZR4GWDQXXW5BYRKKYBAT4YLLQFSZ4
-#\\\|XRB26RQNQZEMF2NVOFKP27BG7P7ALPLL63LIFV2ZV5F7W24SW73 \ / AMOS7 \ YOURUM ::
-#\[7]M5Y5UJP62APPJ46PGCFFS6GZ2ZJFB4FO6NNNSL5U2M7SOUSU6IDQ 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,.,.,,.,,...,..,,..,,...,...,..,,..,,...,...,,,.,,,,,,.,,.,,,,,,,
+#MILPVNPADL5H2IJ4CDRFVO3KXXDCVA77VVJDRZVMTH5YWWLF75KS5FXLGE7BDKSUAGIA7XC6ADRUU
+#\\\|WNJT7LXAQLZJI3SAE6BGODFJGWAK3EJMB3YGSBD2NBMDJ5TKZJX \ / AMOS7 \ YOURUM ::
+#\[7]NZHR7UNZ4WKV73KIGUUKZL7K252CVHPLEXCIHTKCZG55MZUNWIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

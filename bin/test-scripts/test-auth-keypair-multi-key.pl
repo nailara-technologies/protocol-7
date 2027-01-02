@@ -471,10 +471,10 @@ say ':: authorization.key_mapping refuses a dotted user';
 }
 
 ######################################################################
-say ':: keys.authorize_link \\ keys.list_incoming_keys';
+say ':: keystore.role_link \\ keys.list_incoming_keys';
 {
-    local $code{'keys.owned_dir'} = sub { return TRUE };
-    my $link = compile_module('keys.authorize_link');
+    local $code{'keystore.owner_dir'} = sub { return TRUE };
+    my $link = compile_module('keystore.role_link');
     my $list = compile_module('keys.list_incoming_keys');
     ## frank : only a labelled pin waits -- 'authorize frank' must not take ##
     ## it                                                                   ##
@@ -552,8 +552,8 @@ say '';
 say "passed $pass_count, failed $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,...,,,.,,.,,,,,,..,,,,.,.,,,...,.,,,..,,..,,...,...,,..,...,..,,.,,,,..,
-#E5SYI6LN6ILZBJZADNE5PH63V2GKMPUB4T4KUCCUUYLLEVCIKIBHBYYQOXSQTXXSQYERU7OMQSGDY
-#\\\|7PU72Y3AXEEUOOYVIAUGKJFN5XKTVVF6RGCVM5GE6FLSBAEYMUC \ / AMOS7 \ YOURUM ::
-#\[7]H6BYLPSI2QDWI6C7VKUA3CTLPPSXTBDAQYVN77VIMXHFT3V24ICQ 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,.,,,,,,,.,.,,,,,...,.,,,,..,,.,,..,,...,...,,,.,,,,,,,.,,,,,,,,,
+#NB7G4TX733PHOWKBKEDJZFYHR6XEBM3XDWGDDPDOC2QB7FJRZZGSN3WHP7FSRAHYVA72AI2BICMO2
+#\\\|PPZEQPBXV77L65C3HOXMIKLRPZ3NTYH3NCFLS4NKARR7PVAKQFM \ / AMOS7 \ YOURUM ::
+#\[7]AUGIMSJ4SUMU2IT427MSWRB5CX4W24AXTNCND7EB4BU6UWVHW4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

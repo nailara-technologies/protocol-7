@@ -81,16 +81,17 @@ if ( not defined $incoming_dir ) {
     <[base.exit]>->(qw| 0020 |);
 }
 
-## ownership of every directory on the path -- as root a mismatched        ##
-## existing directory is fixed [ with a warning line from keys.owned_dir ] ##
-## , as anyone else the helper refuses with a clear error                  ##
+## ownership of every directory on the path -- as root a mismatched     ##
+## existing directory is fixed                                          ##
+## [ with a warning line from keystore.owner_dir ] , as anyone else the ##
+## helper refuses with a clear error                                    ##
 my $remote_keys_dir = $incoming_dir;
 $remote_keys_dir =~ s|/+[^/]+$||;
 
 <[base.exit]>->(qw| 0020 |)
-    if not <[keys.owned_dir]>->( $remote_keys_dir, 0750, $uid, $gid );
+    if not <[keystore.owner_dir]>->( $remote_keys_dir, 0750, $uid, $gid );
 <[base.exit]>->(qw| 0020 |)
-    if not <[keys.owned_dir]>->( $incoming_dir, 0700, $uid, $gid );
+    if not <[keystore.owner_dir]>->( $incoming_dir, 0700, $uid, $gid );
 
 my $pin_file = catfile( $incoming_dir, "${username}.public" );
 
@@ -148,14 +149,14 @@ if ( defined $zenka ) {
         $zenka, "${username}.public" );
     my $was_linked = -l $auth_link;
     <[base.exit]>->(qw| 0010 |)
-        if not <[keys.authorize_link]>->( $zenka, $username, TRUE );
+        if not <[keystore.role_link]>->( $zenka, $username, TRUE );
 
     printf "\n  :: authorized '%s' for '%s' ::\n\n", $username, $zenka
         if not $was_linked;
 }
 
-#,,.,,,.,,...,,.,,,.,,,,.,,,,,.,,,...,,,,,,,,,.,.,...,...,..,,.,.,...,...,,..,
-#Q2T7CH5AO3DA6J2GLJLMMSAHBPWAJZJ7ZWB3KFGRZYE5ZOBJ2UAJR6DF663TD2KHZUYP2JVFTCSNM
-#\\\|7HM7MIQHQILGQNT6W6KDP6YITPH5IGBAVMTAEMOQ67RU6K2RKWF \ / AMOS7 \ YOURUM ::
-#\[7]WMLK23QPUFLGTLZCWPSQBOM2CFDIKXFFOH37BESEWUSB4BZ6MEDA 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,.,,,..,...,,,.,.,.,.,.,..,,.,.,.,.,...,..,,...,,,,,.,.,.,.,,,,,
+#HYQUQT7RIDVGDXFHAFR6EVIIDHZ3EHUXGQLSJ5DM6I43ED6SKEG3QNVJMFUZOU4TQ57IIH7BKC5FO
+#\\\|5WVU3ZN4OYP5WBXGKCKEV5D2BIUR44WBXI2TXCH26V3IWB4K2TW \ / AMOS7 \ YOURUM ::
+#\[7]JW2YR3DDSLJ6WMIYMPIBPPAOQLPDZQE2RNRG5QNHCYRG6NLTXQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

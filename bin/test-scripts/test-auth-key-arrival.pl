@@ -86,7 +86,7 @@ foreach my $module (
     qw| trust.key_id trust.statement trust.chain trust.verify
     authorization.owner_public_key authorization.decision_message authorization.verify_approval
     authorization.key_mapping authorization.buffer.arrive authorization.buffer.approve
-    keys.owned_dir keys.authorize_link
+    keystore.owner_dir keystore.role_link
     plugin.auth.auth-keypair.validate-incoming-tofu |
 ) {
     compile_module($module);
@@ -332,8 +332,8 @@ ok( not(ref $code{'key-submit'}
 say sprintf ': %d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,..,...,,,,,..,,,..,.,.,,,.,...,.,.,,..,,,,,..,,...,.,.,,..,,,,,..,,,,.,,,,,
-#Z7VN5QVI4RNG3KWORYDWL5ZNY74LNYQH3VDB72ONNZZXY3S2VPPPIPRAU2D25B6DEKMLF2XTE2GA2
-#\\\|4CWWISYEHV5C2KLPD7KC6RAN4NHXZJYPRYXSNB2C56SL2S7CFBA \ / AMOS7 \ YOURUM ::
-#\[7]7IFCYGC7755FL6XDS2FP2YRGOL5IKCNY5GQAHOXCUTZK6Q3BXUAY 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,,,,,..,,.,,,,,.,.,.,,,,,,,.,..,,..,,...,..,,...,...,,,,,,..,,.,,
+#YOXRR2EPAT5GQ73R2Y6RGNX4EHOKTVDTZJ4JU4RJBLD2DK7OLDQS6SMHDXDBT7G3HTQSSHUDOFV32
+#\\\|RK2EKY3A2J6UNMJSSROIKXFDUNWLG2KLRVA5V55NQOXKJAZOX5Z \ / AMOS7 \ YOURUM ::
+#\[7]ZJRSG43PCNNMTMEMKVVASD3F4B3I7U5ZX7YMNNLOWT52MNQPKYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

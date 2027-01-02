@@ -11,14 +11,29 @@ my $registry  = catdir( $auth_root,               qw| remote-keys | );
 
 foreach my $dir ( $auth_root, $registry ) {
     return FALSE
-        if not <[keys.owned_dir]>->(
+        if not <[keystore.owner_dir]>->(
         $dir, 0700, $key_vars->{'uid'}, $key_vars->{'gid'}
         );
 }
+
+## the own directories and the kept keys, root made them when this zenka ##
+## still ran as root                                                     ##
+foreach my $global ( FALSE, TRUE ) {
+    my $own_dir = <[file.zenka_dir.data_path]>->($global);
+    next if not defined $own_dir or not -d $own_dir;
+    return FALSE
+        if not <[keystore.owner_dir]>->(
+        $own_dir, 0750, $key_vars->{'uid'}, $key_vars->{'gid'}
+        );
+    my $kept = catfile( $own_dir, qw| key-arrivals.state | );
+    ## lchown : root never follows a link out of a directory of others ##
+    POSIX::lchown( $key_vars->{'uid'}, $key_vars->{'gid'}, $kept )
+        if $EUID == 0 and -f $kept;
+}
 return TRUE;
 
-#,,,,,,,,,,,.,,,.,.,.,,,,,.,,,..,,,,,,,.,,...,..,,...,...,.,.,...,,,.,.,,,..,,
-#W27VPOWAS25X4DCXN3MSFJXBQTIJY5SHUGD6D2FPS7VAY6GQUDRCDTQDRN5P2H3UHES2HJ37JJ6UM
-#\\\|DG7NX4LYRRROXBIZBPAL6TV7M4H5UJ42DAYDP52ETM7DMAIEG56 \ / AMOS7 \ YOURUM ::
-#\[7]DHKSKPLMMYLG7DZN434ROIDHCVDALGYJRHFPAFTTVQYKTO4VGECI 7  DATA SIGNATURE ::
+#,,..,..,,,,.,,,,,,.,,,.,,.,,,.,,,...,.,,,,,.,..,,...,...,,.,,,,.,,,,,,,,,,..,
+#VVS3LBMABV2I4FCVNIFSSDATC4TZ4UWCXZAJ7R6U573VGOCRIP2E6LYH77GGDH5UQG24UHICFI4JK
+#\\\|4TNBE2TYOXIVIRRMKJKM5Q5CQ2EMNG6ES77XVEA5X4DPAOJJCME \ / AMOS7 \ YOURUM ::
+#\[7]Q6SOX2I73XWLT6IHPDYIBRPAG4XVWPARXMFYFOJU34WGSH3KT6AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

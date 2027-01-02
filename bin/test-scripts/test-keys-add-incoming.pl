@@ -10,8 +10,8 @@ use bytes;
 
 ## keys.console.add-incoming : write incoming/<username>.public for a      ##
 ## not-yet-seen user [ literal base32 key, key file or stdin ], optionally ##
-## authorizing it for a zenka via the shared keys.authorize_link helper.   ##
-## also covers the ownership logic of keys.owned_dir \ keys.console.       ##
+## authorizing it for a zenka via the shared keystore.role_link helper.    ##
+## also covers the ownership logic of keystore.owner_dir \ keys.console.   ##
 ## authorize [ refactored onto the same helpers ]. the REAL modules are    ##
 ## compiled [ runtime pragmas ] ; key_vars \ file.slurp are stubbed onto   ##
 ## File::Temp directories. no zenka, no real key registry touched.         ##
@@ -118,8 +118,8 @@ $code{'crypt.C25519.key_vars'} = sub {
 };
 
 compile_module(qw| keys.root_registry_note |);
-compile_module(qw| keys.owned_dir |);
-compile_module(qw| keys.authorize_link |);
+compile_module(qw| keystore.owner_dir |);
+compile_module(qw| keystore.role_link |);
 compile_module(qw| keys.console.authorize |);
 compile_module(qw| keys.console.add-incoming |);
 
@@ -334,7 +334,7 @@ $refused = exit_code($result) eq '0010';
 ok( $refused && $result->{'out'} =~ m|already authorized|,
     '  :.. already-authorized refused' );
 
-## --- ownership : keys.owned_dir unit checks [ stubbed uid\gid ]          ##
+## --- ownership : keystore.owner_dir unit checks [ stubbed uid\gid ]      ##
 ## ------------- an existing directory owned by someone else : as non-root ##
 ## the helper must refuse, naming the directory and its owner              ##
 ## [ cannot chown unprivileged ]                                           ##
@@ -351,8 +351,9 @@ if ( $UID != 0 ) {
     {
         local *STDOUT;
         open( STDOUT, '>', \$stdout ) or die;
-        my $ok_dir
-            = eval { $code{'keys.owned_dir'}->( $incoming_dir, 0700, 0, 0 ); };
+        my $ok_dir = eval {
+            $code{'keystore.owner_dir'}->( $incoming_dir, 0700, 0, 0 );
+        };
         ok( !$ok_dir, 'owned_dir : mismatched owner refused as non-root' );
     }
     my $names_dir = $stdout =~ m|\Q$incoming_dir\E|
@@ -384,7 +385,7 @@ if ( $UID != 0 ) {
         local *STDOUT;
         open( STDOUT, '>', \$stdout ) or die;
         my $ok_dir = eval {
-            $code{'keys.owned_dir'}->(
+            $code{'keystore.owner_dir'}->(
                 catfile( $tmp, qw| remote-keys incoming | ),
                 0700, $test_uid, $test_gid
             );
@@ -406,7 +407,7 @@ if ( $UID != 0 ) {
             local *STDOUT;
             open( STDOUT, '>', \$stdout ) or die;
             $ok_dir = eval {
-                $code{'keys.owned_dir'}
+                $code{'keystore.owner_dir'}
                     ->( $group_dir, 0700, $test_uid, $test_gid );
             };
         }
@@ -422,8 +423,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,,..,,.,,,,,,,.,,.,.,..,,,,.,,,.,..,,,,,,.,.,...,...,.,.,.,,,,,.,...,...,
-#K33ZDGVL5JAMCUT5VIEUKCZZ3U2TCG3AHH6VOFO6HHWE7D6T5EB6IIZQF7YTIVYP6CC33RKZB4RZM
-#\\\|P64Z2ZTBRFHFNFMT5NOHLCKSR2CRFYPSQPOIPUBTTDIDEWPWS65 \ / AMOS7 \ YOURUM ::
-#\[7]Y3H3JEHTBPBIAXQEN3TJJNQ5Z3MKELKVJNLOCOAOP4VMIYLLSEDI 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,,,.,,,,,,,,,...,.,.,...,,..,..,,.,.,...,..,,,,.,,.,,,,,,.,.,,,,,
+#2HOMQNCNZGGNKJEVIWQY6AWXWSGMJA22NA6HX7MWPKYRR43T7X2S62A6GF4LAIGDVTCZX6SWVIH34
+#\\\|KJAEFJ3CM5PB7DFL6XZPTBJAOPSPYWCUDGFLY57M54VDYSCRRGG \ / AMOS7 \ YOURUM ::
+#\[7]RPWMKLV7O2U7RUYUUH2NQ5QW7CQIQU7U3JG7W2XJAOG6SY7OLQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

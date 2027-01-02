@@ -4,7 +4,7 @@
 # param = <zenka>:<username>
 # descr = authorize a pending incoming client key for a zenka
 # note  = creates authorized/<zenka>/<username>.public, symlinked into incoming/
-#         ; all created paths end up owned by the key user [ keys.owned_dir ]
+#         ; all created paths end up owned by the key user [ keystore.owner_dir ]
 
 my $arg = shift;
 
@@ -28,12 +28,12 @@ if ( $zenka =~ m{[/\x00]} or $username =~ m{[/\x00]} ) {
 <[keys.root_registry_note]>->(qw| authorize |);
 
 <[base.exit]>->(qw| 0010 |)
-    if not <[keys.authorize_link]>->( $zenka, $username );
+    if not <[keystore.role_link]>->( $zenka, $username );
 
 printf( "\n  :: authorized '%s' for '%s' ::\n\n", $username, $zenka );
 
-#,,.,,..,,.,.,,.,,...,...,.,,,,.,,,.,,.,,,,,,,.,.,...,...,.,.,,.,,,,,,...,..,,
-#LR5BVMKE4MUWCUZ57Y4WZY5XRRMXIA7ZODIS2E7UGAVGSS5VWONEHBSLOBMN4ZBSK45FLNKTHOM3C
-#\\\|H42NIEXAKYWPPNOZA2N73DGY3PXTY2QEP7BTNHLONGKKJKNHBWO \ / AMOS7 \ YOURUM ::
-#\[7]K5ISCWBETRWC762YREXEB6WDUIZE44A7Z64ORPG6CKHCUHSJ2UBA 7  DATA SIGNATURE ::
+#,,..,...,.,.,,..,.,.,.,.,.,.,,,.,,..,...,.,,,.,.,...,...,,,,,,,,,.,,,..,,,.,,
+#5CXYCUJ37VLYYVDS4H453EX7FY3DIQGN5XQ4N4L4TUFY5NRCGUPDSRG4VJSN4AEV5VOLTQBJWHUOW
+#\\\|5LHBEUNSHKNKWMJKENHLVOGBPWAARSAL7H6CHSBRGT5RLCFXXCN \ / AMOS7 \ YOURUM ::
+#\[7]TA6Y5TKRS6MZQXL7UNAHSRKH4QF3NVEFEBDM3XMQU7CO2ASWTYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

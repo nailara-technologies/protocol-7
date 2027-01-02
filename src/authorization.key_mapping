@@ -3,7 +3,7 @@
 # name  = authorization.key_mapping
 # descr = write a host-local public user key and authorized role link
 # param = <requested user> <requested role> <canonical public b32>
-# note  = reuses keys.authorize_link ; never writes the repository
+# note  = reuses keystore.role_link ; never writes the repository
 
 my ( $username, $role, $public_b32 ) = @ARG;
 
@@ -31,15 +31,15 @@ my $incoming  = catdir( $registry,                qw| incoming | );
 my $auth_dir  = catdir( $registry,                qw| authorized | );
 
 return ( FALSE, "cannot create host authorization directory '$auth_root'" )
-    if not <[keys.owned_dir]>->(
+    if not <[keystore.owner_dir]>->(
     $auth_root, 0700, $key_vars->{'uid'}, $key_vars->{'gid'}
     );
 return ( FALSE, "cannot create host key registry '$registry'" )
-    if not <[keys.owned_dir]>->(
+    if not <[keystore.owner_dir]>->(
     $registry, 0700, $key_vars->{'uid'}, $key_vars->{'gid'}
     );
 return ( FALSE, "cannot create host incoming key directory '$incoming'" )
-    if not <[keys.owned_dir]>->(
+    if not <[keystore.owner_dir]>->(
     $incoming, 0700, $key_vars->{'uid'}, $key_vars->{'gid'}
     );
 
@@ -71,7 +71,7 @@ if ( -f $pin_file ) {
     }
 }
 
-my $authorized = <[keys.authorize_link]>->(
+my $authorized = <[keystore.role_link]>->(
     $role,
     $username,
     TRUE,
@@ -88,8 +88,8 @@ return wantarray
     ? ( TRUE, $pin_file )
     : { qw| mode | => qw| true |, qw| data | => $pin_file };
 
-#,,,.,..,,..,,.,.,.,.,,.,,,,,,,,.,.,,,,,,,...,..,,...,...,..,,..,,.,.,.,,,..,,
-#YZMFZU2LGYVREWOPTGD3NXNSMZ2QQZVL5ZHSMTQZMD64B5ENHBU7OS4N6GHTNQ7C4ZYOOE3MFOY5W
-#\\\|O6OBEBEI7N62DFGBKSS5Y2UQUB3KDAKLFDTYZJEPZ5E2FBB4PSK \ / AMOS7 \ YOURUM ::
-#\[7]NDXEVOH23FHHINKORG4GISMNUYQ3DTABJSYYO5IHR5OEQZSED4DY 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,..,,.,.,,.,,..,,...,...,,.,,,,.,..,,...,...,.,.,,,.,,,.,.,,,,,.,
+#XQUNGGJDX2AKMXU6VGA55X7GSIYY567S2HPWP5TB33OU3FYS7HZIELPT3KBWXA4ABWFYTAC4MUE72
+#\\\|UWTSV754YRFKA2QPH6ZYGTD62KJ7FWS3VFQOJCFT344DEQMQZ2R \ / AMOS7 \ YOURUM ::
+#\[7]YBXLUN2UHEEX6G3ZXVQOUONRLQMHJ7SB2YE4AHRIIAAIZXUXOOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
